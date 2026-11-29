@@ -32,7 +32,26 @@ public class DebtsController : ErpControllerBase
         ViewBag.Rows = partners.Select(p => (Partner: p, Balance: bal.GetValueOrDefault(p.Id) * (k.Ar ? 1 : -1),
             Open: open.Where(i => i.PartnerId == p.Id).ToList())).Where(x => x.Balance != 0 || x.Open.Any()).ToList();
         ViewBag.Aging = await _rpt.AgingAsync(k.Dir, DateTime.Today);
+        ViewBag.CollectionTasks = k.Ar
+            ? await Db.CrmActivities.Include(a => a.Partner).Where(a => a.Kind == ActivityKind.Task && !a.Done && a.Subject.StartsWith("[THU HỒI]")).OrderBy(a => a.Date).Take(30).ToListAsync()
+            : new List<CrmActivity>();
         return View(vouchers);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = AppRoles.Accounting)]
+    public async Task<IActionResult> CollectionTask(int partnerId, DateTime dueDate, string subject, string? outcome)
+    {
+        var partner = await Db.Partners.FirstOrDefaultAsync(p => p.Id == partnerId && p.IsCustomer);
+        if (partner == null) return NotFound();
+        if (string.IsNullOrWhiteSpace(subject)) throw new BusinessException("Nhập nội dung liên hệ hoặc cam kết thanh toán.");
+        Db.CrmActivities.Add(new CrmActivity
+        {
+            Kind = ActivityKind.Task, Subject = "[THU HỒI] " + subject.Trim(), Date = dueDate.Date,
+            Done = false, Outcome = outcome?.Trim(), PartnerId = partner.Id, OwnerId = Me
+        });
+        await Db.SaveChangesAsync();
+        Success($"Đã tạo việc thu hồi công nợ cho {partner.Name}, hạn {dueDate:dd/MM/yyyy}.");
+        return RedirectToAction(nameof(Index), new { kind = "ar" });
     }
 
     public async Task<IActionResult> Aging(string? kind, DateTime? at)

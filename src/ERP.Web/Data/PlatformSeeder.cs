@@ -77,6 +77,8 @@ public static class PlatformSeeder
                 new ApprovalRule { DocType = ApprovalDocType.SalesOrder, Name = "Ban Giám đốc duyệt đơn bán lớn", Level = 2, MinAmount = 1_000_000_000, ApproverRole = AppRoles.Director },
                 new ApprovalRule { DocType = ApprovalDocType.JournalEntry, Name = "Ban Giám đốc duyệt chứng từ kế toán lớn", Level = 1, MinAmount = 500_000_000, ApproverRole = AppRoles.Director },
                 new ApprovalRule { DocType = ApprovalDocType.Payroll, Name = "Ban Giám đốc duyệt bảng lương", Level = 1, MinAmount = 0, ApproverRole = AppRoles.Director });
+        if (!await db.ApprovalRules.AnyAsync(r => r.DocType == ApprovalDocType.CashPayment))
+            db.ApprovalRules.Add(new ApprovalRule { DocType = ApprovalDocType.CashPayment, Name = "Ban Giám đốc duyệt thanh toán nhà cung cấp", Level = 1, MinAmount = 0, ApproverRole = AppRoles.Director });
 
         // ---------------- Cài đặt mặc định
         var defaults = new Dictionary<string, string>

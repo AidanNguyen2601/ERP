@@ -15,7 +15,8 @@ public class CashService
     private readonly AccountingService _acc;
     private readonly CurrentUser _user;
     private readonly FxService _fx;
-    public CashService(ErpDbContext db, AccountingService acc, CurrentUser user, FxService fx) { _db = db; _acc = acc; _user = user; _fx = fx; }
+    private readonly WorkflowService _wf;
+    public CashService(ErpDbContext db, AccountingService acc, CurrentUser user, FxService fx, WorkflowService wf) { _db = db; _acc = acc; _user = user; _fx = fx; _wf = wf; }
 
     public static string Prefix(CashVoucherType t) => t switch { CashVoucherType.Receipt => "PT", CashVoucherType.Payment => "PC", _ => "CT" };
 
@@ -26,7 +27,7 @@ public class CashService
         return await _acc.BalanceAsync(code, to);
     }
 
-    public async Task<CashVoucher> CreateAsync(CashVoucherForm f)
+    public async Task<CashVoucher> CreateAsync(CashVoucherForm f, bool routeVendorPaymentForApproval = false)
     {
         var ca = await _db.CashAccounts.Include(c => c.Account).FirstOrDefaultAsync(c => c.Id == f.CashAccountId) ?? throw new BusinessException("Chọn quỹ / tài khoản tiền.");
         if (f.Amount <= 0) throw new BusinessException("Số tiền phải lớn hơn 0.");
@@ -117,13 +118,98 @@ public class CashService
             }
         }
 
-        _db.CashVouchers.Add(v);
+        if (routeVendorPaymentForApproval && f.Purpose == CashPurpose.VendorPayment && await _wf.HasRulesAsync(ApprovalDocType.CashPayment))
+        {
+            // Allocation is calculated now so approvers can inspect the intended settlement,
+            // but the open invoice balances remain untouched until the approval is complete.
+            foreach (var a in v.Allocations)
+            {
+                var invoice = await _db.Invoices.FindAsync(a.InvoiceId) ?? throw new BusinessException("Không tìm thấy hóa đơn được phân bổ.");
+                invoice.PaidAmount -= a.Amount;
+                if (v.IsForeign) invoice.FcPaid -= a.FcAmount;
+            }
+            v.Status = DocStatus.Draft;
+            _db.CashVouchers.Add(v);
+            await _db.SaveChangesAsync();
+            var req = await _wf.StartAsync(ApprovalDocType.CashPayment, v.Id, v.Number, v.Amount,
+                $"Thanh toán NCC {partner?.Name}: {v.Description}", null);
+            if (req != null) return v;
+            // A rule could be disabled between the check and request creation. Restore settlement
+            // and continue through the normal posting path in that rare case.
+            foreach (var a in v.Allocations)
+            {
+                var invoice = await _db.Invoices.FindAsync(a.InvoiceId);
+                if (invoice == null) continue;
+                invoice.PaidAmount += a.Amount;
+                if (v.IsForeign) invoice.FcPaid += a.FcAmount;
+            }
+            v.Status = DocStatus.Posted;
+        }
+        else _db.CashVouchers.Add(v);
         await _db.SaveChangesAsync();
         var je = await _acc.PostAsync(v.Date, $"{v.Type.GetDisplayName()} {v.Number}: {v.Description}", JournalSource.Cash, v.Number, v.Id, lines);
         v.JournalEntryId = je.Id;
 
         await _db.SaveChangesAsync();
         return v;
+    }
+
+    public async Task PostApprovedVendorPaymentAsync(CashVoucher v)
+    {
+        if (v.Status != DocStatus.Draft || v.Type != CashVoucherType.Payment || v.Purpose != CashPurpose.VendorPayment)
+            throw new BusinessException("Phiếu không phải thanh toán nhà cung cấp đang chờ ghi sổ.");
+        var req = await _wf.LatestAsync(ApprovalDocType.CashPayment, v.Id);
+        if (req?.Status != ApprovalStatus.Approved) throw new BusinessException("Phiếu chi chưa được duyệt hoàn tất.");
+        await ValidatePendingVendorPaymentAsync(v);
+        var ca = await _db.CashAccounts.Include(x => x.Account).FirstAsync(x => x.Id == v.CashAccountId);
+        var allocations = await _db.PaymentAllocations.Include(a => a.Invoice).Where(a => a.CashVoucherId == v.Id).ToListAsync();
+        decimal booked = 0;
+        foreach (var a in allocations)
+        {
+            var invoice = a.Invoice!;
+            invoice.PaidAmount += a.Amount;
+            if (v.IsForeign) invoice.FcPaid += a.FcAmount;
+            booked += a.Amount;
+        }
+        // Preserve the original FX result captured when the payment was prepared.
+        var fx = v.FxDifference;
+        var apAmount = booked + (v.Amount - (booked + fx));
+        var ap = await _acc.RuleAsync(PostingCatalog.CpPayable);
+        var lines = new List<JLine> { new(ap, apAmount, 0, v.PartnerId), new(ca.AccountId, 0, v.Amount) };
+        var gain = -fx;
+        if (gain > 0) lines.Add(new JLine(await _acc.IdAsync("515"), 0, gain, null, "Lãi chênh lệch tỷ giá đã thực hiện"));
+        else if (gain < 0) lines.Add(new JLine(await _acc.IdAsync("635"), -gain, 0, null, "Lỗ chênh lệch tỷ giá đã thực hiện"));
+        v.Status = DocStatus.Posted;
+        var je = await _acc.PostAsync(v.Date, $"Phiếu chi {v.Number}: {v.Description}", JournalSource.Cash, v.Number, v.Id, lines);
+        v.JournalEntryId = je.Id;
+        await _db.SaveChangesAsync();
+    }
+
+    public async Task ValidatePendingVendorPaymentAsync(CashVoucher v)
+    {
+        if (v.Status != DocStatus.Draft || v.Type != CashVoucherType.Payment || v.Purpose != CashPurpose.VendorPayment)
+            throw new BusinessException("Phiếu không phải thanh toán nhà cung cấp đang chờ duyệt.");
+        await _acc.EnsurePeriodOpenAsync(v.Date);
+        var ca = await _db.CashAccounts.Include(x => x.Account).FirstOrDefaultAsync(x => x.Id == v.CashAccountId)
+            ?? throw new BusinessException("Không tìm thấy tài khoản tiền.");
+        var balance = await BalanceAsync(ca);
+        if (balance < v.Amount) throw new BusinessException($"Số dư {ca.Name} ({balance.ToMoney()}) không đủ để chi {v.Amount.ToMoney()}.");
+        var allocations = await _db.PaymentAllocations.Include(a => a.Invoice).Where(a => a.CashVoucherId == v.Id).ToListAsync();
+        foreach (var a in allocations)
+        {
+            var invoice = a.Invoice ?? throw new BusinessException("Không tìm thấy hóa đơn phân bổ.");
+            if (invoice.Status != InvoiceStatus.Issued || invoice.Direction != InvoiceDirection.Purchase || invoice.PartnerId != v.PartnerId || invoice.CurrencyCode != v.CurrencyCode)
+                throw new BusinessException("Hóa đơn phân bổ không còn hợp lệ với nhà cung cấp/loại tiền của phiếu.");
+            if (invoice.Total - invoice.PaidAmount < a.Amount || (v.IsForeign && invoice.FcTotal - invoice.FcPaid < a.FcAmount))
+                throw new BusinessException($"Số còn phải trả của hóa đơn {invoice.InvoiceNo} đã thay đổi trong lúc chờ duyệt. Hủy phiếu và lập lại.");
+        }
+    }
+
+    public async Task RejectPendingVendorPaymentAsync(CashVoucher v)
+    {
+        if (v.Status != DocStatus.Draft || v.Type != CashVoucherType.Payment || v.Purpose != CashPurpose.VendorPayment) return;
+        v.Status = DocStatus.Cancelled;
+        await _db.SaveChangesAsync();
     }
 
     public async Task CancelAsync(CashVoucher v, string reason)

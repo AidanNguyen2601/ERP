@@ -99,6 +99,8 @@ public class InvoiceService
         {
             if (!partner.IsVendor) throw new BusinessException("Đối tượng không phải nhà cung cấp.");
             if (string.IsNullOrWhiteSpace(inv.InvoiceNo)) throw new BusinessException("Nhập số hóa đơn của nhà cung cấp.");
+            if (inv.PurchaseOrderId.HasValue)
+                await ValidatePurchaseMatchAsync(inv);
             var dup = await _db.Invoices.AnyAsync(i => i.Id != inv.Id && i.Direction == InvoiceDirection.Purchase && i.PartnerId == inv.PartnerId
                 && i.InvoiceNo == inv.InvoiceNo && i.Series == inv.Series && i.Status != InvoiceStatus.Cancelled);
             if (dup) throw new BusinessException($"Hóa đơn {inv.Series} {inv.InvoiceNo} của nhà cung cấp này đã được ghi nhận.");
@@ -128,6 +130,25 @@ public class InvoiceService
         await _db.SaveChangesAsync();
         await RefreshOrderStatusAsync(inv);
         if (replaced != null) await RefreshOrderStatusAsync(replaced);
+    }
+
+    private async Task ValidatePurchaseMatchAsync(Invoice invoice)
+    {
+        var sourceIds = invoice.Lines.Where(l => l.GoodsPosted && l.SourceLineId.HasValue).Select(l => l.SourceLineId!.Value).Distinct().ToList();
+        if (invoice.Lines.Any(l => l.GoodsPosted && !l.SourceLineId.HasValue))
+            throw new BusinessException("Hóa đơn hàng tồn kho phải liên kết dòng đơn mua để đối chiếu 3 bên.");
+        var sources = await _db.PurchaseOrderLines.Include(l => l.PurchaseOrder).Include(l => l.Item).Where(l => sourceIds.Contains(l.Id)).ToDictionaryAsync(l => l.Id);
+        foreach (var line in invoice.Lines.Where(l => l.GoodsPosted))
+        {
+            if (!sources.TryGetValue(line.SourceLineId!.Value, out var poLine) || poLine.PurchaseOrderId != invoice.PurchaseOrderId || poLine.ItemId != line.ItemId)
+                throw new BusinessException("Dòng hóa đơn không thuộc đơn mua đang chọn; kiểm tra lại liên kết chứng từ.");
+            var quantityAlreadyInOtherInvoices = poLine.InvoicedQty - line.Quantity;
+            var remainingReceivable = poLine.ReceivedQty - poLine.ReturnedQty - quantityAlreadyInOtherInvoices;
+            if (line.Quantity > remainingReceivable)
+                throw new BusinessException($"Đối chiếu 3 bên: hóa đơn vượt lượng nhận ròng của {poLine.Item?.Code ?? "mặt hàng"}. Còn được lập tối đa {Math.Max(0, remainingReceivable):N3}; kiểm tra phiếu nhận/trả hàng hoặc hóa đơn khác.");
+            if (Math.Abs(line.UnitPrice - poLine.UnitPrice) > 0.5m)
+                throw new BusinessException($"Đối chiếu 3 bên: đơn giá hóa đơn {line.UnitPrice:N2} lệch đơn mua {poLine.UnitPrice:N2} quá dung sai 0,5. Điều chỉnh đơn mua/hóa đơn hoặc xử lý ngoại lệ trước khi ghi sổ.");
+        }
     }
 
     /// <summary>Điều kiện lập hóa đơn thay thế: hóa đơn bán đã phát hành, chưa thu tiền</summary>

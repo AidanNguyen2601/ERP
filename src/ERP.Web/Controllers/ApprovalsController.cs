@@ -17,8 +17,9 @@ public class ApprovalsController : ErpControllerBase
     private readonly SalesService _sales;
     private readonly AccountingService _acc;
     private readonly PayrollService _payroll;
-    public ApprovalsController(ErpDbContext db, WorkflowService wf, PurchaseService purchase, SalesService sales, AccountingService acc, PayrollService payroll) : base(db)
-    { _wf = wf; _purchase = purchase; _sales = sales; _acc = acc; _payroll = payroll; }
+    private readonly CashService _cash;
+    public ApprovalsController(ErpDbContext db, WorkflowService wf, PurchaseService purchase, SalesService sales, AccountingService acc, PayrollService payroll, CashService cash) : base(db)
+    { _wf = wf; _purchase = purchase; _sales = sales; _acc = acc; _payroll = payroll; _cash = cash; }
 
     public static string? DocUrl(IUrlHelper url, ApprovalDocType t, int id) => t switch
     {
@@ -30,6 +31,7 @@ public class ApprovalsController : ErpControllerBase
         ApprovalDocType.ProductionOrder => url.Action("Details", "Production", new { id }),
         ApprovalDocType.MaintenanceOrder => url.Action("Details", "MaintenanceOrders", new { id }),
         ApprovalDocType.MaintenancePlan => url.Action("Index", "MaintenancePlans"),
+        ApprovalDocType.CashPayment => url.Action("Details", "Cash", new { id }),
         _ => null
     };
 
@@ -63,6 +65,22 @@ public class ApprovalsController : ErpControllerBase
                 if (prSt == ApprovalStatus.Approved) pr.Status = RequestStatus.Approved; else if (prSt == ApprovalStatus.Rejected) pr.Status = RequestStatus.Draft;
                 await Db.SaveChangesAsync();
                 msg = prSt == ApprovalStatus.Pending ? $"Đã duyệt cấp của bạn – {WorkflowService.Describe(req)}." : prSt == ApprovalStatus.Rejected ? $"Đã từ chối đề nghị {req.DocNumber}, trở về nháp." : $"Đề nghị {req.DocNumber} đã được duyệt hoàn tất.";
+                break;
+            case ApprovalDocType.CashPayment:
+                var voucher = await Db.CashVouchers.Include(v => v.Allocations).FirstAsync(v => v.Id == req.DocId);
+                if (approve) await _cash.ValidatePendingVendorPaymentAsync(voucher);
+                var paymentStatus = await _wf.ActAsync(req, approve, comment);
+                if (paymentStatus == ApprovalStatus.Approved)
+                {
+                    await _cash.PostApprovedVendorPaymentAsync(voucher);
+                    msg = $"Thanh toán nhà cung cấp {voucher.Number} đã được duyệt và ghi sổ.";
+                }
+                else if (paymentStatus == ApprovalStatus.Rejected)
+                {
+                    await _cash.RejectPendingVendorPaymentAsync(voucher);
+                    msg = $"Thanh toán nhà cung cấp {voucher.Number} bị từ chối; phiếu đã hủy, chưa ghi sổ.";
+                }
+                else msg = $"Đã duyệt cấp hiện tại – {WorkflowService.Describe(req)}.";
                 break;
             case ApprovalDocType.ProductionOrder:
                 var mo = await Db.ProductionOrders.FirstAsync(p => p.Id == req.DocId);

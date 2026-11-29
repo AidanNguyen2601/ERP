@@ -59,9 +59,10 @@ public class CashController : ErpControllerBase
         if (!ModelState.IsValid) { await LoadAsync(form); return View("Form", form); }
         try
         {
-            var v = await _cash.CreateAsync(form);
-            var alloc = v.Allocations.Any() ? $" Đã cấn trừ {v.Allocations.Count} hóa đơn." : "";
-            Success($"Đã lập {v.Type.GetDisplayName().ToLower()} {v.Number} – {v.Amount.ToMoney()} đ.{alloc}");
+            var v = await _cash.CreateAsync(form, routeVendorPaymentForApproval: true);
+            var alloc = v.Allocations.Any() ? (v.Status == DocStatus.Draft ? $" Dự kiến cấn trừ {v.Allocations.Count} hóa đơn." : $" Đã cấn trừ {v.Allocations.Count} hóa đơn.") : "";
+            var pending = v.Status == DocStatus.Draft ? " Đã chuyển duyệt; chưa ghi sổ." : "";
+            Success($"Đã lập {v.Type.GetDisplayName().ToLower()} {v.Number} – {v.Amount.ToMoney()} đ.{alloc}{pending}");
             return RedirectToAction(nameof(Details), new { id = v.Id });
         }
         catch (BusinessException ex)

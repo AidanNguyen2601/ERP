@@ -37,3 +37,23 @@
     }
     </tbody>
 </table></div></div>
+@if (ar && User.CanAccounting())
+{
+    var collectionTasks = (List<CrmActivity>)ViewBag.CollectionTasks;
+    <div class="card mb-3 mt-3"><div class="card-header">Theo dõi thu hồi công nợ</div><div class="card-body">
+        <form asp-action="CollectionTask" method="post" class="row g-2 align-items-end">
+            <div class="col-md-3"><label class="form-label small">Khách hàng</label><select name="partnerId" class="form-select form-select-sm" required><option value="">-- Chọn --</option>@foreach (var row in rows) { <option value="@row.Partner.Id">@row.Partner.Code – @row.Partner.Name</option> }</select></div>
+            <div class="col-md-3"><label class="form-label small">Việc cần làm</label><input name="subject" class="form-control form-control-sm" placeholder="Gọi nhắc nợ / xác nhận cam kết" required /></div>
+            <div class="col-md-2"><label class="form-label small">Ngày theo dõi</label><input name="dueDate" type="date" value="@DateTime.Today.AddDays(7).Iso()" class="form-control form-control-sm" required /></div>
+            <div class="col-md-3"><label class="form-label small">Ghi chú / tranh chấp</label><input name="outcome" class="form-control form-control-sm" /></div>
+            <div class="col-md-1"><button class="btn btn-sm btn-outline-primary">Lưu</button></div>
+        </form>
+        @if (collectionTasks.Any())
+        {
+            <hr /><div class="small fw-semibold mb-1">Việc đang mở (30 mục gần nhất)</div>
+            <div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>Hạn</th><th>Khách hàng</th><th>Việc cần làm</th><th>Ghi chú</th></tr></thead><tbody>
+            @foreach (var task in collectionTasks) { <tr class="@(task.Date.Date < DateTime.Today ? "table-warning" : "")"><td>@task.Date.ToDate()</td><td>@task.Partner?.Name</td><td>@task.Subject.Replace("[THU HỒI] ", "")</td><td>@task.Outcome</td></tr> }
+            </tbody></table></div>
+        }
+    </div></div>
+}
