@@ -131,9 +131,9 @@ public static class Menu
         {
             new() { Key = "mo", Title = "Lệnh sản xuất", Icon = "bi-tools", Controller = "Production", Active = m => m.Is("Production") && m.Action is not ("Mrp" or "Outputs" or "Variance") },
             new() { Key = "bom", Title = "Định mức (BOM)", Icon = "bi-diagram-3", Controller = "Boms", Active = m => m.Is("Boms") },
-            new() { Key = "wc", Title = "Trung tâm sản xuất", Icon = "bi-building-gear", Controller = "WorkCenters", Active = m => m.Is("WorkCenters") },
             new() { Key = "mps", Title = "Kế hoạch tổng thể (MPS)", Icon = "bi-calendar-range", Controller = "Mps", Active = m => m.Is("Mps") },
             new() { Key = "mfg-schedule", Title = "Lập lịch theo năng lực", Icon = "bi-calendar-range", Controller = "Planning", Action = "Schedule", Visible = u => u.InAny(AppRoles.FinanceView + "," + AppRoles.Production), Active = m => m.Is("Planning", "Schedule") },
+            new() { Key = "mes-status", Title = "MES – trạng thái nguồn lực", Icon = "bi-activity", Controller = "Mes", Action = "Status", Visible = u => u.InAny(AppRoles.FinanceView + "," + AppRoles.Production + "," + AppRoles.Maintenance), Active = m => m.Is("Mes") || m.Is("WorkCenters") },
             new() { Key = "mrp", Title = "Hoạch định vật tư", Icon = "bi-clipboard-data", Controller = "Production", Action = "Mrp", Active = m => m.Is("Production", "Mrp") },
             new() { Key = "mfgout", Title = "Thống kê sản lượng", Icon = "bi-bar-chart-steps", Controller = "Production", Action = "Outputs", Active = m => m.Is("Production", "Outputs") },
             new() { Key = "mfgvar", Title = "Định mức vs thực tế", Icon = "bi-arrow-left-right", Controller = "Production", Action = "Variance", Visible = u => u.InAny(AppRoles.FinanceView + "," + AppRoles.Production), Active = m => m.Is("Production", "Variance") },

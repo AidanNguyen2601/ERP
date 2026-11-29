@@ -28,7 +28,8 @@ public class MaintenanceService
     private readonly AccountingService _acc;
     private readonly WorkflowService _wf;
     private readonly CurrentUser _user;
-    public MaintenanceService(ErpDbContext db, InventoryService inv, AccountingService acc, WorkflowService wf, CurrentUser user) { _db = db; _inv = inv; _acc = acc; _wf = wf; _user = user; }
+    private readonly MesEvents? _mes;
+    public MaintenanceService(ErpDbContext db, InventoryService inv, AccountingService acc, WorkflowService wf, CurrentUser user, MesEvents? mes = null) { _db = db; _inv = inv; _acc = acc; _wf = wf; _user = user; _mes = mes; }
 
     public static string Prefix(MaintenanceKind k) => k switch { MaintenanceKind.Breakdown => "SC", MaintenanceKind.Autonomous => "TPM", MaintenanceKind.Calibration => "HC", _ => "BD" };
 
@@ -115,9 +116,13 @@ public class MaintenanceService
     {
         var eq = await _db.Equipments.FindAsync(equipmentId);
         if (eq == null || eq.Status == EquipmentStatus.Retired) return;
+        var before = eq.Status;
         var active = await _db.MaintenanceOrders.Where(o => o.EquipmentId == equipmentId && o.Status == MaintenanceStatus.InProgress && o.Kind != MaintenanceKind.Autonomous).ToListAsync();
         eq.Status = active.Any(o => o.Kind == MaintenanceKind.Breakdown) ? EquipmentStatus.Down : active.Any() ? EquipmentStatus.UnderMaintenance : EquipmentStatus.Running;
         await _db.SaveChangesAsync();
+        // MES: máy hỏng / vào bảo trì → báo bộ phận kế hoạch xem xét lập lại lịch
+        if (eq.WorkCenterId != null && eq.Status != before && eq.Status is EquipmentStatus.Down or EquipmentStatus.UnderMaintenance && _mes != null)
+            await _mes.ResourceDownAsync(eq.WorkCenterId.Value, $"{eq.Code} {eq.Name} {(eq.Status == EquipmentStatus.Down ? "hỏng" : "đang bảo dưỡng")}");
     }
 
     public async Task StartAsync(MaintenanceOrder o)

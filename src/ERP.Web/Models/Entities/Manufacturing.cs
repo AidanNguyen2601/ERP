@@ -28,7 +28,7 @@ public enum OutsourceStatus
 }
 
 /// <summary>Trung tâm sản xuất / chuyền / tổ máy: nơi thực hiện công đoạn, có năng lực và đơn giá nhân công, SXC theo giờ</summary>
-public class WorkCenter
+public partial class WorkCenter
 {
     public int Id { get; set; }
     [Required(ErrorMessage = "Nhập mã"), StringLength(20)][Display(Name = "Mã")] public string Code { get; set; } = string.Empty;
@@ -73,7 +73,7 @@ public partial class Bom
 }
 
 /// <summary>Công đoạn của lệnh sản xuất (sao từ routing của định mức khi lập lệnh) để theo dõi tiến độ</summary>
-public class ProductionOperation
+public partial class ProductionOperation
 {
     public int Id { get; set; }
     /// <summary>Lịch theo năng lực hữu hạn (bộ lập lịch)</summary>

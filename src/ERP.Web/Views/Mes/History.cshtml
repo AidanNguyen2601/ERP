@@ -1,0 +1,27 @@
+@model List<ScheduleRun>
+@{ ViewData["Title"] = "Lịch sử lập lịch"; var run = ViewBag.Run as ScheduleRun; var changes = (List<ScheduleChange>)ViewBag.Changes; var centers = (Dictionary<int, string>)ViewBag.Centers; }
+<partial name="_MesNav" model="@("hist")" />
+<div class="row g-3">
+    <div class="col-lg-4"><div class="card"><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off"><tbody>
+        @foreach (var r in Model)
+        {
+            <tr class="@(run?.Id == r.Id ? "table-active" : "")"><td><a asp-action="History" asp-route-id="@r.Id">@r.At.ToString("dd/MM/yyyy HH:mm")</a><div class="small text-muted">@r.Trigger.GetDisplayName() · @r.UserName</div></td><td class="num small">@r.Moved thay đổi<div class="@(r.Late > 0 ? "text-danger" : "text-muted")">@r.Late trễ hạn</div></td></tr>
+        }
+        @if (!Model.Any()) { <tr><td class="text-center text-muted py-3">Chưa có lần lập lịch nào.</td></tr> }
+    </tbody></table></div></div></div>
+    <div class="col-lg-8">
+        @if (run != null)
+        {
+            <div class="card"><div class="card-header">@run.At.ToString("dd/MM/yyyy HH:mm") · @run.Trigger.GetDisplayName() @run.Note · @run.UserName</div><div class="card-body p-0"><table class="table table-sm mb-0">
+                <thead><tr><th>Lệnh · công đoạn</th><th>Lịch cũ</th><th>Lịch mới</th><th>Nguồn lực</th><th>Lý do</th></tr></thead><tbody>
+                @foreach (var c in changes)
+                {
+                    <tr><td class="small">@c.Operation?.ProductionOrder?.Number · @c.Operation?.Name</td><td class="small text-nowrap">@(c.OldStart != null ? c.OldStart.Value.ToString("dd/MM HH:mm") + " – " + c.OldEnd?.ToString("dd/MM HH:mm") : "—")</td>
+                        <td class="small text-nowrap">@c.NewStart.ToString("dd/MM HH:mm") – @c.NewEnd.ToString("dd/MM HH:mm")</td>
+                        <td class="small">@(c.OldWorkCenterId != null && c.OldWorkCenterId != c.NewWorkCenterId ? centers.GetValueOrDefault(c.OldWorkCenterId.Value) + " → " : "")@(c.NewWorkCenterId != null ? centers.GetValueOrDefault(c.NewWorkCenterId.Value) : "")</td><td class="small">@c.Why</td></tr>
+                }
+                @if (!changes.Any()) { <tr><td colspan="5" class="text-center text-muted py-3">Lần này không có thay đổi.</td></tr> }
+            </tbody></table></div></div>
+        }
+    </div>
+</div>

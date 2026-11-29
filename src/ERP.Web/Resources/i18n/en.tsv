@@ -6165,3 +6165,270 @@ ngày · mức phục vụ	days · service level
 Ứng viên đã được tuyển.	The candidate is already hired.
 – hết hạn	– expires
 ‹ Bảng kiểm kê đầy đủ	‹ Full stocktake sheet
+(không ghi)	(not recorded)
+(từ {0})	(from {0})
+; có thể chuyển sang nhóm {0}	; can switch to group {0}
+; dự kiến hoạt động lại {0}	; expected back in operation {0}
+; không có nguồn lực thay thế (nhóm tương đương)	; no replacement resource (equivalent group)
+Bình quân thực tế	Actual average
+Bảo dưỡng định kỳ lưỡi cưa	Periodic saw blade maintenance
+Bảo trì	Maintenance
+Chuyền / máy	Line / machine
+Chuyển nguồn lực thay thế	Switch to replacement resource
+Chuyển sang nguồn lực cùng nhóm tương đương khi máy hỏng / bận	Switch to a resource in the same equivalent group when a machine is down / busy
+Chuyển từ {0} (đang dừng / bận) sang {1}	Moved from {0} (down / busy) to {1}
+Chưa có chuyền / máy – khai báo ở “Danh mục nguồn lực”.	No lines / machines – declare them in “Resource catalog”.
+Chưa có lần lập lịch nào.	No scheduling runs yet.
+Chưa có quy tắc – dùng mặc định theo từng nguồn lực.	No rules – the defaults of each resource apply.
+Chưa có sản lượng ghi nhận theo nguồn lực trong kỳ.	No output recorded by resource in the period.
+Chưa có việc	No work yet
+Chưa khai báo định biên / năng suất.	No crew / productivity standards declared.
+Chưa khai báo.	Not declared.
+Chưa phân xưởng	No workshop
+Chỉ chuyển công đoạn sang chuyền hoặc máy.	Operations can only be moved to a line or machine.
+Chỉ gán được chuyền hoặc máy cho công đoạn.	Only a line or machine can be assigned to an operation.
+Chọn công đoạn bắt đầu:	Select the operation to start:
+Chọn nguồn lực loại Khuôn hoặc Công cụ.	Select a resource of type Mold or Tool.
+Chờ	Waiting
+Chờ bắt đầu {0} · {1}	Waiting to start {0} · {1}
+Chờ nguyên vật liệu – {0}	Waiting for materials – {0}
+Chờ {0} hoạt động lại	Waiting for {0} to be back in operation
+Các lần lập lịch gần đây	Recent scheduling runs
+Công cụ	Tool
+Công suất / ngày	Capacity / day
+Công đoạn không ở trạng thái đang làm.	The operation is not in progress.
+Công đoạn đang làm	Operation in progress
+Công đoạn đã hoàn thành – không đổi lịch.	The operation is done – its schedule cannot change.
+Công đoạn đã hoàn thành.	The operation is already done.
+Danh mục nguồn lực	Resource catalog
+Dừng	Down
+Dự kiến chạy lại	Expected to resume
+Dự kiến chạy lại (yyyy-MM-dd HH:mm), bỏ trống nếu chưa biết:	Expected to resume (yyyy-MM-dd HH:mm), leave blank if unknown:
+Ghi chú (VD: máy cưa CNC hỏng motor)	Note (e.g. CNC saw motor failure)
+Ghi chú (VD: vệ sinh dị ứng)	Note (e.g. allergen cleaning)
+Giảm đổi mã	Fewer changeovers
+Giờ máy	Machine hours
+Giữ nguyên công đoạn đã khóa (kéo thả tay)	Keep locked operations (manually dragged)
+Gom lệnh cùng nhóm hàng để giảm thời gian đổi mã	Group orders of the same item group to reduce changeover time
+Gán chuyền / máy, khuôn và nhân sự cho từng công đoạn	Assign line / machine, mold and staff to each operation
+Hạn hoàn thành {0} – xem xét lập lại lịch để chen lệnh.	Due {0} – consider rescheduling to fit the order in.
+Hệ thống (mẫu)	System (sample)
+Hỏng motor trục chính	Spindle motor failure
+Khai báo định mức	Declare standard
+Khi hai sản phẩm khác nhau chạy liên tiếp trên một nguồn lực, bộ lập lịch chen thêm thời gian đổi mã. Thứ tự áp dụng: quy tắc cụ thể nhất (nguồn lực + nhóm đi + nhóm đến) → quy tắc chung → mặc định của nguồn lực (cùng nhóm hàng: chỉ đổi mã; khác nhóm: đổi mã + vệ sinh). Tùy chọn “giảm đổi mã” khi lập lại lịch gom các lệnh cùng nhóm hàng liên tiếp.	When two different products run back to back on a resource, the scheduler inserts changeover time. Order of application: the most specific rule (resource + from group + to group) → general rule → resource default (same item group: setup only; different group: setup + cleaning). The “fewer changeovers” option when rescheduling groups orders of the same item group together.
+Khuôn	Mold
+Khuôn / công cụ	Mold / tool
+Khuôn kẹp định vị tủ 3 cánh	3-door cabinet clamping jig
+Không chuyển được.	Could not move.
+Không có công đoạn nào sẵn sàng tại nguồn lực này (lệnh phải đã phát).	No operation is ready at this resource (the order must be released).
+Không có công đoạn đang mở.	No open operations.
+Không có sự kiện nào ảnh hưởng đến lịch (máy hỏng, thiếu NVL, đơn gấp).	No events affect the schedule (machine breakdown, material shortage, urgent order).
+Không phát hiện xung đột nguồn lực trong lịch hiện tại.	No resource conflicts detected in the current schedule.
+Không tìm thấy công đoạn.	Operation not found.
+Không tìm thấy khuôn / công cụ.	Mold / tool not found.
+Không tìm thấy nguồn lực.	Resource not found.
+Kiểm tra	Check
+Kéo thả trên Gantt	Dragged on Gantt
+Loại nguồn lực	Resource type
+Lý do dừng (VD: hỏng motor, mất điện, thiếu người)?	Reason for stopping (e.g. motor failure, power outage, short staff)?
+Lần này không có thay đổi.	No changes this time.
+Lập lại lịch	Reschedule
+Lập lại lịch khi có thay đổi	Reschedule on changes
+Lập lịch ban đầu (dữ liệu mẫu)	Initial schedule (sample data)
+Lập lịch lần đầu	First scheduling
+Lập lịch thủ công	Manual scheduling
+Lệnh sản xuất chưa được phát hoặc đã kết thúc.	The production order is not released or has ended.
+Lệnh {0} được đặt mức ưu tiên {1}	Order {0} set to priority {1}
+Lệnh · công đoạn	Order · operation
+Lệnh đã kết thúc.	The order has ended.
+Lịch Gantt	Gantt schedule
+Lịch cũ	Old schedule
+Lịch dự kiến	Planned schedule
+Lịch hiện tại đã khớp với kết quả lập lịch – không có thay đổi.	The current schedule already matches the scheduling result – no changes.
+Lịch mới	New schedule
+Lịch sử lập lịch	Scheduling history
+Lịch sử lịch	Schedule history
+Lỗi %	Scrap %
+MES – trạng thái nguồn lực	MES – resource status
+Màu theo lệnh · vạch chéo = thời gian đổi mã / vệ sinh · viền đỏ = dự kiến trễ hạn · viền vàng = lệnh khẩn cấp · ⚠ = lệnh thiếu nguyên vật liệu. Lệnh xếp theo mức ưu tiên rồi hạn hoàn thành.	Colors by order · hatched = changeover / cleaning time · red outline = expected late · yellow outline = urgent order · ⚠ = order short of materials. Orders are sequenced by priority, then due date.
+Máy	Machine
+Máy hỏng / nguồn lực dừng	Machine breakdown / resource down
+Mất kết nối.	Connection lost.
+Mất điện	Power outage
+Mặc định theo nguồn lực (khai báo ở Danh mục nguồn lực)	Defaults per resource (declared in the Resource catalog)
+Mọi nguồn lực	All resources
+Mọi nhóm	All groups
+Mọi sản phẩm	All products
+Mỗi nguồn lực làm một công đoạn một lúc, năng lực ngày = số giờ làm × hiệu suất, bắt đầu 8h, nghỉ Chủ nhật; công đoạn sau bắt đầu khi công đoạn trước của lệnh xong; thời lượng theo năng suất định mức (nếu khai báo) hoặc phút kế hoạch − phút đã làm; chen thời gian đổi mã / vệ sinh khi chuyển sản phẩm; nguồn lực đang dừng / hỏng không được xếp việc đến khi hoạt động lại.	Each resource works on one operation at a time; daily capacity = working hours × efficiency, starting at 8:00, Sundays off; an operation starts when the order's previous operation ends; duration uses the standard rate (if declared) or planned minutes − minutes already worked; changeover / cleaning time is inserted when switching products; a resource that is down is not given work until it is back in operation.
+Mở khóa mọi công đoạn đã kéo thả?	Unlock all dragged operations?
+Mở lệnh	Open order
+NS / người-giờ	Output / person-hour
+NS lao động (SP/người-giờ)	Labor productivity (units/person-hour)
+NS thực tế	Actual rate
+NS thực tế (SP/giờ)	Actual rate (units/hour)
+NS thực tế = SL đạt ÷ giờ máy ghi nhận; NS / người-giờ = SL đạt ÷ (giờ máy × số người); bình quân thực tế là số người bình quân gia quyền theo giờ. Định mức lấy ở “Định biên & năng suất” (hoặc năng suất chuẩn của nguồn lực).	Actual rate = good quantity ÷ recorded machine hours; output / person-hour = good quantity ÷ (machine hours × people); actual average is the hour-weighted average headcount. Standards come from “Crew & productivity” (or the resource's standard rate).
+NS định mức	Standard rate
+NS định mức (SP/giờ)	Standard rate (units/hour)
+Nguồn lực	Resource
+Nguồn lực (MES)	Resources (MES)
+Nguồn lực không sẵn sàng	Resource unavailable
+Nguồn lực đang chạy một công đoạn khác – hoàn thành hoặc dừng công đoạn đó trước.	The resource is running another operation – complete or pause that operation first.
+Nguồn lực đang dừng / bảo trì – chọn "Chạy" trước khi bắt đầu công đoạn.	The resource is down / in maintenance – set it to "Run" before starting the operation.
+Người lập kế hoạch kéo thả	Planner dragged it
+Người đặt	Set by
+Nhân sự (định biên)	Staff (crew)
+Nhân sự nghỉ phép	Staff on leave
+Nhóm tương đương	Equivalent group
+Nhập lý do dừng.	Enter the reason for stopping.
+NĂNG SUẤT THỰC TẾ SO VỚI ĐỊNH MỨC	ACTUAL PRODUCTIVITY VS STANDARD
+Năng suất (SP / giờ)	Productivity (units / hour)
+Năng suất không âm.	Productivity must not be negative.
+Năng suất thực tế	Actual productivity
+Năng suất thực tế so với định mức	Actual productivity vs standard
+Năng suất định mức (SP / giờ)	Standard productivity (units / hour)
+Nội dung bảo trì?	Maintenance details?
+Phân bổ & xung đột	Allocation & conflicts
+Phân bổ nguồn lực	Resource allocation
+Quy tắc theo nhóm hàng	Rules by item group
+Rảnh	Idle
+SP / ngày	Units / day
+SP / người-giờ	Units / person-hour
+Sai thứ tự công đoạn	Wrong operation sequence
+Sang nhóm hàng	To item group
+Sang: mọi nhóm	To: all groups
+Súng phun sơn PU	PU spray gun
+Số phút không âm.	Minutes must not be negative.
+Sự kiện cần lập lại lịch	Events requiring rescheduling
+Theo lý do	By reason
+Thiếu NVL	Short of materials
+Thiếu người (nghỉ ốm)	Short staff (sick leave)
+Thiếu định biên	Short of crew
+Thuộc	Parent
+Thuộc (xưởng / chuyền)	Belongs to (workshop / line)
+Thêm quy tắc	Add rule
+Thời gian dừng	Downtime
+Thời gian dừng nguồn lực	Resource downtime
+Thời gian vệ sinh dây chuyền (phút)	Line cleaning time (minutes)
+Thời gian đổi mã hàng & vệ sinh	Changeover & cleaning time
+Thời gian đổi mã hàng (phút)	Item changeover time (minutes)
+Trùng khuôn / công cụ	Mold / tool clash
+Trùng lịch nguồn lực	Resource schedule clash
+Trùng nhân sự	Staff clash
+Trạng thái nguồn lực	Resource status
+Trạng thái:	Status:
+Tùy chọn lập lại lịch	Rescheduling options
+Tổ cắt ván thủ công (dự phòng)	Manual board cutting team (standby)
+Tổng thời gian dừng theo nguồn lực	Total downtime by resource
+Tủ 3 cánh lắp chậm hơn	3-door cabinets take longer to assemble
+Từ nhóm hàng	From item group
+Từ: mọi nhóm	From: all groups
+Tự làm mới mỗi 15 giây · cập nhật lúc	Auto-refreshes every 15 seconds · updated at
+Vệ sinh (phút)	Cleaning (min)
+Vệ sinh {0} phút	Cleaning {0} min
+Vị trí mới gây xung đột:	The new position causes conflicts:
+Vẫn chuyển công đoạn?	Move the operation anyway?
+Xem trước lịch mới	Preview new schedule
+Xem trước thay đổi ({0} công đoạn)	Preview of changes ({0} operations)
+Xung đột	Conflict
+Xung đột được kiểm tra trên lịch dự kiến: trùng giờ trên cùng máy / chuyền, trùng khuôn, nhân sự gán trùng giờ hoặc đang nghỉ phép đã duyệt, thiếu định biên, nguồn lực đang dừng / hỏng, sai thứ tự công đoạn. Lưu phân bổ vẫn được khi còn xung đột – người lập kế hoạch quyết định.	Conflicts are checked on the planned schedule: overlapping hours on the same machine / line, mold clashes, staff assigned at the same time or on approved leave, short crew, resource down / broken, wrong operation sequence. An allocation can still be saved with conflicts – the planner decides.
+Xóa định mức này?	Delete this standard?
+Xưởng sản xuất chính	Main production workshop
+Xếp lại theo ưu tiên / năng lực	Re-sequenced by priority / capacity
+cảnh báo	warning
+chưa lập lịch	not scheduled
+giảm đổi mã	fewer changeovers
+giờ hữu dụng	effective hours
+người	people
+nhưng {0} dự kiến bắt đầu {1}	but {0} is expected to start {1}
+phút	min
+xem ai rảnh	see who is free
+{0} ({1}, hạn {2})	{0} ({1}, due {2})
+{0} bắt đầu {1} trước khi công đoạn "{2}" kết thúc ({3})	{0} starts {1} before operation "{2}" ends ({3})
+{0} công đoạn dự kiến trễ hạn	{0} operations expected to be late
+{0} công đoạn thay đổi, {1} công đoạn dự kiến trễ hạn.	{0} operations changed, {1} operations expected to be late.
+{0} công đoạn đang xếp lịch trên nguồn lực này	{0} operations are scheduled on this resource
+{0} công đoạn đang xếp lịch trên nguồn lực này – xem xét lập lại lịch.	{0} operations are scheduled on this resource – consider rescheduling.
+{0} giờ/ngày {1}	{0} h/day {1}
+{0} lần	{0} times
+{0} lệnh có mức ưu tiên cao / khẩn cấp	{0} orders have high / urgent priority
+{0} lệnh thiếu nguyên vật liệu	{0} orders are short of materials
+{0} nghỉ {1}–{2} nhưng được gán cho {3}	{0} is on leave {1}–{2} but is assigned to {3}
+{0} thay đổi	{0} changes
+{0} thay đổi · {1} trễ	{0} changes · {1} late
+{0} trễ hạn	{0} late
+{0} {1} dùng cho cả {2} và {3} cùng lúc	{0} {1} is used by both {2} and {3} at the same time
+{0} {1} dừng: {2}	{0} {1} down: {2}
+{0} {1} đang {2}	{0} {1} is {2}
+{0} đang dừng / hỏng	{0} is down / broken
+{0} được gán cho {1} và {2} cùng lúc	{0} is assigned to {1} and {2} at the same time
+{0}: gán {1}/{2} người theo định biên của {3}	{0}: assigned {1}/{2} people per the crew of {3}
+{0}: {1} ({2}–{3}) trùng {4} ({5}–{6})	{0}: {1} ({2}–{3}) clashes with {4} ({5}–{6})
+· dừng	· down
+Áp dụng lịch mới ({0} thay đổi)	Apply new schedule ({0} changes)
+Áp dụng lịch mới cho {0} công đoạn?	Apply the new schedule to {0} operations?
+Đã bắt đầu công đoạn.	Operation started.
+Đã chuyển công đoạn	Operation moved
+Đã chuyển nguồn lực về chạy.	Resource set back to running.
+Đã khóa (kéo thả)	Locked (dragged)
+Đã lưu phân bổ nguồn lực.	Resource allocation saved.
+Đã lưu phân bổ nhưng còn xung đột:	Allocation saved but conflicts remain:
+Đã lưu phân bổ – có cảnh báo, xem bên dưới.	Allocation saved – there are warnings, see below.
+Đã lưu quy tắc đổi mã / vệ sinh.	Changeover / cleaning rule saved.
+Đã lưu định biên và năng suất định mức.	Crew and standard productivity saved.
+Đã lập lại lịch sản xuất – {0}	Production schedule rebuilt – {0}
+Đã lập lại lịch: {0} công đoạn thay đổi, {1} công đoạn dự kiến trễ hạn.	Rescheduled: {0} operations changed, {1} operations expected to be late.
+Đã mở khóa lịch – bộ lập lịch tự động sẽ xếp lại các công đoạn này.	Schedule unlocked – the automatic scheduler will re-sequence these operations.
+Đã nạp dữ liệu mẫu MES.	MES sample data loaded.
+Đã tạm dừng công đoạn.	Operation paused.
+Đã đặt trạng thái "{0}".	Status set to "{0}".
+Đã đặt ưu tiên {0} cho {1}. Vào "Lập lại lịch" để chen lệnh vào lịch.	Priority {0} set for {1}. Go to "Reschedule" to fit the order into the schedule.
+Đã đổi mức ưu tiên của {0}.	Priority of {0} changed.
+Đơn hàng gấp	Urgent order
+Đạt định mức	Meets standard
+Đạt định mức (%)	Meets standard (%)
+Đặt tay	Manual
+Định biên	Crew
+Định biên & năng suất	Crew & productivity
+Định biên & năng suất định mức	Crew & standard productivity
+Định biên (người / ca)	Crew (people / shift)
+Định biên (người)	Crew (people)
+Định biên tối thiểu 1 người.	The minimum crew is 1 person.
+Định mức chung	General standard
+Định mức riêng cho sản phẩm được ưu tiên hơn định mức chung của chuyền. Bộ lập lịch dùng năng suất định mức để tính thời gian chạy (số lượng ÷ SP/giờ); phân bổ nhân sự cảnh báo khi gán thiếu định biên; báo cáo “Năng suất thực tế” so sánh sản lượng ghi nhận với định mức này.	A product-specific standard takes precedence over the line's general standard. The scheduler uses the standard rate to compute run time (quantity ÷ units/hour); staff allocation warns when the crew is short; the “Actual productivity” report compares recorded output with this standard.
+Đổi	Change
+Đổi màu sơn: vệ sinh súng phun, buồng sơn	Paint color change: clean the spray gun and booth
+Đổi mã	Changeover
+Đổi mã & vệ sinh	Changeover & cleaning
+Đổi mã (phút)	Changeover (min)
+Đổi mã / vệ sinh (phút)	Changeover / cleaning (min)
+Đổi mã {0} phút	Changeover {0} min
+Đổi đồ gá khi đổi mẫu	Change fixtures when switching models
+đang bảo dưỡng	under maintenance
+đang diễn ra	in progress
+đang hỏng	broken down
+đến {0}	until {0}
+đổi mã {0} phút	changeover {0} min
+Ưu tiên:	Priority:
+– cảnh báo:	– warning:
+Chạy lại	Resume
+Tạm dừng CĐ	Pause op.
+Bắt đầu CĐ	Start op.
+Dự kiến chạy lại (yyyy-MM-dd HH:mm), bỏ trống nếu chưa biết	Expected to resume (yyyy-MM-dd HH:mm), leave blank if unknown
+Tiến độ lệnh	Order progress
+SP	units
+dừng	down
+Chưa có nguồn lực – khai báo ở Danh mục nguồn lực.	No resources – declare them in the Resource catalog.
+Cao	High
+Công đoạn đang làm tại nguồn lực	Operation in progress at the resource
+Công đoạn đã khóa (kéo thả)	Locked operation (dragged)
+Trạng thái: Chạy = có công đoạn đang làm · Dừng = hỏng / ngừng (đặt tay hoặc từ phân hệ bảo dưỡng) · Chờ = chờ công đoạn bắt đầu, chờ nguyên vật liệu hoặc chưa có việc · Bảo trì = đang bảo dưỡng. Trạng thái đặt tay được lưu kèm lý do để tính thời gian dừng; chọn “Chạy lại” để quay về tự động.	Status: Running = an operation is in progress · Down = broken / stopped (set manually or from the maintenance module) · Waiting = waiting for an operation to start, waiting for materials or no work · Maintenance = under maintenance. A manually set status is stored with its reason to compute downtime; choose “Resume” to return to automatic.
+Kéo thanh công đoạn để đổi giờ hoặc thả sang hàng nguồn lực khác; công đoạn kéo thả được khóa (	Drag an operation bar to change its time or drop it on another resource row; dragged operations are locked (
+= có công đoạn đang làm ·	= an operation is in progress ·
+= hỏng / ngừng (đặt tay hoặc từ phân hệ bảo dưỡng) ·	= broken / stopped (set manually or from the maintenance module) ·
+= chờ công đoạn bắt đầu, chờ nguyên vật liệu hoặc chưa có việc ·	= waiting for an operation to start, waiting for materials or no work ·
+= đang bảo dưỡng. Trạng thái đặt tay được lưu kèm lý do để tính thời gian dừng; chọn “Chạy lại” để quay về tự động.	= under maintenance. A manually set status is stored with its reason to compute downtime; choose “Resume” to return to automatic.
+Công đoạn đang mở	Open operations
+Xung đột nguồn lực ({0} lỗi, {1} cảnh báo)	Resource conflicts ({0} errors, {1} warnings)
+dự kiến hoạt động lại {0}	expected back in operation {0}
+không có nguồn lực thay thế (nhóm tương đương)	no replacement resource (equivalent group)
+có thể chuyển sang nhóm {0}	can switch to group {0}

@@ -92,6 +92,21 @@ public class ProductionController : ErpControllerBase
         return RedirectToAction(nameof(Details), new { id = po.Id });
     }
 
+    /// <summary>Đổi mức ưu tiên; nâng lên Cao / Khẩn cấp thì báo bộ phận kế hoạch xem xét lập lại lịch</summary>
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> SetPriority(int id, OrderPriority priority, [FromServices] MesEvents events)
+    {
+        if (!CanEdit) return Denied();
+        var po = await Db.ProductionOrders.FindAsync(id) ?? throw new BusinessException("Không tìm thấy lệnh.");
+        if (po.Status is ProductionStatus.Completed or ProductionStatus.Closed or ProductionStatus.Cancelled) throw new BusinessException("Lệnh đã kết thúc.");
+        var raised = priority > po.Priority && priority >= OrderPriority.High;
+        po.Priority = priority;
+        await Db.SaveChangesAsync();
+        if (raised) await events.UrgentOrderAsync(po);
+        Success(raised ? $"Đã đặt ưu tiên {priority.GetDisplayName()} cho {po.Number}. Vào \"Lập lại lịch\" để chen lệnh vào lịch." : $"Đã đổi mức ưu tiên của {po.Number}.");
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Submit(int id)
     {

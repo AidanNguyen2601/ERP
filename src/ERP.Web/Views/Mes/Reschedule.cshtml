@@ -1,0 +1,52 @@
+@{
+    ViewData["Title"] = "Lập lại lịch khi có thay đổi"; var can = (bool)ViewBag.CanEdit; var triggers = (List<ERP.Web.Controllers.MesController.Trigger>)ViewBag.Triggers;
+    var diffs = (List<ERP.Web.Services.CapacityScheduler.Diff>)ViewBag.Diffs; var runs = (List<ScheduleRun>)ViewBag.Runs; var reason = (ScheduleTrigger)ViewBag.Reason;
+    var moved = diffs.Where(d => d.Moved).ToList(); bool minimize = ViewBag.Minimize, alternates = ViewBag.Alternates, respect = ViewBag.RespectLocked;
+}
+<partial name="_MesNav" model="@("resched")" />
+<div class="row g-3">
+    <div class="col-lg-5">
+        <div class="card mb-3"><div class="card-header">Sự kiện cần lập lại lịch</div><div class="card-body p-0">
+            @foreach (var t in triggers)
+            {
+                <div class="p-2 border-bottom"><span class="badge @(t.Kind == ScheduleTrigger.ResourceDown ? "bg-danger" : t.Kind == ScheduleTrigger.MaterialShortage ? "bg-warning text-dark" : "bg-info text-dark")">@t.Kind.GetDisplayName()</span> <b class="small">@t.Title</b><div class="small text-muted">@t.Detail</div></div>
+            }
+            @if (!triggers.Any()) { <div class="p-3 text-center text-success small">Không có sự kiện nào ảnh hưởng đến lịch (máy hỏng, thiếu NVL, đơn gấp).</div> }
+        </div></div>
+        <div class="card"><div class="card-header">Tùy chọn lập lại lịch</div><div class="card-body">
+            <form method="get" class="small">
+                <div class="form-check"><input class="form-check-input" type="checkbox" name="alternates" value="true" checked="@alternates" /><input type="hidden" name="alternates" value="false" /><label class="form-check-label">Chuyển sang nguồn lực cùng nhóm tương đương khi máy hỏng / bận</label></div>
+                <div class="form-check"><input class="form-check-input" type="checkbox" name="minimize" value="true" checked="@minimize" /><input type="hidden" name="minimize" value="false" /><label class="form-check-label">Gom lệnh cùng nhóm hàng để giảm thời gian đổi mã</label></div>
+                <div class="form-check"><input class="form-check-input" type="checkbox" name="respectLocked" value="true" checked="@respect" /><input type="hidden" name="respectLocked" value="false" /><label class="form-check-label">Giữ nguyên công đoạn đã khóa (kéo thả tay)</label></div>
+                <button class="btn btn-sm btn-light border mt-2">Xem trước lịch mới</button>
+            </form>
+            <hr />
+            @if (can)
+            {
+                <form asp-action="RescheduleApply" method="post" class="row g-2" data-confirm="Áp dụng lịch mới cho @moved.Count công đoạn?">
+                    <input type="hidden" name="minimize" value="@minimize.ToString().ToLower()" /><input type="hidden" name="alternates" value="@alternates.ToString().ToLower()" /><input type="hidden" name="respectLocked" value="@respect.ToString().ToLower()" />
+                    <div class="col-12"><select name="reason" asp-items="Html.GetEnumSelectList<ScheduleTrigger>().Where(s => s.Value != ((int)ScheduleTrigger.Drag).ToString())" class="form-select form-select-sm"></select></div>
+                    <div class="col-12"><input name="note" class="form-control form-control-sm" placeholder="Ghi chú (VD: máy cưa CNC hỏng motor)" /></div>
+                    <div class="col-12"><button class="btn btn-primary btn-sm" disabled="@(!moved.Any())">Áp dụng lịch mới (@moved.Count thay đổi)</button> <span class="small text-muted">@ViewBag.Late công đoạn dự kiến trễ hạn</span></div>
+                </form>
+                <script>document.querySelector('select[name=reason]').value='@((int)reason)';</script>
+            }
+        </div></div>
+    </div>
+    <div class="col-lg-7">
+        <div class="card mb-3"><div class="card-header">Xem trước thay đổi (@moved.Count công đoạn)</div><div class="card-body p-0" style="max-height:420px;overflow:auto"><table class="table table-sm mb-0">
+            <thead><tr><th>Lệnh · công đoạn</th><th>Lịch cũ</th><th>Lịch mới</th><th>Nguồn lực</th><th>Ghi chú</th></tr></thead><tbody>
+            @foreach (var d in moved.OrderBy(d => d.Slot.Start))
+            {
+                var s = d.Slot;
+                <tr class="@(s.Late ? "table-danger" : "")"><td class="small">@s.Order.Number · @s.Op.Seq. @s.Op.Name @if (s.Order.Priority >= OrderPriority.High) { <span class="badge bg-danger">@s.Order.Priority.GetDisplayName()</span> }</td>
+                    <td class="small text-nowrap">@(d.OldStart?.ToString("dd/MM HH:mm") ?? "—")</td><td class="small text-nowrap">@s.Start.ToString("dd/MM HH:mm") – @s.End.ToString("dd/MM HH:mm")</td>
+                    <td class="small">@(d.OldCenterId != s.Center.Id && s.MovedFrom != null ? s.MovedFrom.Code + " → " : "")@s.Center.Code</td><td class="small">@s.Note @if (s.ChangeoverMinutes > 0) { <span class="text-muted">đổi mã @s.ChangeoverMinutes.ToQty() phút</span> } @if (s.Shortage) { <span class="badge bg-warning text-dark">Thiếu NVL</span> }</td></tr>
+            }
+            @if (!moved.Any()) { <tr><td colspan="5" class="text-center text-muted py-3">Lịch hiện tại đã khớp với kết quả lập lịch – không có thay đổi.</td></tr> }
+        </tbody></table></div></div>
+        <div class="card"><div class="card-header d-flex justify-content-between">Các lần lập lịch gần đây <a class="small" asp-action="History">Xem tất cả</a></div><div class="card-body p-0"><table class="table table-sm mb-0"><tbody>
+            @foreach (var r in runs) { <tr><td class="small text-nowrap">@r.At.ToString("dd/MM HH:mm")</td><td class="small">@r.Trigger.GetDisplayName() @r.Note</td><td class="small">@r.Moved thay đổi · @r.Late trễ</td><td class="small text-muted">@r.UserName</td><td><a class="small" asp-action="History" asp-route-id="@r.Id">Chi tiết</a></td></tr> }
+        </tbody></table></div></div>
+    </div>
+</div>

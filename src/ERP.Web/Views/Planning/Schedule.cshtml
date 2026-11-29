@@ -1,20 +1,34 @@
 @model List<ERP.Web.Services.ScheduleSlot>
 @{
     ViewData["Title"] = "Lập lịch sản xuất theo năng lực"; DateTime start = ViewBag.Start; int days = ViewBag.Days; var can = (bool)ViewBag.CanEdit;
-    var centers = Model.Select(s => s.Center).DistinctBy(c => c.Id).OrderBy(c => c.Code).ToList();
+    bool minimize = ViewBag.Minimize, alternates = ViewBag.Alternates;
+    var all = (List<WorkCenter>)ViewBag.Centers;
+    var centers = all.Where(c => c.Schedulable).OrderBy(c => c.Code).ToList();
     var end = start.Date.AddDays(days);
+    string P(double v) => v.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
     double Pct(DateTime t) => Math.Clamp((t - start.Date).TotalHours / (days * 24.0) * 100, 0, 100);
     var colors = new[] { "#4e79a7", "#f28e2b", "#59a14f", "#b07aa1", "#76b7b2", "#edc948", "#ff9da7", "#9c755f" };
     var orderColor = Model.Select(s => s.Order.Id).Distinct().Select((id, i) => (id, i)).ToDictionary(x => x.id, x => colors[x.i % colors.Length]);
     var late = Model.Where(s => s.Late).Select(s => s.Order).DistinctBy(o => o.Id).ToList();
+    var labels = new[] { "Đã chuyển công đoạn", "cảnh báo", "Mất kết nối.", "Không chuyển được.", "Vị trí mới gây xung đột:", "Vẫn chuyển công đoạn?" };
+    var dict = labels.ToDictionary(l => l, l => Lang.T(Context, l));
 }
-<partial name="_MfgNav" model="@("schedule")" />
+<partial name="_MesNav" model="@("gantt")" />
 <form method="get" class="toolbar">
     <span class="small">Bắt đầu</span><input name="start" type="date" value="@start.Iso()" class="form-control form-control-sm" style="width:auto" />
     <span class="small">Hiển thị</span><input name="days" type="number" value="@days" min="7" max="60" class="form-control form-control-sm" style="width:70px" /><span class="small">ngày</span>
+    <div class="form-check ms-2"><input class="form-check-input" type="checkbox" name="alternates" value="true" checked="@alternates" /><input type="hidden" name="alternates" value="false" /><label class="form-check-label small">Chuyển nguồn lực thay thế</label></div>
+    <div class="form-check"><input class="form-check-input" type="checkbox" name="minimize" value="true" checked="@minimize" /><input type="hidden" name="minimize" value="false" /><label class="form-check-label small">Giảm đổi mã</label></div>
     <button class="btn btn-sm btn-light border">Lập lịch</button>
 </form>
-@if (can) { <form asp-action="SaveSchedule" method="post" class="mb-2"><input type="hidden" name="start" value="@start.Iso()" /><button class="btn btn-sm btn-primary">Ghi lịch dự kiến vào công đoạn</button></form> }
+@if (can)
+{
+    <div class="d-flex gap-2 mb-2 flex-wrap">
+        <form asp-action="SaveSchedule" method="post"><input type="hidden" name="start" value="@start.Iso()" /><input type="hidden" name="minimize" value="@minimize.ToString().ToLower()" /><input type="hidden" name="alternates" value="@alternates.ToString().ToLower()" /><button class="btn btn-sm btn-primary">Ghi lịch dự kiến vào công đoạn</button></form>
+        @if (Model.Any(s => s.Locked)) { <form asp-action="Unlock" method="post" data-confirm="Mở khóa mọi công đoạn đã kéo thả?"><button class="btn btn-sm btn-outline-secondary"><i class="bi bi-unlock"></i> Mở khóa tất cả (@Model.Count(s => s.Locked))</button></form> }
+        <span class="small text-muted align-self-center">Kéo thanh công đoạn để đổi giờ hoặc thả sang hàng nguồn lực khác; công đoạn kéo thả được khóa (<i class="bi bi-lock-fill"></i>).</span>
+    </div>
+}
 @if (late.Any()) { <div class="alert alert-danger py-2 small"><b>Dự kiến trễ hạn:</b> @string.Join(", ", late.Select(o => $"{o.Number} (hạn {o.DueDate:dd/MM})"))</div> }
 <div class="card mb-3"><div class="card-body" style="overflow-x:auto">
     <div style="min-width:900px">
@@ -22,27 +36,85 @@
         @foreach (var c in centers)
         {
             var mine = Model.Where(s => s.Center.Id == c.Id && s.Start < end).ToList();
-            var hours = mine.Sum(s => (decimal)(s.End - s.Start).TotalHours);
             <div class="d-flex align-items-center border-top" style="height:38px">
-                <div style="width:160px" class="small"><b>@c.Code</b> @c.Name<div class="text-muted">@((c.HoursPerDay * c.Efficiency / 100).ToQty()) giờ/ngày</div></div>
-                <div class="position-relative flex-grow-1" style="height:30px">
+                <div style="width:160px" class="small"><b>@c.Code</b> @c.Name<div class="text-muted">@c.DailyHours.ToQty() giờ/ngày @(string.IsNullOrEmpty(c.AltGroup) ? "" : "· " + c.AltGroup)</div></div>
+                <div class="position-relative flex-grow-1 grow" data-center="@c.Id" style="height:30px">
                     @foreach (var s in mine)
                     {
-                        <a asp-controller="Production" asp-action="Details" asp-route-id="@s.Order.Id" title="@s.Order.Number · @s.Op.Name · @s.Start.ToString("dd/MM HH:mm") – @s.End.ToString("dd/MM HH:mm")@(s.Late ? " · TRỄ HẠN" : "")"
-                           style="position:absolute;top:2px;bottom:2px;left:@Pct(s.Start).ToString(System.Globalization.CultureInfo.InvariantCulture)%;width:@(Math.Max(0.4, Pct(s.End) - Pct(s.Start)).ToString(System.Globalization.CultureInfo.InvariantCulture))%;background:@orderColor[s.Order.Id];@(s.Late ? "outline:2px solid #dc3545;" : "")color:#fff;font-size:.7rem;overflow:hidden;white-space:nowrap;border-radius:3px;padding:2px;text-decoration:none">@s.Order.Number</a>
+                        var left = Pct(s.Start); var width = Math.Max(0.4, Pct(s.End) - Pct(s.Start)); var chPct = s.ChangeoverMinutes > 0 ? Math.Min(100, (double)s.ChangeoverMinutes / 60.0 / Math.Max(0.01, (s.End - s.Start).TotalHours) * 100) : 0;
+                        <div class="gbar" data-op="@s.Op.Id" data-start="@s.Start.ToString("yyyy-MM-ddTHH:mm")" data-url="@Url.Action("Details", "Production", new { id = s.Order.Id })"
+                             title="@s.Order.Number · @s.Op.Name · @s.Start.ToString("dd/MM HH:mm") – @s.End.ToString("dd/MM HH:mm")@(s.ChangeoverMinutes > 0 ? " · đổi mã " + s.ChangeoverMinutes.ToQty() + " phút" : "")@(s.Late ? " · TRỄ HẠN" : "")@(s.Shortage ? " · thiếu NVL" : "")@(s.Note != null ? " · " + s.Note : "")"
+                             style="position:absolute;top:2px;bottom:2px;left:@P(left)%;width:@P(width)%;background:@orderColor[s.Order.Id];@(s.Late ? "outline:2px solid #dc3545;" : "")@(s.Order.Priority == OrderPriority.Urgent ? "box-shadow:0 0 0 2px #ffc107;" : "")color:#fff;font-size:.7rem;overflow:hidden;white-space:nowrap;border-radius:3px;cursor:@(can && s.Op.Status != OperationStatus.Done ? "grab" : "pointer");user-select:none;touch-action:none">
+                            @if (chPct > 0) { <span style="position:absolute;left:0;top:0;bottom:0;width:@P(chPct)%;background:repeating-linear-gradient(45deg,rgba(0,0,0,.35),rgba(0,0,0,.35) 3px,rgba(255,255,255,.25) 3px,rgba(255,255,255,.25) 6px)"></span> }
+                            <span style="position:relative;padding:0 3px">@if (s.Locked) { <i class="bi bi-lock-fill"></i> }@s.Order.Number @(s.Shortage ? "⚠" : "")</span>
+                        </div>
                     }
                 </div>
             </div>
         }
-        @if (!centers.Any()) { <div class="text-muted text-center py-4">Không có công đoạn cần làm (lệnh sản xuất đang mở có công đoạn gắn trung tâm sản xuất).</div> }
+        @if (!centers.Any()) { <div class="text-muted text-center py-4">Chưa có chuyền / máy – khai báo ở “Danh mục nguồn lực”.</div> }
     </div>
 </div></div>
+<div class="small text-muted mb-3">Màu theo lệnh · vạch chéo = thời gian đổi mã / vệ sinh · viền đỏ = dự kiến trễ hạn · viền vàng = lệnh khẩn cấp · ⚠ = lệnh thiếu nguyên vật liệu. Lệnh xếp theo mức ưu tiên rồi hạn hoàn thành.</div>
 <div class="card"><div class="card-body p-0"><table class="table table-sm mb-0">
-    <thead><tr><th>Lệnh</th><th>Sản phẩm</th><th>Công đoạn</th><th>Trung tâm</th><th>Bắt đầu</th><th>Kết thúc</th><th>Hạn lệnh</th></tr></thead><tbody>
+    <thead><tr><th>Lệnh</th><th>Ưu tiên</th><th>Sản phẩm</th><th>Công đoạn</th><th>Nguồn lực</th><th>Bắt đầu</th><th>Kết thúc</th><th>Đổi mã</th><th>Hạn lệnh</th></tr></thead><tbody>
     @foreach (var s in Model.OrderBy(s => s.Start))
     {
-        <tr class="@(s.Late ? "table-danger" : "")"><td><a asp-controller="Production" asp-action="Details" asp-route-id="@s.Order.Id">@s.Order.Number</a></td><td class="small">@s.Order.Item?.Name</td><td>@s.Op.Seq. @s.Op.Name</td><td class="small">@s.Center.Code</td>
-            <td class="small">@s.Start.ToString("dd/MM HH:mm")</td><td class="small">@s.End.ToString("dd/MM HH:mm")</td><td class="small">@s.Order.DueDate.ToString("dd/MM/yyyy")</td></tr>
+        <tr class="@(s.Late ? "table-danger" : "")"><td><a asp-controller="Production" asp-action="Details" asp-route-id="@s.Order.Id">@s.Order.Number</a></td><td class="small">@s.Order.Priority.GetDisplayName()</td><td class="small">@s.Order.Item?.Name</td><td>@s.Op.Seq. @s.Op.Name @if (s.Locked) { <i class="bi bi-lock-fill text-primary"></i> }</td>
+            <td class="small">@s.Center.Code @if (s.MovedFrom != null) { <span class="text-muted">(từ @s.MovedFrom.Code)</span> }</td><td class="small">@s.Start.ToString("dd/MM HH:mm")</td><td class="small">@s.End.ToString("dd/MM HH:mm")</td>
+            <td class="small">@(s.ChangeoverMinutes > 0 ? s.ChangeoverMinutes.ToQty() + " phút" : "")</td><td class="small">@s.Order.DueDate.ToString("dd/MM/yyyy")</td></tr>
     }
 </tbody></table></div>
-<div class="card-footer small text-muted">Xếp lệnh theo hạn hoàn thành; mỗi trung tâm làm một công đoạn một lúc, năng lực ngày = số giờ làm × hiệu suất, bắt đầu 8h, nghỉ Chủ nhật; công đoạn sau bắt đầu khi công đoạn trước của lệnh xong; thời lượng = phút kế hoạch − phút đã làm.</div></div>
+<div class="card-footer small text-muted">Mỗi nguồn lực làm một công đoạn một lúc, năng lực ngày = số giờ làm × hiệu suất, bắt đầu 8h, nghỉ Chủ nhật; công đoạn sau bắt đầu khi công đoạn trước của lệnh xong; thời lượng theo năng suất định mức (nếu khai báo) hoặc phút kế hoạch − phút đã làm; chen thời gian đổi mã / vệ sinh khi chuyển sản phẩm; nguồn lực đang dừng / hỏng không được xếp việc đến khi hoạt động lại.</div></div>
+@if (can)
+{
+    <form id="dragForm" class="d-none">@Html.AntiForgeryToken()</form>
+    <div id="toast" class="position-fixed bottom-0 end-0 m-3 d-none" style="z-index:2000;max-width:420px"></div>
+}
+@section Scripts {
+<script>
+(function () {
+  var TT = @Json.Serialize(dict); function t(s) { return TT[s] || s; }
+  var CAN = @(can ? "true" : "false"), DAYS = @days, START = new Date('@start.Date.ToString("yyyy-MM-ddT00:00")');
+  var tokenEl = document.querySelector('#dragForm input[name=__RequestVerificationToken]');
+  var bars = document.querySelectorAll('.gbar'), rows = Array.prototype.slice.call(document.querySelectorAll('.grow'));
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function iso(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+  function toast(html, cls) { var t = document.getElementById('toast'); if (!t) return; t.className = 'position-fixed bottom-0 end-0 m-3 alert alert-' + cls; t.innerHTML = html; setTimeout(function () { t.classList.add('d-none'); }, 7000); }
+  function rowAt(x, y) { var el = document.elementFromPoint(x, y); while (el && !(el.classList && el.classList.contains('grow'))) el = el.parentElement; return el; }
+  function send(op, start, center, force) {
+    var body = new URLSearchParams({ __RequestVerificationToken: tokenEl.value, id: op, start: start, centerId: center, force: force });
+    return fetch('@Url.Action("MoveOp")', { method: 'POST', body: body, credentials: 'same-origin' }).then(function (r) { return r.json(); });
+  }
+  bars.forEach(function (b) {
+    var sx, sy, dragging = false, moved = false, row0, origStart;
+    b.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0) return;
+      sx = e.clientX; sy = e.clientY; dragging = CAN; moved = false; row0 = b.parentElement; origStart = new Date(b.dataset.start);
+      if (dragging) { b.setPointerCapture(e.pointerId); b.style.zIndex = 5; b.style.opacity = .85; }
+    });
+    b.addEventListener('pointermove', function (e) {
+      if (!dragging) return;
+      var dx = e.clientX - sx, dy = e.clientY - sy; if (Math.abs(dx) > 4 || Math.abs(dy) > 4) moved = true;
+      b.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+      rows.forEach(function (r) { r.style.background = ''; }); var r = rowAt(e.clientX, e.clientY); if (r) r.style.background = 'rgba(78,121,167,.15)';
+    });
+    b.addEventListener('pointerup', function (e) {
+      if (!dragging) { if (!moved) location.href = b.dataset.url; return; }
+      dragging = false; b.style.opacity = ''; b.style.zIndex = ''; rows.forEach(function (r) { r.style.background = ''; });
+      var dx = e.clientX - sx;
+      if (!moved) { b.style.transform = ''; location.href = b.dataset.url; return; }
+      var hours = dx / row0.clientWidth * DAYS * 24, ms = Math.round(hours * 2) / 2 * 3600000;   // làm tròn 30 phút
+      var target = rowAt(e.clientX, e.clientY) || row0, ns = new Date(origStart.getTime() + ms);
+      b.style.transform = '';
+      var op = b.dataset.op, center = target.dataset.center;
+      send(op, iso(ns), center, false).then(function (d) {
+        if (d.ok) { toast(t('Đã chuyển công đoạn') + (d.warnings && d.warnings.length ? ' – ' + t('cảnh báo') + ': ' + d.warnings.join('; ') : '.'), d.warnings && d.warnings.length ? 'warning' : 'success'); setTimeout(function () { location.reload(); }, 900); return; }
+        if (d.error) { toast(d.error, 'danger'); return; }
+        if (confirm(t('Vị trí mới gây xung đột:') + '\n- ' + d.conflicts.join('\n- ') + '\n\n' + t('Vẫn chuyển công đoạn?'))) send(op, iso(ns), center, true).then(function (d2) { if (d2.ok) location.reload(); else toast(d2.error || t('Không chuyển được.'), 'danger'); });
+      }).catch(function () { toast(t('Mất kết nối.'), 'danger'); });
+    });
+  });
+})();
+</script>
+}

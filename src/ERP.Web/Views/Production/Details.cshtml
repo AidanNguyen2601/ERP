@@ -27,6 +27,9 @@
             <div class="meta">Định mức <a asp-controller="Boms" asp-action="Details" asp-route-id="@Model.BomId">@bom.Code</a> (v@(bom.VersionNo)) · NVL từ @Model.MaterialWarehouse?.Name → TP vào @Model.FinishedWarehouse?.Name · @Model.StartDate.ToDate() → @Model.DueDate.ToDate()
                 @(Model.SalesOrder != null ? " · Phục vụ đơn " + Model.SalesOrder.Number : "") · Lập bởi @(Model.CreatedBy?.FullName ?? "Hệ thống")@(Model.ApprovedAt != null ? $" · Duyệt {Model.ApprovedAt.ToDate()}" : "")@(Model.ClosedDate != null ? $" · Đóng {Model.ClosedDate.ToDate()}" : "")</div>
             @if (parent != null) { <div class="meta">Bán thành phẩm cho lệnh <a asp-action="Details" asp-route-id="@parent.Id">@parent.Number</a></div> }
+            <div class="meta mt-1">Ưu tiên: <span class="badge @(Model.Priority >= OrderPriority.High ? "bg-danger" : "bg-secondary")">@Model.Priority.GetDisplayName()</span>
+                @if (can && Model.Status is not (ProductionStatus.Completed or ProductionStatus.Closed or ProductionStatus.Cancelled)) { <form asp-action="SetPriority" asp-route-id="@Model.Id" method="post" class="d-inline-flex gap-1 ms-2"><select name="priority" asp-items="Html.GetEnumSelectList<OrderPriority>()" class="form-select form-select-sm py-0" style="width:auto"></select><button class="btn btn-sm btn-light border py-0">Đổi</button></form><script>document.querySelector('select[name=priority]').value='@((int)Model.Priority)';</script> }
+                · <a asp-controller="Mes" asp-action="Allocation" asp-route-orderId="@Model.Id">Phân bổ nguồn lực</a></div>
             @if (!string.IsNullOrWhiteSpace(Model.Note)) { <div>@Model.Note</div> }</div>
         <div class="actions">
             @if (Model.Status is ProductionStatus.InProgress or ProductionStatus.Completed or ProductionStatus.Closed)

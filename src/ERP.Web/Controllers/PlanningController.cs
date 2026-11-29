@@ -85,20 +85,46 @@ public class PlanningController : ErpControllerBase
 
     // ------------------------------------------------------------------ lập lịch sản xuất
     [Authorize(Roles = AppRoles.FinanceView + "," + AppRoles.Production)]
-    public async Task<IActionResult> Schedule(DateTime? start, int days = 14)
+    public async Task<IActionResult> Schedule(DateTime? start, int days = 14, bool minimize = false, bool alternates = true)
     {
         var s = (start ?? DateTime.Today).Date.AddHours(8);
-        var slots = await _sched.ScheduleAsync(s, save: false);
-        ViewBag.Start = s; ViewBag.Days = Math.Clamp(days, 7, 60);
+        var slots = await _sched.PlanAsync(s, new SchedOptions(minimize, alternates));
+        ViewBag.Start = s; ViewBag.Days = Math.Clamp(days, 7, 60); ViewBag.Minimize = minimize; ViewBag.Alternates = alternates;
+        ViewBag.Centers = await Db.WorkCenters.Where(w => w.IsActive).OrderBy(w => w.Code).ToListAsync();
         ViewBag.CanEdit = User.InAny(AppRoles.Admin + "," + AppRoles.Production);
         return View(slots);
     }
 
     [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = AppRoles.Admin + "," + AppRoles.Production)]
-    public async Task<IActionResult> SaveSchedule(DateTime? start)
+    public async Task<IActionResult> SaveSchedule(DateTime? start, bool minimize = false, bool alternates = true)
     {
-        var slots = await _sched.ScheduleAsync((start ?? DateTime.Today).Date.AddHours(8), save: true);
+        var slots = await _sched.PlanAsync((start ?? DateTime.Today).Date.AddHours(8), new SchedOptions(minimize, alternates));
+        await _sched.ApplyAsync(slots, ScheduleTrigger.Manual, null);
         Success($"Đã ghi lịch dự kiến cho {slots.Count} công đoạn" + (slots.Any(x => x.Late) ? $"; {slots.Where(x => x.Late).Select(x => x.Order.Id).Distinct().Count()} lệnh dự kiến trễ hạn." : "."));
         return RedirectToAction(nameof(Schedule), new { start = start?.ToString("yyyy-MM-dd") });
+    }
+    /// <summary>Kéo thả trên Gantt: đổi giờ bắt đầu / nguồn lực của công đoạn. Có xung đột thì hỏi lại (force) trước khi lưu.</summary>
+    [HttpPost, ValidateAntiForgeryToken, NoTransaction, Authorize(Roles = AppRoles.Admin + "," + AppRoles.Production)]
+    public async Task<IActionResult> MoveOp(int id, DateTime start, int? centerId, bool force, [FromServices] AllocationService alloc)
+    {
+        await using var tx = await Db.Database.BeginTransactionAsync();
+        try
+        {
+            await _sched.MoveAsync(id, start, centerId);
+            var conflicts = await alloc.ConflictsAsync(operationId: id);
+            var errors = conflicts.Where(c => c.Level == "error").ToList();
+            if (errors.Count > 0 && !force) { await tx.RollbackAsync(); return Json(new { ok = false, conflicts = errors.Select(e => e.Message) }); }
+            await tx.CommitAsync();
+            return Json(new { ok = true, warnings = conflicts.Where(c => c.Level != "error").Select(c => c.Message) });
+        }
+        catch (BusinessException ex) { await tx.RollbackAsync(); return Json(new { ok = false, error = ex.Message }); }
+    }
+
+    [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = AppRoles.Admin + "," + AppRoles.Production)]
+    public async Task<IActionResult> Unlock(int? id)
+    {
+        await _sched.UnlockAsync(id);
+        Success("Đã mở khóa lịch – bộ lập lịch tự động sẽ xếp lại các công đoạn này.");
+        return RedirectToAction(nameof(Schedule));
     }
 }
