@@ -156,3 +156,50 @@ public class ScheduleChange
     public int? NewWorkCenterId { get; set; }
     [StringLength(200)] public string? Why { get; set; }
 }
+
+// =====================================================================
+//  MES: điều độ sản xuất (MESA-3)
+// =====================================================================
+public enum WorkJobStatus
+{
+    [Display(Name = "Đã phát")] Dispatched = 1,
+    [Display(Name = "Đang chạy")] InProgress = 2,
+    [Display(Name = "Hoàn thành")] Done = 3,
+    [Display(Name = "Đã hủy")] Cancelled = 4
+}
+
+/// <summary>Lệnh việc phát xuống xưởng: một công đoạn của lệnh sản xuất, chia theo mẻ / lô / ca, giao cho một chuyền hoặc máy</summary>
+public class WorkJob
+{
+    public int Id { get; set; }
+    [Required, StringLength(30)] public string Number { get; set; } = string.Empty;
+    public int ProductionOrderId { get; set; }
+    public ProductionOrder? ProductionOrder { get; set; }
+    public int? ProductionOperationId { get; set; }
+    public ProductionOperation? Operation { get; set; }
+    /// <summary>Chuyền / máy thực hiện</summary>
+    public int? WorkCenterId { get; set; }
+    public WorkCenter? WorkCenter { get; set; }
+    /// <summary>Xưởng quản lý chuyền (cha của chuyền)</summary>
+    public int? WorkshopId { get; set; }
+    public WorkCenter? Workshop { get; set; }
+    /// <summary>Số thứ tự mẻ trong công đoạn (1, 2, 3…)</summary>
+    public int BatchNo { get; set; } = 1;
+    [StringLength(40)] public string? LotNo { get; set; }
+    [StringLength(20)] public string Shift { get; set; } = "Ca 1";
+    [DataType(DataType.Date)] public DateTime PlannedDate { get; set; } = DateTime.Today;
+    public DateTime PlannedStart { get; set; }
+    public DateTime PlannedEnd { get; set; }
+    public decimal PlannedQty { get; set; }
+    public decimal GoodQty { get; set; }
+    public decimal ScrapQty { get; set; }
+    public decimal Minutes { get; set; }
+    public WorkJobStatus Status { get; set; } = WorkJobStatus.Dispatched;
+    public DateTime? StartedAt { get; set; }
+    public DateTime? FinishedAt { get; set; }
+    [StringLength(300)] public string? Note { get; set; }
+    public int? CreatedById { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.Now;
+    [NotMapped] public bool IsOpen => Status is WorkJobStatus.Dispatched or WorkJobStatus.InProgress;
+    [NotMapped] public decimal Remaining => Math.Max(0, PlannedQty - GoodQty);
+}

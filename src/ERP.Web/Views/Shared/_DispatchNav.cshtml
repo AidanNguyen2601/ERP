@@ -1,0 +1,5 @@
+@model string
+@{
+    (string Key, string Title, string Act)[] tabs = { ("send", "Phát lệnh xuống xưởng", "Index"), ("queue", "Hàng đợi tại xưởng", "Queue"), ("progress", "Tiến độ & cảnh báo trễ", "Progress"), ("close", "Hoàn thành & đóng lệnh", "Close") };
+}
+<div class="subnav">@foreach (var t in tabs) { <a class="@(Model == t.Key ? "active" : "")" asp-controller="Dispatch" asp-action="@t.Act">@t.Title</a> }</div>

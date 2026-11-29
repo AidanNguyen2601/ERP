@@ -1,0 +1,71 @@
+@model List<ProductionOrder>
+@{
+    ViewData["Title"] = "Điều độ – phát lệnh xuống xưởng";
+    var can = (bool)ViewBag.CanEdit;
+    var counts = (Dictionary<int, (int N, int Done, decimal Qty)>)ViewBag.Counts;
+    var po = ViewBag.Order as ProductionOrder;
+    var plan = ViewBag.Plan as DispatchPlan;
+    var jobs = (List<WorkJob>?)ViewBag.Jobs ?? new List<WorkJob>();
+    decimal batch = ViewBag.BatchSize; bool byShift = ViewBag.ByShift;
+    var ready = (List<ProductionOrder>)ViewBag.Ready;
+    var shops = (Dictionary<int, string>)ViewBag.ShopNames;
+}
+<partial name="_DispatchNav" model="@("send")" />
+<div class="row g-3">
+    <div class="col-lg-5">
+        <div class="card"><div class="card-header">Lệnh sản xuất đã phát – chờ điều độ</div><div class="card-body p-0"><table class="table table-sm table-hover mb-0">
+            <thead><tr><th>Lệnh</th><th>Sản phẩm</th><th class="num">SL</th><th>Hạn</th><th>Lệnh việc</th></tr></thead><tbody>
+            @foreach (var o in Model)
+            {
+                var c = counts.TryGetValue(o.Id, out var v) ? v : (0, 0, 0m);
+                <tr class="@(po?.Id == o.Id ? "table-active" : "")"><td><a asp-action="Index" asp-route-id="@o.Id">@o.Number</a> @if (o.Priority >= OrderPriority.High) { <span class="badge bg-danger">@o.Priority.GetDisplayName()</span> }</td>
+                    <td class="small">@o.Item?.Name</td><td class="num">@o.Quantity.ToQty()</td><td class="small">@o.DueDate.ToString("dd/MM")</td>
+                    <td class="small">@(c.Item1 == 0 ? "chưa phát" : $"{c.Item2}/{c.Item1} xong")</td></tr>
+            }
+            @if (!Model.Any()) { <tr><td colspan="5" class="text-center text-muted py-3">Chưa có lệnh sản xuất nào ở trạng thái đã phát.</td></tr> }
+        </tbody></table></div>
+        <div class="card-footer small text-muted">Chỉ lệnh đã phát (Released) hoặc đang sản xuất mới được phát xuống xưởng.@if (ready.Count > 0) { <span> Còn @ready.Count lệnh nháp / đã duyệt chưa phát: </span> @foreach (var r in ready.Take(5)) { <a asp-controller="Production" asp-action="Details" asp-route-id="@r.Id">@r.Number</a><span> </span> } }</div></div>
+    </div>
+    <div class="col-lg-7">
+    @if (po == null)
+    {
+        <div class="card"><div class="card-body text-muted">Chọn một lệnh sản xuất để chia mẻ / lô / ca và phát xuống chuyền. Mỗi công đoạn trong quy trình (routing) sẽ sinh ra các lệnh việc giao cho chuyền / máy tương ứng; xưởng được xác định theo chuyền cấp trên.</div></div>
+    }
+    else
+    {
+        <div class="card"><div class="card-header d-flex justify-content-between"><span>@po.Number · @po.Item?.Name · <b>@po.Quantity.ToQty()</b> @po.Item?.Unit · hạn @po.DueDate.ToString("dd/MM/yyyy")</span><a asp-controller="Production" asp-action="Details" asp-route-id="@po.Id" class="small">Chi tiết lệnh</a></div>
+        <div class="card-body">
+            <form method="get" class="row g-2 align-items-end mb-3"><input type="hidden" name="id" value="@po.Id" />
+                <div class="col-auto"><label class="form-label small mb-0">Cỡ mẻ (SP / mẻ, 0 = không chia mẻ)</label><input name="batchSize" type="number" step="0.001" min="0" value="@batch" class="form-control form-control-sm" style="width:170px" /></div>
+                <div class="col-auto form-check ms-2 mb-1"><input class="form-check-input" type="checkbox" name="byShift" value="true" id="byShift" @(byShift ? "checked" : "") /><label class="form-check-label small" for="byShift">Chia theo ca (@string.Join(", ", ((List<DispatchService.ShiftDef>)ViewBag.Shifts).Select(s => s.Name)))</label></div>
+                <div class="col-auto"><button class="btn btn-sm btn-outline-secondary">Xem trước</button></div></form>
+            @if (plan != null)
+            {
+                @foreach (var w in plan.Warnings) { <div class="alert alert-warning py-1 small mb-2">@w</div> }
+                @if (plan.Jobs.Any())
+                {
+                    <table class="table table-sm"><thead><tr><th>Công đoạn</th><th>Chuyền / máy</th><th>Xưởng</th><th>Mẻ</th><th>Lô</th><th>Ca</th><th>Bắt đầu</th><th>Kết thúc</th><th class="num">SL</th></tr></thead><tbody>
+                    @foreach (var j in plan.Jobs)
+                    {
+                        var op = po.Operations.First(x => x.Id == j.ProductionOperationId);
+                        <tr><td>@op.Seq. @op.Name</td><td>@op.WorkCenter?.Code</td><td class="small">@(j.WorkshopId != null && shops.TryGetValue(j.WorkshopId.Value, out var sn) ? sn : "")</td><td>@j.BatchNo</td><td class="small">@j.LotNo</td><td>@j.Shift</td><td class="small">@j.PlannedStart.ToString("dd/MM HH:mm")</td><td class="small">@j.PlannedEnd.ToString("dd/MM HH:mm")</td><td class="num">@j.PlannedQty.ToQty()</td></tr>
+                    }</tbody></table>
+                    @if (can) { <form asp-action="Send" asp-route-id="@po.Id" method="post"><input type="hidden" name="batchSize" value="@batch" /><input type="hidden" name="byShift" value="@(byShift ? "true" : "false")" /><button class="btn btn-primary btn-sm">Phát @plan.Jobs.Count lệnh việc xuống xưởng</button></form> }
+                }
+            }
+            else if (po.Status is not (ProductionStatus.Released or ProductionStatus.InProgress)) { <div class="alert alert-info py-1 small">Lệnh đang ở trạng thái "@po.Status.GetDisplayName()" – phát lệnh sản xuất trước khi phát xuống xưởng.</div> }
+        </div></div>
+        @if (jobs.Any())
+        {
+            <div class="card mt-3"><div class="card-header d-flex justify-content-between"><span>Lệnh việc đã phát (@jobs.Count(j => j.Status != WorkJobStatus.Cancelled))</span>
+                @if (can && jobs.Any(j => j.Status == WorkJobStatus.Dispatched)) { <form asp-action="Recall" asp-route-id="@po.Id" method="post" data-confirm="Thu hồi mọi lệnh việc chưa chạy để phát lại?"><button class="btn btn-sm btn-outline-danger py-0">Thu hồi lệnh việc chưa chạy</button></form> }</div>
+            <div class="card-body p-0"><table class="table table-sm mb-0"><thead><tr><th>Số</th><th>Công đoạn</th><th>Chuyền</th><th>Lô</th><th>Ca</th><th>Kế hoạch</th><th class="num">SL KH</th><th class="num">Đạt</th><th>TT</th></tr></thead><tbody>
+            @foreach (var j in jobs)
+            {
+                <tr class="@(j.Status == WorkJobStatus.Cancelled ? "text-muted" : "")"><td>@j.Number</td><td class="small">@j.Operation?.Seq. @j.Operation?.Name</td><td>@j.WorkCenter?.Code</td><td class="small">@j.LotNo</td><td>@j.Shift</td><td class="small">@j.PlannedStart.ToString("dd/MM HH:mm") – @j.PlannedEnd.ToString("HH:mm")</td><td class="num">@j.PlannedQty.ToQty()</td><td class="num">@j.GoodQty.ToQty()</td>
+                    <td><span class="badge @(j.Status == WorkJobStatus.Done ? "bg-success" : j.Status == WorkJobStatus.InProgress ? "bg-primary" : j.Status == WorkJobStatus.Cancelled ? "bg-secondary" : "bg-warning text-dark")">@j.Status.GetDisplayName()</span></td></tr>
+            }</tbody></table></div></div>
+        }
+    }
+    </div>
+</div>

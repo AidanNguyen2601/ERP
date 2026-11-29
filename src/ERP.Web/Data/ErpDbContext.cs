@@ -148,6 +148,7 @@ public class ErpDbContext : DbContext
     public DbSet<ResourceStandard> ResourceStandards => Set<ResourceStandard>();
     public DbSet<ChangeoverRule> ChangeoverRules => Set<ChangeoverRule>();
     public DbSet<ScheduleRun> ScheduleRuns => Set<ScheduleRun>();
+    public DbSet<WorkJob> WorkJobs => Set<WorkJob>();
     public DbSet<ScheduleChange> ScheduleChanges => Set<ScheduleChange>();
     public DbSet<ERP.Web.Services.BackupRecord> BackupRecords => Set<ERP.Web.Services.BackupRecord>();
     public DbSet<Lead> Leads => Set<Lead>();
@@ -319,6 +320,17 @@ public class ErpDbContext : DbContext
         modelBuilder.Entity<ChangeoverRule>().HasOne(x => x.WorkCenter).WithMany().HasForeignKey(x => x.WorkCenterId).OnDelete(DeleteBehavior.NoAction);
         modelBuilder.Entity<ScheduleChange>().HasOne(x => x.Operation).WithMany().HasForeignKey(x => x.ProductionOperationId).OnDelete(DeleteBehavior.NoAction);
         modelBuilder.Entity<ScheduleChange>().HasOne(x => x.Run).WithMany(r => r.Changes).HasForeignKey(x => x.ScheduleRunId);
+        modelBuilder.Entity<WorkJob>().HasIndex(x => x.Number).IsUnique();
+        modelBuilder.Entity<WorkJob>().HasIndex(x => new { x.ProductionOrderId, x.Status });
+        modelBuilder.Entity<WorkJob>().HasIndex(x => new { x.WorkCenterId, x.PlannedStart });
+        modelBuilder.Entity<WorkJob>().HasOne(x => x.ProductionOrder).WithMany().HasForeignKey(x => x.ProductionOrderId).OnDelete(DeleteBehavior.NoAction);
+        modelBuilder.Entity<WorkJob>().HasOne(x => x.Operation).WithMany().HasForeignKey(x => x.ProductionOperationId).OnDelete(DeleteBehavior.NoAction);
+        modelBuilder.Entity<WorkJob>().HasOne(x => x.WorkCenter).WithMany().HasForeignKey(x => x.WorkCenterId).OnDelete(DeleteBehavior.NoAction);
+        modelBuilder.Entity<WorkJob>().HasOne(x => x.Workshop).WithMany().HasForeignKey(x => x.WorkshopId).OnDelete(DeleteBehavior.NoAction);
+        modelBuilder.Entity<WorkJob>().Property(x => x.PlannedQty).HasPrecision(18, 3);
+        modelBuilder.Entity<WorkJob>().Property(x => x.GoodQty).HasPrecision(18, 3);
+        modelBuilder.Entity<WorkJob>().Property(x => x.ScrapQty).HasPrecision(18, 3);
+        modelBuilder.Entity<WorkJob>().Property(x => x.Minutes).HasPrecision(18, 2);
         modelBuilder.Entity<ReportSchedule>().HasIndex(x => new { x.IsActive, x.NextRunAt });
         modelBuilder.Entity<EmailOutbox>().HasIndex(x => x.CreatedAt);
         modelBuilder.Entity<Lead>().HasIndex(x => x.Code);

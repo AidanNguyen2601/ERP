@@ -13,10 +13,11 @@ public class ProductionController : ErpControllerBase
 {
     private readonly ProductionService _svc;
     private readonly ManufacturingService _mfg;
+    private readonly DispatchService _dispatch;
     private readonly BomService _boms;
     private readonly WorkflowService _wf;
     private readonly StockAvailabilityService _availability;
-    public ProductionController(ErpDbContext db, ProductionService svc, ManufacturingService mfg, BomService boms, WorkflowService wf, StockAvailabilityService availability) : base(db) { _svc = svc; _mfg = mfg; _boms = boms; _wf = wf; _availability = availability; }
+    public ProductionController(ErpDbContext db, ProductionService svc, ManufacturingService mfg, DispatchService dispatch, BomService boms, WorkflowService wf, StockAvailabilityService availability) : base(db) { _svc = svc; _mfg = mfg; _dispatch = dispatch; _boms = boms; _wf = wf; _availability = availability; }
     private bool CanEdit => User.InAny(AppRoles.ProductionTeam);
 
     private Task<ProductionOrder?> LoadAsync(int id) => Db.ProductionOrders.Include(p => p.Item).Include(p => p.Bom).ThenInclude(b => b!.Lines).Include(p => p.MaterialWarehouse).Include(p => p.FinishedWarehouse)
@@ -196,7 +197,7 @@ public class ProductionController : ErpControllerBase
     {
         if (!CanEdit) return Denied();
         var po = await LoadAsync(id) ?? throw new BusinessException("Không tìm thấy lệnh.");
-        await _mfg.CloseAsync(po);
+        await _dispatch.CloseAsync(po);
         Success($"Đã đóng lệnh {po.Number}.");
         return RedirectToAction(nameof(Details), new { id });
     }

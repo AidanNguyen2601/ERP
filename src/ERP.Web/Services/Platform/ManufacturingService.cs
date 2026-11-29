@@ -192,6 +192,7 @@ public class ManufacturingService
         if (po.Status != ProductionStatus.Completed) throw new BusinessException("Chỉ đóng lệnh đã hoàn thành.");
         var open = await _db.ProductionOrders.AnyAsync(p => p.ParentOrderId == po.Id && p.Status != ProductionStatus.Completed && p.Status != ProductionStatus.Closed && p.Status != ProductionStatus.Cancelled);
         if (open) throw new BusinessException("Còn lệnh sản xuất bán thành phẩm chưa hoàn thành.");
+        if (await _db.WorkJobs.AnyAsync(j => j.ProductionOrderId == po.Id && (j.Status == WorkJobStatus.Dispatched || j.Status == WorkJobStatus.InProgress))) throw new BusinessException("Còn lệnh việc tại xưởng chưa hoàn thành hoặc chưa hủy.");
         po.Status = ProductionStatus.Closed; po.ClosedDate = DateTime.Today;
         await _db.SaveChangesAsync();
     }

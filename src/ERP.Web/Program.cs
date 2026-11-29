@@ -76,6 +76,7 @@ builder.Services.AddScoped<ERP.Web.Services.ResourceStateService>();
 builder.Services.AddScoped<ERP.Web.Services.AllocationService>();
 builder.Services.AddScoped<ERP.Web.Services.ProductivityService>();
 builder.Services.AddScoped<ERP.Web.Services.MesEvents>();
+builder.Services.AddScoped<ERP.Web.Services.DispatchService>();
 builder.Services.AddScoped<ERP.Web.Services.ServiceDesk>();
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<ERP.Web.Services.PermissionService>();

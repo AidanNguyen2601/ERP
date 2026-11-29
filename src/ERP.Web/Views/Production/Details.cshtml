@@ -32,6 +32,8 @@
                 · <a asp-controller="Mes" asp-action="Allocation" asp-route-orderId="@Model.Id">Phân bổ nguồn lực</a></div>
             @if (!string.IsNullOrWhiteSpace(Model.Note)) { <div>@Model.Note</div> }</div>
         <div class="actions">
+            @if (Model.Status is ProductionStatus.Released or ProductionStatus.InProgress) { <a asp-controller="Dispatch" asp-action="Index" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-secondary">Điều độ xuống xưởng</a> }
+            @if (Model.Status is ProductionStatus.Completed) { <a asp-controller="Dispatch" asp-action="Close" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-secondary">Kiểm tra đóng lệnh</a> }
             @if (Model.Status is ProductionStatus.InProgress or ProductionStatus.Completed or ProductionStatus.Closed)
             { <partial name="_QcButton" model="@(new QcLink("productionId", Model.Id, Model.Number, new List<(int, string)> { (Model.ItemId, Model.Item?.Name ?? "") }))" /> }
             @if (can && Model.Status == ProductionStatus.Draft) { <form asp-action="Submit" asp-route-id="@Model.Id" method="post"><button class="btn btn-sm btn-outline-primary">Gửi duyệt</button></form> }

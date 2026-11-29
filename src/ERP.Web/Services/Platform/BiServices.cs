@@ -30,6 +30,7 @@ public class AlertService
         ("credit", "Vượt hạn mức công nợ khách hàng", "Công nợ phải thu của khách vượt hạn mức đã đặt", 0, ""),
         ("crm-tasks", "Công việc CRM quá hạn", "Công việc chăm sóc khách hàng quá hạn chưa hoàn thành", 0, ""),
         ("quotes", "Báo giá sắp hết hiệu lực", "Báo giá hết hiệu lực trong N ngày tới", 3, "ngày"),
+        ("mes-delay", "Lệnh sản xuất / lệnh việc trễ tiến độ", "Lệnh sản xuất thực tế thấp hơn kế hoạch quá N điểm %, dự kiến xong sau hạn, lệnh việc chưa bắt đầu hoặc quá giờ", 10, "điểm %"),
     };
 
     public async Task EnsureRulesAsync()
@@ -114,6 +115,14 @@ public class AlertService
             var lim = today.AddDays((double)qd);
             foreach (var q in await _db.SalesQuotes.Include(q => q.Customer).Where(q => (q.Status == QuoteStatus.Sent || q.Status == QuoteStatus.Approved) && q.ValidUntil >= today && q.ValidUntil <= lim).Take(20).ToListAsync())
                 list.Add(new AlertItem("quotes", "info", $"Báo giá hết hiệu lực {q.ValidUntil:dd/MM}", $"{q.Number} · {q.Customer?.Name} · {q.Total.ToMoney()} đ", "Quotes", "Details", new { id = q.Id }));
+        }
+        if (on.TryGetValue("mes-delay", out var tol))
+        {
+            var nowM = now ?? DateTime.Now;
+            foreach (var p in (await ProgressCore.ComputeAsync(_db, tol, nowM)).Where(p => p.Health != "ok").Take(30))
+                list.Add(new AlertItem("mes-delay", p.Health == "late" ? "danger" : "warning", p.Health == "late" ? "Lệnh sản xuất trễ tiến độ" : "Lệnh sản xuất chậm so với kế hoạch", $"{p.Order.Number} · {p.Order.Item?.Name} · {p.Reason}", "Dispatch", "Progress"));
+            foreach (var l in (await ProgressCore.LateJobsAsync(_db, nowM)).Take(30))
+                list.Add(new AlertItem("mes-delay", "warning", $"Lệnh việc trễ – {l.Reason}", $"{l.Job.Number} · {l.Job.ProductionOrder?.Number} · {l.Job.WorkCenter?.Code} · {l.Job.Shift} · trễ {l.Minutes} phút", "Dispatch", "Queue"));
         }
         return list.OrderBy(a => a.Level == "danger" ? 0 : a.Level == "warning" ? 1 : 2).ToList();
     }
@@ -230,6 +239,7 @@ public class BiBackgroundService : BackgroundService
         var now = DateTime.Now;
         await DailyDigestAsync(scope.ServiceProvider, db, now, ct);
         await AutoBackupAsync(scope.ServiceProvider, now);
+        await DelayWatchAsync(scope.ServiceProvider, db, now);
         var due = await db.ReportSchedules.Include(s => s.SavedReport).Where(s => s.IsActive && s.NextRunAt <= now).ToListAsync(ct);
         var svc = scope.ServiceProvider.GetRequiredService<ReportScheduleService>();
         foreach (var s in due) await svc.RunAsync(s);
@@ -251,6 +261,27 @@ public class BiBackgroundService : BackgroundService
                 }
                 await db.SaveChangesAsync(ct);
             }
+        }
+    }
+
+    private static DateTime _lastDelayCheck = DateTime.MinValue;
+
+    /// <summary>Điều độ sản xuất: 10 phút một lần gửi thông báo cho tổ sản xuất về lệnh trễ / chậm (mỗi lệnh một lần mỗi ngày)</summary>
+    private static async Task DelayWatchAsync(IServiceProvider sp, ErpDbContext db, DateTime now)
+    {
+        if (now - _lastDelayCheck < TimeSpan.FromMinutes(10)) return;
+        _lastDelayCheck = now;
+        var rule = await db.AlertRules.AsNoTracking().FirstOrDefaultAsync(r => r.Key == "mes-delay");
+        if (rule is { IsEnabled: false }) return;
+        var late = (await ProgressCore.ComputeAsync(db, rule?.Threshold ?? DispatchService.DefaultTolerancePct, now)).Where(p => p.Health == "late").ToList();
+        if (late.Count == 0) return;
+        var notify = sp.GetRequiredService<NotificationService>();
+        var today = now.Date;
+        foreach (var p in late)
+        {
+            var title = $"Lệnh {p.Order.Number} trễ tiến độ";
+            if (await db.Notifications.AnyAsync(n => n.Source == "MES" && n.Title == title && n.CreatedAt >= today)) continue;
+            await notify.NotifyAsync(new[] { AppRoles.Production, AppRoles.Admin }, null, title, p.Reason, "/Dispatch/Progress", "danger", "MES");
         }
     }
 
