@@ -66,13 +66,15 @@ public class InvoicesController : ErpControllerBase
         var i = await Db.Invoices.Include(x => x.Lines).FirstOrDefaultAsync(x => x.Id == id);
         if (i == null) return NotFound();
         if (i.Status != InvoiceStatus.Draft) { Error("Chỉ sửa hóa đơn nháp."); return RedirectToAction(nameof(Details), new { id }); }
+        if (await Db.ApprovalRequests.AnyAsync(r => r.DocType == ApprovalDocType.PurchaseInvoiceVariance && r.DocId == id && r.Status == ApprovalStatus.Pending))
+        { Error("Hóa đơn đang chờ duyệt ngoại lệ giá nên chưa thể sửa."); return RedirectToAction(nameof(Details), new { id }); }
         var f = new InvoiceForm
         {
             Id = i.Id, Direction = i.Direction, Date = i.Date, DueDate = i.DueDate, PartnerId = i.PartnerId, Series = i.Series, InvoiceNo = i.InvoiceNo, Note = i.Note,
             SalesOrderId = i.SalesOrderId, PurchaseOrderId = i.PurchaseOrderId, Number = i.Number, CurrencyCode = i.CurrencyCode, ExchangeRate = i.ExchangeRate, ContractId = i.ContractId,
-            Lines = i.Lines.OrderBy(l => l.Id).Select(l => new LineInput { Id = l.Id, ItemId = l.ItemId, Description = l.Description, Quantity = l.Quantity, UnitPrice = i.CurrencyCode == "VND" ? l.UnitPrice : l.FcUnitPrice, VatRate = l.VatRate, AccountId = l.AccountId }).ToList()
+            Lines = i.Lines.OrderBy(l => l.Id).Select(l => new LineInput { Id = l.Id, SourceLineId = l.SourceLineId, ItemId = l.ItemId, Description = l.Description, Quantity = l.Quantity, UnitPrice = i.CurrencyCode == "VND" ? l.UnitPrice : l.FcUnitPrice, VatRate = l.VatRate, AccountId = l.AccountId }).ToList()
         };
-        await LoadAsync(f, i.SalesOrderId == null && i.PurchaseOrderId == null);
+        await LoadAsync(f, i.SalesOrderId == null);
         return View("Form", f);
     }
 
@@ -91,6 +93,8 @@ public class InvoicesController : ErpControllerBase
             inv = await Db.Invoices.Include(x => x.Lines).FirstAsync(x => x.Id == form.Id);
             if (inv.Status != InvoiceStatus.Draft) throw new BusinessException("Hóa đơn đã phát hành.");
             fromOrder = inv.SalesOrderId != null || inv.PurchaseOrderId != null;
+            if (await Db.ApprovalRequests.AnyAsync(r => r.DocType == ApprovalDocType.PurchaseInvoiceVariance && r.DocId == inv.Id && r.Status == ApprovalStatus.Pending))
+                throw new BusinessException("Hóa đơn đang chờ duyệt ngoại lệ giá nên chưa thể sửa.");
         }
         var lines = form.Lines.Where(l => l.ItemId != null || !string.IsNullOrWhiteSpace(l.Description)).ToList();
         if (!fromOrder && !lines.Any()) ModelState.AddModelError("", "Nhập ít nhất một dòng hàng hóa / dịch vụ.");
@@ -104,6 +108,21 @@ public class InvoicesController : ErpControllerBase
             inv.CurrencyCode = string.IsNullOrWhiteSpace(form.CurrencyCode) ? "VND" : form.CurrencyCode;
             inv.ExchangeRate = inv.CurrencyCode == "VND" ? 1 : form.ExchangeRate > 0 ? form.ExchangeRate : await _fx.RateAsync(inv.CurrencyCode, form.Date);
             if (inv.ExchangeRate <= 0) throw new BusinessException($"Chưa có tỷ giá {inv.CurrencyCode} – nhập tỷ giá trên hóa đơn.");
+        }
+        else if (inv.PurchaseOrderId != null)
+        {
+            var submitted = form.Lines.Where(l => l.SourceLineId.HasValue).ToList();
+            if (submitted.Count != inv.Lines.Count || submitted.Select(l => l.SourceLineId).Distinct().Count() != inv.Lines.Count
+                || inv.Lines.Any(x => submitted.All(l => l.SourceLineId != x.SourceLineId)))
+                throw new BusinessException("Không được thêm, xóa hoặc đổi liên kết dòng PO trên hóa đơn mua.");
+            foreach (var input in submitted)
+            {
+                var line = inv.Lines.Single(x => x.SourceLineId == input.SourceLineId);
+                if (input.Quantity <= 0 || input.UnitPrice < 0) throw new BusinessException("Số lượng phải > 0 và đơn giá không âm.");
+                var source = await Db.PurchaseOrderLines.FirstAsync(x => x.Id == line.SourceLineId);
+                source.InvoicedQty += input.Quantity - line.Quantity;
+                line.Quantity = input.Quantity; line.UnitPrice = input.UnitPrice; line.FcUnitPrice = 0;
+            }
         }
         if (!fromOrder)
         {
@@ -197,6 +216,8 @@ public class InvoicesController : ErpControllerBase
     {
         var inv = await Db.Invoices.Include(x => x.Lines).FirstOrDefaultAsync(x => x.Id == id);
         if (inv == null) return NotFound();
+        if (await Db.ApprovalRequests.AnyAsync(r => r.DocType == ApprovalDocType.PurchaseInvoiceVariance && r.DocId == id && r.Status == ApprovalStatus.Pending))
+            throw new BusinessException("Hóa đơn đang chờ duyệt ngoại lệ giá nên chưa thể xóa.");
         var dir = inv.Direction;
         await _svc.DeleteDraftAsync(inv);
         Success("Đã xóa hóa đơn nháp.");
@@ -230,7 +251,7 @@ public class InvoicesController : ErpControllerBase
             Items = await ItemsAsync(i => f.Direction == InvoiceDirection.Sales ? i.Type == ItemType.Service : true),
             Accounts = (await PostableAccountsAsync()).Where(a => f.Direction == InvoiceDirection.Sales ? a.Code.StartsWith("5") || a.Code.StartsWith("7") : a.Code[0] is '6' or '8' or '2' or '1').ToList(),
             AllowFreeText = true, ShowAccount = true, ShowVat = true, PriceSource = f.Direction == InvoiceDirection.Sales ? "sale" : "cost",
-            Lines = f.Lines
+            Lines = f.Lines, CanAddRemove = f.PurchaseOrderId == null
         };
         if (!editableLines && f.Id != 0)
             ViewBag.FixedLines = await Db.InvoiceLines.Include(l => l.Item).Where(l => l.InvoiceId == f.Id).ToListAsync();

@@ -43,6 +43,7 @@ public class UserFormViewModel
 public class LineInput
 {
     public int Id { get; set; }
+    public int? SourceLineId { get; set; }
     public int? ItemId { get; set; }
     public string? Description { get; set; }
     public decimal Quantity { get; set; }
@@ -65,6 +66,7 @@ public class LineInput
 /// <summary>Cấu hình bảng dòng hàng (_ItemLines)</summary>
 public class LineEditorOptions
 {
+    public bool CanAddRemove { get; set; } = true;
     public string PriceSource { get; set; } = "sale";   // sale | cost
     public bool ShowPrice { get; set; } = true;
     public bool ShowDiscount { get; set; }

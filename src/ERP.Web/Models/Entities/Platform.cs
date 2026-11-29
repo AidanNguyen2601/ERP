@@ -74,6 +74,7 @@ public enum ApprovalDocType
     [Display(Name = "Phiếu bảo dưỡng / sửa chữa")] MaintenanceOrder = 7,
     [Display(Name = "Kế hoạch bảo dưỡng")] MaintenancePlan = 8,
     [Display(Name = "Thanh toán nhà cung cấp")] CashPayment = 9,
+    [Display(Name = "Ngoại lệ giá hóa đơn mua")] PurchaseInvoiceVariance = 10,
 }
 
 public enum ApprovalStatus

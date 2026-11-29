@@ -18,8 +18,9 @@ public class ApprovalsController : ErpControllerBase
     private readonly AccountingService _acc;
     private readonly PayrollService _payroll;
     private readonly CashService _cash;
-    public ApprovalsController(ErpDbContext db, WorkflowService wf, PurchaseService purchase, SalesService sales, AccountingService acc, PayrollService payroll, CashService cash) : base(db)
-    { _wf = wf; _purchase = purchase; _sales = sales; _acc = acc; _payroll = payroll; _cash = cash; }
+    private readonly InvoiceService _invoices;
+    public ApprovalsController(ErpDbContext db, WorkflowService wf, PurchaseService purchase, SalesService sales, AccountingService acc, PayrollService payroll, CashService cash, InvoiceService invoices) : base(db)
+    { _wf = wf; _purchase = purchase; _sales = sales; _acc = acc; _payroll = payroll; _cash = cash; _invoices = invoices; }
 
     public static string? DocUrl(IUrlHelper url, ApprovalDocType t, int id) => t switch
     {
@@ -32,6 +33,7 @@ public class ApprovalsController : ErpControllerBase
         ApprovalDocType.MaintenanceOrder => url.Action("Details", "MaintenanceOrders", new { id }),
         ApprovalDocType.MaintenancePlan => url.Action("Index", "MaintenancePlans"),
         ApprovalDocType.CashPayment => url.Action("Details", "Cash", new { id }),
+        ApprovalDocType.PurchaseInvoiceVariance => url.Action("Details", "Invoices", new { id }),
         _ => null
     };
 
@@ -134,6 +136,11 @@ public class ApprovalsController : ErpControllerBase
                 if (run.Status != DocStatus.Draft) return "";
                 await _payroll.PostAsync(run);
                 return $"Đã hạch toán bảng lương tháng {run.Month:00}/{run.Year}.";
+            case ApprovalDocType.PurchaseInvoiceVariance:
+                var invoice = await Db.Invoices.Include(i => i.Lines).FirstAsync(i => i.Id == req.DocId);
+                if (invoice.Status != InvoiceStatus.Draft) return "";
+                await _invoices.IssueAsync(invoice);
+                return $"Đã ghi sổ hóa đơn mua {invoice.InvoiceNo} sau khi duyệt ngoại lệ giá.";
         }
         return "";
     }

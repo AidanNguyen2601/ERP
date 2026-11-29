@@ -70,6 +70,7 @@ builder.Services.AddScoped<ERP.Web.Services.ChannelService>();
 builder.Services.AddScoped<ERP.Web.Services.ComplianceService>();
 builder.Services.AddScoped<ERP.Web.Services.TalentService>();
 builder.Services.AddScoped<ERP.Web.Services.StockPlanningService>();
+builder.Services.AddScoped<ERP.Web.Services.StockAvailabilityService>();
 builder.Services.AddScoped<ERP.Web.Services.CapacityScheduler>();
 builder.Services.AddScoped<ERP.Web.Services.ServiceDesk>();
 builder.Services.AddMemoryCache();

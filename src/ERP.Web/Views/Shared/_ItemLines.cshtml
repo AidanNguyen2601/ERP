@@ -27,7 +27,7 @@
     {
         <tr class="line">
             <td class="idx text-muted"></td>
-            <td><input type="hidden" data-f="Id" value="@l.Id" />
+            <td><input type="hidden" data-f="Id" value="@l.Id" /><input type="hidden" data-f="SourceLineId" value="@l.SourceLineId" />
                 <select class="form-select form-select-sm item-select" data-f="ItemId">
                     <option value="" data-price="0" data-vat="10">@(Model.AllowFreeText ? "-- Dịch vụ / chi phí khác --" : "-- Chọn --")</option>
                     @foreach (var i in Model.Items)
@@ -40,7 +40,7 @@
             @if (Model.ShowCounted) { <td><input type="number" step="0.001" min="0" class="form-control form-control-sm text-end" data-f="CountedQty" value="@(l.CountedQty?.Raw())" /></td> }
             else { <td><input type="number" step="0.001" min="0" class="form-control form-control-sm text-end calc" data-f="Quantity" value="@l.Quantity.Raw()" /></td> }
             @if (Model.ShowScrap) { <td><input type="number" step="0.1" min="0" max="100" class="form-control form-control-sm text-end" data-f="ScrapPct" value="@l.ScrapPct.Raw()" /></td> }
-            @if (Model.ShowPrice) { <td><input type="number" step="1" min="0" class="form-control form-control-sm text-end calc price" data-f="UnitPrice" value="@l.UnitPrice.Raw()" /></td> }
+        @if (Model.ShowPrice) { <td><input type="number" step="0.01" min="0" class="form-control form-control-sm text-end calc price" data-f="UnitPrice" value="@l.UnitPrice.Raw()" /></td> }
             @if (Model.ShowDiscount) { <td><input type="number" step="0.1" min="0" max="100" class="form-control form-control-sm text-end calc" data-f="DiscountPct" value="@l.DiscountPct.Raw()" /></td> }
             @if (Model.ShowVat)
             {
@@ -65,12 +65,12 @@
                 </select></td>
             }
             @if (Model.ShowPrice) { <td class="text-end money total"></td> }
-            <td><button type="button" class="btn btn-sm btn-link text-danger remove-line" title="Xóa dòng">✕</button></td>
+            <td>@if (Model.CanAddRemove) { <button type="button" class="btn btn-sm btn-link text-danger remove-line" title="Xóa dòng">✕</button> }</td>
         </tr>
     }
     </tbody>
     <tfoot>
-        <tr><td colspan="20"><button type="button" class="btn btn-sm btn-outline-primary" data-add-line>+ Thêm dòng</button></td></tr>
+        @if (Model.CanAddRemove) { <tr><td colspan="20"><button type="button" class="btn btn-sm btn-outline-primary" data-add-line>+ Thêm dòng</button></td></tr> }
         @if (Model.ShowPrice)
         {
             <tr class="fw-semibold"><td colspan="20" class="text-end">

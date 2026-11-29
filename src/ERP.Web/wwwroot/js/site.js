@@ -29,7 +29,8 @@ document.querySelectorAll('table.line-editor').forEach(function (table) {
         const diff = table.querySelector('[data-sum=diff]');
         if (diff) diff.closest('.diff').classList.toggle('text-danger', debit !== credit);
     }
-    table.querySelector('[data-add-line]').addEventListener('click', () => {
+    const addLine = table.querySelector('[data-add-line]');
+    if (addLine) addLine.addEventListener('click', () => {
         const tr = tbody.querySelector('tr.line').cloneNode(true);
         tr.querySelectorAll('input').forEach(i => i.value = i.getAttribute('data-f') === 'Quantity' ? '1' : (i.type === 'number' ? '0' : ''));
         tr.querySelectorAll('[data-f=Id]').forEach(i => i.value = '0');

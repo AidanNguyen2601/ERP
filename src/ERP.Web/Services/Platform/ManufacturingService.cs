@@ -205,7 +205,8 @@ public class MpsService
     private readonly BomService _boms;
     private readonly ProductionService _prod;
     private readonly CurrentUser _user;
-    public MpsService(ErpDbContext db, BomService boms, ProductionService prod, CurrentUser user) { _db = db; _boms = boms; _prod = prod; _user = user; }
+    private readonly StockAvailabilityService _availability;
+    public MpsService(ErpDbContext db, BomService boms, ProductionService prod, CurrentUser user, StockAvailabilityService availability) { _db = db; _boms = boms; _prod = prod; _user = user; _availability = availability; }
 
     public record Row(MpsLine Line, decimal OrderDemand, decimal Opening, decimal Suggested, decimal Closing);
     public record Load(WorkCenter Center, DateTime Period, decimal Hours, decimal Capacity) { public decimal Pct => Capacity <= 0 ? 0 : Hours * 100 / Capacity; }
@@ -240,14 +241,16 @@ public class MpsService
     {
         var lines = await _db.MpsLines.Include(l => l.Item).Include(l => l.Bom).ThenInclude(b => b!.Operations).Where(l => l.MpsPlanId == plan.Id).ToListAsync();
         var itemIds = lines.Select(l => l.ItemId).Distinct().ToList();
-        var stock = (await _db.StockLevels.Where(s => itemIds.Contains(s.ItemId)).ToListAsync()).GroupBy(s => s.ItemId).ToDictionary(g => g.Key, g => g.Sum(s => s.Quantity));
+        var stock = await _availability.ByItemAsync(itemIds);
         // Nhu cầu từ đơn bán đã xác nhận chưa giao đủ, theo ngày giao (đơn trễ tính vào kỳ đầu)
         var firm = await _db.SalesOrderLines.Include(l => l.SalesOrder)
             .Where(l => itemIds.Contains(l.ItemId) && l.Quantity > l.DeliveredQty && (l.SalesOrder!.Status == SoStatus.Confirmed || l.SalesOrder.Status == SoStatus.PartiallyDelivered))
             .Select(l => new { l.ItemId, l.SalesOrder!.DeliveryDate, Q = l.Quantity - l.DeliveredQty }).ToListAsync();
         // Lệnh sản xuất đang mở (chưa hoàn thành) được tính là nguồn cung ở kỳ đến hạn
-        var openMo = await _db.ProductionOrders.Where(p => itemIds.Contains(p.ItemId) && (p.Status == ProductionStatus.Draft || p.Status == ProductionStatus.PendingApproval || p.Status == ProductionStatus.Approved
-            || p.Status == ProductionStatus.Released || p.Status == ProductionStatus.InProgress)).Select(p => new { p.Id, p.ItemId, p.DueDate, p.Quantity }).ToListAsync();
+        var openMo = await _db.ProductionOrders.Where(p => itemIds.Contains(p.ItemId) && (p.Status == ProductionStatus.Approved || p.Status == ProductionStatus.Released || p.Status == ProductionStatus.InProgress)).Select(p => new { p.Id, p.ItemId, p.DueDate, p.Quantity }).ToListAsync();
+        var openPo = await _db.PurchaseOrderLines.Where(l => itemIds.Contains(l.ItemId) && l.Quantity > l.ReceivedQty
+                && (l.PurchaseOrder!.Status == PoStatus.Approved || l.PurchaseOrder.Status == PoStatus.PartiallyReceived))
+            .Select(l => new { l.ItemId, l.PurchaseOrder!.ExpectedDate, Qty = l.Quantity - l.ReceivedQty }).ToListAsync();
         var linkedMo = lines.Where(l => l.ProductionOrderId != null).Select(l => l.ProductionOrderId!.Value).ToHashSet();
 
         var rows = new List<Row>(); var first = plan.FromMonth; var last = plan.FromMonth.AddMonths(plan.Months);
@@ -258,7 +261,9 @@ public class MpsService
             {
                 var next = l.Period.AddMonths(1);
                 var demand = firm.Where(f => f.ItemId == g.Key && ((l.Period == first && f.DeliveryDate < next) || (f.DeliveryDate >= l.Period && f.DeliveryDate < next))).Sum(f => f.Q);
-                var inbound = openMo.Where(p => p.ItemId == g.Key && !linkedMo.Contains(p.Id) && ((l.Period == first && p.DueDate < next) || (p.DueDate >= l.Period && p.DueDate < next))).Sum(p => p.Quantity);
+                var moInbound = openMo.Where(p => p.ItemId == g.Key && !linkedMo.Contains(p.Id) && ((l.Period == first && p.DueDate < next) || (p.DueDate >= l.Period && p.DueDate < next))).Sum(p => p.Quantity);
+                var poInbound = openPo.Where(p => p.ItemId == g.Key && ((l.Period == first && p.ExpectedDate < next) || (p.ExpectedDate >= l.Period && p.ExpectedDate < next))).Sum(p => p.Qty);
+                var inbound = moInbound + poInbound;
                 var safety = l.Item?.MinStock ?? 0;
                 var suggested = Math.Max(0, Math.Ceiling(demand + l.ForecastQty + safety - opening - inbound));
                 if (auto && l.ProductionOrderId == null) l.PlannedQty = suggested;

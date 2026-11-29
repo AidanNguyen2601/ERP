@@ -96,6 +96,9 @@ public class RequisitionService
     /// <summary>Chọn nhà cung cấp trúng thầu theo báo giá: tạo đơn mua nháp với giá đã báo</summary>
     public async Task<PurchaseOrder> AwardAsync(Rfq rfq, int vendorId, int warehouseId)
     {
+        if (rfq.Status != RfqStatus.Sent) throw new BusinessException("Chỉ được chọn báo giá cho RFQ đã gửi nhà cung cấp.");
+        if (!rfq.Vendors.Any(v => v.PartnerId == vendorId) || !await _db.Partners.AnyAsync(p => p.Id == vendorId && p.IsVendor))
+            throw new BusinessException("Nhà cung cấp được chọn chưa nằm trong danh sách nhận RFQ.");
         if (rfq.Status == RfqStatus.Awarded) throw new BusinessException("RFQ đã chọn nhà cung cấp.");
         var vendor = await _db.Partners.FindAsync(vendorId) ?? throw new BusinessException("Chọn nhà cung cấp.");
         if (vendor.IsBlocked) throw new BusinessException($"Nhà cung cấp {vendor.Name} đang tạm ngừng giao dịch.");

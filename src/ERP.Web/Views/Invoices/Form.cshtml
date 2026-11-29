@@ -30,7 +30,7 @@
     @if (editable)
     {
         <partial name="_ItemLines" model="opts" />
-        <div class="small text-muted">@(sales ? "Hóa đơn bán trực tiếp chỉ dùng cho dịch vụ (doanh thu 5113 nếu để TK tự động). Hàng có tồn kho bán qua Đơn bán hàng." : "Hóa đơn mua trực tiếp dùng cho dịch vụ / chi phí: chọn TK chi phí (mặc định 6427). Hàng nhập kho phải qua Đơn mua hàng.")</div>
+        <div class="small text-muted">@(sales ? "Hóa đơn bán trực tiếp chỉ dùng cho dịch vụ (doanh thu 5113 nếu để TK tự động). Hàng có tồn kho bán qua Đơn bán hàng." : Model.PurchaseOrderId.HasValue ? "Điều chỉnh số lượng hóa đơn trong giới hạn nhận ròng; chênh lệch đơn giá quá 0,5 sẽ được gửi duyệt trước khi ghi sổ." : "Hóa đơn mua trực tiếp dùng cho dịch vụ / chi phí: chọn TK chi phí (mặc định 6427). Hàng nhập kho phải qua Đơn mua hàng.")</div>
     }
     else
     {

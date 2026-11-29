@@ -16,7 +16,8 @@ public class InvoiceService
     private readonly ErpSettings _cfg;
     private readonly CurrentUser _user;
     private readonly EInvoiceService _einv;
-    public InvoiceService(ErpDbContext db, AccountingService acc, IOptions<ErpSettings> cfg, CurrentUser user, EInvoiceService einv) { _db = db; _acc = acc; _cfg = cfg.Value; _user = user; _einv = einv; }
+    private readonly WorkflowService _wf;
+    public InvoiceService(ErpDbContext db, AccountingService acc, IOptions<ErpSettings> cfg, CurrentUser user, EInvoiceService einv, WorkflowService wf) { _db = db; _acc = acc; _cfg = cfg.Value; _user = user; _einv = einv; _wf = wf; }
 
     public static void Recalc(Invoice inv)
     {
@@ -100,7 +101,18 @@ public class InvoiceService
             if (!partner.IsVendor) throw new BusinessException("Đối tượng không phải nhà cung cấp.");
             if (string.IsNullOrWhiteSpace(inv.InvoiceNo)) throw new BusinessException("Nhập số hóa đơn của nhà cung cấp.");
             if (inv.PurchaseOrderId.HasValue)
-                await ValidatePurchaseMatchAsync(inv);
+            {
+                var variance = await ValidatePurchaseMatchAsync(inv);
+                var approval = await _wf.LatestAsync(ApprovalDocType.PurchaseInvoiceVariance, inv.Id);
+                if (variance > 0.5m && approval?.Status != ApprovalStatus.Approved)
+                {
+                    if (approval?.Status == ApprovalStatus.Pending) throw new BusinessException("Hóa đơn đang chờ duyệt ngoại lệ giá; chưa thể ghi sổ.");
+                    var request = await _wf.StartAsync(ApprovalDocType.PurchaseInvoiceVariance, inv.Id, inv.Number, variance,
+                        $"Hóa đơn mua {inv.InvoiceNo} lệch đơn giá PO", inv.BranchId);
+                    if (request == null) throw new BusinessException("Đơn giá hóa đơn lệch quá dung sai 0,5; cần cấu hình quy tắc duyệt ngoại lệ giá hóa đơn mua.");
+                    throw new BusinessException("Đã gửi hóa đơn mua xin duyệt ngoại lệ giá; hóa đơn vẫn ở trạng thái nháp cho tới khi được duyệt.");
+                }
+            }
             var dup = await _db.Invoices.AnyAsync(i => i.Id != inv.Id && i.Direction == InvoiceDirection.Purchase && i.PartnerId == inv.PartnerId
                 && i.InvoiceNo == inv.InvoiceNo && i.Series == inv.Series && i.Status != InvoiceStatus.Cancelled);
             if (dup) throw new BusinessException($"Hóa đơn {inv.Series} {inv.InvoiceNo} của nhà cung cấp này đã được ghi nhận.");
@@ -132,8 +144,9 @@ public class InvoiceService
         if (replaced != null) await RefreshOrderStatusAsync(replaced);
     }
 
-    private async Task ValidatePurchaseMatchAsync(Invoice invoice)
+    private async Task<decimal> ValidatePurchaseMatchAsync(Invoice invoice)
     {
+        decimal variance = 0;
         var sourceIds = invoice.Lines.Where(l => l.GoodsPosted && l.SourceLineId.HasValue).Select(l => l.SourceLineId!.Value).Distinct().ToList();
         if (invoice.Lines.Any(l => l.GoodsPosted && !l.SourceLineId.HasValue))
             throw new BusinessException("Hóa đơn hàng tồn kho phải liên kết dòng đơn mua để đối chiếu 3 bên.");
@@ -146,9 +159,9 @@ public class InvoiceService
             var remainingReceivable = poLine.ReceivedQty - poLine.ReturnedQty - quantityAlreadyInOtherInvoices;
             if (line.Quantity > remainingReceivable)
                 throw new BusinessException($"Đối chiếu 3 bên: hóa đơn vượt lượng nhận ròng của {poLine.Item?.Code ?? "mặt hàng"}. Còn được lập tối đa {Math.Max(0, remainingReceivable):N3}; kiểm tra phiếu nhận/trả hàng hoặc hóa đơn khác.");
-            if (Math.Abs(line.UnitPrice - poLine.UnitPrice) > 0.5m)
-                throw new BusinessException($"Đối chiếu 3 bên: đơn giá hóa đơn {line.UnitPrice:N2} lệch đơn mua {poLine.UnitPrice:N2} quá dung sai 0,5. Điều chỉnh đơn mua/hóa đơn hoặc xử lý ngoại lệ trước khi ghi sổ.");
+            variance += Math.Abs(line.UnitPrice - poLine.UnitPrice) * line.Quantity;
         }
+        return variance;
     }
 
     /// <summary>Điều kiện lập hóa đơn thay thế: hóa đơn bán đã phát hành, chưa thu tiền</summary>

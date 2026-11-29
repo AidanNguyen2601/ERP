@@ -76,10 +76,32 @@ public class TalentService
 /// <summary>Đề xuất mức tồn kho an toàn / điểm đặt hàng lại từ lịch sử xuất kho và thời gian giao hàng của nhà cung cấp</summary>
 public record ReorderRow(Item Item, decimal OnHand, decimal OnOrder, decimal DailyUsage, decimal StdDev, int LeadDays, decimal Safety, decimal ReorderPoint, decimal MaxLevel, decimal SuggestQty, int Days);
 
+public class StockAvailabilityService
+{
+    private readonly ErpDbContext _db;
+    public StockAvailabilityService(ErpDbContext db) => _db = db;
+
+    public async Task<Dictionary<int, decimal>> ByItemAsync(IEnumerable<int>? itemIds = null)
+    {
+        var ids = itemIds?.Distinct().ToList();
+        var levels = await _db.StockLevels.Include(s => s.Warehouse)
+            .Where(s => s.Warehouse!.IsActive && s.Warehouse.Code != "KCL" && (ids == null || ids.Contains(s.ItemId)))
+            .Select(s => new { s.ItemId, s.WarehouseId, s.Quantity }).ToListAsync();
+        var result = levels.GroupBy(s => s.ItemId).ToDictionary(g => g.Key, g => g.Sum(s => s.Quantity));
+        var expiries = await _db.StockLots.Include(l => l.Item).Include(l => l.Warehouse)
+            .Where(l => l.Quantity > 0 && l.Item!.TrackExpiry && l.ExpiryDate < DateTime.Today && l.Warehouse!.IsActive && l.Warehouse.Code != "KCL"
+                && (ids == null || ids.Contains(l.ItemId)))
+            .Select(l => new { l.ItemId, l.Quantity }).ToListAsync();
+        foreach (var group in expiries.GroupBy(l => l.ItemId))
+            result[group.Key] = Math.Max(0, result.GetValueOrDefault(group.Key) - group.Sum(l => l.Quantity));
+        return result;
+    }
+}
+
 public class StockPlanningService
 {
-    private readonly ErpDbContext _db; private readonly SettingsService _set; private readonly CurrentUser _user;
-    public StockPlanningService(ErpDbContext db, SettingsService set, CurrentUser user) { _db = db; _set = set; _user = user; }
+    private readonly ErpDbContext _db; private readonly SettingsService _set; private readonly CurrentUser _user; private readonly StockAvailabilityService _availability;
+    public StockPlanningService(ErpDbContext db, SettingsService set, CurrentUser user, StockAvailabilityService availability) { _db = db; _set = set; _user = user; _availability = availability; }
 
     /// <summary>
     /// Nhu cầu bình quân / ngày và độ lệch chuẩn theo tuần từ phiếu xuất kho đã ghi sổ trong N ngày;
@@ -98,7 +120,7 @@ public class StockPlanningService
         var poDates = await _db.PurchaseOrders.Select(p => new { p.Id, p.Date }).ToDictionaryAsync(p => p.Id, p => p.Date);
         var lead = receipts.Where(r => poDates.ContainsKey(r.OriginId!.Value)).SelectMany(r => r.Items.Select(i => (Item: i, Days: Math.Max(1, (r.Date - poDates[r.OriginId!.Value]).Days))))
             .GroupBy(x => x.Item).ToDictionary(g => g.Key, g => (int)Math.Ceiling(g.Average(x => x.Days)));
-        var stock = await _db.StockLevels.GroupBy(s => s.ItemId).Select(g => new { g.Key, Q = g.Sum(s => s.Quantity) }).ToDictionaryAsync(x => x.Key, x => x.Q);
+        var stock = await _availability.ByItemAsync();
         var onOrder = (await _db.PurchaseOrderLines.Where(l => (l.PurchaseOrder!.Status == PoStatus.Approved || l.PurchaseOrder.Status == PoStatus.PartiallyReceived))
             .Select(l => new { l.ItemId, Open = l.Quantity - l.ReceivedQty }).ToListAsync()).Where(x => x.Open > 0).GroupBy(x => x.ItemId).ToDictionary(g => g.Key, g => g.Sum(x => x.Open));
         var items = await _db.Items.Where(i => i.IsActive && i.Type != ItemType.Service).ToListAsync();

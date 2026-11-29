@@ -189,7 +189,7 @@ public sealed class FakeWebhook : IDisposable
         var tcp = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0); tcp.Start();
         var port = ((IPEndPoint)tcp.LocalEndpoint).Port; tcp.Stop();
         _respond = respond;
-        Url = $"http://localhost:{port}/";
+        Url = $"http://127.0.0.1:{port}/";
         _l.Prefixes.Add(Url);
         _l.Start();
         _ = Task.Run(async () =>

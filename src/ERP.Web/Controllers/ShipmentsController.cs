@@ -45,6 +45,18 @@ public class ShipmentsController : ErpControllerBase
     {
         if (!CanEdit) return Denied();
         var s = await Db.Shipments.FindAsync(id); if (s == null) return NotFound();
+        var allowed = s.Status switch
+        {
+            ShipmentStatus.Preparing => status is ShipmentStatus.Preparing or ShipmentStatus.InTransit,
+            ShipmentStatus.InTransit => status is ShipmentStatus.InTransit or ShipmentStatus.Delivered or ShipmentStatus.Failed,
+            ShipmentStatus.Failed => status is ShipmentStatus.Failed or ShipmentStatus.InTransit,
+            _ => status == s.Status
+        };
+        if (!allowed) throw new BusinessException($"Không thể chuyển vận đơn từ {s.Status.GetDisplayName()} sang {status.GetDisplayName()}.");
+        if (status == ShipmentStatus.InTransit && string.IsNullOrWhiteSpace(trackingNo) && string.IsNullOrWhiteSpace(carrier))
+            throw new BusinessException("Nhập đơn vị vận chuyển hoặc mã theo dõi trước khi bàn giao vận chuyển.");
+        if (status == ShipmentStatus.Delivered && string.IsNullOrWhiteSpace(receiver))
+            throw new BusinessException("Ghi nhận người nhận hàng trước khi xác nhận giao thành công.");
         s.Carrier = carrier; s.VehicleNo = vehicleNo; s.Driver = driver; s.TrackingNo = trackingNo; s.Address = address; s.Receiver = receiver; s.Freight = Math.Max(0, freight); s.Note = note;
         if (status != s.Status)
         {

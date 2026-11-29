@@ -15,7 +15,8 @@ public class ProductionController : ErpControllerBase
     private readonly ManufacturingService _mfg;
     private readonly BomService _boms;
     private readonly WorkflowService _wf;
-    public ProductionController(ErpDbContext db, ProductionService svc, ManufacturingService mfg, BomService boms, WorkflowService wf) : base(db) { _svc = svc; _mfg = mfg; _boms = boms; _wf = wf; }
+    private readonly StockAvailabilityService _availability;
+    public ProductionController(ErpDbContext db, ProductionService svc, ManufacturingService mfg, BomService boms, WorkflowService wf, StockAvailabilityService availability) : base(db) { _svc = svc; _mfg = mfg; _boms = boms; _wf = wf; _availability = availability; }
     private bool CanEdit => User.InAny(AppRoles.ProductionTeam);
 
     private Task<ProductionOrder?> LoadAsync(int id) => Db.ProductionOrders.Include(p => p.Item).Include(p => p.Bom).ThenInclude(b => b!.Lines).Include(p => p.MaterialWarehouse).Include(p => p.FinishedWarehouse)
@@ -218,9 +219,10 @@ public class ProductionController : ErpControllerBase
         foreach (var p in open) foreach (var l in p.Lines.Where(l => l.RequiredQty > l.IssuedQty)) AddNeed(l.ItemId, l.RequiredQty - l.IssuedQty, p.Number);
 
         var allItems = await Db.Items.ToDictionaryAsync(i => i.Id);
-        var stockAll = (await Db.StockLevels.ToListAsync()).GroupBy(s => s.ItemId).ToDictionary(g => g.Key, g => g.Sum(s => s.Quantity));
+        var stockAll = await _availability.ByItemAsync();
         // Bán thành phẩm đã có lệnh sản xuất đang mở (chưa hoàn thành) được tính là hàng đang về
-        var semiIncoming = open.GroupBy(p => p.ItemId).ToDictionary(g => g.Key, g => g.Sum(p => p.Quantity));
+        var committed = open.Where(p => p.Status == ProductionStatus.Approved || p.Status == ProductionStatus.Released || p.Status == ProductionStatus.InProgress).ToList();
+        var semiIncoming = committed.GroupBy(p => p.ItemId).ToDictionary(g => g.Key, g => g.Sum(p => p.Quantity));
         foreach (var semiId in need.Keys.Where(k => allItems[k].Type == ItemType.SemiFinished).ToList())
         {
             var shortage = need[semiId].Qty - stockAll.GetValueOrDefault(semiId) - semiIncoming.GetValueOrDefault(semiId);
@@ -233,7 +235,7 @@ public class ProductionController : ErpControllerBase
         var ids = need.Keys.ToList();
         var items = ids.Select(i => allItems[i]).ToList();
         var incoming = (await Db.PurchaseOrderLines.Include(l => l.PurchaseOrder)
-                .Where(l => ids.Contains(l.ItemId) && (l.PurchaseOrder!.Status == PoStatus.Approved || l.PurchaseOrder.Status == PoStatus.PartiallyReceived || l.PurchaseOrder.Status == PoStatus.PendingApproval || l.PurchaseOrder.Status == PoStatus.Draft)).ToListAsync())
+                .Where(l => ids.Contains(l.ItemId) && (l.PurchaseOrder!.Status == PoStatus.Approved || l.PurchaseOrder.Status == PoStatus.PartiallyReceived)).ToListAsync())
             .GroupBy(l => l.ItemId).ToDictionary(g => g.Key, g => g.Sum(l => l.Quantity - l.ReceivedQty));
         foreach (var kv in semiIncoming) incoming[kv.Key] = incoming.GetValueOrDefault(kv.Key) + kv.Value;
         var rows = items.OrderBy(i => i.Type == ItemType.SemiFinished ? 0 : 1).ThenBy(i => i.Code).Select(i => (Item: i, Need: need[i.Id].Qty, Orders: string.Join(", ", need[i.Id].Orders), Stock: stockAll.GetValueOrDefault(i.Id),
