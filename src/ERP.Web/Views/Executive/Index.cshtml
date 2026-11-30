@@ -23,6 +23,7 @@
 </div>
 @section Scripts {
 <script>
+(function () {
 var TT = @Json.Serialize(dict);
 function t(s) { return TT[s] || s; }
 var en = @(Lang.IsEn(Context) ? "true" : "false");
@@ -54,6 +55,7 @@ function load() {
       row(t('Chứng từ chờ duyệt'), d.pendingApprovals) + row(t('Đơn bán hàng chờ giao'), d.soToDeliver) + row(t('Thiết bị đang dừng'), d.equipmentDown, d.equipmentDown ? 'text-danger' : '') + row(t('Nhân sự đang làm việc'), d.headcount);
   }).catch(function () { });
 }
-load(); setInterval(load, 60000);
+window.load = load; load(); setInterval(load, 60000);
+})();
 </script>
 }
