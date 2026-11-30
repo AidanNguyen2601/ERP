@@ -1,0 +1,52 @@
+@{
+    ViewData["Title"] = "Tạo tài liệu Word";
+    var template = ViewBag.Template;
+    var fields = (IReadOnlyList<(string Token, string Description)>)ViewBag.Fields;
+    var records = (IEnumerable<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)ViewBag.Records;
+}
+
+<div class="mb-3"><a asp-action="Index" class="text-decoration-none"><i class="bi bi-arrow-left me-1"></i>Quay lại mẫu Word</a></div>
+@if (TempData["Error"] is string error) { <div class="alert alert-danger">@error</div> }
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+    <div><div class="text-uppercase small fw-semibold text-primary mb-1">Sinh tài liệu theo biểu mẫu</div><h1 class="h3 mb-1">@template.Name</h1><div class="text-muted">@template.SourceLabel · Tệp gốc: @template.OriginalFileName</div></div>
+    <form asp-action="CreateDocument" method="post" class="d-flex flex-wrap align-items-end gap-2">
+        <input type="hidden" name="templateId" value="@template.Id" />
+        <div><label class="form-label small mb-1">Chọn hồ sơ / chứng từ</label><select name="recordId" asp-items="ViewBag.Records" class="form-select" style="min-width:340px" required><option value="">-- Chọn bản ghi --</option></select></div>
+        <button class="btn btn-primary"><i class="bi bi-file-earmark-word me-1"></i>Tạo và tải DOCX</button>
+    </form>
+</div>
+
+<div class="row g-4">
+    <div class="col-xl-8">
+        <div class="card border-0 shadow-sm"><div class="card-body p-4">
+            <h2 class="h5 mb-3">Trường dữ liệu dùng trong mẫu này</h2>
+            <p class="text-muted small">Chọn mã trường bên dưới rồi dán vào đúng vị trí trong tài liệu Word. Hệ thống nhận cả placeholder <code>{{...}}</code> và trường Word <b>MERGEFIELD</b>. Tên trường không phân biệt chữ hoa/thường.</p>
+            <div class="table-responsive"><table class="table table-sm table-hover align-middle mb-0"><thead><tr><th style="width:250px">Mã trường</th><th>Ý nghĩa</th><th class="text-end">Sao chép</th></tr></thead><tbody>
+                @foreach (var field in fields)
+                {
+                    <tr><td><code class="merge-token">@field.Token</code></td><td>@field.Description</td><td class="text-end"><button type="button" class="btn btn-sm btn-outline-secondary copy-token" data-token="@field.Token" title="Sao chép"><i class="bi bi-copy"></i></button></td></tr>
+                }
+            </tbody></table></div>
+        </div></div>
+    </div>
+    <div class="col-xl-4">
+        <div class="card border-0 shadow-sm mb-3"><div class="card-body p-4">
+            <div class="d-flex gap-2 align-items-center mb-3"><i class="bi bi-table text-primary fs-5"></i><h2 class="h6 mb-0">Lặp dòng hàng trong bảng</h2></div>
+            <ol class="small text-muted ps-3 mb-3"><li>Tạo bảng Word với một dòng chi tiết mẫu.</li><li>Đặt <code>{{#Lines}}</code> và <code>{{/Lines}}</code> trong dòng mẫu đó.</li><li>Đặt các trường dòng hàng vào ô tương ứng.</li></ol>
+            <div class="rounded-3 bg-light p-3 small"><div><code>{{ItemCode}}</code> · <code>{{ItemName}}</code></div><div><code>{{Unit}}</code> · <code>{{Quantity}}</code></div><div><code>{{UnitPrice}}</code> · <code>{{VatRate}}</code> · <code>{{LineAmount}}</code></div></div>
+            <div class="form-text mt-2">Dòng mẫu được nhân bản cho từng dòng của đơn bán, đơn mua, hóa đơn, phiếu kho hoặc lệnh sản xuất.</div>
+        </div></div>
+        <div class="card border-0 shadow-sm"><div class="card-body p-4">
+            <h2 class="h6"><i class="bi bi-info-circle text-info me-1"></i>Lưu ý</h2>
+            <ul class="small text-muted ps-3 mb-0"><li>Giữ nguyên phần định dạng và bố cục của tệp mẫu.</li><li>Trường chưa có dữ liệu sẽ giữ nguyên mã để dễ phát hiện.</li><li>Tệp tạo ra là bản nháp. Mở Word kiểm tra trước khi gửi hoặc ký.</li></ul>
+        </div></div>
+    </div>
+</div>
+
+<script>
+document.querySelectorAll('.copy-token').forEach(button => button.addEventListener('click', async () => {
+    const token = button.dataset.token;
+    try { await navigator.clipboard.writeText(token); button.innerHTML = '<i class="bi bi-check2 text-success"></i>'; setTimeout(() => button.innerHTML = '<i class="bi bi-copy"></i>', 1200); }
+    catch { window.prompt('Sao chép mã trường:', token); }
+}));
+</script>

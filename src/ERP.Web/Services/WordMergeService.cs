@@ -1,0 +1,136 @@
+using System.IO.Compression;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Xml;
+using System.Xml.Linq;
+
+namespace ERP.Web.Services;
+
+/// <summary>Validates DOCX packages and merges ERP fields without changing the customer's Word layout.</summary>
+public sealed class WordMergeService
+{
+    private static readonly XNamespace W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+    private static readonly Regex Token = new(@"\{\{\s*([A-Za-z0-9_.]+)\s*\}\}", RegexOptions.Compiled);
+    private static readonly Regex FieldCode = new("""MERGEFIELD\s+"?([A-Za-z0-9_.]+)"?""", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    public const int MaxUploadBytes = 10 * 1024 * 1024;
+    private const int MaxExpandedBytes = 30 * 1024 * 1024;
+
+    public static bool IsDocx(string fileName) => string.Equals(Path.GetExtension(fileName), ".docx", StringComparison.OrdinalIgnoreCase);
+
+    public static void Validate(byte[] content)
+    {
+        if (content.Length == 0 || content.Length > MaxUploadBytes) throw new InvalidDataException("Tệp mẫu phải có dung lượng từ 1 byte đến 10 MB.");
+        try
+        {
+            using var input = new MemoryStream(content, writable: false);
+            using var zip = new ZipArchive(input, ZipArchiveMode.Read);
+            if (zip.Entries.Count > 500 || zip.Entries.Sum(x => x.Length) > MaxExpandedBytes) throw new InvalidDataException("Gói Word vượt giới hạn xử lý 30 MB hoặc có quá nhiều thành phần.");
+            var document = zip.GetEntry("word/document.xml") ?? throw new InvalidDataException("Tệp không có nội dung Word hợp lệ (word/document.xml).");
+            using var stream = document.Open();
+            using var reader = XmlReader.Create(stream, SafeXmlSettings());
+            _ = XDocument.Load(reader);
+        }
+        catch (InvalidDataException) { throw; }
+        catch (Exception ex) when (ex is InvalidOperationException or IOException or XmlException or ArgumentException)
+        { throw new InvalidDataException("Không đọc được mẫu DOCX. Hãy mở và lưu lại bằng Microsoft Word hoặc LibreOffice rồi tải lên.", ex); }
+    }
+
+    public byte[] Merge(byte[] source, IReadOnlyDictionary<string, string> values, IReadOnlyList<IReadOnlyDictionary<string, string>>? lines = null)
+    {
+        Validate(source);
+        using var input = new MemoryStream(source, writable: false);
+        using var sourceZip = new ZipArchive(input, ZipArchiveMode.Read);
+        using var output = new MemoryStream();
+        using (var outputZip = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            foreach (var entry in sourceZip.Entries)
+            {
+                var target = outputZip.CreateEntry(entry.FullName, CompressionLevel.Optimal);
+                target.LastWriteTime = entry.LastWriteTime;
+                using var from = entry.Open(); using var to = target.Open();
+                if (entry.FullName.StartsWith("word/", StringComparison.OrdinalIgnoreCase) && entry.FullName.EndsWith(".xml", StringComparison.OrdinalIgnoreCase))
+                {
+                    using var reader = XmlReader.Create(from, SafeXmlSettings());
+                    var xml = XDocument.Load(reader, LoadOptions.PreserveWhitespace);
+                    MergeXml(xml, values, lines ?? Array.Empty<IReadOnlyDictionary<string, string>>());
+                    xml.Save(to, SaveOptions.DisableFormatting);
+                }
+                else from.CopyTo(to);
+            }
+        }
+        return output.ToArray();
+    }
+
+    private static XmlReaderSettings SafeXmlSettings() => new() { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = MaxExpandedBytes };
+
+    private static void MergeXml(XDocument xml, IReadOnlyDictionary<string, string> values, IReadOnlyList<IReadOnlyDictionary<string, string>> lines)
+    {
+        if (xml.Root == null) return;
+        // A template row marked with {{#Lines}} and {{/Lines}} is copied once for each document line.
+        foreach (var row in xml.Descendants(W + "tr").Where(r => string.Concat(r.Descendants(W + "t").Select(t => t.Value)).Contains("{{#Lines}}", StringComparison.Ordinal)).ToList())
+        {
+            var rows = new List<XElement>();
+            foreach (var line in lines)
+            {
+                var clone = new XElement(row);
+                ReplaceParagraphTokens(clone, values, line, stripMarkers: true);
+                rows.Add(clone);
+            }
+            row.ReplaceWith(rows);
+        }
+        foreach (var paragraph in xml.Descendants(W + "p"))
+        {
+            MergeFieldCodes(paragraph, values);
+            ReplaceParagraphTokens(paragraph, values, null, stripMarkers: true);
+        }
+    }
+
+    private static void MergeFieldCodes(XElement paragraph, IReadOnlyDictionary<string, string> values)
+    {
+        var elements = paragraph.Descendants().ToList();
+        foreach (var instruction in elements.Where(x => x.Name == W + "instrText"))
+        {
+            var match = FieldCode.Match(instruction.Value);
+            if (!match.Success || !values.TryGetValue(match.Groups[1].Value, out var replacement)) continue;
+            var after = elements.SkipWhile(x => !ReferenceEquals(x, instruction)).Skip(1).FirstOrDefault(x => x.Name == W + "t");
+            if (after != null) after.Value = replacement;
+        }
+    }
+
+    private static void ReplaceParagraphTokens(XElement root, IReadOnlyDictionary<string, string> values, IReadOnlyDictionary<string, string>? line, bool stripMarkers)
+    {
+        var textNodes = root.Descendants(W + "t").ToList();
+        if (textNodes.Count == 0) return;
+        var flat = string.Concat(textNodes.Select(n => n.Value));
+        var matches = Token.Matches(flat).Cast<Match>().ToList();
+        foreach (var m in matches.AsEnumerable().Reverse())
+        {
+            var key = m.Groups[1].Value;
+            string? replacement = null;
+            if (line != null && line.TryGetValue(key, out var lineValue)) replacement = lineValue;
+            else if (values.TryGetValue(key, out var value)) replacement = value;
+            if (replacement == null) continue;
+            ReplaceRange(textNodes, m.Index, m.Length, replacement);
+        }
+        if (stripMarkers)
+            foreach (var node in textNodes) node.Value = node.Value.Replace("{{#Lines}}", "", StringComparison.Ordinal).Replace("{{/Lines}}", "", StringComparison.Ordinal);
+    }
+
+    private static void ReplaceRange(IReadOnlyList<XElement> nodes, int start, int length, string value)
+    {
+        var offset = 0; var first = -1; var last = -1; var firstOffset = 0; var lastOffset = 0;
+        for (var i = 0; i < nodes.Count; i++)
+        {
+            var end = offset + nodes[i].Value.Length;
+            if (first < 0 && start < end) { first = i; firstOffset = start - offset; }
+            if (start + length <= end) { last = i; lastOffset = start + length - offset; break; }
+            offset = end;
+        }
+        if (first < 0 || last < 0) return;
+        if (first == last) { nodes[first].Value = nodes[first].Value[..firstOffset] + value + nodes[first].Value[lastOffset..]; return; }
+        nodes[first].Value = nodes[first].Value[..firstOffset] + value;
+        for (var i = first + 1; i < last; i++) nodes[i].Value = "";
+        nodes[last].Value = nodes[last].Value[lastOffset..];
+    }
+}

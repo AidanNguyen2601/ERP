@@ -89,6 +89,7 @@ public class ErpDbContext : DbContext
     }
 
     public DbSet<AppUser> Users => Set<AppUser>();
+    public DbSet<WordDocumentTemplate> WordDocumentTemplates => Set<WordDocumentTemplate>();
     // Kế toán tổng hợp
     public DbSet<Account> Accounts => Set<Account>();
     public DbSet<FiscalPeriod> FiscalPeriods => Set<FiscalPeriod>();

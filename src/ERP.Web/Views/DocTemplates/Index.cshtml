@@ -1,0 +1,47 @@
+@{
+    ViewData["Title"] = "Mẫu Word & Merge Field";
+    var templates = (IEnumerable<dynamic>)ViewBag.Templates;
+    var canManage = (bool)ViewBag.CanManage;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div><div class="text-uppercase small fw-semibold text-primary mb-1">Tài liệu theo biểu mẫu khách hàng</div><h1 class="h3 mb-1">Mẫu Word & Merge Field</h1><div class="text-muted">Tải mẫu DOCX lên, gắn trường dữ liệu ERP và tạo bản Word theo đúng bố cục khách hàng cung cấp.</div></div>
+</div>
+@if (TempData["Success"] is string success) { <div class="alert alert-success">@success</div> }
+@if (TempData["Error"] is string error) { <div class="alert alert-danger">@error</div> }
+
+<div class="row g-4">
+    <div class="col-xl-4"><div class="card border-0 shadow-sm h-100"><div class="card-body p-4">
+        <div class="d-flex gap-3 mb-3"><div class="rounded-3 bg-primary-subtle text-primary p-3"><i class="bi bi-file-earmark-word fs-4"></i></div><div><h2 class="h5 mb-1">Thêm mẫu khách hàng</h2><div class="small text-muted">Tải DOCX gốc lên để giữ nguyên định dạng, logo và bố cục.</div></div></div>
+        @if (canManage)
+        {
+            <form asp-action="Upload" method="post" enctype="multipart/form-data" class="vstack gap-3">
+                <div><label class="form-label">Tên mẫu</label><input name="name" class="form-control" maxlength="160" placeholder="Ví dụ: Đơn đặt hàng theo mẫu ABC" required /></div>
+                <div><label class="form-label">Loại hồ sơ / chứng từ</label><select name="sourceType" asp-items="ViewBag.Sources" class="form-select" required><option value="">-- Chọn loại --</option></select><div class="form-text">Danh sách merge field phụ thuộc vào loại đã chọn.</div></div>
+                <div><label class="form-label">Tệp biểu mẫu</label><input type="file" name="file" class="form-control" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" required /><div class="form-text">Chỉ nhận .docx, tối đa 10 MB. Đặt sẵn logo, font, lề, bảng và chữ ký trong Word.</div></div>
+                <button class="btn btn-primary"><i class="bi bi-cloud-arrow-up me-1"></i>Lưu mẫu DOCX</button>
+            </form>
+        }
+        else { <div class="alert alert-light border mb-0">Chỉ quản trị viên, Ban Giám đốc hoặc Kế toán được thêm và xóa biểu mẫu. Bạn vẫn có thể tạo tài liệu từ mẫu đang hoạt động.</div> }
+    </div></div></div>
+    <div class="col-xl-8"><div class="card border-0 shadow-sm h-100"><div class="card-body p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3"><div><h2 class="h5 mb-1">Biểu mẫu đã cấu hình</h2><div class="small text-muted">Mẫu được lưu trong ERP và có thể dùng lại nhiều lần.</div></div><span class="badge rounded-pill text-bg-light border">@templates.Count() mẫu</span></div>
+        <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Tên mẫu</th><th>Loại</th><th>Tệp gốc</th><th class="text-end">Thao tác</th></tr></thead><tbody>
+        @foreach (var t in templates)
+        {
+            <tr><td><div class="fw-semibold">@t.Name</div><div class="small text-muted">Thêm ngày @(((DateTime)t.CreatedAt).ToString("dd/MM/yyyy"))</div></td><td><span class="badge text-bg-light border">@t.SourceLabel</span></td><td class="small text-muted">@t.OriginalFileName</td>
+                <td class="text-end text-nowrap"><a asp-action="Generate" asp-route-templateId="@t.Id" class="btn btn-sm btn-primary"><i class="bi bi-file-earmark-arrow-down me-1"></i>Tạo Word</a>
+                    <a asp-action="DownloadSource" asp-route-id="@t.Id" class="btn btn-sm btn-outline-secondary" title="Tải mẫu gốc để chỉnh sửa"><i class="bi bi-download"></i></a>
+                    @if (canManage) { <form asp-action="Delete" asp-route-id="@t.Id" method="post" class="d-inline" data-confirm="Xóa biểu mẫu @t.Name?"><button class="btn btn-sm btn-outline-danger" title="Xóa mẫu"><i class="bi bi-trash"></i></button></form> }
+                </td></tr>
+        }
+        @if (!templates.Any()) { <tr><td colspan="4" class="text-center text-muted py-5"><i class="bi bi-file-earmark-plus fs-2 d-block mb-2"></i>Chưa có mẫu Word. Tải biểu mẫu khách hàng lên để bắt đầu.</td></tr> }
+        </tbody></table></div>
+    </div></div></div>
+</div>
+
+<div class="row g-3 mt-1">
+    <div class="col-md-4"><div class="rounded-3 border bg-white p-3 h-100"><div class="small fw-semibold mb-1"><i class="bi bi-braces text-primary me-1"></i>Trường thông tin</div><div class="small text-muted">Chèn mã như <code>{{Number}}</code> hoặc trường Word <b>MERGEFIELD Number</b> vào mẫu.</div></div></div>
+    <div class="col-md-4"><div class="rounded-3 border bg-white p-3 h-100"><div class="small fw-semibold mb-1"><i class="bi bi-table text-success me-1"></i>Bảng dòng hàng</div><div class="small text-muted">Trong một dòng mẫu của bảng Word, đặt <code>{{#Lines}}</code> và <code>{{/Lines}}</code>; dùng <code>{{ItemName}}</code>, <code>{{Quantity}}</code>, <code>{{LineAmount}}</code> bên trong.</div></div></div>
+    <div class="col-md-4"><div class="rounded-3 border bg-white p-3 h-100"><div class="small fw-semibold mb-1"><i class="bi bi-shield-check text-warning me-1"></i>Kiểm tra trước phát hành</div><div class="small text-muted">Tạo tài liệu nháp, mở bằng Word để rà soát số liệu, nội dung pháp lý và chữ ký trước khi gửi khách hàng.</div></div></div>
+</div>
