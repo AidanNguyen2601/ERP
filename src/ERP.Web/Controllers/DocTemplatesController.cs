@@ -56,15 +56,44 @@ public sealed class DocTemplatesController : ErpControllerBase
         new("Company", "Hồ sơ công ty", typeof(Company)), new("Branch", "Hồ sơ chi nhánh", typeof(Branch))
     };
 
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(string? sourceType, int? recordId)
     {
         var allowedSources = Sources.Where(s => CanAccessSource(s.Key)).Select(s => s.Key).ToArray();
         ViewBag.Templates = await Db.WordDocumentTemplates.AsNoTracking().Where(t => allowedSources.Contains(t.SourceType)).OrderByDescending(t => t.CreatedAt)
             .Select(t => new WordTemplateListItem(t.Id, t.Name, t.SourceType, t.OriginalFileName, t.IsActive, t.CreatedAt)).ToListAsync();
-        ViewBag.Sources = new SelectList(Sources.Where(s => CanAccessSource(s.Key)).Select(s => new { s.Key, s.Label }), "Key", "Label");
+        var sources = Sources.Where(s => CanAccessSource(s.Key)).ToList();
+        ViewBag.Sources = new SelectList(sources.Select(s => new { s.Key, s.Label }), "Key", "Label", sourceType);
+        ViewBag.PreviewSourceType = sourceType;
+        ViewBag.PreviewRecords = new List<SelectListItem>();
+        ViewBag.PreviewFields = new List<MergeFieldPreview>();
+        ViewBag.PreviewCollections = new List<MergeCollectionPreview>();
+        if (!string.IsNullOrWhiteSpace(sourceType) && allowedSources.Contains(sourceType))
+        {
+            var source = Sources.First(s => s.Key == sourceType);
+            var records = await RecordsAsync(sourceType);
+            var selectedId = recordId ?? (int.TryParse(records.FirstOrDefault()?.Value, out var firstId) ? firstId : (int?)null);
+            ViewBag.PreviewRecords = new SelectList(records, "Value", "Text", selectedId);
+            if (selectedId is int selectedRecordId)
+            {
+                ViewBag.PreviewRecordId = selectedRecordId;
+                var data = await DocumentDataAsync(sourceType, selectedRecordId);
+                if (data != null)
+                {
+                    ViewBag.PreviewFields = FieldCatalog(sourceType).Select(field => new MergeFieldPreview(
+                        field.Token, field.Description,
+                        data.Value.Values.GetValueOrDefault(field.Token.Trim('{', '}')) ?? "",
+                        field.Token.StartsWith("{{#", StringComparison.Ordinal) || field.Token.StartsWith("{{/", StringComparison.Ordinal))).ToList();
+                    ViewBag.PreviewCollections = data.Value.Collections.Select(pair => new MergeCollectionPreview(pair.Key, pair.Value)).ToList();
+                }
+            }
+            ViewBag.PreviewSourceLabel = source.Label;
+        }
         ViewBag.CanManage = CanManage;
         return View();
     }
+
+    public sealed record MergeFieldPreview(string Token, string Description, string Value, bool IsCollectionMarker);
+    public sealed record MergeCollectionPreview(string Name, IReadOnlyList<IReadOnlyDictionary<string, string>> Rows);
 
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Upload(string name, string sourceType, IFormFile? file)
@@ -104,6 +133,56 @@ public sealed class DocTemplatesController : ErpControllerBase
         if (template != null && !CanAccessSource(template.SourceType)) return Forbid();
         return template == null ? NotFound() : File(template.Content,
             "application/vnd.openxmlformats-officedocument.wordprocessingml.document", SafeName(template.OriginalFileName));
+    }
+
+    public async Task<IActionResult> Edit(int id)
+    {
+        if (!CanManage) return Forbid();
+        var template = await Db.WordDocumentTemplates.AsNoTracking().FirstOrDefaultAsync(t => t.Id == id && t.IsActive);
+        if (template == null) return NotFound();
+        if (!CanAccessSource(template.SourceType)) return Forbid();
+        ViewBag.SourceLabel = Sources.FirstOrDefault(s => s.Key == template.SourceType)?.Label ?? template.SourceType;
+        return View(template);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Replace(int id, IFormFile? file)
+    {
+        if (!CanManage) return Forbid();
+        var template = await Db.WordDocumentTemplates.FirstOrDefaultAsync(t => t.Id == id && t.IsActive);
+        if (template == null) return NotFound();
+        if (!CanAccessSource(template.SourceType)) return Forbid();
+        if (file == null || file.Length == 0 || file.Length > WordMergeService.MaxUploadBytes || !WordMergeService.IsDocx(file.FileName))
+        {
+            TempData["Error"] = "Chọn tệp DOCX đã chỉnh sửa, dung lượng tối đa 10 MB.";
+            return RedirectToAction(nameof(Edit), new { id });
+        }
+
+        try
+        {
+            await using var ms = new MemoryStream();
+            await file.CopyToAsync(ms);
+            var content = ms.ToArray();
+            WordMergeService.Validate(content);
+            var previousFileName = template.OriginalFileName;
+            template.Content = content;
+            template.OriginalFileName = Path.GetFileName(file.FileName);
+            await Db.SaveChangesAsync();
+            await Db.LogAsync("Cập nhật mẫu Word", nameof(WordDocumentTemplate), template.Name, template.Id, $"{previousFileName} → {template.OriginalFileName}");
+            TempData["Success"] = "Đã thay nội dung mẫu. Các lần tạo Word tiếp theo sẽ dùng tệp DOCX mới.";
+            return RedirectToAction(nameof(Index));
+        }
+        catch (InvalidDataException ex)
+        {
+            TempData["Error"] = ex.Message;
+            return RedirectToAction(nameof(Edit), new { id });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Không cập nhật được mẫu Word {TemplateId}", id);
+            TempData["Error"] = "Không thể đọc hoặc lưu tệp DOCX này.";
+            return RedirectToAction(nameof(Edit), new { id });
+        }
     }
 
     public async Task<IActionResult> Generate(int templateId)

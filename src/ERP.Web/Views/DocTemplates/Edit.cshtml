@@ -1,0 +1,37 @@
+@model ERP.Web.Models.Entities.WordDocumentTemplate
+@{
+    ViewData["Title"] = "Chỉnh sửa mẫu Word";
+}
+
+<div class="mb-3"><a asp-action="Index" class="text-decoration-none"><i class="bi bi-arrow-left me-1"></i>Quay lại Mẫu Word</a></div>
+@if (TempData["Error"] is string error) { <div class="alert alert-danger">@error</div> }
+<div class="row justify-content-center">
+    <div class="col-xl-8">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4 p-lg-5">
+                <div class="d-flex gap-3 align-items-start mb-4">
+                    <div class="rounded-3 bg-primary-subtle text-primary p-3"><i class="bi bi-file-earmark-word fs-4"></i></div>
+                    <div><div class="text-uppercase small fw-semibold text-primary mb-1">Cập nhật biểu mẫu khách hàng</div><h1 class="h4 mb-1">@Model.Name</h1><div class="text-muted">@ViewBag.SourceLabel</div></div>
+                </div>
+
+                <div class="rounded-3 border bg-light p-3 mb-4">
+                    <div class="fw-semibold mb-1">Bước 1 · Tải mẫu hiện tại về máy</div>
+                    <div class="small text-muted mb-3">Mở tệp trong Microsoft Word, thêm các mã merge field vào đúng vị trí rồi lưu dưới định dạng DOCX.</div>
+                    <a asp-action="DownloadSource" asp-route-id="@Model.Id" class="btn btn-outline-primary"><i class="bi bi-download me-2"></i>Tải mẫu hiện tại (.docx)</a>
+                    <div class="small text-muted mt-2">Tệp đang lưu: @Model.OriginalFileName</div>
+                </div>
+
+                <div class="rounded-3 border p-3 mb-4">
+                    <div class="fw-semibold mb-1">Bước 2 · Tra cứu mã merge field</div>
+                    <div class="small text-muted mb-3">Quay về trang Mẫu Word, chọn loại chứng từ và bản ghi để xem danh sách mã cùng dữ liệu mẫu trước khi chèn vào Word.</div>
+                    <a asp-action="Index" asp-route-sourceType="@Model.SourceType" class="btn btn-sm btn-outline-secondary"><i class="bi bi-braces me-2"></i>Xem merge field và dữ liệu</a>
+                </div>
+
+                <form asp-action="Replace" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data" class="vstack gap-3">
+                    <div><label class="form-label fw-semibold">Bước 3 · Tải bản DOCX đã chỉnh sửa lên</label><input type="file" name="file" class="form-control" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" required /><div class="form-text">Chọn tệp DOCX đã sửa. Tệp mới sẽ thay nội dung mẫu hiện tại; tên mẫu và loại chứng từ được giữ nguyên. Tối đa 10 MB.</div></div>
+                    <div class="d-flex flex-wrap gap-2"><button class="btn btn-primary"><i class="bi bi-cloud-arrow-up me-2"></i>Lưu bản mẫu đã chỉnh sửa</button><a asp-action="Index" class="btn btn-light">Hủy</a></div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
