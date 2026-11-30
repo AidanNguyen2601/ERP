@@ -152,4 +152,16 @@ public class ApiV1Controller : ControllerBase
         await _db.SaveChangesAsync();
         return Ok(new { t.Id, t.TicketNo, t.NetKg });
     }
+    public record MesReadingDto(string? Tag, decimal? Value, string? Text, DateTime? At, string? Uid, string? Reason);
+    public record MesIngestDto(string Device, List<MesReadingDto>? Readings);
+
+    /// <summary>PLC / cảm biến / bộ đếm / đồng hồ đo (hoặc gateway) đẩy trạng thái chạy – dừng, số đếm đạt – lỗi và thông số quy trình. Gửi lại cùng uid không bị ghi trùng.</summary>
+    [HttpPost("mes/readings"), ApiKey("mes.write")]
+    public async Task<IActionResult> MesReadings([FromBody] MesIngestDto dto, [FromServices] DeviceIngestService svc)
+    {
+        if (dto == null || string.IsNullOrWhiteSpace(dto.Device)) throw new BusinessException("Thiếu mã thiết bị.");
+        var rows = (dto.Readings ?? new()).Select(r => new DeviceReading(r.Tag, r.Value, r.Text, r.At, r.Uid, r.Reason)).ToList();
+        var res = await svc.IngestAsync(dto.Device, rows);
+        return Ok(new { res.Accepted, res.Duplicates, res.Ignored, res.Notes });
+    }
 }

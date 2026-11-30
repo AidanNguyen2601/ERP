@@ -47,7 +47,8 @@ public class MesController : ErpControllerBase
     [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = AppRoles.ProductionTeam)]
     public async Task<IActionResult> SetState(int id, ResourceState state, string? reason, DateTime? expectedBack)
     {
-        await _state.SetStateAsync(id, state, reason, expectedBack);
+        var dr = string.IsNullOrWhiteSpace(reason) ? null : await Db.DowntimeReasons.FirstOrDefaultAsync(r => r.Code == reason.Trim() || r.Name == reason.Trim());   // lý do trùng danh mục thì gắn vào danh mục để thống kê
+        await _state.SetStateAsync(id, state, reason, expectedBack, dr?.Id);
         if (state is ResourceState.Down or ResourceState.Maintenance) await _events.ResourceDownAsync(id, string.IsNullOrWhiteSpace(reason) ? state.GetDisplayName() : reason);
         Success(state == ResourceState.Running ? "Đã chuyển nguồn lực về chạy." : $"Đã đặt trạng thái \"{state.GetDisplayName()}\".");
         return RedirectToAction(nameof(Status));

@@ -63,15 +63,20 @@ public class ResourceStateService
     }
 
     /// <summary>Đặt tay trạng thái nguồn lực: Dừng / Chờ / Bảo trì kèm lý do; Chạy = kết thúc trạng thái đặt tay (quay lại tự động)</summary>
-    public async Task SetStateAsync(int workCenterId, ResourceState state, string? reason, DateTime? expectedBack)
+    public async Task SetStateAsync(int workCenterId, ResourceState state, string? reason, DateTime? expectedBack, int? reasonId = null, DateTime? at = null, string source = "Nhập tay")
     {
         var wc = await _db.WorkCenters.FindAsync(workCenterId) ?? throw new BusinessException("Không tìm thấy nguồn lực.");
-        var now = DateTime.Now;
-        foreach (var o in await _db.ResourceStatusLogs.Where(l => l.WorkCenterId == workCenterId && l.EndedAt == null).ToListAsync()) o.EndedAt = now;
+        var now = at ?? DateTime.Now;
+        if (reasonId != null)
+        {
+            var dr = await _db.DowntimeReasons.FindAsync(reasonId.Value) ?? throw new BusinessException("Không tìm thấy nguyên nhân dừng.");
+            if (string.IsNullOrWhiteSpace(reason)) reason = dr.Name;
+        }
+        foreach (var o in await _db.ResourceStatusLogs.Where(l => l.WorkCenterId == workCenterId && l.EndedAt == null).ToListAsync()) o.EndedAt = now < o.StartedAt ? o.StartedAt : now;
         if (state != ResourceState.Running)
         {
             if (state == ResourceState.Down && string.IsNullOrWhiteSpace(reason)) throw new BusinessException("Nhập lý do dừng.");
-            _db.ResourceStatusLogs.Add(new ResourceStatusLog { WorkCenterId = workCenterId, State = state, Reason = reason, StartedAt = now, ExpectedBack = expectedBack, UserId = _user.Id, UserName = _user.Name });
+            _db.ResourceStatusLogs.Add(new ResourceStatusLog { WorkCenterId = workCenterId, State = state, Reason = reason, DowntimeReasonId = reasonId, Source = source, StartedAt = now, ExpectedBack = expectedBack, UserId = _user.Id, UserName = _user.Name });
         }
         await _db.SaveChangesAsync();
     }

@@ -24,6 +24,7 @@ public static class DbSeeder
         if (await db.Users.AnyAsync())
         {
             await SeedCatalogsAsync(db);
+            await MesCollectSeeder.SeedReasonsAsync(db);
             await EnsureAccountsAsync(db);
             await Tt99Migration.RunAsync(db);
             await PlatformSeeder.SeedAsync(db, sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<ErpSettings>>().Value.PoApprovalThreshold);
@@ -40,6 +41,7 @@ public static class DbSeeder
         }
         await SeedCoreAsync(sp, db);
         await SeedCatalogsAsync(db);
+        await MesCollectSeeder.SeedReasonsAsync(db);
         await EnsureAccountsAsync(db);
         await Tt99Migration.RunAsync(db);
         await PlatformSeeder.SeedAsync(db, sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<ErpSettings>>().Value.PoApprovalThreshold);
@@ -64,6 +66,7 @@ public static class DbSeeder
         await CrmDemoSeeder.SeedAsync(sp, db, lf.CreateLogger("CrmDemoSeeder"));
         await MesDemoSeeder.SeedAsync(sp, db, lf.CreateLogger("MesDemoSeeder"));
         await MesDispatchDemoSeeder.SeedAsync(sp, db, lf.CreateLogger("MesDispatchDemoSeeder"));
+        await MesCollectSeeder.SeedDemoAsync(sp, db, lf.CreateLogger("MesCollectSeeder"));
     }
 
     /// <summary>Giữ chỗ: TT99 không quy định TK cấp 2 cho 521 (giảm trừ doanh thu ghi trực tiếp TK 521) – xem Tt99Migration</summary>

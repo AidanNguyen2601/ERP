@@ -194,8 +194,9 @@ public class DispatchService
     }
 
     /// <summary>Báo kết quả của lệnh việc (ghi sản lượng vào lệnh sản xuất); finish = hoàn thành luôn lệnh việc</summary>
-    public async Task ReportAsync(int jobId, decimal good, decimal scrap, decimal minutes, int workers, bool finish, string? note)
+    public async Task ReportAsync(int jobId, decimal good, decimal scrap, decimal minutes, int workers, bool finish, string? note, string? clientRef = null, string source = "Điều độ")
     {
+        if (clientRef != null && await _db.ProductionOutputs.AnyAsync(o => o.ClientRef == clientRef)) return;   // đã nhận (đồng bộ lại sau khi mất mạng)
         var j = await LoadJobAsync(jobId);
         if (!j.IsOpen) throw new BusinessException("Lệnh việc đã hoàn thành hoặc đã hủy.");
         if (good < 0 || scrap < 0 || minutes < 0) throw new BusinessException("Số lượng và thời gian không âm.");
@@ -203,8 +204,9 @@ public class DispatchService
         if (j.Status == WorkJobStatus.Dispatched) { await StartAsync(jobId); j = await LoadJobAsync(jobId); }
         if (good + scrap > 0)
         {
-            await _mfg.AddOutputAsync(j.ProductionOrder!, j.ProductionOperationId, DateTime.Today, j.Shift, j.WorkCenterId, good, scrap, minutes, workers, "Điều độ", null,
+            var outp = await _mfg.AddOutputAsync(j.ProductionOrder!, j.ProductionOperationId, DateTime.Today, j.Shift, j.WorkCenterId, good, scrap, minutes, workers, source, null,
                 $"{j.Number}{(string.IsNullOrWhiteSpace(note) ? "" : " – " + note.Trim())}");
+            outp.ClientRef = clientRef;
             j.GoodQty += good; j.ScrapQty += scrap; j.Minutes += minutes;
         }
         if (finish) { j.Status = WorkJobStatus.Done; j.FinishedAt = DateTime.Now; }

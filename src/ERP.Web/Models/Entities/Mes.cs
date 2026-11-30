@@ -84,6 +84,10 @@ public class ResourceStatusLog
     public DateTime? EndedAt { get; set; }
     /// <summary>Dự kiến hoạt động lại – bộ lập lịch không xếp việc cho nguồn lực này trước thời điểm đó</summary>
     public DateTime? ExpectedBack { get; set; }
+    /// <summary>Lý do dừng theo danh mục (để thống kê Pareto theo nhóm nguyên nhân)</summary>
+    public int? DowntimeReasonId { get; set; }
+    public DowntimeReason? DowntimeReason { get; set; }
+    [StringLength(20)] public string Source { get; set; } = "Nhập tay";
     public int? UserId { get; set; }
     [StringLength(100)] public string? UserName { get; set; }
     [NotMapped] public decimal Minutes => (decimal)((EndedAt ?? DateTime.Now) - StartedAt).TotalMinutes;
@@ -202,4 +206,110 @@ public class WorkJob
     public DateTime CreatedAt { get; set; } = DateTime.Now;
     [NotMapped] public bool IsOpen => Status is WorkJobStatus.Dispatched or WorkJobStatus.InProgress;
     [NotMapped] public decimal Remaining => Math.Max(0, PlannedQty - GoodQty);
+}
+
+// =====================================================================
+//  MES: thu thập dữ liệu sản xuất (MESA-5)
+// =====================================================================
+public enum DowntimeCategory
+{
+    [Display(Name = "Hỏng máy")] Breakdown = 1,
+    [Display(Name = "Bảo trì theo kế hoạch")] Planned = 2,
+    [Display(Name = "Thiếu nguyên vật liệu")] Material = 3,
+    [Display(Name = "Đổi mã / vệ sinh")] Changeover = 4,
+    [Display(Name = "Chất lượng")] Quality = 5,
+    [Display(Name = "Thiếu nhân lực")] Labor = 6,
+    [Display(Name = "Khác")] Other = 7
+}
+
+/// <summary>Danh mục nguyên nhân dừng máy: công nhân chọn theo danh mục thay vì gõ tự do</summary>
+public class DowntimeReason
+{
+    public int Id { get; set; }
+    [Required(ErrorMessage = "Nhập mã"), StringLength(20)][Display(Name = "Mã")] public string Code { get; set; } = string.Empty;
+    [Required(ErrorMessage = "Nhập tên"), StringLength(100)][Display(Name = "Nguyên nhân dừng")] public string Name { get; set; } = string.Empty;
+    [Display(Name = "Nhóm")] public DowntimeCategory Category { get; set; } = DowntimeCategory.Breakdown;
+    [Display(Name = "Đang sử dụng")] public bool IsActive { get; set; } = true;
+    public int SortOrder { get; set; }
+}
+
+public enum DeviceKind
+{
+    [Display(Name = "Thiết bị cân")] Scale = 1,
+    [Display(Name = "PLC")] Plc = 2,
+    [Display(Name = "Cảm biến")] Sensor = 3,
+    [Display(Name = "Đồng hồ đo")] Meter = 4,
+    [Display(Name = "Bộ đếm sản phẩm")] Counter = 5
+}
+
+/// <summary>Thiết bị thu thập dữ liệu gắn với chuyền / máy; thiết bị (hoặc gateway) đẩy dữ liệu qua API với khóa có quyền mes.write</summary>
+public class MesDevice
+{
+    public int Id { get; set; }
+    [Required(ErrorMessage = "Nhập mã thiết bị"), StringLength(30)][Display(Name = "Mã thiết bị")] public string Code { get; set; } = string.Empty;
+    [Required(ErrorMessage = "Nhập tên"), StringLength(100)][Display(Name = "Tên")] public string Name { get; set; } = string.Empty;
+    [Display(Name = "Loại")] public DeviceKind Kind { get; set; } = DeviceKind.Plc;
+    [Display(Name = "Chuyền / máy")] public int? WorkCenterId { get; set; }
+    public WorkCenter? WorkCenter { get; set; }
+    [StringLength(60)][Display(Name = "Giao thức / gateway")] public string? Protocol { get; set; }
+    [Range(10, 86400)][Display(Name = "Ngưỡng mất kết nối (giây)")] public int OfflineAfterSeconds { get; set; } = 300;
+    [Display(Name = "Đang sử dụng")] public bool IsActive { get; set; } = true;
+    public DateTime? LastSeenAt { get; set; }
+    [StringLength(100)] public string? LastValue { get; set; }
+    [StringLength(300)][Display(Name = "Ghi chú")] public string? Note { get; set; }
+    [NotMapped] public bool Online => LastSeenAt != null && (DateTime.Now - LastSeenAt.Value).TotalSeconds <= OfflineAfterSeconds;
+}
+
+/// <summary>Giới hạn cho phép của một thông số quy trình (nhiệt độ, áp suất, tốc độ...) theo chuyền và / hoặc sản phẩm</summary>
+public class ProcessSpec
+{
+    public int Id { get; set; }
+    public int? WorkCenterId { get; set; }
+    public WorkCenter? WorkCenter { get; set; }
+    public int? ItemId { get; set; }
+    public Item? Item { get; set; }
+    [Required(ErrorMessage = "Nhập tên thông số"), StringLength(40)][Display(Name = "Thông số")] public string Parameter { get; set; } = string.Empty;
+    [StringLength(15)][Display(Name = "Đơn vị")] public string? Unit { get; set; }
+    [Display(Name = "Giới hạn dưới")] public decimal? MinValue { get; set; }
+    [Display(Name = "Giới hạn trên")] public decimal? MaxValue { get; set; }
+}
+
+/// <summary>Giá trị thông số quy trình đo được theo từng mẻ (lệnh việc)</summary>
+public class ProcessReading
+{
+    public int Id { get; set; }
+    public DateTime At { get; set; } = DateTime.Now;
+    public int? ProductionOrderId { get; set; }
+    public ProductionOrder? ProductionOrder { get; set; }
+    public int? WorkJobId { get; set; }
+    public WorkJob? WorkJob { get; set; }
+    public int? WorkCenterId { get; set; }
+    public WorkCenter? WorkCenter { get; set; }
+    public int? DeviceId { get; set; }
+    public MesDevice? Device { get; set; }
+    [Required, StringLength(40)] public string Parameter { get; set; } = string.Empty;
+    public decimal Value { get; set; }
+    [StringLength(15)] public string? Unit { get; set; }
+    public bool OutOfSpec { get; set; }
+    [StringLength(20)] public string Source { get; set; } = "Nhập tay";
+    [StringLength(40)] public string? ClientRef { get; set; }
+    [StringLength(40)] public string? LotNo { get; set; }
+}
+
+/// <summary>Nhật ký quét mã (lô, vật tư, thành phẩm, lệnh việc) tại xưởng – truy vết</summary>
+public class ScanLog
+{
+    public int Id { get; set; }
+    public DateTime At { get; set; } = DateTime.Now;
+    public int? UserId { get; set; }
+    [StringLength(100)] public string? UserName { get; set; }
+    [Required, StringLength(80)] public string Code { get; set; } = string.Empty;
+    [StringLength(20)] public string Kind { get; set; } = "Không rõ";
+    public int? WorkJobId { get; set; }
+    public WorkJob? WorkJob { get; set; }
+    public int? WorkCenterId { get; set; }
+    public bool Ok { get; set; }
+    [StringLength(300)] public string? Message { get; set; }
+    public decimal Qty { get; set; }
+    [StringLength(40)] public string? ClientRef { get; set; }
 }

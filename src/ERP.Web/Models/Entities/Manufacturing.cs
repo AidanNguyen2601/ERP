@@ -114,6 +114,8 @@ public class ProductionOutput : IBranchOwned
     public int Workers { get; set; } = 1;
     [StringLength(20)] public string Source { get; set; } = "Nhập tay";
     public int? ScaleTicketId { get; set; }
+    /// <summary>Mã do thiết bị / màn hình xưởng sinh ra để đồng bộ lại không bị ghi trùng</summary>
+    [StringLength(40)] public string? ClientRef { get; set; }
     [StringLength(300)] public string? Note { get; set; }
     public int? CreatedById { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.Now;

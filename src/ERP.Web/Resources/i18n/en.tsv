@@ -6530,3 +6530,101 @@ Chỉ đạt {0}% số lượng kế hoạch ({1}/{2})	Only {0}% of planned quan
 Đạt {0}% số lượng kế hoạch	{0}% of planned quantity reached
 Sản lượng ghi nhận ({0}) đủ so với số nhập kho ({1})	Recorded output ({0}) covers the quantity received into stock ({1})
 Sản lượng ghi nhận ({0}) ít hơn số nhập kho ({1})	Recorded output ({0}) is below the quantity received into stock ({1})
+MES – màn hình xưởng	MES – shop-floor screen
+MES – thu thập dữ liệu	MES – data collection
+Thu thập dữ liệu	Data collection
+Màn hình xưởng	Shop-floor screen
+Thiết bị kết nối	Connected devices
+Nguyên nhân dừng	Downtime reason
+Thông số quy trình	Process parameters
+Nhật ký quét mã	Scan log
+Danh mục nguyên nhân dừng	Downtime reason catalog
+Giao thức	Protocol
+Giao thức / gateway	Protocol / gateway
+Kết nối	Connection
+Giá trị gần nhất	Latest value
+Trực tuyến	Online
+Mất kết nối	Offline
+Ngừng	Disable
+Bật lại	Enable
+Chưa khai báo thiết bị.	No devices registered.
+Khai báo thiết bị	Register device
+Mã (VD: PLC-CAT1)	Code (e.g. PLC-CAT1)
+-- Chuyền / máy --	-- Line / machine --
+Thiết bị (hoặc gateway của PLC) đẩy dữ liệu qua	Devices (or the PLC gateway) push data through
+bằng khóa API có quyền	using an API key with scope
+(tạo tại Cấu hình, Tích hợp API). Hệ thống không trực tiếp nói chuyện giao thức Modbus / OPC UA – dùng gateway hoặc phần mềm của hãng để chuyển thành HTTP. Thiết bị im lặng quá ngưỡng sẽ hiển thị Mất kết nối.	(created under Settings, API integration). The system does not speak Modbus / OPC UA directly – use a gateway or the vendor's software to convert to HTTP. A device that stays silent beyond its threshold is shown as Offline.
+Thiết bị cân	Weighing scale
+Cảm biến	Sensor
+Đồng hồ đo	Meter
+Bộ đếm sản phẩm	Product counter
+Hỏng máy	Machine breakdown
+Bảo trì theo kế hoạch	Planned maintenance
+Đổi mã / vệ sinh	Changeover / cleaning
+Thiếu nhân lực	Labor shortage
+Thêm nguyên nhân	Add reason
+Thời gian dừng 30 ngày theo nhóm	Downtime in the last 30 days by group
+Top nguyên nhân (Pareto)	Top reasons (Pareto)
+Chưa phân loại	Uncategorized
+Hỏng điện / điều khiển	Electrical / control failure
+Hỏng cơ khí / kẹt máy	Mechanical failure / jam
+Bảo dưỡng hằng ngày	Daily maintenance
+Chờ nguyên vật liệu	Waiting for materials
+Chờ bán thành phẩm	Waiting for semi-finished goods
+Đổi mã hàng / đổi khuôn	Product / mold changeover
+Vệ sinh dây chuyền	Line cleaning
+Chờ kiểm tra chất lượng	Waiting for quality check
+Xử lý lỗi chất lượng	Handling quality defect
+Nghỉ giữa ca / họp	Break / meeting
+Lý do khác	Other reason
+Dừng không rõ lý do (thiết bị tự ghi)	Stopped, reason unknown (auto-recorded)
+Giá trị đo theo mẻ	Readings by batch
+Giới hạn cho phép	Allowed limits
+Khai báo giới hạn	Define limits
+Nhập giá trị đo	Enter a reading
+gắn vào lệnh việc đang chạy của chuyền nếu có	attached to the running work job of the line, if any
+Chỉ ngoài giới hạn	Out of limits only
+-- Mọi sản phẩm --	-- All products --
+Giới hạn dưới	Lower limit
+Giới hạn trên	Upper limit
+Thông số (VD: Nhiệt độ)	Parameter (e.g. Temperature)
+Mọi chuyền	All lines
+Chỉ lần quét lỗi	Failed scans only
+Người quét	Scanned by
+Chưa có lần quét nào.	No scans yet.
+Không rõ	Unknown
+Dừng máy	Stop machine
+Ghi đạt	Record good
+Ghi lỗi	Record scrap
+Chọn chuyền / máy	Select line / machine
+Ngoại tuyến – dữ liệu được lưu trên máy và sẽ tự đồng bộ	Offline – data is saved on this device and will sync automatically
+thao tác chờ đồng bộ	actions waiting to sync
+Đồng bộ	Sync
+Đã đồng bộ	Synced
+Bị từ chối	Rejected
+Thao tác bị từ chối	Rejected actions
+Ghi thông số	Record parameter
+Quét mã (lô, vật tư, thành phẩm, lệnh việc)	Scan a code (lot, material, finished goods, work job)
+Quét camera	Scan with camera
+Trình duyệt không hỗ trợ quét camera – dùng máy quét mã vạch hoặc gõ mã.	This browser cannot scan with the camera – use a barcode scanner or type the code.
+Chưa nhận được dữ liệu và chưa có bản lưu trên máy.	No data received and no copy saved on this device.
+Đã lưu thao tác trên máy	Action saved on this device
+Hoàn thành lệnh việc này?	Finish this work job?
+Chạy lại máy?	Resume the machine?
+Chưa có lệnh việc nào được phát cho chuyền này.	No work jobs have been dispatched to this line.
+Gửi tối đa 500 thao tác mỗi lần.	Send at most 500 actions per request.
+Chọn nguyên nhân dừng	Select a downtime reason
+Thiếu lệnh việc.	Work job missing.
+Thiếu chuyền.	Line missing.
+Chọn nguyên nhân dừng trong danh mục.	Select a downtime reason from the catalog.
+Không tìm thấy nguyên nhân dừng.	Downtime reason not found.
+Không tìm thấy chuyền / máy.	Line / machine not found.
+Nhập tên thông số.	Enter the parameter name.
+Loại thao tác không hợp lệ.	Invalid action type.
+Thiết bị chưa được khai báo trong MES.	The device is not registered in MES.
+Thiết bị đã ngừng sử dụng.	The device is no longer in use.
+Đúng vật tư: {0} thuộc định mức lệnh {1}	Correct material: {0} is in the BOM of order {1}
+Sai vật tư: {0} không thuộc định mức lệnh {1}	Wrong material: {0} is not in the BOM of order {1}
+Đã ghi +{0} {1} cho {2}	Recorded +{0} {1} for {2}
+Nguyên nhân	Reason
+Thông số	Parameter
