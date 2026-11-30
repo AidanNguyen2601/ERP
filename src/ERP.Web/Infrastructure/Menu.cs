@@ -188,6 +188,7 @@ public static class Menu
         }},
         new() { Key = "reportcenter", Title = "Báo cáo", Icon = "bi-bar-chart-line", Tint = "#eff6ff", Items = new MenuItem[]
         {
+            new() { Key = "report-dashboard", Title = "Dashboard widget", Icon = "bi-columns-gap", Controller = "Dashboard", Active = m => m.Is("Dashboard") },
             new() { Key = "report-center", Title = "Trung tâm báo cáo", Icon = "bi-grid-1x2", Controller = "ReportCenter", Active = m => m.Is("ReportCenter") },
             new() { Key = "report-dynamic", Title = "Báo cáo động", Icon = "bi-magic", Controller = "DynamicReports", Active = m => m.Is("DynamicReports") },
             new() { Key = "report-exec", Title = "Dashboard điều hành", Icon = "bi-speedometer2", Controller = "Executive", Visible = Fin, Active = m => m.Is("Executive") },

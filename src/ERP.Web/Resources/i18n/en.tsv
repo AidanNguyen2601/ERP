@@ -7237,3 +7237,72 @@ Không có lô nào đang bị giữ	No lots on hold
 Mọi thông số quy trình trong giới hạn	All process parameters within limits
 Không còn báo cáo không phù hợp (NCR) đang mở	No open nonconformance reports (NCR)
 MES – điều hành sản xuất	MES – production operations
+Dashboard widget	Widget dashboard
+Tự làm mới	Auto refresh
+Không tự làm mới	No auto refresh
+Làm mới 30 giây	Refresh every 30 s
+Làm mới 1 phút	Refresh every 1 min
+Làm mới 5 phút	Refresh every 5 min
+Tùy chỉnh	Customize
+Thêm widget	Add widget
+Áp dụng mẫu bố cục…	Apply a layout template…
+Về mặc định theo vai trò	Reset to role default
+Kéo thả để sắp xếp · dùng nút trên từng widget để đổi kích thước, tùy chọn hoặc xóa. Bố cục lưu riêng cho bạn.	Drag to reorder · use the buttons on each widget to resize, set options or remove. The layout is saved for you only.
+Xong	Done
+Chưa có widget nào. Bấm “Tùy chỉnh” rồi “Thêm widget” hoặc chọn một mẫu bố cục.	No widgets yet. Click “Customize”, then “Add widget”, or pick a layout template.
+Tìm widget...	Find a widget...
+Tùy chọn widget	Widget options
+Tiêu đề hiển thị	Display title
+Chiều rộng	Width
+Chiều cao	Height
+Toàn dòng	Full row
+Vừa	Medium
+Khoảng thời gian	Period
+1 ngày	1 day
+7 ngày	7 days
+14 ngày	14 days
+30 ngày	30 days
+90 ngày	90 days
+180 ngày	180 days
+365 ngày	365 days
+Số dòng hiển thị	Rows shown
+Kiểu hiển thị	Display style
+Bảng	Table
+Lãi gộp tháng này	Gross profit this month
+Doanh thu & chi phí theo tháng	Revenue & cost by month
+Khách hàng doanh thu cao nhất	Top customers by revenue
+Hóa đơn bán quá hạn	Overdue sales invoices
+Tài chính	Finance
+Kho & thương mại	Inventory & trade
+Cơ hội bán hàng đang mở	Open sales opportunities
+Chứng từ chờ phê duyệt	Documents pending approval
+Lệnh trễ hoặc chậm tiến độ	Late or behind-schedule orders
+Sản lượng đạt theo ngày	Good output per day
+Trạng thái chuyền	Line status
+Pareto nguyên nhân dừng máy	Downtime cause Pareto
+Tỷ lệ đạt lần đầu theo công đoạn	First-pass yield by operation
+Cuộc gọi hỗ trợ Andon	Andon support calls
+Yêu cầu NVL đang xử lý	Material requests in progress
+Bảo dưỡng theo giờ chạy sắp đến hạn	Run-hour maintenance coming due
+Nhân sự & bảo trì	HR & maintenance
+Kế hoạch bảo dưỡng quá hạn	Overdue maintenance plans
+Số cảnh báo cần xử lý	Open alerts
+Điều hành	Executive
+Sản xuất & MES	Manufacturing & MES
+Kho & mua hàng	Warehouse & purchasing
+Tháng trước chưa có doanh thu	No revenue last month
+Tháng trước	Last month
+Biên lãi gộp	Gross margin
+Quỹ tiền mặt và tài khoản ngân hàng	Cash on hand and bank accounts
+tối thiểu	minimum
+quy đổi	weighted
+đã hoàn thành	completed
+lỗi	scrap
+sản phẩm	units
+chuyền	lines
+lô đang bị giữ	lots on hold
+chờ duyệt	pending approval
+chờ xuất kho	awaiting issue
+Còn	Remaining
+mất kết nối	disconnected
+nghiêm trọng	critical
