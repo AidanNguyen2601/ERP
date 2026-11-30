@@ -1,0 +1,24 @@
+@model WasteReport
+@{ ViewData["Title"] = "Hao hụt & phế phẩm"; DateTime f = ViewBag.From, t = ViewBag.To; }
+<partial name="_MaterialNav" model="@("waste")" />
+<form method="get" class="toolbar"><input name="from" type="date" value="@f.Iso()" class="form-control form-control-sm" style="width:auto" /> – <input name="to" type="date" value="@t.Iso()" class="form-control form-control-sm" style="width:auto" />
+    <label class="small ms-2">Ngưỡng cảnh báo (%)</label><input name="tolerance" type="number" step="0.1" min="0" value="@Model.Tolerance.ToString("0.#")" class="form-control form-control-sm" style="width:80px" /><button class="btn btn-sm btn-outline-secondary">Xem</button></form>
+<div class="card mb-3"><div class="card-header">Nguyên vật liệu thực tế so với định mức (lệnh đã hoàn thành)</div><div class="card-body p-0"><table class="table table-sm mb-0 align-middle">
+    <thead><tr><th>Lệnh</th><th>Vật tư</th><th class="num">Định mức theo sản lượng đạt</th><th class="num">Thực tế đã dùng (ròng)</th><th class="num">Chênh lệch</th><th class="num">%</th><th></th></tr></thead><tbody>
+    @foreach (var m in Model.Materials)
+    {
+        <tr class="@(m.Over ? "table-danger" : "")"><td><a asp-controller="Production" asp-action="Details" asp-route-id="@m.Order.Id">@m.Order.Number</a> <span class="small text-muted">@m.Order.Item?.Name</span></td><td>@m.Item.Code <span class="small text-muted">@m.Item.Name</span></td>
+            <td class="num">@m.Norm.ToQty()</td><td class="num">@m.Net.ToQty()</td><td class="num">@m.Variance.ToString("+0.###;-0.###;0")</td><td class="num">@m.VariancePct.ToString("+0.#;-0.#;0")%</td><td>@if (m.Over) { <span class="badge bg-danger">Vượt định mức</span> }</td></tr>
+    }
+    @if (!Model.Materials.Any()) { <tr><td colspan="7" class="text-center text-muted py-3">Không có lệnh hoàn thành trong kỳ.</td></tr> }
+</tbody></table></div><div class="card-footer small text-muted">Định mức theo sản lượng đạt = định mức của lệnh ÷ số lượng lệnh × số lượng nhập kho. Chênh lệch dương là hao hụt, gồm phế phẩm và NVL thất thoát.</div></div>
+<div class="row g-3">
+    <div class="col-lg-6"><div class="card"><div class="card-header">Phế phẩm theo nguyên nhân</div><div class="card-body p-0"><table class="table table-sm mb-0"><thead><tr><th>Nguyên nhân</th><th class="num">SL lỗi</th><th class="num">Lần ghi</th></tr></thead><tbody>
+        @foreach (var r in Model.ByReason) { <tr><td>@r.Name</td><td class="num">@r.Scrap.ToQty()</td><td class="num">@r.Count</td></tr> }
+        @if (!Model.ByReason.Any()) { <tr><td colspan="3" class="text-center text-muted py-3">Không có phế phẩm.</td></tr> }
+    </tbody></table></div></div></div>
+    <div class="col-lg-6"><div class="card"><div class="card-header">Phế phẩm theo công đoạn</div><div class="card-body p-0"><table class="table table-sm mb-0"><thead><tr><th>Công đoạn</th><th class="num">Đạt</th><th class="num">Lỗi</th><th class="num">Tỷ lệ lỗi</th></tr></thead><tbody>
+        @foreach (var r in Model.ByOperation) { <tr><td>@r.Name</td><td class="num">@r.Good.ToQty()</td><td class="num">@r.Scrap.ToQty()</td><td class="num">@((r.Rate * 100).ToString("0.#"))%</td></tr> }
+        @if (!Model.ByOperation.Any()) { <tr><td colspan="4" class="text-center text-muted py-3">Không có phế phẩm.</td></tr> }
+    </tbody></table></div></div></div>
+</div>

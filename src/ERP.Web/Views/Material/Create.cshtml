@@ -1,0 +1,33 @@
+@{
+    var kind = (MaterialRequestKind)ViewBag.Kind; var orders = (List<ProductionOrder>)ViewBag.Orders; var po = ViewBag.Order as ProductionOrder;
+    ViewData["Title"] = kind == MaterialRequestKind.Return ? "Trả nguyên vật liệu thừa" : "Xin cấp nguyên vật liệu";
+}
+<partial name="_MaterialNav" model="@("req")" />
+<div class="card mb-3"><div class="card-body">
+    <form method="get" class="row g-2 align-items-end"><input type="hidden" name="kind" value="@kind" />
+        <div class="col-md-6"><label class="form-label small mb-0">Lệnh sản xuất</label>
+            <select name="orderId" class="form-select form-select-sm" onchange="this.form.submit()"><option value="">-- Chọn lệnh --</option>
+            @foreach (var o in orders) { <option value="@o.Id" selected="@(po?.Id == o.Id)">@o.Number – @o.Item?.Name (@o.Quantity.ToQty())</option> }</select></div>
+    </form>
+</div></div>
+@if (po != null)
+{
+    <form asp-action="Save" method="post"><input type="hidden" name="orderId" value="@po.Id" /><input type="hidden" name="kind" value="@kind" />
+    <div class="card mb-3"><div class="card-header">Vật tư theo định mức lệnh @po.Number</div><div class="card-body p-0"><table class="table table-sm mb-0 align-middle">
+        <thead><tr><th>Vật tư</th><th class="num">Định mức</th><th class="num">Đã xuất</th><th class="num">Còn thiếu</th><th style="width:140px">@(kind == MaterialRequestKind.Return ? "Số lượng trả" : "Số lượng xin")</th>@if (kind == MaterialRequestKind.Issue) { <th style="width:160px">Lô chỉ định</th> }</tr></thead><tbody>
+        @foreach (var l in po.Lines)
+        {
+            var suggest = kind == MaterialRequestKind.Return ? 0 : Math.Max(0, l.RequiredQty - l.IssuedQty);
+            <tr><td>@l.Item?.Code <span class="small text-muted">@l.Item?.Name</span><input type="hidden" name="itemId" value="@l.ItemId" /></td><td class="num">@l.RequiredQty.ToQty()</td><td class="num">@l.IssuedQty.ToQty()</td><td class="num">@Math.Max(0, l.RequiredQty - l.IssuedQty).ToQty()</td>
+                <td><input name="qty" type="number" min="0" step="any" value="@suggest" class="form-control form-control-sm" /></td>
+                @if (kind == MaterialRequestKind.Issue) { <td><input name="lotNo" class="form-control form-control-sm" placeholder="Tự chọn FEFO / FIFO" /></td> } else { <td class="d-none"><input name="lotNo" /></td> }</tr>
+        }
+    </tbody></table></div></div>
+    <div class="row g-2 mb-3">
+        <div class="col-md-3"><label class="form-label small mb-0">Chuyền / máy nhận</label><select name="workCenterId" asp-items="ViewBag.Centers" class="form-select form-select-sm"><option value="">--</option></select></div>
+        <div class="col-md-3"><label class="form-label small mb-0">Cần trước</label><input name="neededBy" type="datetime-local" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-0">Mức ưu tiên</label><select name="priority" asp-items="Html.GetEnumSelectList<OrderPriority>()" class="form-select form-select-sm"></select></div>
+        <div class="col-md-4"><label class="form-label small mb-0">Ghi chú</label><input name="note" class="form-control form-control-sm" /></div>
+    </div>
+    <button class="btn btn-primary btn-sm">Gửi phiếu</button> <a asp-action="Index" class="btn btn-sm btn-link">Hủy</a></form>
+}

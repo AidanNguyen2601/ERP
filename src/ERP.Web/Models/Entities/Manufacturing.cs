@@ -95,7 +95,7 @@ public partial class ProductionOperation
 }
 
 /// <summary>Ghi nhận sản lượng theo ca, chuyền, công đoạn</summary>
-public class ProductionOutput : IBranchOwned
+public partial class ProductionOutput : IBranchOwned
 {
     public int Id { get; set; }
     public int? BranchId { get; set; }

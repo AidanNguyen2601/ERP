@@ -1,0 +1,27 @@
+@model List<MaterialRequest>
+@{
+    ViewData["Title"] = "Yêu cầu & cấp phát nguyên vật liệu"; var can = (bool)ViewBag.CanRequest;
+    MaterialRequestStatus? st = ViewBag.Status; MaterialRequestKind? kd = ViewBag.Kind;
+    string Badge(MaterialRequestStatus s) => s switch { MaterialRequestStatus.Pending => "bg-warning text-dark", MaterialRequestStatus.Approved => "bg-info text-dark", MaterialRequestStatus.Issued => "bg-primary", MaterialRequestStatus.Received => "bg-success", MaterialRequestStatus.Rejected => "bg-danger", _ => "bg-secondary" };
+}
+<partial name="_MaterialNav" model="@("req")" />
+<div class="toolbar">
+    <form method="get" class="d-flex gap-2 align-items-center">
+        <select name="status" asp-items="Html.GetEnumSelectList<MaterialRequestStatus>()" class="form-select form-select-sm" style="width:auto"><option value="">-- Mọi trạng thái --</option></select>
+        <select name="kind" asp-items="Html.GetEnumSelectList<MaterialRequestKind>()" class="form-select form-select-sm" style="width:auto"><option value="">-- Mọi loại --</option></select>
+        <button class="btn btn-sm btn-outline-secondary">Lọc</button>
+    </form>
+    <span class="small text-muted">@ViewBag.Open phiếu đang xử lý</span>
+    @if (can) { <span class="ms-auto"><a asp-action="Create" class="btn btn-sm btn-primary">Xin cấp NVL</a> <a asp-action="Create" asp-route-kind="@MaterialRequestKind.Return" class="btn btn-sm btn-outline-primary">Trả NVL thừa</a></span> }
+</div>
+<div class="card"><div class="card-body p-0"><table class="table table-sm table-hover mb-0 align-middle">
+    <thead><tr><th>Số phiếu</th><th>Loại</th><th>Lệnh sản xuất</th><th>Chuyền nhận</th><th class="num">Vật tư</th><th>Cần trước</th><th>Ưu tiên</th><th>Trạng thái</th><th>Người lập</th></tr></thead><tbody>
+    @foreach (var r in Model)
+    {
+        <tr><td><a asp-action="Details" asp-route-id="@r.Id">@r.Number</a></td><td>@r.Kind.GetDisplayName()</td><td>@r.ProductionOrder?.Number <span class="small text-muted">@r.ProductionOrder?.Item?.Name</span></td><td>@r.WorkCenter?.Code</td><td class="num">@r.Lines.Count</td>
+            <td class="small">@(r.NeededBy?.ToString("dd/MM HH:mm"))</td><td>@if (r.Priority >= OrderPriority.High) { <span class="badge bg-danger">@r.Priority.GetDisplayName()</span> }</td>
+            <td><span class="badge @Badge(r.Status)">@r.Status.GetDisplayName()</span></td><td class="small">@r.RequestedByName · @r.RequestedAt.ToString("dd/MM HH:mm")</td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="9" class="text-center text-muted py-3">Chưa có phiếu nào.</td></tr> }
+</tbody></table></div>
+<div class="card-footer small text-muted">Quy trình: xưởng lập phiếu, người có thẩm quyền duyệt (không tự duyệt phiếu của mình), kho xuất NVL (ghi nợ 154, có 152), xưởng xác nhận nhận hàng. NVL thừa được trả về kho bằng phiếu trả.</div></div>

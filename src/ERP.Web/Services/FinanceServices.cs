@@ -415,7 +415,8 @@ public class ProductionService
     public async Task CompleteAsync(ProductionOrder po, DateTime date, decimal completedQty, decimal labor, decimal overhead)
     {
         if (po.Status != ProductionStatus.InProgress) throw new BusinessException("Lệnh chưa xuất nguyên vật liệu.");
-        if (po.Lines.Any(l => l.IssuedQty < l.RequiredQty)) throw new BusinessException("Chưa xuất đủ nguyên vật liệu theo định mức.");
+        var norm = po.AutoBackflush && po.Quantity > 0 ? Math.Min(1m, completedQty / po.Quantity) : 1m;   // backflush: chỉ cần đủ NVL cho phần đã sản xuất
+        if (po.Lines.Any(l => l.IssuedQty + 0.0005m < l.RequiredQty * norm)) throw new BusinessException("Chưa xuất đủ nguyên vật liệu theo định mức.");
         if (completedQty <= 0) throw new BusinessException("Số lượng hoàn thành phải lớn hơn 0.");
         if (labor < 0 || overhead < 0) throw new BusinessException("Chi phí không âm.");
         // Cộng thêm vào chi phí đã tập hợp (lệnh có thể đã nhận phân bổ chi phí sản xuất chung trong kỳ)
@@ -429,13 +430,42 @@ public class ProductionService
         po.CompletedQty = completedQty;
         po.UnitCost = Math.Round(po.TotalCost / completedQty, 2);   // hiển thị 2 số lẻ
         // Nhập kho theo giá thành chính xác (không làm tròn đơn giá) để giá trị thành phẩm = tổng chi phí tập hợp, TK 154 về 0
-        await _inv.CreateAndPostAsync(InvDocType.Receipt, date, po.FinishedWarehouseId!.Value, DocOrigin.Production, po.Number, po.Id, null,
-            $"Nhập kho thành phẩm lệnh {po.Number}", new[] { (po.ItemId, completedQty, po.TotalCost / completedQty) }, _user.Id);
+        await ReceiveFinishedAsync(po, date, completedQty);
         po.Status = ProductionStatus.Completed;
         po.CompletedDate = date;
         foreach (var op in po.Operations.Where(x => x.Status != OperationStatus.Done)) { op.Status = OperationStatus.Done; op.FinishedAt = date; }
         await _db.SaveChangesAsync();
     }
+    /// <summary>Nhập kho thành phẩm. Hàng quản lý theo lô và có các mẻ đã gắn số lô thì nhập riêng từng lô (đúng số lượng đạt của mẻ); phần còn lại nhập lô mặc định. Phiếu cuối nhận phần giá trị còn lại để TK 154 về 0.</summary>
+    private async Task ReceiveFinishedAsync(ProductionOrder po, DateTime date, decimal completedQty)
+    {
+        var item = await _db.Items.FindAsync(po.ItemId);
+        var splits = new List<(string? Lot, decimal Qty)>();
+        if (item?.TrackMode == TrackMode.Lot)
+        {
+            var finalOp = po.Operations.OrderBy(o => o.Seq).LastOrDefault();
+            var jobs = await _db.WorkJobs.Where(j => j.ProductionOrderId == po.Id && j.LotNo != null && j.GoodQty > 0 && (finalOp == null || j.ProductionOperationId == finalOp.Id)).OrderBy(j => j.BatchNo).ToListAsync();
+            var left = completedQty;
+            foreach (var g in jobs.GroupBy(j => j.LotNo!))
+            {
+                var q = Math.Min(left, g.Sum(j => j.GoodQty));
+                if (q > 0) { splits.Add((g.Key, q)); left -= q; }
+            }
+            if (left > 0) splits.Add((null, left));
+        }
+        if (splits.Count == 0) splits.Add((null, completedQty));
+        decimal posted = 0;
+        for (var i = 0; i < splits.Count; i++)
+        {
+            var (lot, q) = splits[i];
+            var unit = i == splits.Count - 1 ? (po.TotalCost - posted) / q : po.TotalCost / completedQty;
+            var info = lot == null ? null : new Dictionary<int, (string? Lot, DateTime? Expiry)> { [po.ItemId] = (lot, null) };
+            var doc = await _inv.CreateAndPostAsync(InvDocType.Receipt, date, po.FinishedWarehouseId!.Value, DocOrigin.Production, po.Number, po.Id, null,
+                $"Nhập kho thành phẩm lệnh {po.Number}{(lot != null ? " – lô " + lot : "")}", new[] { (po.ItemId, q, unit) }, _user.Id, info);
+            posted += doc.Lines.Sum(x => x.Amount);
+        }
+    }
+
 }
 
 // =====================================================================

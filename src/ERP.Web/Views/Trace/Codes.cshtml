@@ -1,0 +1,26 @@
+@{ ViewData["Title"] = "Quy tắc đặt mã lô & pallet"; var can = (bool)ViewBag.CanEdit; var rules = (Dictionary<LotCodeKind, string>)ViewBag.Rules; var counters = (List<LotCodeCounter>)ViewBag.Counters; }
+<partial name="_MaterialNav" model="@("codes")" />
+<div class="row g-3">
+    <div class="col-lg-7">
+    @foreach (var k in rules.Keys)
+    {
+        var ex = LotCodeService.Render(rules[k], new CodeContext("XSX", "LR", "LSX2611-0001", "TP-BLV120", DateTime.Today)).Template.Replace("#", "001");
+        <div class="card mb-3"><div class="card-header">@k.GetDisplayName()</div><div class="card-body">
+            <form asp-action="SaveCode" method="post" class="row g-2"><input type="hidden" name="kind" value="@k" />
+                <div class="col-md-8"><input name="pattern" value="@rules[k]" class="form-control" maxlength="80" @(can ? "" : "readonly") /></div>
+                <div class="col-md-4">@if (can) { <button class="btn btn-primary">Lưu quy tắc</button> }</div></form>
+            <div class="small text-muted mt-2">Ví dụ: <code>@ex</code></div></div></div>
+    }
+    </div>
+    <div class="col-lg-5">
+        <div class="card"><div class="card-header">Thẻ có thể dùng</div><div class="card-body small">
+            <div><code>{WS}</code> mã xưởng · <code>{LN}</code> mã chuyền · <code>{PO}</code> số lệnh sản xuất · <code>{ITEM}</code> mã hàng</div>
+            <div><code>{DATE:yyMMdd}</code> ngày sản xuất, đổi định dạng tùy ý</div>
+            <div><code>{SEQ:000}</code> số thứ tự tăng dần, bắt buộc có một thẻ; số đếm riêng cho từng tiền tố (mỗi chuyền, mỗi ngày bắt đầu lại từ 1 nếu mã có ngày)</div>
+            <div class="mt-2 text-muted">Các công đoạn của cùng một mẻ dùng chung số lô, lấy theo chuyền của công đoạn cuối.</div></div></div>
+        <div class="card mt-3"><div class="card-header">Số đã cấp gần đây</div><div class="card-body p-0"><table class="table table-sm mb-0"><tbody>
+            @foreach (var c in counters) { <tr><td class="small">@c.Key</td><td class="num">@c.LastNo</td></tr> }
+            @if (!counters.Any()) { <tr><td class="text-center text-muted py-3">Chưa cấp số nào.</td></tr> }
+        </tbody></table></div></div>
+    </div>
+</div>

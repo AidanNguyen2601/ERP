@@ -6628,3 +6628,163 @@ Sai vật tư: {0} không thuộc định mức lệnh {1}	Wrong material: {0} i
 Đã ghi +{0} {1} cho {2}	Recorded +{0} {1} for {2}
 Nguyên nhân	Reason
 Thông số	Parameter
+MES – vật tư tại xưởng	MES – shop-floor materials
+MES – truy xuất nguồn gốc	MES – traceability
+Vật tư tại xưởng	Shop-floor materials
+Yêu cầu & cấp phát NVL	Material requests & issuing
+Yêu cầu & cấp phát nguyên vật liệu	Material requests & issuing
+Hao hụt & phế phẩm	Waste & scrap
+Nguyên nhân phế phẩm	Scrap reasons
+Lô thành phẩm & tem	Finished-goods lots & labels
+Bán thành phẩm theo lô	Semi-finished goods by lot
+Quy tắc đặt mã	Coding rules
+Quy tắc đặt mã lô & pallet	Lot & pallet coding rules
+Xin cấp NVL	Request materials
+Trả NVL thừa	Return surplus materials
+Xin cấp nguyên vật liệu	Request raw materials
+Trả nguyên vật liệu thừa	Return surplus raw materials
+-- Chọn lệnh --	-- Select order --
+-- Mọi trạng thái --	-- All statuses --
+Vật tư theo định mức lệnh	Materials per BOM of order
+Còn thiếu	Still needed
+Lô chỉ định	Specified lot
+Chuyền / máy nhận	Receiving line / machine
+Chuyền nhận	Receiving line
+Gửi phiếu	Submit request
+Tự chọn FEFO / FIFO	Auto-pick FEFO / FIFO
+Số lượng trả	Quantity to return
+Số lượng xin	Quantity requested
+Số xin	Requested
+Số trả	Returned
+Từ chối bởi	Rejected by
+Xưởng nhận	Received by shop
+Xác nhận đã nhận	Confirm received
+Người lập phiếu không được tự duyệt.	The requester cannot approve their own request.
+Kho nhận NVL trả về	Warehouse receives returned materials
+Phiếu kho:	Stock document:
+· kho xuất	· issued by
+· xưởng nhận	· received by
+· cần trước	· needed by
+· lập bởi	· requested by
+· chuyền	· line
+Lô đang tồn trong kho (thứ tự xuất FEFO / FIFO)	Lots in stock (issued in FEFO / FIFO order)
+Lý do từ chối	Reason for rejection
+Hủy phiếu này?	Cancel this request?
+Chưa có phiếu nào.	No requests yet.
+Quy trình: xưởng lập phiếu, người có thẩm quyền duyệt (không tự duyệt phiếu của mình), kho xuất NVL (ghi nợ 154, có 152), xưởng xác nhận nhận hàng. NVL thừa được trả về kho bằng phiếu trả.	Flow: the shop raises a request, an authorized person approves (never one's own request), the warehouse issues the materials (debit 154, credit 152) and the shop confirms receipt. Surplus materials go back to the warehouse with a return request.
+Ngưỡng cảnh báo (%)	Alert threshold (%)
+Nguyên vật liệu thực tế so với định mức (lệnh đã hoàn thành)	Actual materials vs norm (completed orders)
+Định mức theo sản lượng đạt	Norm for good output
+Thực tế đã dùng (ròng)	Actual used (net)
+Vượt định mức	Over norm
+Định mức theo sản lượng đạt = định mức của lệnh ÷ số lượng lệnh × số lượng nhập kho. Chênh lệch dương là hao hụt, gồm phế phẩm và NVL thất thoát.	Norm for good output = order norm ÷ order quantity × quantity received into stock. A positive variance is waste, including scrap and lost material.
+Phế phẩm theo nguyên nhân	Scrap by reason
+Phế phẩm theo công đoạn	Scrap by operation
+Lần ghi	Entries
+Không có phế phẩm.	No scrap.
+(chưa ghi nguyên nhân)	(reason not recorded)
+(không theo công đoạn)	(not by operation)
+Ví dụ:	Example:
+Thẻ có thể dùng	Available tokens
+mã xưởng ·	workshop code ·
+mã chuyền ·	line code ·
+số lệnh sản xuất ·	production order no. ·
+mã hàng	item code
+ngày sản xuất, đổi định dạng tùy ý	production date, any format
+số thứ tự tăng dần, bắt buộc có một thẻ; số đếm riêng cho từng tiền tố (mỗi chuyền, mỗi ngày bắt đầu lại từ 1 nếu mã có ngày)	running number, exactly one required; counted separately for each prefix (each line, and each day restarts at 1 when the code includes the date)
+Các công đoạn của cùng một mẻ dùng chung số lô, lấy theo chuyền của công đoạn cuối.	All operations of one batch share a lot number, taken from the line of the last operation.
+Số đã cấp gần đây	Recently issued numbers
+Chưa cấp số nào.	No numbers issued yet.
+Nhập số lô thành phẩm để truy ngược tới NVL và nhà cung cấp; nhập số lô NVL để truy xuôi tới thành phẩm và khách hàng.	Enter a finished-goods lot to trace back to materials and suppliers; enter a material lot to trace forward to finished goods and customers.
+Số lô (thành phẩm hoặc nguyên vật liệu)	Lot number (finished goods or raw materials)
+Truy ngược – lô thành phẩm	Backward trace – finished-goods lot
+Truy xuôi – lô	Forward trace – lot
+Đã bán cho	Sold to
+chưa bán	not sold
+Nguyên vật liệu đã dùng	Materials used
+Lô NVL	Material lot
+Dùng cho	Used for
+Chưa có NVL theo lô nào gắn với lô này (NVL chưa quản lý theo lô hoặc chưa xuất kho).	No material lots linked to this lot (materials not lot-tracked or not issued yet).
+"Theo mẻ" là NVL đã quét hoặc tự trừ theo sản lượng gắn đúng mẻ; "Theo lệnh" là NVL xuất kho cho cả lệnh, chưa xác định được mẻ dùng.	"By batch" means materials scanned or auto-deducted and tied to the exact batch; "By order" means materials issued to the whole order, with the batch not yet identified.
+Lô thành phẩm	Finished-goods lot
+Liên kết	Link
+Đã xuất cho lệnh	Issued to order
+chưa có lô thành phẩm gắn với lệnh này	no finished-goods lot linked to this order yet
+Theo mẻ	By batch
+Theo lệnh	By order
+Đã xếp pallet	Palletized
+Tạo pallet	Create pallet
+Số tem	Number of labels
+Số lượng trên mỗi bao / kiện	Quantity per bag / pack
+Chưa có lô thành phẩm nào (cần lệnh việc đã ghi sản lượng ở công đoạn cuối).	No finished-goods lots yet (a work job with output on the last operation is needed).
+Số trên mỗi tem = số lượng một bao / kiện (để 0 nếu không ghi). Tạo pallet sinh mã pallet theo quy tắc và mở trang in tem pallet.	The number on each label is the quantity of one bag / pack (0 to leave it out). Creating a pallet generates its code by the rule and opens the pallet label page.
+-- Mọi bán thành phẩm --	-- All semi-finished goods --
+Gồm cả lô đã dùng hết	Include fully used lots
+Đã nhập	Received
+Còn tồn	In stock
+Đã dùng hết	Used up
+Chưa có lô bán thành phẩm. Bán thành phẩm phải được bật theo dõi theo lô ở danh mục hàng hóa.	No semi-finished lots yet. Semi-finished items must be set to lot tracking in the item catalog.
+Lô bán thành phẩm sinh ra khi lệnh sản xuất bán thành phẩm nhập kho và được trừ khi lệnh thành phẩm cha dùng đến; bấm số lô để xem luân chuyển.	A semi-finished lot is created when its production order is received into stock and is reduced when the parent order consumes it; click a lot number to see its movement.
+Xin cấp	Request issue
+Trả NVL	Return materials
+Yêu cầu NVL	Request materials
+Tự trừ NVL: Bật	Auto-deduct materials: On
+Tự trừ NVL: Tắt	Auto-deduct materials: Off
+Tự trừ NVL theo sản lượng (backflush)	Auto-deduct materials by output (backflush)
+Đã xuất kho – đang vận chuyển	Issued – in transit
+Xưởng đã nhận	Received by shop
+Lỗi nguyên vật liệu	Material defect
+Lỗi máy móc	Machine fault
+Lỗi thao tác	Operator error
+Lỗi thiết kế / quy trình	Design / process error
+Lô / mẻ thành phẩm	Finished-goods lot / batch
+Nguyên vật liệu lỗi	Defective raw material
+Nguyên vật liệu sai quy cách	Raw material out of specification
+Máy chạy lỗi / sai thông số	Machine fault / wrong settings
+Kẹt máy làm hỏng sản phẩm	Machine jam damaged the product
+Thao tác sai	Wrong operation
+Rơi vỡ khi thao tác	Dropped / broken while handling
+Lỗi quy trình / bản vẽ	Process / drawing error
+Nhập số lượng cho ít nhất một vật tư.	Enter a quantity for at least one material.
+Vật tư không thuộc định mức của lệnh sản xuất.	The material is not in the BOM of the production order.
+Chỉ lập yêu cầu cho lệnh sản xuất đã phát hoặc đang sản xuất.	Requests can only be raised for released or in-progress production orders.
+Lệnh chưa có kho nguyên vật liệu.	The order has no material warehouse.
+Chỉ duyệt phiếu xin cấp đang chờ duyệt.	Only pending issue requests can be approved.
+Người lập phiếu không được tự duyệt phiếu của mình.	The requester cannot approve their own request.
+Phiếu không còn ở trạng thái có thể từ chối.	The request can no longer be rejected.
+Nhập lý do từ chối.	Enter the reason for rejection.
+Chỉ hủy được phiếu chưa xuất kho.	Only requests not yet issued can be cancelled.
+Chỉ người lập phiếu hoặc quản trị được hủy.	Only the requester or an administrator can cancel.
+Chỉ xuất kho cho phiếu đã duyệt.	Only approved requests can be issued.
+Lệnh sản xuất đã kết thúc hoặc chưa phát.	The production order has ended or has not been released.
+Không có vật tư nào để xuất.	No materials to issue.
+Chỉ xác nhận nhận cho phiếu kho đã xuất.	Receipt can only be confirmed for issued requests.
+Chỉ nhận phiếu trả đang chờ kho xác nhận.	Only return requests awaiting the warehouse can be accepted.
+Không tìm thấy phiếu yêu cầu.	Request not found.
+Không tìm thấy lệnh sản xuất.	Production order not found.
+Nhập nguyên nhân và mã.	Enter the code and name.
+Nhập mã và tên nguyên nhân.	Enter the code and name of the reason.
+Mã nguyên nhân đã tồn tại.	The reason code already exists.
+Không tìm thấy nguyên nhân.	Reason not found.
+Đã lưu nguyên nhân phế phẩm.	Scrap reason saved.
+Đã lưu phiếu.	Request saved.
+Đã duyệt phiếu.	Request approved.
+Đã từ chối phiếu.	Request rejected.
+Đã hủy phiếu.	Request cancelled.
+Đã xác nhận nhận vật tư.	Material receipt confirmed.
+Kho đã nhận NVL trả về.	The warehouse has received the returned materials.
+Đã bật tự trừ NVL theo sản lượng cho lệnh.	Auto-deduction of materials by output is on for the order.
+Đã tắt tự trừ NVL.	Auto-deduction of materials is off.
+Đã lưu quy tắc đặt mã. Áp dụng cho các lô / pallet sinh từ bây giờ.	Coding rule saved. It applies to lots / pallets generated from now on.
+Nhập quy tắc đặt mã.	Enter a coding rule.
+Quy tắc phải có đúng một thẻ số thứ tự {SEQ:000}.	The rule must contain exactly one sequence token {SEQ:000}.
+Quy tắc tối đa 80 ký tự.	The rule is limited to 80 characters.
+Định dạng ngày trong {DATE:...} không hợp lệ.	The date format in {DATE:...} is not valid.
+Lệnh việc chưa có số lô.	The work job has no lot number.
+Số lượng trên pallet phải lớn hơn 0.	The quantity on the pallet must be greater than 0.
+Lệnh chưa có kho thành phẩm.	The order has no finished-goods warehouse.
+Đã tạo pallet {0}.	Pallet {0} created.
+Đã lập phiếu {0}.	Request {0} created.
+Đã xuất kho {0}. Xưởng xác nhận khi nhận được hàng.	Stock document {0} issued. The shop confirms when the goods arrive.
+Chọn nguyên nhân phế phẩm	Select a scrap reason
+Nguyên nhân lỗi	Defect reason

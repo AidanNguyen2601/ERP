@@ -9,9 +9,9 @@ public record ScanOutcome(bool Ok, string Kind, string Message, int? JobId = nul
 public record DeviceReading(string? Tag, decimal? Value, string? Text, DateTime? At, string? Uid, string? Reason);
 public record IngestResult(int Accepted, int Duplicates, int Ignored, List<string> Notes);
 public record ShopState(WorkCenter Center, ResourceState State, string Detail, DateTime? Since, List<WorkJob> Jobs, decimal TodayGood, decimal TodayScrap,
-    List<DowntimeReason> Reasons, List<ProcessSpec> Specs, DateTime At);
+    List<DowntimeReason> Reasons, List<ProcessSpec> Specs, DateTime At, List<ScrapReason> ScrapReasons);
 public record ShopAction(string? Uid, string Type, int? JobId, int? WorkCenterId, decimal Good, decimal Scrap, decimal Minutes, int Workers, bool Finish,
-    int? ReasonId, string? Parameter, decimal Value, string? Code, decimal Qty, DateTime? At, string? Note);
+    int? ReasonId, string? Parameter, decimal Value, string? Code, decimal Qty, DateTime? At, string? Note, int? ScrapReasonId = null);
 public record ShopActionResult(string? Uid, bool Ok, string Message);
 
 /// <summary>Thu thập dữ liệu tại xưởng: màn hình công nhân (sản lượng, dừng máy theo danh mục, thông số quy trình, quét mã) và đồng bộ khi có mạng trở lại</summary>
@@ -33,7 +33,8 @@ public class ShopFloorService
         var outs = await _db.ProductionOutputs.Where(o => o.WorkCenterId == workCenterId && o.Date == today).Select(o => new { o.GoodQty, o.ScrapQty }).ToListAsync();
         var reasons = await _db.DowntimeReasons.AsNoTracking().Where(r => r.IsActive).OrderBy(r => r.SortOrder).ThenBy(r => r.Name).ToListAsync();
         var specs = await _db.ProcessSpecs.AsNoTracking().Where(s => s.WorkCenterId == null || s.WorkCenterId == workCenterId).OrderBy(s => s.Parameter).ToListAsync();
-        return new ShopState(wc, snap?.State ?? ResourceState.Waiting, snap?.Detail ?? "", snap?.Since, jobs, outs.Sum(o => o.GoodQty), outs.Sum(o => o.ScrapQty), reasons, specs, DateTime.Now);
+        var scrapReasons = await _db.ScrapReasons.AsNoTracking().Where(r => r.IsActive).OrderBy(r => r.Category).ThenBy(r => r.Name).ToListAsync();
+        return new ShopState(wc, snap?.State ?? ResourceState.Waiting, snap?.Detail ?? "", snap?.Since, jobs, outs.Sum(o => o.GoodQty), outs.Sum(o => o.ScrapQty), reasons, specs, DateTime.Now, scrapReasons);
     }
 
     // ------------------------------------------------------------------ thao tác
@@ -48,14 +49,14 @@ public class ShopFloorService
 
     public Task StartJobAsync(int jobId) => _disp.StartAsync(jobId);
 
-    public async Task ReportAsync(int jobId, decimal good, decimal scrap, decimal minutes, int workers, bool finish, string? note, string? clientRef, DateTime? at = null)
+    public async Task ReportAsync(int jobId, decimal good, decimal scrap, decimal minutes, int workers, bool finish, string? note, string? clientRef, DateTime? at = null, int? scrapReasonId = null)
     {
         if (minutes <= 0 && good + scrap > 0)
         {
             var j = await _db.WorkJobs.AsNoTracking().FirstOrDefaultAsync(x => x.Id == jobId);
             if (j != null) minutes = await EstimateMinutesAsync(j, at ?? DateTime.Now);
         }
-        await _disp.ReportAsync(jobId, good, scrap, minutes, workers < 1 ? 1 : workers, finish, note, clientRef, ScreenSource);
+        await _disp.ReportAsync(jobId, good, scrap, minutes, workers < 1 ? 1 : workers, finish, note, clientRef, ScreenSource, scrapReasonId);
     }
 
     /// <summary>Dừng máy theo danh mục nguyên nhân (nhóm bảo trì theo kế hoạch → trạng thái Bảo trì, còn lại → Dừng)</summary>
@@ -134,6 +135,18 @@ public class ShopFloorService
         // 3. chuyền / máy
         var wc = await _db.WorkCenters.FirstOrDefaultAsync(w => w.Code == code && w.IsActive);
         if (wc != null) return new ScanOutcome(true, "Chuyền / máy", $"{wc.Code} – {wc.Name}", null, wc.Id);
+        // 3b. số lô NVL: ghi nhận lô đã dùng cho mẻ đang chạy (liên kết lô NVL với lô thành phẩm)
+        var stockLot = await _db.StockLots.Include(l => l.Item).Where(l => l.LotNo == code && l.Quantity > 0).OrderByDescending(l => l.ReceivedDate).FirstOrDefaultAsync();
+        if (stockLot != null)
+        {
+            var cur = await CurrentJobAsync(wcId);
+            if (cur == null) return new ScanOutcome(false, "Lô NVL", $"Lô {code} ({stockLot.Item?.Code}): chưa có lệnh việc đang chạy ở chuyền này.", null, wcId, stockLot.Item?.Name);
+            var po = cur.ProductionOrder!;
+            if (po.Lines.All(l => l.ItemId != stockLot.ItemId)) return new ScanOutcome(false, "Lô NVL", $"Sai vật tư: {stockLot.Item?.Code} {stockLot.Item?.Name} không thuộc định mức lệnh {po.Number}", cur.Id, wcId, stockLot.Item?.Name, qty);
+            var same = clientRef != null && await _db.LotLinks.AnyAsync(l => l.ClientRef == clientRef);
+            if (!same) _db.LotLinks.Add(new LotLink { ProductionOrderId = po.Id, WorkJobId = cur.Id, FgLotNo = cur.LotNo, FgItemId = po.ItemId, ItemId = stockLot.ItemId, RmLotNo = stockLot.LotNo, Qty = qty, Source = "Quét lô", UserName = _user.Name, ClientRef = clientRef });
+            return new ScanOutcome(true, "Lô NVL", $"Đã gắn lô {stockLot.LotNo} ({stockLot.Item?.Name}, {qty:0.###}) vào mẻ {cur.LotNo}", cur.Id, wcId, stockLot.Item?.Name, qty);
+        }
         // 4. hàng hóa: thành phẩm của lệnh đang chạy → ghi sản lượng; vật tư → kiểm tra thuộc định mức
         var item = await _db.Items.FirstOrDefaultAsync(i => i.IsActive && (i.Code == code || i.Barcode == code));
         if (item != null)
@@ -165,7 +178,7 @@ public class ShopFloorService
                 switch ((a.Type ?? "").ToLowerInvariant())
                 {
                     case "start": await StartJobAsync(a.JobId ?? throw new BusinessException("Thiếu lệnh việc.")); break;
-                    case "report": await ReportAsync(a.JobId ?? throw new BusinessException("Thiếu lệnh việc."), a.Good, a.Scrap, a.Minutes, a.Workers, a.Finish, a.Note, a.Uid, at); break;
+                    case "report": await ReportAsync(a.JobId ?? throw new BusinessException("Thiếu lệnh việc."), a.Good, a.Scrap, a.Minutes, a.Workers, a.Finish, a.Note, a.Uid, at, a.ScrapReasonId); break;
                     case "stop": await StopAsync(a.WorkCenterId ?? throw new BusinessException("Thiếu chuyền."), a.ReasonId ?? throw new BusinessException("Chọn nguyên nhân dừng."), at); break;
                     case "resume": await ResumeAsync(a.WorkCenterId ?? throw new BusinessException("Thiếu chuyền."), at); break;
                     case "param": await RecordParameterAsync(a.JobId, a.WorkCenterId, a.Parameter ?? "", a.Value, at, a.Uid, ScreenSource); break;

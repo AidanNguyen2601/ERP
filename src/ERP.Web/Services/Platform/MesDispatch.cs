@@ -21,8 +21,8 @@ public class DispatchService
     public const int StartGraceMinutes = 30;
     public const int MaxJobsPerOperation = 400;
     public static string Pct(decimal v) => ProgressCore.Pct(v);
-    private readonly ErpDbContext _db; private readonly CurrentUser _user; private readonly ManufacturingService _mfg; private readonly ResourceStateService _state;
-    public DispatchService(ErpDbContext db, CurrentUser user, ManufacturingService mfg, ResourceStateService state) { _db = db; _user = user; _mfg = mfg; _state = state; }
+    private readonly ErpDbContext _db; private readonly CurrentUser _user; private readonly ManufacturingService _mfg; private readonly ResourceStateService _state; private readonly LotCodeService _codes;
+    public DispatchService(ErpDbContext db, CurrentUser user, ManufacturingService mfg, ResourceStateService state, LotCodeService codes) { _db = db; _user = user; _mfg = mfg; _state = state; _codes = codes; }
 
     // ------------------------------------------------------------------ ca làm việc
     public record ShiftDef(string Name, int StartMinute, int EndMinute)
@@ -94,7 +94,7 @@ public class DispatchService
                 batchNo++;
                 return new WorkJob
                 {
-                    ProductionOrderId = po.Id, ProductionOperationId = op.Id, WorkCenterId = wc.Id, WorkshopId = shop?.Id, BatchNo = batchNo, LotNo = $"{po.Number}-{batchNo:00}",
+                    ProductionOrderId = po.Id, ProductionOperationId = op.Id, WorkCenterId = wc.Id, WorkshopId = shop?.Id, BatchNo = batchNo, LotNo = null,   // số lô được sinh theo quy tắc khi phát lệnh
                     Shift = shift, PlannedDate = day.Date, PlannedStart = s, PlannedEnd = e, PlannedQty = q, CreatedById = _user.Id
                 };
             }
@@ -154,9 +154,30 @@ public class DispatchService
         var head = $"LV{DateTime.Today:yyMM}-";
         var used = await _db.WorkJobs.IgnoreQueryFilters().Where(j => j.Number.StartsWith(head)).Select(j => j.Number).ToListAsync();
         var n = used.Select(x => int.TryParse(x[head.Length..], out var k) ? k : 0).DefaultIfEmpty(0).Max();
+        await AssignLotsAsync(po, plan.Jobs);
         foreach (var j in plan.Jobs) { j.Number = $"{head}{++n:0000}"; _db.WorkJobs.Add(j); }
         await _db.SaveChangesAsync();
         return plan;
+    }
+
+    /// <summary>Gán số lô theo quy tắc đặt mã: các công đoạn của cùng một mẻ dùng chung một số lô (lấy chuyền / xưởng của công đoạn cuối); mẻ đã có số lô thì giữ nguyên</summary>
+    private async Task AssignLotsAsync(ProductionOrder po, List<WorkJob> jobs)
+    {
+        var have = (await _db.WorkJobs.AsNoTracking().Where(j => j.ProductionOrderId == po.Id && j.LotNo != null).Select(j => new { j.BatchNo, j.LotNo }).ToListAsync())
+            .GroupBy(j => j.BatchNo).ToDictionary(g => g.Key, g => g.First().LotNo!);
+        var codes = await _db.WorkCenters.AsNoTracking().ToDictionaryAsync(w => w.Id, w => w.Code);
+        var seqOf = po.Operations.ToDictionary(o => o.Id, o => o.Seq);
+        var item = await _db.Items.AsNoTracking().FirstOrDefaultAsync(i => i.Id == po.ItemId);
+        foreach (var g in jobs.GroupBy(j => j.BatchNo).OrderBy(g => g.Key))
+        {
+            if (!have.TryGetValue(g.Key, out var lot))
+            {
+                var last = g.OrderBy(j => j.ProductionOperationId != null && seqOf.TryGetValue(j.ProductionOperationId.Value, out var s) ? s : 0).Last();
+                lot = await _codes.NextAsync(LotCodeKind.Lot, new CodeContext(last.WorkshopId != null ? codes.GetValueOrDefault(last.WorkshopId.Value) : null, last.WorkCenterId != null ? codes.GetValueOrDefault(last.WorkCenterId.Value) : null, po.Number, item?.Code, last.PlannedDate));
+                have[g.Key] = lot;
+            }
+            foreach (var j in g) j.LotNo = lot;
+        }
     }
 
     /// <summary>Thu hồi các lệnh việc chưa chạy của lệnh sản xuất (hoặc một công đoạn) để phát lại</summary>
@@ -194,7 +215,7 @@ public class DispatchService
     }
 
     /// <summary>Báo kết quả của lệnh việc (ghi sản lượng vào lệnh sản xuất); finish = hoàn thành luôn lệnh việc</summary>
-    public async Task ReportAsync(int jobId, decimal good, decimal scrap, decimal minutes, int workers, bool finish, string? note, string? clientRef = null, string source = "Điều độ")
+    public async Task ReportAsync(int jobId, decimal good, decimal scrap, decimal minutes, int workers, bool finish, string? note, string? clientRef = null, string source = "Điều độ", int? scrapReasonId = null)
     {
         if (clientRef != null && await _db.ProductionOutputs.AnyAsync(o => o.ClientRef == clientRef)) return;   // đã nhận (đồng bộ lại sau khi mất mạng)
         var j = await LoadJobAsync(jobId);
@@ -205,7 +226,7 @@ public class DispatchService
         if (good + scrap > 0)
         {
             var outp = await _mfg.AddOutputAsync(j.ProductionOrder!, j.ProductionOperationId, DateTime.Today, j.Shift, j.WorkCenterId, good, scrap, minutes, workers, source, null,
-                $"{j.Number}{(string.IsNullOrWhiteSpace(note) ? "" : " – " + note.Trim())}");
+                $"{j.Number}{(string.IsNullOrWhiteSpace(note) ? "" : " – " + note.Trim())}", j, scrapReasonId);
             outp.ClientRef = clientRef;
             j.GoodQty += good; j.ScrapQty += scrap; j.Minutes += minutes;
         }

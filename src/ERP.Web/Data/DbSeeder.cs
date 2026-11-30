@@ -25,6 +25,7 @@ public static class DbSeeder
         {
             await SeedCatalogsAsync(db);
             await MesCollectSeeder.SeedReasonsAsync(db);
+            await MesTraceSeeder.SeedCatalogAsync(db);
             await EnsureAccountsAsync(db);
             await Tt99Migration.RunAsync(db);
             await PlatformSeeder.SeedAsync(db, sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<ErpSettings>>().Value.PoApprovalThreshold);
@@ -42,6 +43,7 @@ public static class DbSeeder
         await SeedCoreAsync(sp, db);
         await SeedCatalogsAsync(db);
         await MesCollectSeeder.SeedReasonsAsync(db);
+        await MesTraceSeeder.SeedCatalogAsync(db);
         await EnsureAccountsAsync(db);
         await Tt99Migration.RunAsync(db);
         await PlatformSeeder.SeedAsync(db, sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<ErpSettings>>().Value.PoApprovalThreshold);

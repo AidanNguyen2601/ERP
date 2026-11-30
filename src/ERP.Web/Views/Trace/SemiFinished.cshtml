@@ -1,0 +1,16 @@
+@model List<TraceService.SemiLot>
+@{ ViewData["Title"] = "Bán thành phẩm theo lô"; int? sel = ViewBag.ItemId; bool all = ViewBag.All; }
+<partial name="_MaterialNav" model="@("semi")" />
+<form method="get" class="toolbar">
+    <select name="itemId" class="form-select form-select-sm" style="width:auto"><option value="">-- Mọi bán thành phẩm --</option>@foreach (var i in (List<Item>)ViewBag.Items) { <option value="@i.Id" selected="@(sel == i.Id)">@i.Code – @i.Name</option> }</select>
+    <label class="small"><input type="checkbox" name="all" value="true" checked="@all" /> Gồm cả lô đã dùng hết</label><button class="btn btn-sm btn-outline-secondary">Lọc</button>
+</form>
+<div class="card"><div class="card-body p-0"><table class="table table-sm mb-0 align-middle">
+    <thead><tr><th>Bán thành phẩm</th><th>Lô</th><th>Kho</th><th class="num">Tồn</th><th class="num">Đã nhập</th><th class="num">Đã dùng</th><th>Ngày nhập</th><th>Nguồn</th><th>Trạng thái</th></tr></thead><tbody>
+    @foreach (var s in Model)
+    {
+        <tr><td>@s.Lot.Item?.Code <span class="small text-muted">@s.Lot.Item?.Name</span></td><td><a asp-action="Index" asp-route-lot="@s.Lot.LotNo">@s.Lot.LotNo</a></td><td>@s.Lot.Warehouse?.Code</td><td class="num">@s.Lot.Quantity.ToQty()</td><td class="num">@s.Received.ToQty()</td><td class="num">@s.Consumed.ToQty()</td>
+            <td class="small">@s.Lot.ReceivedDate.ToString("dd/MM/yyyy")</td><td class="small">@s.Source</td><td><span class="badge @(s.Lot.Quantity > 0 ? "bg-success" : "bg-secondary")">@(s.Lot.Quantity > 0 ? "Còn tồn" : "Đã dùng hết")</span></td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="9" class="text-center text-muted py-3">Chưa có lô bán thành phẩm. Bán thành phẩm phải được bật theo dõi theo lô ở danh mục hàng hóa.</td></tr> }
+</tbody></table></div><div class="card-footer small text-muted">Lô bán thành phẩm sinh ra khi lệnh sản xuất bán thành phẩm nhập kho và được trừ khi lệnh thành phẩm cha dùng đến; bấm số lô để xem luân chuyển.</div></div>

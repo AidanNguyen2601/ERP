@@ -42,7 +42,8 @@ public class ShopController : ErpControllerBase
                 start = j.PlannedStart.ToString("dd/MM HH:mm"), end = j.PlannedEnd.ToString("HH:mm"), late = ProgressCore.IsLate(j, DateTime.Now) != null
             }),
             reasons = s.Reasons.Select(r => new { id = r.Id, code = r.Code, name = T(r.Name), category = (int)r.Category, categoryName = T(r.Category.GetDisplayName()) }),
-            specs = s.Specs.Select(p => new { id = p.Id, parameter = p.Parameter, unit = p.Unit, min = p.MinValue, max = p.MaxValue })
+            specs = s.Specs.Select(p => new { id = p.Id, parameter = p.Parameter, unit = p.Unit, min = p.MinValue, max = p.MaxValue }),
+            scrapReasons = s.ScrapReasons.Select(r => new { id = r.Id, name = T(r.Name), category = T(r.Category.GetDisplayName()) })
         });
     }
 

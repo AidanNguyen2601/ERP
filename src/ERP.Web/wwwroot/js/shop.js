@@ -62,6 +62,7 @@
                 if (!run) h += '<button class="btn btn-primary big" data-act="start" data-id="' + j.id + '" type="button">' + esc(t('Bắt đầu')) + '</button>';
                 else h += '<div class="row g-2 align-items-center"><div class="col-auto"><input type="number" min="0" step="any" value="1" class="form-control big" style="width:110px" id="q' + j.id + '" aria-label="' + esc(t('Số lượng')) + '" /></div>'
                     + '<div class="col-auto"><button class="btn btn-success big" data-act="good" data-id="' + j.id + '" type="button">+ ' + esc(t('Ghi đạt')) + '</button></div>'
+                    '<div class="col-auto"><select id="s' + j.id + '" class="form-select big" style="width:190px"><option value="">' + esc(t('Nguyên nhân lỗi')) + '</option>' + (s.scrapReasons || []).map(function (r) { return '<option value="' + r.id + '">' + esc(r.name) + '</option>'; }).join('') + '</select></div>'
                     + '<div class="col-auto"><button class="btn btn-outline-danger big" data-act="scrap" data-id="' + j.id + '" type="button">+ ' + esc(t('Ghi lỗi')) + '</button></div>'
                     + '<div class="col-auto"><button class="btn btn-dark big" data-act="finish" data-id="' + j.id + '" type="button">' + esc(t('Hoàn thành')) + '</button></div></div>';
             }
@@ -111,7 +112,8 @@
         var b = e.target.closest('button'); if (!b) return;
         var id = b.getAttribute('data-id') && parseInt(b.getAttribute('data-id'), 10), act = b.getAttribute('data-act');
         if (act === 'start') enqueue({ type: 'start', jobId: id });
-        else if (act === 'good' || act === 'scrap') { var q = parseFloat($('q' + id).value); if (!(q > 0)) return; enqueue({ type: 'report', jobId: id, good: act === 'good' ? q : 0, scrap: act === 'scrap' ? q : 0, workers: 1 }); }
+        else if (act === 'good' || act === 'scrap') { var q = parseFloat($('q' + id).value); if (!(q > 0)) return; var sr = act === 'scrap' ? parseInt($('s' + id).value, 10) : null; if (act === 'scrap' && !sr) { toast(t('Chọn nguyên nhân phế phẩm'), false); return; }
+            enqueue({ type: 'report', jobId: id, good: act === 'good' ? q : 0, scrap: act === 'scrap' ? q : 0, workers: 1, scrapReasonId: sr || null }); }
         else if (act === 'finish') { if (confirm(t('Hoàn thành lệnh việc này?'))) enqueue({ type: 'report', jobId: id, good: 0, scrap: 0, finish: true, workers: 1 }); }
         else if (b.id === 'stopBtn') $('reasons').classList.remove('d-none');
         else if (b.id === 'reasonCancel') $('reasons').classList.add('d-none');
