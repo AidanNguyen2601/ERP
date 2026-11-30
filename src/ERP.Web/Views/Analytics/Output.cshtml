@@ -1,0 +1,15 @@
+@model List<OutputRow>
+@{ ViewData["Title"] = "Sản lượng, hiệu suất, hao hụt"; DateTime f = ViewBag.From, t = ViewBag.To; string dim = ViewBag.Dimension; string P(decimal v) => (v * 100).ToString("0.#") + "%"; }
+<partial name="_AnalyticsNav" model="@("output")" />
+<form method="get" class="toolbar"><input name="from" type="date" value="@f.Iso()" class="form-control form-control-sm" style="width:auto" /> – <input name="to" type="date" value="@t.Iso()" class="form-control form-control-sm" style="width:auto" />
+    <select name="dimension" class="form-select form-select-sm" style="width:auto"><option value="line" selected="@(dim == "line")">Theo chuyền / máy</option><option value="shift" selected="@(dim == "shift")">Theo ca</option><option value="product" selected="@(dim == "product")">Theo sản phẩm</option></select><button class="btn btn-sm btn-primary">Xem</button></form>
+<div class="card"><div class="card-body p-0"><table class="table table-sm mb-0 align-middle">
+    <thead><tr><th>@(dim == "shift" ? "Ca" : dim == "product" ? "Sản phẩm" : "Chuyền / máy")</th><th class="num">Lệnh việc</th><th class="num">Kế hoạch</th><th class="num">Thực tế đạt</th><th style="width:180px">Đạt kế hoạch</th><th class="num">Lỗi</th><th class="num">Tỷ lệ lỗi</th><th class="num">Phút kế hoạch</th><th class="num">Phút thực tế</th><th class="num">Hiệu suất thời gian</th></tr></thead><tbody>
+    @foreach (var r in Model)
+    {
+        <tr><td>@r.Key</td><td class="num">@r.Jobs</td><td class="num">@r.Planned.ToQty()</td><td class="num">@r.Good.ToQty()</td><td><div class="progress" style="height:14px"><div class="progress-bar @(r.Attainment >= 0.95m ? "bg-success" : r.Attainment >= 0.7m ? "bg-warning" : "bg-danger")" style="width:@(Math.Min(100, r.Attainment * 100).ToString("0"))%">@P(r.Attainment)</div></div></td>
+            <td class="num">@r.Scrap.ToQty()</td><td class="num @(r.ScrapRate > 0.05m ? "text-danger" : "")">@P(r.ScrapRate)</td><td class="num">@r.PlannedMinutes.ToString("0")</td><td class="num">@r.ActualMinutes.ToString("0")</td><td class="num">@P(r.TimeEfficiency)</td></tr>
+    }
+    @if (Model.Any()) { <tr class="fw-bold"><td>Tổng</td><td class="num">@Model.Sum(r => r.Jobs)</td><td class="num">@Model.Sum(r => r.Planned).ToQty()</td><td class="num">@Model.Sum(r => r.Good).ToQty()</td><td></td><td class="num">@Model.Sum(r => r.Scrap).ToQty()</td><td></td><td class="num">@Model.Sum(r => r.PlannedMinutes).ToString("0")</td><td class="num">@Model.Sum(r => r.ActualMinutes).ToString("0")</td><td></td></tr> }
+    @if (!Model.Any()) { <tr><td colspan="10" class="text-center text-muted py-3">Không có lệnh việc nào trong khoảng thời gian này.</td></tr> }
+</tbody></table></div><div class="card-footer small text-muted">So sánh các lệnh việc đã phát xuống xưởng có ngày kế hoạch trong kỳ: số lượng kế hoạch với sản lượng đạt thực tế, thời gian kế hoạch với thời gian thực tế ghi nhận (hiệu suất thời gian trên 100% nghĩa là làm nhanh hơn kế hoạch), tỷ lệ lỗi = lỗi ÷ (đạt + lỗi).</div></div>

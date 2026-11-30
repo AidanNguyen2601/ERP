@@ -16,8 +16,8 @@ public record AlertItem(string RuleKey, string Level, string Title, string Detai
 public class AlertService
 {
     private readonly ErpDbContext _db;
-    private readonly StockReportService _stock; private readonly IpqcService _ipqc; private readonly CcpService _ccp;
-    public AlertService(ErpDbContext db, StockReportService stock, IpqcService ipqc, CcpService ccp) { _db = db; _stock = stock; _ipqc = ipqc; _ccp = ccp; }
+    private readonly StockReportService _stock; private readonly IpqcService _ipqc; private readonly CcpService _ccp; private readonly MesMaintenanceService _mm;
+    public AlertService(ErpDbContext db, StockReportService stock, IpqcService ipqc, CcpService ccp, MesMaintenanceService mm) { _db = db; _stock = stock; _ipqc = ipqc; _ccp = ccp; _mm = mm; }
 
     public static readonly (string Key, string Name, string Desc, decimal Threshold, string Label)[] Defaults =
     {
@@ -94,6 +94,8 @@ public class AlertService
                 var late = (today - p.NextDueDate.Date).Days;
                 list.Add(new AlertItem("maintenance", late > 0 ? "danger" : "warning", late > 0 ? $"Bảo dưỡng quá hạn {late} ngày" : $"Bảo dưỡng đến hạn {p.NextDueDate:dd/MM}", $"{p.Equipment?.Code} {p.Equipment?.Name} · {p.Title}", "MaintenancePlans", "Index"));
             }
+            foreach (var h in (await _mm.HourPlansAsync()).Where(h => h.State != "ok").Take(20))
+                list.Add(new AlertItem("maintenance", h.State == "overdue" ? "danger" : "warning", h.State == "overdue" ? $"Bảo dưỡng theo giờ chạy quá hạn {-h.Remaining:0.#} giờ" : $"Bảo dưỡng theo giờ chạy còn {h.Remaining:0.#} giờ", $"{h.Plan.Equipment?.Code} {h.Plan.Equipment?.Name} · {h.Plan.Title} · đã chạy {h.SinceLast:0.#}/{h.Plan.IntervalHours:0.#} giờ", "MesMaint", "HourPlans"));
             foreach (var e in await _db.Equipments.Where(e => e.Status == EquipmentStatus.Down).Take(20).ToListAsync())
                 list.Add(new AlertItem("maintenance", "danger", "Thiết bị đang dừng (hỏng)", $"{e.Code} {e.Name}", "Equipment", "Index"));
         }

@@ -76,6 +76,7 @@ public class MaintenancePlansController : ErpControllerBase
         if (p.Id == 0) { Db.MaintenancePlans.Add(p); var eq = await Db.Equipments.FindAsync(model.EquipmentId); p.BranchId = eq?.BranchId; }
         var changed = p.Id != 0 && p.Status == MaintenancePlanStatus.Active && (p.IntervalDays != model.IntervalDays || p.EstimatedCost != model.EstimatedCost || p.Title != model.Title);
         p.EquipmentId = model.EquipmentId; p.MaintenanceTypeId = model.MaintenanceTypeId; p.Title = model.Title.Trim(); p.Kind = model.Kind; p.IntervalDays = model.IntervalDays;
+        p.IntervalHours = Math.Max(0, model.IntervalHours);
         p.NextDueDate = model.NextDueDate.Date; p.EstimatedHours = model.EstimatedHours; p.EstimatedCost = model.EstimatedCost; p.LeadDays = model.LeadDays;
         p.Responsible = model.Responsible; p.Checklist = model.Checklist; p.Note = model.Note;
         if (changed) p.Status = MaintenancePlanStatus.Draft;   // thay đổi nội dung kế hoạch đang áp dụng phải duyệt lại

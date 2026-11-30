@@ -1,0 +1,34 @@
+@model ControlledDoc
+@{
+    ViewData["Title"] = Model.Code + " v" + Model.Version; bool author = ViewBag.CanAuthor, approver = ViewBag.CanApprove, admin = ViewBag.IsAdmin; int me = ViewBag.Me; var versions = (List<ControlledDoc>)ViewBag.Versions;
+    var mine = Model.AuthorId == me;
+}
+<div class="subnav"><a asp-controller="Docs" asp-action="Index">Kiểm soát tài liệu</a><a asp-controller="Ebr" asp-action="Index">Hồ sơ lô điện tử (eBR)</a></div>
+<div class="d-flex justify-content-between flex-wrap gap-2 mb-2">
+    <div><h5 class="mb-0">@Model.Code · phiên bản @Model.Version</h5><div>@Model.Title</div><div class="small text-muted">@Model.Kind.GetDisplayName() · soạn bởi @Model.AuthorName @Model.CreatedAt.ToString("dd/MM/yyyy")@(Model.Item != null ? " · sản phẩm " + Model.Item.Code : "")</div></div>
+    <div><span class="badge fs-6 bg-primary">@Model.Status.GetDisplayName()</span>@if (Model.EffectiveNow) { <span class="badge fs-6 bg-success ms-1">Đang hiệu lực</span> }</div>
+</div>
+@if (Model.Status == ControlledDocStatus.Rejected) { <div class="alert alert-danger py-1 small">Bị từ chối: @Model.RejectReason</div> }
+<div class="card mb-3"><div class="card-body small">
+    <div><b>Đường dẫn / vị trí tệp:</b> @Model.Link</div>
+    <div><b>Nội dung thay đổi / ghi chú:</b> @Model.Note</div>
+    <div><b>Hiệu lực:</b> @(Model.EffectiveFrom?.ToString("dd/MM/yyyy") ?? "–") → @(Model.EffectiveTo?.ToString("dd/MM/yyyy") ?? "–")</div>
+    @if (Model.Sop != null) { <div><b>SOP gắn kèm:</b> <a asp-controller="Sop" asp-action="Edit" asp-route-id="@Model.SopId">@Model.Sop.Code v@Model.Sop.Version</a></div> }
+    @if (Model.Bom != null) { <div><b>Công thức gắn kèm:</b> <a asp-controller="Boms" asp-action="Details" asp-route-id="@Model.BomId">@Model.Bom.Code</a></div> }
+    @if (Model.ApprovedAt != null) { <div><b>Phê duyệt:</b> @Model.ApprovedByName · @Model.ApprovedAt.Value.ToString("dd/MM/yyyy HH:mm")</div> }
+</div></div>
+<div class="d-flex gap-2 flex-wrap mb-3">
+    @if (author && Model.Status is ControlledDocStatus.Draft or ControlledDocStatus.Rejected) { <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-secondary">Sửa</a> <form asp-action="Submit" asp-route-id="@Model.Id" method="post"><button class="btn btn-sm btn-primary">Gửi duyệt</button></form> }
+    @if (approver && Model.Status == ControlledDocStatus.Pending)
+    {
+        <form asp-action="Approve" asp-route-id="@Model.Id" method="post" class="d-flex gap-1"><input name="effectiveFrom" type="date" value="@(Model.EffectiveFrom?.ToString("yyyy-MM-dd") ?? DateTime.Today.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" style="width:auto" /><button class="btn btn-sm btn-success" disabled="@(mine && !admin)">Phê duyệt</button></form>
+        <form asp-action="Reject" asp-route-id="@Model.Id" method="post" class="d-flex gap-1"><input name="reason" class="form-control form-control-sm" placeholder="Lý do từ chối" style="width:220px" /><button class="btn btn-sm btn-outline-danger">Từ chối</button></form>
+        @if (mine && !admin) { <span class="small text-muted align-self-center">Người soạn không được tự phê duyệt.</span> }
+    }
+    @if (author && Model.Status is ControlledDocStatus.Approved or ControlledDocStatus.Obsolete) { <form asp-action="NewVersion" asp-route-id="@Model.Id" method="post"><button class="btn btn-sm btn-outline-primary">Tạo phiên bản mới</button></form> }
+    @if (approver && Model.Status == ControlledDocStatus.Approved) { <form asp-action="Obsolete" asp-route-id="@Model.Id" method="post" data-confirm="Ngừng hiệu lực tài liệu này?"><button class="btn btn-sm btn-outline-secondary">Ngừng hiệu lực</button></form> }
+</div>
+<div class="card"><div class="card-header">Các phiên bản</div><div class="card-body p-0"><table class="table table-sm mb-0">
+    <thead><tr><th class="num">Phiên bản</th><th>Trạng thái</th><th>Hiệu lực</th><th>Soạn</th><th>Phê duyệt</th></tr></thead><tbody>
+    @foreach (var v in versions) { <tr class="@(v.Id == Model.Id ? "table-active" : "")"><td class="num"><a asp-action="Details" asp-route-id="@v.Id">@v.Version</a></td><td>@v.Status.GetDisplayName()</td><td class="small">@(v.EffectiveFrom?.ToString("dd/MM/yyyy") ?? "–") → @(v.EffectiveTo?.ToString("dd/MM/yyyy") ?? "–")</td><td class="small">@v.AuthorName</td><td class="small">@v.ApprovedByName @v.ApprovedAt?.ToString("dd/MM/yyyy")</td></tr> }
+</tbody></table></div></div>

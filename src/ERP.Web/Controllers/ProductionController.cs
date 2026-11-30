@@ -56,6 +56,9 @@ public class ProductionController : ErpControllerBase
         var rt = BomService.RoutingPerUnit(bom, await _boms.CentersAsync(), po.Quantity);
         ViewBag.StdLabor = (bom.LaborCostPerUnit > 0 || !bom.Operations.Any() ? bom.LaborCostPerUnit : rt.Labor) * po.Quantity;
         ViewBag.StdOverhead = (bom.OverheadPerUnit > 0 || !bom.Operations.Any() ? bom.OverheadPerUnit : rt.Overhead) * po.Quantity;
+        var actual = await HttpContext.RequestServices.GetRequiredService<ActualCostService>().ComputeAsync(po);
+        ViewBag.CostNote = actual.HasMesData ? $"Đã điền sẵn chi phí thực tế từ MES ({actual.Hours:0.#} giờ máy): {actual.Basis}. Có thể sửa trước khi hoàn thành." : null;
+        if (actual.HasMesData) { ViewBag.StdLabor = actual.Labor; ViewBag.StdOverhead = actual.Overhead; }
         // Bán thành phẩm: dòng còn thiếu tồn và chưa có lệnh con
         var semiIds = po.Lines.Where(l => l.Item?.Type == ItemType.SemiFinished).Select(l => l.ItemId).ToList();
         ViewBag.ChildQty = (await Db.ProductionOrders.Where(p => p.ParentOrderId == id && p.Status != ProductionStatus.Cancelled).ToListAsync()).GroupBy(p => p.ItemId).ToDictionary(g => g.Key, g => g.Sum(p => p.Quantity));

@@ -218,7 +218,15 @@ public class MaintenanceService
         if (o.PlanId != null)
         {
             var plan = await _db.MaintenancePlans.FindAsync(o.PlanId);
-            if (plan != null) { plan.LastDoneDate = now.Date; plan.NextDueDate = now.Date.AddDays(plan.IntervalDays); }
+            if (plan != null)
+            {
+                plan.LastDoneDate = now.Date; plan.NextDueDate = now.Date.AddDays(plan.IntervalDays);
+                if (plan.IntervalHours > 0)   // bảo dưỡng theo giờ chạy: ghi lại số giờ chạy lũy kế tại lần bảo dưỡng này
+                {
+                    var eq = await _db.Equipments.FindAsync(plan.EquipmentId);
+                    if (eq != null) plan.HoursAtLastDone = Math.Round(eq.InitialRunHours + (eq.WorkCenterId == null ? 0m : (await _db.ProductionOutputs.Where(x => x.WorkCenterId == eq.WorkCenterId).SumAsync(x => (decimal?)x.Minutes) ?? 0m) / 60m), 1);
+                }
+            }
         }
         await _db.SaveChangesAsync();
         await SyncEquipmentAsync(o.EquipmentId!.Value);

@@ -1,0 +1,23 @@
+@model List<MesReconRow>
+@{ ViewData["Title"] = "Tích hợp MES – ERP (ISA-95)"; DateTime f = ViewBag.From, t = ViewBag.To; var s = (IntegrationSummary)ViewBag.Summary; }
+<div class="subnav"><a class="active" asp-controller="Integration" asp-action="Index">Tích hợp ERP</a><a asp-controller="Settings" asp-action="Api">Khóa API thiết bị</a><a asp-controller="Audit" asp-action="Index">Nhật ký thay đổi</a><a asp-controller="MesAdmin" asp-action="Workshops">Quyền theo xưởng</a></div>
+<div class="card mb-3"><div class="card-header">Luồng dữ liệu giữa MES (cấp 3) và ERP (cấp 4)</div><div class="card-body p-0"><table class="table table-sm mb-0 align-middle">
+    <thead><tr><th>Hướng</th><th>Dữ liệu</th><th>Cách thực hiện trong hệ thống</th><th class="num">Trong kỳ</th></tr></thead><tbody>
+    <tr><td><span class="badge bg-primary">ERP → MES</span></td><td>Lệnh sản xuất, BOM, routing, danh mục vật tư, kho, nhân sự</td><td class="small">Dùng chung một cơ sở dữ liệu với ERP: lệnh đã phát hiện ngay ở điều độ, màn hình xưởng; BOM theo phiên bản có hiệu lực; nhân sự và ca từ phân hệ nhân sự</td><td class="num">@s.OrdersReleased lệnh đang chạy</td></tr>
+    <tr><td><span class="badge bg-success">MES → ERP</span></td><td>Sản lượng, tiêu hao, phế phẩm</td><td class="small">Ghi nhận tại xưởng lưu thẳng vào sản lượng của lệnh sản xuất (theo ca, chuyền, công đoạn, nguyên nhân lỗi)</td><td class="num">@s.Outputs lần ghi</td></tr>
+    <tr><td><span class="badge bg-success">MES → ERP</span></td><td>Xuất NVL, nhập bán thành phẩm và thành phẩm theo lệnh</td><td class="small">Cấp phát, tự trừ NVL theo sản lượng và hoàn thành lệnh tạo phiếu kho, bút toán Nợ 154 / Có 152 và nhập kho theo lô</td><td class="num">@s.IssueDocs phiếu xuất · @s.ReceiptDocs phiếu nhập</td></tr>
+    <tr><td><span class="badge bg-success">MES → ERP</span></td><td>Chi phí thực tế phục vụ giá thành</td><td class="small">NVL thực xuất; nhân công và sản xuất chung tính từ giờ làm và giờ máy thực tế × đơn giá của chuyền, điền sẵn khi hoàn thành lệnh</td><td class="num">tại trang chi tiết lệnh</td></tr>
+    <tr><td><span class="badge bg-warning text-dark">Thiết bị → MES</span></td><td>Số đếm, trạng thái máy, thông số, phiếu cân</td><td class="small">API có khóa và phạm vi quyền riêng cho từng thiết bị / gateway</td><td class="num">@s.ScaleTickets phiếu cân · @s.ApiClients khóa API</td></tr>
+    <tr><td><span class="badge bg-secondary">Bảo mật</span></td><td>Phân quyền theo xưởng, vai trò; lưu vết thay đổi</td><td class="small">Vai trò quyết định chức năng; "Quyền theo xưởng" giới hạn chuyền / máy được xem; nhật ký thay đổi lưu người, thời điểm, giá trị cũ → mới của các dữ liệu MES</td><td class="num"></td></tr>
+</tbody></table></div></div>
+<form method="get" class="toolbar"><input name="from" type="date" value="@f.Iso()" class="form-control form-control-sm" style="width:auto" /> – <input name="to" type="date" value="@t.Iso()" class="form-control form-control-sm" style="width:auto" /><button class="btn btn-sm btn-primary">Đối soát</button></form>
+<div class="card"><div class="card-header">Đối soát kết quả sản xuất MES với ERP</div><div class="card-body p-0"><table class="table table-sm mb-0 align-middle">
+    <thead><tr><th>Lệnh</th><th>Trạng thái</th><th class="num">SL đạt MES</th><th class="num">SL hoàn thành</th><th class="num">Nhập kho</th><th class="num">NVL định mức</th><th class="num">NVL ghi trên lệnh</th><th class="num">NVL phiếu kho ròng</th><th>Kết quả</th></tr></thead><tbody>
+    @foreach (var r in Model)
+    {
+        <tr class="@(r.Flags.Any() ? "table-warning" : "")"><td><a asp-controller="Production" asp-action="Details" asp-route-id="@r.Order.Id">@r.Order.Number</a> <span class="small text-muted">@r.Order.Item?.Name</span></td><td class="small">@r.Order.Status.GetDisplayName()</td><td class="num">@r.MesGood.ToQty()</td><td class="num">@r.ErpCompleted.ToQty()</td><td class="num">@r.ErpReceived.ToQty()</td>
+            <td class="num">@r.MaterialRequired.ToQty()</td><td class="num">@r.MaterialIssued.ToQty()</td><td class="num">@r.IssuedPosted.ToQty()</td>
+            <td class="small">@if (r.Flags.Any()) { @foreach (var fl in r.Flags) { <div class="text-danger">@fl</div> } } else { <span class="badge bg-success">Khớp</span> }</td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="9" class="text-center text-muted py-3">Không có lệnh sản xuất trong kỳ.</td></tr> }
+</tbody></table></div><div class="card-footer small text-muted">Đối soát: sản lượng ghi nhận ở công đoạn cuối với số lượng hoàn thành và số nhập kho thành phẩm; NVL ghi trên lệnh với tổng phiếu xuất kho ròng (xuất trừ nhập trả) của lệnh.</div></div>

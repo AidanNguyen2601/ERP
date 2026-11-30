@@ -21,9 +21,9 @@ public class ShopFloorService
 {
     public const string ScreenSource = "Màn hình xưởng";
     private readonly ErpDbContext _db; private readonly CurrentUser _user; private readonly DispatchService _disp; private readonly ResourceStateService _state; private readonly NotificationService _notify;
-    private readonly CcpService _ccp; private readonly SopService _sops; private readonly LaborService _labor;
-    public ShopFloorService(ErpDbContext db, CurrentUser user, DispatchService disp, ResourceStateService state, NotificationService notify, CcpService ccp, SopService sops, LaborService labor)
-    { _db = db; _user = user; _disp = disp; _state = state; _notify = notify; _ccp = ccp; _sops = sops; _labor = labor; }
+    private readonly CcpService _ccp; private readonly SopService _sops; private readonly LaborService _labor; private readonly MesMaintenanceService _maint; private readonly AndonService _andon;
+    public ShopFloorService(ErpDbContext db, CurrentUser user, DispatchService disp, ResourceStateService state, NotificationService notify, CcpService ccp, SopService sops, LaborService labor, MesMaintenanceService maint, AndonService andon)
+    { _db = db; _user = user; _disp = disp; _state = state; _notify = notify; _ccp = ccp; _sops = sops; _labor = labor; _maint = maint; _andon = andon; }
 
     // ------------------------------------------------------------------ trạng thái màn hình
     public async Task<ShopState> StateAsync(int workCenterId)
@@ -82,6 +82,11 @@ public class ShopFloorService
         if (await _db.ResourceStatusLogs.AnyAsync(l => l.WorkCenterId == workCenterId && l.StartedAt == when && l.DowntimeReasonId == reasonId)) return;   // đã nhận
         var st = r.Category == DowntimeCategory.Planned ? ResourceState.Maintenance : ResourceState.Down;
         await _state.SetStateAsync(workCenterId, st, r.Name, null, r.Id, when, source ?? ScreenSource);
+        if (r.Category == DowntimeCategory.Breakdown)   // sự cố hỏng máy: tự lập yêu cầu sửa chữa cho bộ phận bảo trì
+        {
+            var log = await _db.ResourceStatusLogs.Where(l => l.WorkCenterId == workCenterId && l.StartedAt == when && l.DowntimeReasonId == r.Id).OrderByDescending(l => l.Id).FirstOrDefaultAsync();
+            if (log != null) { try { await _maint.RepairFromDowntimeAsync(log.Id); } catch (BusinessException) { } }
+        }
     }
 
     public Task ResumeAsync(int workCenterId, DateTime? at) => _state.SetStateAsync(workCenterId, ResourceState.Running, null, null, null, at, ScreenSource);
@@ -200,6 +205,7 @@ public class ShopFloorService
                     case "report": await ReportAsync(a.JobId ?? throw new BusinessException("Thiếu lệnh việc."), a.Good, a.Scrap, a.Minutes, a.Workers, a.Finish, a.Note, a.Uid, at, a.ScrapReasonId); break;
                     case "stop": await StopAsync(a.WorkCenterId ?? throw new BusinessException("Thiếu chuyền."), a.ReasonId ?? throw new BusinessException("Chọn nguyên nhân dừng."), at); break;
                     case "resume": await ResumeAsync(a.WorkCenterId ?? throw new BusinessException("Thiếu chuyền."), at); break;
+                    case "andon": await _andon.RaiseAsync(a.WorkCenterId ?? throw new BusinessException("Thiếu chuyền."), Enum.TryParse<AndonKind>(a.Code, out var ak) ? ak : AndonKind.Supervisor, a.Note, a.Uid, at); break;
                     case "sop": await _sops.AckAsync(a.JobId ?? throw new BusinessException("Thiếu lệnh việc."), a.SopId ?? throw new BusinessException("Thiếu SOP."), a.Uid); break;
                     case "crewin": await _labor.ClockInAsync(a.Code ?? "", a.JobId ?? throw new BusinessException("Thiếu lệnh việc."), at, a.Uid); break;
                     case "crewout": await _labor.ClockOutAsync(a.Code ?? "", at); break;

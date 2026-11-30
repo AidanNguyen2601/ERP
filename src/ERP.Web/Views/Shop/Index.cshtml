@@ -7,7 +7,7 @@
         "Chưa có lệnh việc nào được phát cho chuyền này.", "Trực tuyến", "Ngoại tuyến – dữ liệu được lưu trên máy và sẽ tự đồng bộ", "thao tác chờ đồng bộ", "Đồng bộ", "Đã đồng bộ", "Bị từ chối", "Chọn chuyền / máy",
         "Thông số quy trình", "Giá trị", "Ghi thông số", "Quét mã (lô, vật tư, thành phẩm, lệnh việc)", "Quét camera", "Trình duyệt không hỗ trợ quét camera – dùng máy quét mã vạch hoặc gõ mã.", "Hôm nay", "Trễ",
         "Chưa nhận được dữ liệu và chưa có bản lưu trên máy.", "Đã lưu thao tác trên máy", "Hoàn thành lệnh việc này?", "Chạy lại máy?", "Ngoài giới hạn", "Thông số", "Lô", "Ca", "Từ", "Lệnh việc", "Chuyền / máy",
-        "Dừng từ", "Thao tác bị từ chối", "Xóa", "Chờ", "Nguyên nhân lỗi", "Chọn nguyên nhân phế phẩm", "Hướng dẫn công việc", "Cần xác nhận đã đọc", "Đã đọc và hiểu", "Nhân sự", "Mã nhân viên", "Vào việc", "Ra việc", "Quan trọng", "Đọc hướng dẫn trước khi bắt đầu" };
+        "Dừng từ", "Thao tác bị từ chối", "Xóa", "Chờ", "Nguyên nhân lỗi", "Chọn nguyên nhân phế phẩm", "Hướng dẫn công việc", "Cần xác nhận đã đọc", "Đã đọc và hiểu", "Nhân sự", "Mã nhân viên", "Vào việc", "Ra việc", "Quan trọng", "Đọc hướng dẫn trước khi bắt đầu", "Đã gửi cuộc gọi hỗ trợ" };
     var dict = labels.Distinct().ToDictionary(l => l, l => Lang.T(Context, l));
 }
 @Html.AntiForgeryToken()
@@ -23,6 +23,7 @@
         <select id="wcSel" class="form-select big" style="width:auto;min-width:260px"></select>
         <span id="net" class="badge"></span><span id="pending" class="badge bg-warning text-dark d-none"></span>
         <a asp-controller="Material" asp-action="Create" class="btn btn-outline-primary btn-sm">Yêu cầu NVL</a>
+        <span class="small ms-2">Gọi hỗ trợ:</span> <button class="btn btn-outline-danger btn-sm" data-andon="1" type="button">Bảo trì</button><button class="btn btn-outline-danger btn-sm" data-andon="2" type="button">Chất lượng</button><button class="btn btn-outline-danger btn-sm" data-andon="3" type="button">Vật tư</button><button class="btn btn-outline-danger btn-sm" data-andon="4" type="button">Quản lý</button>
         <button id="syncBtn" class="btn btn-outline-secondary btn-sm d-none" type="button">Đồng bộ</button>
         <span id="stamp" class="small text-muted ms-auto"></span>
     </div>

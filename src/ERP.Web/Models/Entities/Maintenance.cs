@@ -69,7 +69,7 @@ public class MaintenanceType
 }
 
 /// <summary>Hồ sơ thiết bị / máy móc</summary>
-public class Equipment : IBranchOwned
+public partial class Equipment : IBranchOwned
 {
     public int Id { get; set; }
     public int? BranchId { get; set; }
@@ -109,7 +109,7 @@ public class EquipmentDocument
 }
 
 /// <summary>Kế hoạch bảo dưỡng định kỳ của một thiết bị (cũng dùng cho TPM tự bảo dưỡng và hiệu chuẩn)</summary>
-public class MaintenancePlan : IBranchOwned
+public partial class MaintenancePlan : IBranchOwned
 {
     public int Id { get; set; }
     public int? BranchId { get; set; }
@@ -137,7 +137,7 @@ public class MaintenancePlan : IBranchOwned
 }
 
 /// <summary>Phiếu công việc bảo dưỡng / sửa chữa</summary>
-public class MaintenanceOrder : IBranchOwned
+public partial class MaintenanceOrder : IBranchOwned
 {
     public int Id { get; set; }
     public int? BranchId { get; set; }

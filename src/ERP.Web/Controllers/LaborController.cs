@@ -27,6 +27,7 @@ public class LaborController : ErpControllerBase
         ViewBag.CanEdit = CanEdit; ViewBag.Start = start;
         ViewBag.Shifts = (await Db.Shifts.Where(s => s.IsActive).OrderBy(s => s.StartMinute).Select(s => s.Name).ToListAsync()) is { Count: > 0 } l ? l.Select(n => n.Length > 20 ? n[..20] : n).ToList() : DispatchService.DefaultShifts.Select(s => s.Name).ToList();
         ViewBag.Centers = await Db.WorkCenters.Where(w => w.IsActive && (w.Kind == ResourceKind.Line || w.Kind == ResourceKind.Machine)).OrderBy(w => w.Code).ToListAsync();
+        if (await HttpContext.RequestServices.GetRequiredService<WorkshopScope>().AllowedCentersAsync() is { } al) ViewBag.Centers = ((List<WorkCenter>)ViewBag.Centers).Where(w => al.Contains(w.Id)).ToList();
         ViewBag.CenterList = await CentersAsync(); ViewBag.Employees = await EmployeesAsync();
         ViewBag.Standard = await _roster.StandardCrewAsync();
         var end = start.AddDays(7);

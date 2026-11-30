@@ -1,0 +1,25 @@
+@model QualityReport
+@{ ViewData["Title"] = "Chất lượng & tỷ lệ đạt"; DateTime f = ViewBag.From, t = ViewBag.To; string P(decimal v) => (v * 100).ToString("0.#") + "%"; }
+<partial name="_AnalyticsNav" model="@("quality")" />
+<form method="get" class="toolbar"><input name="from" type="date" value="@f.Iso()" class="form-control form-control-sm" style="width:auto" /> – <input name="to" type="date" value="@t.Iso()" class="form-control form-control-sm" style="width:auto" /><button class="btn btn-sm btn-primary">Xem</button></form>
+<div class="row g-3">
+    <div class="col-lg-6"><div class="card"><div class="card-header">Tỷ lệ đạt lần đầu (FPY) theo công đoạn</div><div class="card-body p-0"><table class="table table-sm mb-0 align-middle">
+        <thead><tr><th>Công đoạn</th><th class="num">Đạt</th><th class="num">Lỗi</th><th class="num">Tỷ lệ phế phẩm</th><th class="num">FPY</th></tr></thead><tbody>
+        @foreach (var o in Model.Operations) { <tr><td>@o.Operation</td><td class="num">@o.Good.ToQty()</td><td class="num">@o.Scrap.ToQty()</td><td class="num">@P(1 - o.Fpy)</td><td class="num fw-bold @(o.Fpy < 0.95m ? "text-danger" : "")">@P(o.Fpy)</td></tr> }
+        @if (!Model.Operations.Any()) { <tr><td colspan="5" class="text-center text-muted py-3">Không có sản lượng trong kỳ.</td></tr> }
+    </tbody></table></div></div>
+    <div class="card mt-3"><div class="card-header">Phế phẩm theo nguyên nhân</div><div class="card-body p-0"><table class="table table-sm mb-0"><thead><tr><th>Nguyên nhân</th><th class="num">SL lỗi</th><th class="num">Lần ghi</th></tr></thead><tbody>
+        @foreach (var r in Model.Reasons) { <tr><td>@r.Name</td><td class="num">@r.Scrap.ToQty()</td><td class="num">@r.Count</td></tr> }
+        @if (!Model.Reasons.Any()) { <tr><td colspan="3" class="text-center text-muted py-3">Không có phế phẩm.</td></tr> }
+    </tbody></table></div></div></div>
+    <div class="col-lg-6"><div class="card"><div class="card-header">Tỷ lệ đạt kiểm tra chất lượng theo công đoạn kiểm</div><div class="card-body p-0"><table class="table table-sm mb-0">
+        <thead><tr><th>Công đoạn kiểm</th><th class="num">Số phiếu</th><th class="num">Đạt</th><th class="num">Đạt có ĐK</th><th class="num">Không đạt</th><th class="num">Tỷ lệ đạt lần đầu</th><th class="num">Tỷ lệ lỗi</th></tr></thead><tbody>
+        @foreach (var s in Model.Inspections) { <tr><td>@s.Stage.GetDisplayName()</td><td class="num">@s.Total</td><td class="num">@s.Pass</td><td class="num">@s.Conditional</td><td class="num">@s.Fail</td><td class="num fw-bold">@P(s.FirstPassRate)</td><td class="num">@P(s.DefectRate)</td></tr> }
+        @if (!Model.Inspections.Any()) { <tr><td colspan="7" class="text-center text-muted py-3">Không có phiếu kiểm đã kết luận.</td></tr> }
+    </tbody></table></div></div>
+    <div class="card mt-3"><div class="card-header">Năng suất đạt qua mọi công đoạn (RTY) theo lệnh</div><div class="card-body p-0"><table class="table table-sm mb-0">
+        <thead><tr><th>Lệnh</th><th>Sản phẩm</th><th class="num">Số công đoạn</th><th class="num">RTY</th></tr></thead><tbody>
+        @foreach (var o in Model.Orders) { <tr><td><a asp-controller="Production" asp-action="Details" asp-route-id="@o.Order.Id">@o.Order.Number</a></td><td class="small">@o.Order.Item?.Name</td><td class="num">@o.Operations</td><td class="num fw-bold @(o.Rty < 0.9m ? "text-danger" : "")">@P(o.Rty)</td></tr> }
+        @if (!Model.Orders.Any()) { <tr><td colspan="4" class="text-center text-muted py-3">Không có lệnh có sản lượng theo công đoạn.</td></tr> }
+    </tbody></table></div><div class="card-footer small text-muted">FPY = đạt ÷ (đạt + lỗi) của từng công đoạn; RTY = tích FPY của các công đoạn trong lệnh.</div></div></div>
+</div>

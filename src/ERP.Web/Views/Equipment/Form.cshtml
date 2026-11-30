@@ -19,6 +19,7 @@
         <div class="col-md-4"><label asp-for="Location" class="form-label"></label><input asp-for="Location" class="form-control" /></div>
         <div class="col-md-4"><label asp-for="InstallDate" class="form-label"></label><input asp-for="InstallDate" type="date" class="form-control" /></div>
         <div class="col-md-4"><label asp-for="WarrantyUntil" class="form-label"></label><input asp-for="WarrantyUntil" type="date" class="form-control" /></div>
+        <div class="col-md-4"><label asp-for="InitialRunHours" class="form-label"></label><input asp-for="InitialRunHours" type="number" step="any" min="0" class="form-control" /><div class="form-text">Cộng với giờ chạy ghi nhận từ sản lượng của chuyền gắn với thiết bị</div></div>
         <div class="col-md-6"><label asp-for="ExpenseAccountId" class="form-label"></label><select asp-for="ExpenseAccountId" asp-items="ViewBag.Accounts" class="form-select"><option value="">-- Mặc định theo cấu hình bút toán --</option></select></div>
         <div class="col-12"><label asp-for="Note" class="form-label"></label><input asp-for="Note" class="form-control" /></div>
     </div>

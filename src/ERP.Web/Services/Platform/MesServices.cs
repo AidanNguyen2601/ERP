@@ -72,7 +72,12 @@ public class ResourceStateService
             var dr = await _db.DowntimeReasons.FindAsync(reasonId.Value) ?? throw new BusinessException("Không tìm thấy nguyên nhân dừng.");
             if (string.IsNullOrWhiteSpace(reason)) reason = dr.Name;
         }
-        foreach (var o in await _db.ResourceStatusLogs.Where(l => l.WorkCenterId == workCenterId && l.EndedAt == null).ToListAsync()) o.EndedAt = now < o.StartedAt ? o.StartedAt : now;
+        foreach (var o in await _db.ResourceStatusLogs.Where(l => l.WorkCenterId == workCenterId && l.EndedAt == null).ToListAsync())
+        {
+            o.EndedAt = now < o.StartedAt ? o.StartedAt : now;
+            var mo = await _db.MaintenanceOrders.FirstOrDefaultAsync(m => m.ResourceStatusLogId == o.Id && m.Status != MaintenanceStatus.Accepted && m.Status != MaintenanceStatus.Cancelled);
+            if (mo != null) mo.DowntimeHours = Math.Round(o.Minutes / 60m, 2);   // phiếu sửa chữa sinh từ sự cố nhận thời gian dừng máy thực tế
+        }
         if (state != ResourceState.Running)
         {
             if (state == ResourceState.Down && string.IsNullOrWhiteSpace(reason)) throw new BusinessException("Nhập lý do dừng.");

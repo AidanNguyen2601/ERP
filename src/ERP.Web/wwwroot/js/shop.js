@@ -127,6 +127,7 @@
 
     document.addEventListener('click', function (e) {
         var b = e.target.closest('button'); if (!b) return;
+        if (b.getAttribute('data-andon')) { enqueue({ type: 'andon', code: b.getAttribute('data-andon') }); toast(t('Đã gửi cuộc gọi hỗ trợ'), true); return; }
         var id = b.getAttribute('data-id') && parseInt(b.getAttribute('data-id'), 10), act = b.getAttribute('data-act');
         if (act === 'start') enqueue({ type: 'start', jobId: id });
         else if (act === 'good' || act === 'scrap') { var q = parseFloat($('q' + id).value); if (!(q > 0)) return; var sr = act === 'scrap' ? parseInt($('s' + id).value, 10) : null; if (act === 'scrap' && !sr) { toast(t('Chọn nguyên nhân phế phẩm'), false); return; }

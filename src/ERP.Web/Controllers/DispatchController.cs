@@ -12,8 +12,8 @@ namespace ERP.Web.Controllers;
 [Authorize(Roles = AppRoles.FinanceView + "," + AppRoles.Production + "," + AppRoles.Maintenance)]
 public class DispatchController : ErpControllerBase
 {
-    private readonly DispatchService _svc;
-    public DispatchController(ErpDbContext db, DispatchService svc) : base(db) { _svc = svc; }
+    private readonly DispatchService _svc; private readonly WorkshopScope _scope;
+    public DispatchController(ErpDbContext db, DispatchService svc, WorkshopScope scope) : base(db) { _svc = svc; _scope = scope; }
     private bool CanEdit => User.InAny(AppRoles.ProductionTeam);
 
     private Task<ProductionOrder?> LoadAsync(int id) => Db.ProductionOrders.Include(p => p.Item).Include(p => p.Lines).Include(p => p.Outputs)
@@ -71,11 +71,13 @@ public class DispatchController : ErpControllerBase
         var day = (date ?? DateTime.Today).Date;
         var q = Db.WorkJobs.Include(j => j.ProductionOrder).ThenInclude(p => p!.Item).Include(j => j.Operation).Include(j => j.WorkCenter).Include(j => j.Workshop).AsQueryable();
         q = all ? q.Where(j => j.Status == WorkJobStatus.Dispatched || j.Status == WorkJobStatus.InProgress) : q.Where(j => j.PlannedStart < day.AddDays(1) && (j.PlannedEnd >= day || j.Status == WorkJobStatus.Dispatched || j.Status == WorkJobStatus.InProgress) && j.Status != WorkJobStatus.Cancelled);
+        if (await _scope.AllowedCentersAsync() is { } al) q = q.Where(j => j.WorkCenterId != null && al.Contains(j.WorkCenterId.Value));
         if (workCenterId != null) q = q.Where(j => j.WorkCenterId == workCenterId);
         if (workshopId != null) q = q.Where(j => j.WorkshopId == workshopId);
         ViewBag.Day = day; ViewBag.All = all; ViewBag.WorkCenterId = workCenterId; ViewBag.WorkshopId = workshopId;
         ViewBag.Centers = await Db.WorkCenters.Where(w => w.IsActive && (w.Kind == ResourceKind.Line || w.Kind == ResourceKind.Machine)).OrderBy(w => w.Code).ToListAsync();
         ViewBag.Workshops = await Db.WorkCenters.Where(w => w.IsActive && w.Kind == ResourceKind.Workshop).OrderBy(w => w.Code).ToListAsync();
+        if (await _scope.AllowedCentersAsync() is { } al2) { ViewBag.Centers = ((List<WorkCenter>)ViewBag.Centers).Where(w => al2.Contains(w.Id)).ToList(); ViewBag.Workshops = ((List<WorkCenter>)ViewBag.Workshops).Where(w => al2.Contains(w.Id)).ToList(); }
         return View(await q.OrderBy(j => j.WorkCenter!.Code).ThenBy(j => j.PlannedStart).ToListAsync());
     }
 

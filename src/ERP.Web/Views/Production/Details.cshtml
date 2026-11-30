@@ -93,6 +93,7 @@
                 <form asp-action="Complete" asp-route-id="@Model.Id" method="post" class="row g-2" data-confirm="Hoàn thành lệnh và nhập kho?">
                     <div class="col-6"><label class="form-label small">Ngày hoàn thành</label><input type="date" name="date" value="@DateTime.Today.Iso()" class="form-control form-control-sm" /></div>
                     <div class="col-6"><label class="form-label small">SL đạt (đã ghi nhận @recorded.ToQty())</label><input type="number" step="0.001" name="completedQty" value="@((recorded > 0 ? recorded : Model.Quantity).Raw())" class="form-control form-control-sm" /></div>
+                    @if (ViewBag.CostNote != null) { <div class="col-12"><div class="alert alert-info py-1 small mb-0">@ViewBag.CostNote</div></div> }
                     <div class="col-6"><label class="form-label small">Chi phí nhân công</label><input type="number" step="1000" name="labor" value="@(((decimal)ViewBag.StdLabor).Raw())" class="form-control form-control-sm" /></div>
                     <div class="col-6"><label class="form-label small">Chi phí SX chung</label><input type="number" step="1000" name="overhead" value="@(((decimal)ViewBag.StdOverhead).Raw())" class="form-control form-control-sm" /></div>
                     <div class="col-12"><button class="btn btn-sm btn-success">Hoàn thành</button> <span class="small text-muted">Mặc định theo @(bom.Operations.Any() ? "quy trình (routing)" : "định mức"), sửa theo thực tế.</span></div>

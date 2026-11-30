@@ -6991,3 +6991,248 @@ Chứng chỉ kỹ năng đã hết hạn	Skill certificate expired
 Chất lượng tại xưởng: IPQC quá hạn, CCP sai lệch / quá hạn giám sát, lô đang giữ	Shop-floor quality: overdue IPQC, CCP deviations / overdue monitoring, lots on hold
 Chứng chỉ kỹ năng sắp hết hạn	Skill certificates about to expire
 {0} lượt làm việc đã ra việc có sản lượng chưa tính lương.	{0} completed time entries with output not yet paid.
+MES – bảo trì theo giờ chạy	MES – run-hour maintenance
+MES – tài liệu & hồ sơ lô	MES – documents & batch records
+MES – bảng Andon	MES – Andon board
+MES – phân tích hiệu suất (OEE)	MES – performance analytics (OEE)
+MES – tích hợp ERP	MES – ERP integration
+Phân tích hiệu suất	Performance analytics
+Tài liệu & hồ sơ lô	Documents & batch records
+Bảo trì theo giờ chạy	Run-hour maintenance
+Tích hợp ERP	ERP integration
+Andon	Andon
+Dừng lúc	Stopped at
+Thời gian dừng (phút)	Downtime (min)
+Phiếu sửa chữa	Repair order
+Lập yêu cầu sửa chữa	Create repair request
+Không có sự cố dừng máy trong khoảng thời gian này.	No breakdowns in this period.
+Khi công nhân dừng máy với nguyên nhân thuộc nhóm "Hỏng máy" trên màn hình xưởng, hệ thống tự lập yêu cầu sửa chữa cho thiết bị của chuyền và báo cho bộ phận bảo trì. Thời gian dừng máy của phiếu được cập nhật khi máy chạy lại.	When a worker stops a machine with a reason in the "Machine breakdown" group on the shop-floor screen, the system raises a repair request for the line's equipment and alerts maintenance. The order's downtime is updated when the machine runs again.
+Sự cố dừng máy & sửa chữa đột xuất	Breakdowns & emergency repairs
+Sự cố & sửa chữa đột xuất	Breakdowns & emergency repairs
+Kế hoạch bảo dưỡng theo giờ chạy máy	Run-hour maintenance plans
+Giờ chạy lũy kế	Cumulative run hours
+Kể từ lần trước	Since last service
+Chu kỳ (giờ)	Cycle (hours)
+Còn lại (giờ)	Remaining (hours)
+Mở phiếu	Open order
+Lập phiếu bảo dưỡng	Create maintenance order
+Chưa có kế hoạch bảo dưỡng theo giờ chạy. Đặt "Chu kỳ theo giờ chạy" khi lập kế hoạch bảo dưỡng.	No run-hour maintenance plans. Set a "Run-hour interval" when creating a maintenance plan.
+Giờ chạy lũy kế = giờ chạy ban đầu của thiết bị + thời gian máy ghi nhận trong sản lượng của chuyền / máy gắn với thiết bị. Khi phiếu bảo dưỡng hoàn thành, số giờ chạy tại thời điểm đó được ghi lại làm mốc cho lần sau. Kế hoạch vẫn có thể đồng thời theo lịch ngày.	Cumulative run hours = the equipment's initial run hours + machine time recorded in the output of the line / machine linked to it. When a maintenance order is completed, the run hours at that moment become the baseline for next time. A plan can also follow a calendar schedule at the same time.
+Giờ chạy của thiết bị	Equipment run hours
+Giờ chạy ban đầu	Initial run hours
+Chưa có thiết bị nào gắn với chuyền / máy.	No equipment is linked to a line / machine.
+Bảo dưỡng theo giờ chạy	Run-hour maintenance
+Sắp đến hạn	Due soon
+Phiếu bảo dưỡng / sửa chữa	Maintenance / repair orders
+Lịch sử & chi phí bảo trì	Maintenance history & costs
+Chu kỳ theo giờ chạy (giờ)	Run-hour interval (hours)
+0 = chỉ theo lịch ngày	0 = calendar schedule only
+Cộng với giờ chạy ghi nhận từ sản lượng của chuyền gắn với thiết bị	Added to the run hours recorded from the output of the line linked to the equipment
+Kiểm soát tài liệu	Document control
+Hồ sơ lô điện tử (eBR)	Electronic batch record (eBR)
+Bị từ chối:	Rejected:
+Đường dẫn / vị trí tệp:	File path / location:
+Nội dung thay đổi / ghi chú:	Change description / notes:
+Hiệu lực:	Validity:
+SOP gắn kèm:	Linked SOP:
+Công thức gắn kèm:	Linked recipe:
+Phê duyệt:	Approval:
+Người soạn không được tự phê duyệt.	The author cannot approve their own document.
+Ngừng hiệu lực	Retire
+Các phiên bản	Versions
+Soạn	Author
+· sản phẩm	· product
+Ngừng hiệu lực tài liệu này?	Retire this document?
+Mã tài liệu	Document code
+Hiệu lực từ (để trống = ngày phê duyệt)	Effective from (blank = approval date)
+SOP gắn với tài liệu (SOP chỉ hiển thị tại xưởng khi tài liệu đang hiệu lực)	Linked SOP (the SOP is shown on the shop floor only while the document is in effect)
+Công thức (BOM) gắn với tài liệu	Linked recipe (BOM)
+Đường dẫn / vị trí tệp (thư mục chia sẻ, hệ thống lưu trữ)	File path / location (shared folder, storage system)
+Nội dung thay đổi / ghi chú	Change description / notes
+Thêm tài liệu	Add document
+Sửa tài liệu	Edit document
+Công thức / BOM	Recipes / BOM
+Mã / tiêu đề	Code / title
+Bản vẽ	Drawing
+SOP / hướng dẫn công việc	SOP / work instruction
+Công thức / định mức	Recipe / norm
+Tiêu chuẩn / quy cách	Standard / specification
+Soạn thảo	Draft
+Chờ phê duyệt	Pending approval
+Đã phê duyệt	Approved
+Hết hiệu lực	Obsolete
+-- Chọn lệnh gần đây --	-- Select a recent order --
+Xem hồ sơ	View record
+In hồ sơ	Print record
+Chọn một lệnh sản xuất để tổng hợp hồ sơ lô: công thức, nguyên vật liệu theo lô, công đoạn, sản lượng, thông số quy trình, kiểm tra chất lượng, CCP, dừng máy, nhân sự và SOP đã xác nhận. Hồ sơ có thể ký duyệt khi lệnh đã hoàn thành và không còn sai lệch chưa xử lý.	Select a production order to compile the batch record: recipe, material lots, operations, output, process parameters, quality inspections, CCP, downtime, staff and acknowledged SOPs. The record can be signed once the order is completed and no deviations are left unresolved.
+Hồ sơ lô – lệnh	Batch record – order
+Chưa ký duyệt	Not signed
+Dữ liệu đã thay đổi sau khi ký	Data changed after signing
+Đã ký duyệt	Signed
+Dấu vân tay dữ liệu:	Data fingerprint:
+Điều kiện ký duyệt	Signing conditions
+Không có NVL quản lý theo lô.	No lot-tracked materials.
+Công đoạn và lệnh việc (lô / mẻ)	Operations and work jobs (lot / batch)
+Kế hoạch (phút)	Plan (min)
+Thực tế (phút)	Actual (min)
+Lệnh không phát qua điều độ.	The order was not dispatched through scheduling.
+Ghi nhận sản lượng	Output records
+Chưa có ghi nhận.	No records yet.
+Thông số quy trình (	Process parameters (
+Ngoài giới hạn	Out of limits
+Chưa có thông số.	No parameters yet.
+Kiểm tra chất lượng và NCR	Quality inspections and NCRs
+Chưa có phiếu kiểm tra.	No inspections yet.
+CCP và lô bị giữ	CCP and held lots
+Giữ lô:	Lot hold:
+Không có sai lệch CCP hoặc lô bị giữ.	No CCP deviations or held lots.
+Dừng máy trong thời gian chạy lệnh	Downtime while the order was running
+Nhân sự và hướng dẫn công việc đã xác nhận	Staff and acknowledged work instructions
+Số lệnh sản xuất	Production order no.
+Nhận xét khi ký duyệt (bắt buộc nếu có thông số ngoài giới hạn)	Remarks when signing (required if parameters were out of limits)
+· đơn bán	· sales order
+Ký duyệt hồ sơ lô	Sign batch record
+Ký lại	Sign again
+Giải phóng:	Released:
+Lệnh sản xuất đã hoàn thành	Production order completed
+Chỉ tính ngày có hoạt động	Count only active days
+Mọi ngày làm việc (trừ Chủ nhật)	All working days (except Sunday)
+OEE (bình quân gia quyền)	OEE (weighted average)
+Sẵn sàng	Availability
+OEE theo chuyền / máy	OEE by line / machine
+Thời gian kế hoạch (giờ)	Planned time (hours)
+Dừng ngoài kế hoạch (giờ)	Unplanned stops (hours)
+Thời gian chạy (giờ)	Run time (hours)
+Không có dữ liệu sản lượng hoặc dừng máy trong khoảng thời gian này.	No output or downtime data in this period.
+OEE = Sẵn sàng × Hiệu suất × Chất lượng. Sẵn sàng = (thời gian kế hoạch − dừng ngoài kế hoạch) ÷ thời gian kế hoạch; thời gian kế hoạch là số ngày × giờ làm của chuyền, đã trừ dừng theo kế hoạch (bảo trì theo kế hoạch). Hiệu suất = thời gian lý tưởng (sản lượng ÷ năng suất định mức) ÷ thời gian chạy, tối đa 100%. Chất lượng = đạt ÷ (đạt + lỗi). Mốc tham khảo: từ 85% là tốt.	OEE = Availability × Performance × Quality. Availability = (planned time − unplanned stops) ÷ planned time; planned time is days × the line's working hours, less planned stops (planned maintenance). Performance = ideal time (output ÷ standard rate) ÷ run time, capped at 100%. Quality = good ÷ (good + scrap). Benchmark: 85% or more is good.
+Xu hướng OEE theo ngày	OEE trend by day
+Chỉ số OEE	OEE
+Theo chuyền / máy	By line / machine
+Theo ca	By shift
+Theo sản phẩm	By product
+Thực tế đạt	Actual good
+Đạt kế hoạch	Plan attainment
+Hiệu suất thời gian	Time efficiency
+Không có lệnh việc nào trong khoảng thời gian này.	No work jobs in this period.
+So sánh các lệnh việc đã phát xuống xưởng có ngày kế hoạch trong kỳ: số lượng kế hoạch với sản lượng đạt thực tế, thời gian kế hoạch với thời gian thực tế ghi nhận (hiệu suất thời gian trên 100% nghĩa là làm nhanh hơn kế hoạch), tỷ lệ lỗi = lỗi ÷ (đạt + lỗi).	Compares work jobs dispatched with a planned date in the period: planned quantity vs actual good output, planned time vs recorded actual time (time efficiency above 100% means faster than planned); scrap rate = scrap ÷ (good + scrap).
+Sản lượng, hiệu suất, hao hụt	Output, efficiency, waste
+Sản lượng & hiệu suất	Output & efficiency
+Theo nguyên nhân dừng	By downtime reason
+Theo thiết bị (chuyền / máy)	By equipment (line / machine)
+Biểu đồ Pareto – thời gian dừng (phút) và phần trăm lũy kế	Pareto chart – downtime (min) and cumulative percentage
+Số lần	Count
+Thời gian dừng (giờ)	Downtime (hours)
+Tỷ trọng	Share
+Lũy kế	Cumulative
+Không có dừng máy trong khoảng thời gian này.	No downtime in this period.
+Các dòng đậm là nhóm nguyên nhân (thiết bị) chiếm 80% đầu tiên của tổng thời gian dừng – ưu tiên xử lý trước. Thời gian dừng được cắt theo khoảng thời gian đã chọn.	Bold rows are the reasons (equipment) making up the first 80% of total downtime – tackle them first. Downtime is clipped to the selected period.
+Pareto dừng máy	Downtime Pareto
+Tỷ lệ đạt lần đầu (FPY) theo công đoạn	First-pass yield (FPY) by operation
+Tỷ lệ phế phẩm	Scrap rate
+Không có sản lượng trong kỳ.	No output in the period.
+Tỷ lệ đạt kiểm tra chất lượng theo công đoạn kiểm	Quality inspection pass rate by inspection stage
+Công đoạn kiểm	Inspection stage
+Tỷ lệ đạt lần đầu	First-pass rate
+Không có phiếu kiểm đã kết luận.	No concluded inspections.
+Năng suất đạt qua mọi công đoạn (RTY) theo lệnh	Rolled throughput yield (RTY) by order
+Số công đoạn	Operations
+Không có lệnh có sản lượng theo công đoạn.	No orders with output by operation.
+FPY = đạt ÷ (đạt + lỗi) của từng công đoạn; RTY = tích FPY của các công đoạn trong lệnh.	FPY = good ÷ (good + scrap) per operation; RTY = product of the FPY of the order's operations.
+Chất lượng & tỷ lệ đạt	Quality & yield
+Gọi hỗ trợ cho một chuyền	Call support for a line
+Gọi	Call
+Nội dung (nếu có)	Message (optional)
+Bảng Andon	Andon board
+Chuyền đang chạy	Running lines
+Chuyền dừng	Stopped lines
+Chờ việc	Waiting for work
+Đang bảo trì	Under maintenance
+Cuộc gọi hỗ trợ	Support calls
+Lệnh trễ	Late orders
+CCP chưa xử lý	Open CCP deviations
+IPQC quá hạn	Overdue IPQC
+OEE hôm nay	OEE today
+Xác nhận	Acknowledge
+Đã xử lý xong	Resolved
+Không có chuyền nào.	No lines.
+Chưa có việc đang chạy	No work running
+đang chờ	waiting
+Khóa API thiết bị	Device API keys
+Nhật ký thay đổi	Change log
+Quyền theo xưởng	Workshop permissions
+Luồng dữ liệu giữa MES (cấp 3) và ERP (cấp 4)	Data flow between MES (level 3) and ERP (level 4)
+Hướng	Direction
+Dữ liệu	Data
+Cách thực hiện trong hệ thống	How it works in the system
+Trong kỳ	In period
+Lệnh sản xuất, BOM, routing, danh mục vật tư, kho, nhân sự	Production orders, BOM, routing, item master, warehouses, staff
+Dùng chung một cơ sở dữ liệu với ERP: lệnh đã phát hiện ngay ở điều độ, màn hình xưởng; BOM theo phiên bản có hiệu lực; nhân sự và ca từ phân hệ nhân sự	Shares one database with ERP: released orders appear at once in scheduling and the shop-floor screen; BOMs by effective version; staff and shifts from HR
+Sản lượng, tiêu hao, phế phẩm	Output, consumption, scrap
+Ghi nhận tại xưởng lưu thẳng vào sản lượng của lệnh sản xuất (theo ca, chuyền, công đoạn, nguyên nhân lỗi)	Shop-floor records go straight into the production order's output (by shift, line, operation, scrap reason)
+Xuất NVL, nhập bán thành phẩm và thành phẩm theo lệnh	Material issue, receipt of semi-finished and finished goods by order
+Cấp phát, tự trừ NVL theo sản lượng và hoàn thành lệnh tạo phiếu kho, bút toán Nợ 154 / Có 152 và nhập kho theo lô	Material issue, backflush and order completion create stock documents, the debit 154 / credit 152 entries and lot-based receipts
+Chi phí thực tế phục vụ giá thành	Actual costs for product costing
+NVL thực xuất; nhân công và sản xuất chung tính từ giờ làm và giờ máy thực tế × đơn giá của chuyền, điền sẵn khi hoàn thành lệnh	Materials actually issued; labor and overhead computed from actual worked hours and machine hours × the line's rates, pre-filled when completing the order
+Thiết bị → MES	Device → MES
+Số đếm, trạng thái máy, thông số, phiếu cân	Counts, machine state, parameters, weigh tickets
+API có khóa và phạm vi quyền riêng cho từng thiết bị / gateway	API with a key and scope per device / gateway
+Bảo mật	Security
+Phân quyền theo xưởng, vai trò; lưu vết thay đổi	Workshop and role permissions; change tracking
+Vai trò quyết định chức năng; "Quyền theo xưởng" giới hạn chuyền / máy được xem; nhật ký thay đổi lưu người, thời điểm, giá trị cũ → mới của các dữ liệu MES	Roles decide features; "Workshop permissions" limit the lines / machines a user sees; the change log keeps who, when and old → new values of MES data
+Đối soát	Reconciliation
+Đối soát kết quả sản xuất MES với ERP	Reconciling MES production results with ERP
+SL đạt MES	MES good qty
+NVL ghi trên lệnh	Materials on order
+NVL phiếu kho ròng	Net materials per stock docs
+Không có lệnh sản xuất trong kỳ.	No production orders in the period.
+Đối soát: sản lượng ghi nhận ở công đoạn cuối với số lượng hoàn thành và số nhập kho thành phẩm; NVL ghi trên lệnh với tổng phiếu xuất kho ròng (xuất trừ nhập trả) của lệnh.	Reconciliation: output recorded at the last operation vs completed quantity and finished-goods receipts; materials on the order vs the net stock issue documents (issues minus returns) of the order.
+Tích hợp MES – ERP (ISA-95)	MES – ERP integration (ISA-95)
+Xưởng được phép	Allowed workshops
+Chưa có xưởng nào (khai báo ở Danh mục nguồn lực).	No workshops yet (define them in the resource catalog).
+Người dùng được gán xưởng chỉ thấy chuyền / máy thuộc các xưởng đó trên màn hình xưởng, hàng đợi điều độ, bảng Andon và phân công ca. Người dùng không được gán xưởng nào (và quản trị) thấy tất cả.	A user assigned to workshops sees only the lines / machines of those workshops on the shop-floor screen, the dispatch queue, the Andon board and the shift roster. Users with no workshops (and administrators) see everything.
+xem mọi xưởng	sees all workshops
+Bảo trì / sửa máy	Maintenance / repair
+Quản lý / hỗ trợ khác	Supervisor / other support
+Gọi hỗ trợ	Call support
+Quản lý	Supervisor
+Đã gửi cuộc gọi hỗ trợ	Support call sent
+Đã gửi cuộc gọi hỗ trợ.	Support call sent.
+Đã phân công ca	Shift assigned
+Đã lập yêu cầu sửa chữa {0}.	Repair request {0} created.
+Đã lập phiếu bảo dưỡng {0}.	Maintenance order {0} created.
+Đã lưu tài liệu {0} phiên bản {1}.	Document {0} version {1} saved.
+Đã tạo phiên bản {0} (soạn thảo).	Version {0} created (draft).
+Đã gửi duyệt.	Submitted for approval.
+Đã phê duyệt tài liệu.	Document approved.
+Đã từ chối tài liệu.	Document rejected.
+Đã ngừng hiệu lực tài liệu.	Document retired.
+Đã ký duyệt hồ sơ lô điện tử.	Electronic batch record signed.
+Đã lưu quyền theo xưởng. Người dùng không được gán xưởng nào thì xem được mọi xưởng.	Workshop permissions saved. Users with no workshop assigned see every workshop.
+Bạn không có quyền với xưởng này.	You do not have permission for this workshop.
+Không tìm thấy tài liệu.	Document not found.
+Nhập mã và tiêu đề tài liệu.	Enter the document code and title.
+Mã tài liệu và phiên bản đã tồn tại.	The document code and version already exist.
+Chỉ sửa tài liệu đang soạn thảo hoặc bị từ chối; muốn thay đổi hãy tạo phiên bản mới.	Only draft or rejected documents can be edited; create a new version to change it.
+Đã có phiên bản đang soạn thảo hoặc chờ duyệt.	A draft or pending version already exists.
+Chỉ gửi duyệt tài liệu đang soạn thảo.	Only draft documents can be submitted.
+Ghi đường dẫn tệp hoặc nội dung thay đổi trước khi gửi duyệt.	Enter a file path or change description before submitting.
+Chỉ phê duyệt tài liệu đang chờ duyệt.	Only pending documents can be approved.
+Người soạn tài liệu không được tự phê duyệt.	The author cannot approve their own document.
+Chỉ từ chối tài liệu đang chờ duyệt.	Only pending documents can be rejected.
+Chỉ ngừng hiệu lực tài liệu đã phê duyệt.	Only approved documents can be retired.
+Không tìm thấy kế hoạch bảo dưỡng.	Maintenance plan not found.
+Kế hoạch chưa được duyệt hoặc đã ngừng.	The plan is not approved or has been stopped.
+Kế hoạch đã có phiếu bảo dưỡng đang mở.	The plan already has an open maintenance order.
+Không tìm thấy sự cố dừng máy.	Breakdown not found.
+Chỉ lập phiếu sửa chữa cho sự cố dừng máy hoặc bảo trì.	A repair order can only be created for a breakdown or maintenance stop.
+Không tìm thấy cuộc gọi.	Call not found.
+Cuộc gọi đã được xử lý.	The call has already been resolved.
+Chưa đủ điều kiện ký duyệt hồ sơ lô: {0}.	The batch record cannot be signed yet: {0}.
+Hồ sơ lô đã được ký duyệt và dữ liệu không thay đổi.	The batch record is already signed and the data has not changed.
+Có thông số ngoài giới hạn: nhập nhận xét khi ký duyệt.	Some parameters were out of limits: enter a remark when signing.
+Mọi lệnh việc đã hoàn thành	All work jobs completed
+Mọi phiếu kiểm tra chất lượng đã kết luận	All quality inspections concluded
+Không còn sai lệch CCP chưa xử lý	No unresolved CCP deviations
+Không có lô nào đang bị giữ	No lots on hold
+Mọi thông số quy trình trong giới hạn	All process parameters within limits
+Không còn báo cáo không phù hợp (NCR) đang mở	No open nonconformance reports (NCR)

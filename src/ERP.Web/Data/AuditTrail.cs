@@ -26,6 +26,10 @@ public static class AuditTrail
         [typeof(PostingRule)] = "Cấu hình bút toán", [typeof(ApprovalRule)] = "Quy tắc duyệt", [typeof(Budget)] = "Ngân sách", [typeof(Contract)] = "Hợp đồng",
         [typeof(PayrollRun)] = "Bảng lương", [typeof(FiscalPeriod)] = "Kỳ kế toán", [typeof(CodeRule)] = "Quy tắc đặt mã", [typeof(ApiClient)] = "Ứng dụng tích hợp",
         [typeof(DebtOffset)] = "Bù trừ công nợ", [typeof(Currency)] = "Tiền tệ", [typeof(ExchangeRate)] = "Tỷ giá", [typeof(RecurringJournal)] = "Bút toán định kỳ",
+        [typeof(WorkJob)] = "Lệnh việc", [typeof(MaterialRequest)] = "Phiếu yêu cầu NVL", [typeof(LotHold)] = "Giữ lô", [typeof(CcpDeviation)] = "Sai lệch CCP", [typeof(Sop)] = "SOP", [typeof(SopStep)] = "Bước SOP", [typeof(ProcessSpec)] = "Giới hạn thông số",
+        [typeof(DowntimeReason)] = "Nguyên nhân dừng máy", [typeof(ScrapReason)] = "Nguyên nhân phế phẩm", [typeof(LotCodeRule)] = "Quy tắc mã lô", [typeof(MesDevice)] = "Thiết bị MES", [typeof(ShiftAssignment)] = "Phân công ca",
+        [typeof(EmployeeSkill)] = "Kỹ năng nhân viên", [typeof(SkillRequirement)] = "Điều kiện tay nghề", [typeof(PieceRateRule)] = "Đơn giá lương sản phẩm", [typeof(ControlledDoc)] = "Tài liệu kiểm soát", [typeof(EbrApproval)] = "Ký duyệt hồ sơ lô",
+        [typeof(WorkshopAccess)] = "Quyền theo xưởng", [typeof(ProductionOutput)] = "Sản lượng", [typeof(QcInspection)] = "Phiếu kiểm tra chất lượng",
         [typeof(VatDeclaration)] = "Tờ khai GTGT", [typeof(CitDeclaration)] = "Tờ khai TNDN", [typeof(SystemSetting)] = "Cài đặt hệ thống",
     };
 

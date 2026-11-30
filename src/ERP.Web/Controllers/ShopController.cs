@@ -13,13 +13,14 @@ namespace ERP.Web.Controllers;
 [Authorize(Roles = AppRoles.ProductionTeam + "," + AppRoles.Maintenance)]
 public class ShopController : ErpControllerBase
 {
-    private readonly ShopFloorService _shop; private readonly IAntiforgery _af;
-    public ShopController(ErpDbContext db, ShopFloorService shop, IAntiforgery af) : base(db) { _shop = shop; _af = af; }
+    private readonly ShopFloorService _shop; private readonly IAntiforgery _af; private readonly WorkshopScope _scope;
+    public ShopController(ErpDbContext db, ShopFloorService shop, IAntiforgery af, WorkshopScope scope) : base(db) { _shop = shop; _af = af; _scope = scope; }
 
     public async Task<IActionResult> Index(int? workCenterId)
     {
         ViewBag.CanEdit = User.InAny(AppRoles.ProductionTeam);
         ViewBag.Centers = await Db.WorkCenters.AsNoTracking().Where(w => w.IsActive && (w.Kind == ResourceKind.Line || w.Kind == ResourceKind.Machine)).OrderBy(w => w.Code).ToListAsync();
+        if (await _scope.AllowedCentersAsync() is { } al) ViewBag.Centers = ((List<WorkCenter>)ViewBag.Centers).Where(w => al.Contains(w.Id)).ToList();   // chỉ chuyền thuộc xưởng được phân quyền
         ViewBag.WorkCenterId = workCenterId;
         return View();
     }
@@ -27,6 +28,7 @@ public class ShopController : ErpControllerBase
     [HttpGet]
     public async Task<IActionResult> State(int workCenterId)
     {
+        await _scope.EnsureAsync(workCenterId);
         var s = await _shop.StateAsync(workCenterId);
         string T(string vi) => Lang.T(HttpContext, vi);
         return Json(new
@@ -58,6 +60,9 @@ public class ShopController : ErpControllerBase
     {
         if (actions == null || actions.Count == 0) return Json(new List<ShopActionResult>());
         if (actions.Count > 500) return BadRequest(new { error = Lang.T(HttpContext, "Gửi tối đa 500 thao tác mỗi lần.") });
+        foreach (var wc in actions.Where(a => a.WorkCenterId != null).Select(a => a.WorkCenterId).Distinct()) await _scope.EnsureAsync(wc);
+        var jobIds = actions.Where(a => a.JobId != null).Select(a => a.JobId!.Value).Distinct().ToList();
+        foreach (var wc in await Db.WorkJobs.Where(j => jobIds.Contains(j.Id)).Select(j => j.WorkCenterId).Distinct().ToListAsync()) await _scope.EnsureAsync(wc);
         var res = await _shop.SyncAsync(actions);
         foreach (var r in res.Where(x => !x.Ok).ToList()) { var i = res.IndexOf(r); res[i] = r with { Message = Lang.T(HttpContext, r.Message) }; }
         return Json(res);

@@ -171,6 +171,10 @@ public class ErpDbContext : DbContext
     public DbSet<ShiftAssignment> ShiftAssignments => Set<ShiftAssignment>();
     public DbSet<WorkTimeEntry> WorkTimeEntries => Set<WorkTimeEntry>();
     public DbSet<PieceRateRule> PieceRateRules => Set<PieceRateRule>();
+    public DbSet<ControlledDoc> ControlledDocs => Set<ControlledDoc>();
+    public DbSet<EbrApproval> EbrApprovals => Set<EbrApproval>();
+    public DbSet<AndonCall> AndonCalls => Set<AndonCall>();
+    public DbSet<WorkshopAccess> WorkshopAccesses => Set<WorkshopAccess>();
     public DbSet<ScheduleChange> ScheduleChanges => Set<ScheduleChange>();
     public DbSet<ERP.Web.Services.BackupRecord> BackupRecords => Set<ERP.Web.Services.BackupRecord>();
     public DbSet<Lead> Leads => Set<Lead>();
@@ -422,6 +426,17 @@ public class ErpDbContext : DbContext
         modelBuilder.Entity<WorkTimeEntry>().Property(x => x.ScrapQty).HasPrecision(18, 3);
         modelBuilder.Entity<PieceRateRule>().HasOne(x => x.Item).WithMany().HasForeignKey(x => x.ItemId).OnDelete(DeleteBehavior.NoAction);
         modelBuilder.Entity<PieceRateRule>().Property(x => x.Rate).HasPrecision(18, 2);
+        modelBuilder.Entity<ControlledDoc>().HasIndex(x => new { x.Code, x.Version }).IsUnique();
+        modelBuilder.Entity<ControlledDoc>().HasOne(x => x.Item).WithMany().HasForeignKey(x => x.ItemId).OnDelete(DeleteBehavior.NoAction);
+        modelBuilder.Entity<ControlledDoc>().HasOne(x => x.Sop).WithMany().HasForeignKey(x => x.SopId).OnDelete(DeleteBehavior.NoAction);
+        modelBuilder.Entity<ControlledDoc>().HasOne(x => x.Bom).WithMany().HasForeignKey(x => x.BomId).OnDelete(DeleteBehavior.NoAction);
+        modelBuilder.Entity<EbrApproval>().HasIndex(x => x.ProductionOrderId);
+        modelBuilder.Entity<EbrApproval>().HasOne(x => x.ProductionOrder).WithMany().HasForeignKey(x => x.ProductionOrderId).OnDelete(DeleteBehavior.NoAction);
+        modelBuilder.Entity<AndonCall>().HasIndex(x => x.ResolvedAt);
+        modelBuilder.Entity<AndonCall>().HasOne(x => x.WorkCenter).WithMany().HasForeignKey(x => x.WorkCenterId).OnDelete(DeleteBehavior.NoAction);
+        modelBuilder.Entity<WorkshopAccess>().HasIndex(x => new { x.UserId, x.WorkCenterId }).IsUnique();
+        modelBuilder.Entity<WorkshopAccess>().HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.NoAction);
+        modelBuilder.Entity<WorkshopAccess>().HasOne(x => x.WorkCenter).WithMany().HasForeignKey(x => x.WorkCenterId).OnDelete(DeleteBehavior.NoAction);
         modelBuilder.Entity<ReportSchedule>().HasIndex(x => new { x.IsActive, x.NextRunAt });
         modelBuilder.Entity<EmailOutbox>().HasIndex(x => x.CreatedAt);
         modelBuilder.Entity<Lead>().HasIndex(x => x.Code);

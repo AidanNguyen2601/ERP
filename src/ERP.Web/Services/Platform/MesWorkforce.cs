@@ -16,7 +16,10 @@ public class SopService
     {
         var d = (on ?? DateTime.Today).Date;
         var list = await _db.Sops.AsNoTracking().Include(s => s.Steps).Where(s => s.IsActive).ToListAsync();
-        return list.Where(s => s.EffectiveOn(d) && (s.ItemId == null || s.ItemId == itemId) && (s.WorkCenterId == null || s.WorkCenterId == workCenterId)
+        // SOP gắn với tài liệu kiểm soát chỉ được dùng khi có phiên bản tài liệu đang hiệu lực
+        var linked = (await _db.ControlledDocs.AsNoTracking().Where(x => x.SopId != null).ToListAsync()).GroupBy(x => x.SopId!.Value)
+            .ToDictionary(g => g.Key, g => g.Any(x => x.Status == ControlledDocStatus.Approved && (x.EffectiveFrom == null || x.EffectiveFrom <= d) && (x.EffectiveTo == null || x.EffectiveTo >= d)));
+        return list.Where(s => (!linked.TryGetValue(s.Id, out var docOk) || docOk) && s.EffectiveOn(d) && (s.ItemId == null || s.ItemId == itemId) && (s.WorkCenterId == null || s.WorkCenterId == workCenterId)
                 && (string.IsNullOrEmpty(s.OperationName) || string.Equals(s.OperationName, operationName, StringComparison.OrdinalIgnoreCase)))
             .OrderByDescending(s => (s.ItemId != null ? 4 : 0) + (s.WorkCenterId != null ? 2 : 0) + (!string.IsNullOrEmpty(s.OperationName) ? 1 : 0)).ThenByDescending(s => s.Version).ThenByDescending(s => s.EffectiveFrom).ThenByDescending(s => s.Id).FirstOrDefault();
     }
