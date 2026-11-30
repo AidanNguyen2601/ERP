@@ -1,0 +1,33 @@
+@model List<DowntimeReason>
+@{ ViewData["Title"] = "Danh mục nguyên nhân dừng"; var can = (bool)ViewBag.CanEdit; }
+<partial name="_CollectNav" model="@("reason")" />
+<div class="row g-3">
+    <div class="col-lg-7"><div class="card"><div class="card-body p-0"><table class="table table-sm mb-0">
+        <thead><tr><th>Mã</th><th>Nguyên nhân</th><th>Nhóm</th><th class="num">Thứ tự</th><th></th></tr></thead><tbody>
+        @foreach (var r in Model)
+        {
+            <tr class="@(r.IsActive ? "" : "text-muted")"><td>@r.Code</td><td>@r.Name</td><td>@r.Category.GetDisplayName()</td><td class="num">@r.SortOrder</td>
+                <td>@if (can) { <form asp-action="ToggleReason" asp-route-id="@r.Id" method="post"><button class="btn btn-sm btn-link py-0">@(r.IsActive ? "Ngừng" : "Bật lại")</button></form> }</td></tr>
+        }
+    </tbody></table></div></div>
+    @if (can)
+    {
+        <div class="card mt-3"><div class="card-header">Thêm nguyên nhân</div><div class="card-body"><form asp-action="SaveReason" method="post" class="row g-2">
+            <div class="col-md-2"><input name="code" class="form-control form-control-sm" placeholder="Mã" required /></div>
+            <div class="col-md-4"><input name="name" class="form-control form-control-sm" placeholder="Nguyên nhân dừng" required /></div>
+            <div class="col-md-3"><select name="category" asp-items="Html.GetEnumSelectList<DowntimeCategory>()" class="form-select form-select-sm"></select></div>
+            <div class="col-md-1"><input name="sortOrder" type="number" value="50" class="form-control form-control-sm" /></div>
+            <div class="col-md-2"><button class="btn btn-sm btn-primary">Lưu</button></div></form></div></div>
+    }
+    </div>
+    <div class="col-lg-5">
+        <div class="card"><div class="card-header">Thời gian dừng 30 ngày theo nhóm</div><div class="card-body p-0"><table class="table table-sm mb-0"><tbody>
+            @foreach (var g in (IEnumerable<dynamic>)ViewBag.ByCategory)
+            { <tr><td>@(g.Cat == null ? "Chưa phân loại" : ((DowntimeCategory)g.Cat).GetDisplayName())</td><td class="num">@(((decimal)g.Minutes / 60m).ToString("0.#")) giờ</td><td class="num small text-muted">@g.Count lần</td></tr> }
+        </tbody></table></div></div>
+        <div class="card mt-3"><div class="card-header">Top nguyên nhân (Pareto)</div><div class="card-body p-0"><table class="table table-sm mb-0"><tbody>
+            @foreach (var g in (IEnumerable<dynamic>)ViewBag.ByReason)
+            { <tr><td>@g.Name</td><td class="num">@(((decimal)g.Minutes / 60m).ToString("0.#")) giờ</td><td class="num small text-muted">@g.Count lần</td></tr> }
+        </tbody></table></div></div>
+    </div>
+</div>

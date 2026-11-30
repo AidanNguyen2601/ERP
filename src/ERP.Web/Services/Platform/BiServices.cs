@@ -16,8 +16,8 @@ public record AlertItem(string RuleKey, string Level, string Title, string Detai
 public class AlertService
 {
     private readonly ErpDbContext _db;
-    private readonly StockReportService _stock;
-    public AlertService(ErpDbContext db, StockReportService stock) { _db = db; _stock = stock; }
+    private readonly StockReportService _stock; private readonly IpqcService _ipqc; private readonly CcpService _ccp; private readonly MesMaintenanceService _mm;
+    public AlertService(ErpDbContext db, StockReportService stock, IpqcService ipqc, CcpService ccp, MesMaintenanceService mm) { _db = db; _stock = stock; _ipqc = ipqc; _ccp = ccp; _mm = mm; }
 
     public static readonly (string Key, string Name, string Desc, decimal Threshold, string Label)[] Defaults =
     {
@@ -30,6 +30,9 @@ public class AlertService
         ("credit", "Vượt hạn mức công nợ khách hàng", "Công nợ phải thu của khách vượt hạn mức đã đặt", 0, ""),
         ("crm-tasks", "Công việc CRM quá hạn", "Công việc chăm sóc khách hàng quá hạn chưa hoàn thành", 0, ""),
         ("quotes", "Báo giá sắp hết hiệu lực", "Báo giá hết hiệu lực trong N ngày tới", 3, "ngày"),
+        ("mes-delay", "Lệnh sản xuất / lệnh việc trễ tiến độ", "Lệnh sản xuất thực tế thấp hơn kế hoạch quá N điểm %, dự kiến xong sau hạn, lệnh việc chưa bắt đầu hoặc quá giờ", 10, "điểm %"),
+        ("mes-quality", "Chất lượng tại xưởng: IPQC quá hạn, CCP sai lệch / quá hạn giám sát, lô đang giữ", "Phiếu kiểm trong quá trình quá hạn theo tần suất; sai lệch CCP chưa xử lý; CCP quá hạn giám sát; lô đang bị giữ quá N ngày (0 = không nhắc lô giữ)", 3, "ngày"),
+        ("skills", "Chứng chỉ kỹ năng sắp hết hạn", "Chứng chỉ tay nghề của nhân viên hết hạn trong N ngày tới hoặc đã hết hạn", 30, "ngày"),
     };
 
     public async Task EnsureRulesAsync()
@@ -91,6 +94,8 @@ public class AlertService
                 var late = (today - p.NextDueDate.Date).Days;
                 list.Add(new AlertItem("maintenance", late > 0 ? "danger" : "warning", late > 0 ? $"Bảo dưỡng quá hạn {late} ngày" : $"Bảo dưỡng đến hạn {p.NextDueDate:dd/MM}", $"{p.Equipment?.Code} {p.Equipment?.Name} · {p.Title}", "MaintenancePlans", "Index"));
             }
+            foreach (var h in (await _mm.HourPlansAsync()).Where(h => h.State != "ok").Take(20))
+                list.Add(new AlertItem("maintenance", h.State == "overdue" ? "danger" : "warning", h.State == "overdue" ? $"Bảo dưỡng theo giờ chạy quá hạn {-h.Remaining:0.#} giờ" : $"Bảo dưỡng theo giờ chạy còn {h.Remaining:0.#} giờ", $"{h.Plan.Equipment?.Code} {h.Plan.Equipment?.Name} · {h.Plan.Title} · đã chạy {h.SinceLast:0.#}/{h.Plan.IntervalHours:0.#} giờ", "MesMaint", "HourPlans"));
             foreach (var e in await _db.Equipments.Where(e => e.Status == EquipmentStatus.Down).Take(20).ToListAsync())
                 list.Add(new AlertItem("maintenance", "danger", "Thiết bị đang dừng (hỏng)", $"{e.Code} {e.Name}", "Equipment", "Index"));
         }
@@ -114,6 +119,33 @@ public class AlertService
             var lim = today.AddDays((double)qd);
             foreach (var q in await _db.SalesQuotes.Include(q => q.Customer).Where(q => (q.Status == QuoteStatus.Sent || q.Status == QuoteStatus.Approved) && q.ValidUntil >= today && q.ValidUntil <= lim).Take(20).ToListAsync())
                 list.Add(new AlertItem("quotes", "info", $"Báo giá hết hiệu lực {q.ValidUntil:dd/MM}", $"{q.Number} · {q.Customer?.Name} · {q.Total.ToMoney()} đ", "Quotes", "Details", new { id = q.Id }));
+        }
+        if (on.TryGetValue("mes-quality", out var holdDays))
+        {
+            var nowQ = now ?? DateTime.Now;
+            foreach (var t in (await _ipqc.DueAsync(nowQ)).Where(t => t.State == "overdue").Take(30))
+                list.Add(new AlertItem("mes-quality", "warning", "Kiểm tra IPQC quá hạn", $"{t.Job.Number} · {t.Job.ProductionOrder?.Item?.Name} · {t.Plan.Code} · quá {t.LateMinutes} phút", "QcMes", "Ipqc"));
+            foreach (var d in await _db.CcpDeviations.AsNoTracking().Include(d => d.WorkCenter).Where(d => d.Open).OrderBy(d => d.OpenedAt).Take(30).ToListAsync())
+                list.Add(new AlertItem("mes-quality", "danger", "Sai lệch CCP chưa xử lý", $"{d.Parameter} = {d.Value:0.##} (giới hạn {d.Limit}) · {d.WorkCenter?.Code} · lô {d.LotNo}", "QcMes", "Ccp"));
+            foreach (var m in (await _ccp.MonitoringAsync(nowQ)).Where(m => m.Overdue).Take(20))
+                list.Add(new AlertItem("mes-quality", "warning", "CCP quá hạn giám sát", $"{m.Spec.Parameter} · {m.Center.Code} · {m.SinceMinutes} phút chưa đo (chu kỳ {m.Spec.MonitorEveryMinutes})", "QcMes", "Ccp"));
+            if (holdDays > 0)
+                foreach (var h in await _db.LotHolds.AsNoTracking().Where(h => h.Active && h.HeldAt < nowQ.AddDays(-(double)holdDays)).OrderBy(h => h.HeldAt).Take(20).ToListAsync())
+                    list.Add(new AlertItem("mes-quality", "warning", $"Lô bị giữ quá {(nowQ - h.HeldAt).Days} ngày", $"{h.LotNo} · {h.Reason}", "QcMes", "Holds"));
+        }
+        if (on.TryGetValue("skills", out var skillDays))
+        {
+            var lim = today.AddDays((double)skillDays);
+            foreach (var s in await _db.EmployeeSkills.AsNoTracking().Include(s => s.Employee).Include(s => s.Skill).Where(s => s.ExpiryDate != null && s.ExpiryDate <= lim && s.Employee!.IsActive).OrderBy(s => s.ExpiryDate).Take(30).ToListAsync())
+                list.Add(new AlertItem("skills", s.Expired ? "danger" : "warning", s.Expired ? "Chứng chỉ kỹ năng đã hết hạn" : $"Chứng chỉ kỹ năng hết hạn {s.ExpiryDate:dd/MM/yyyy}", $"{s.Employee?.Code} {s.Employee?.FullName} · {s.Skill?.Name}", "Labor", "Skills"));
+        }
+        if (on.TryGetValue("mes-delay", out var tol))
+        {
+            var nowM = now ?? DateTime.Now;
+            foreach (var p in (await ProgressCore.ComputeAsync(_db, tol, nowM)).Where(p => p.Health != "ok").Take(30))
+                list.Add(new AlertItem("mes-delay", p.Health == "late" ? "danger" : "warning", p.Health == "late" ? "Lệnh sản xuất trễ tiến độ" : "Lệnh sản xuất chậm so với kế hoạch", $"{p.Order.Number} · {p.Order.Item?.Name} · {p.Reason}", "Dispatch", "Progress"));
+            foreach (var l in (await ProgressCore.LateJobsAsync(_db, nowM)).Take(30))
+                list.Add(new AlertItem("mes-delay", "warning", $"Lệnh việc trễ – {l.Reason}", $"{l.Job.Number} · {l.Job.ProductionOrder?.Number} · {l.Job.WorkCenter?.Code} · {l.Job.Shift} · trễ {l.Minutes} phút", "Dispatch", "Queue"));
         }
         return list.OrderBy(a => a.Level == "danger" ? 0 : a.Level == "warning" ? 1 : 2).ToList();
     }
@@ -230,6 +262,7 @@ public class BiBackgroundService : BackgroundService
         var now = DateTime.Now;
         await DailyDigestAsync(scope.ServiceProvider, db, now, ct);
         await AutoBackupAsync(scope.ServiceProvider, now);
+        await DelayWatchAsync(scope.ServiceProvider, db, now);
         var due = await db.ReportSchedules.Include(s => s.SavedReport).Where(s => s.IsActive && s.NextRunAt <= now).ToListAsync(ct);
         var svc = scope.ServiceProvider.GetRequiredService<ReportScheduleService>();
         foreach (var s in due) await svc.RunAsync(s);
@@ -251,6 +284,27 @@ public class BiBackgroundService : BackgroundService
                 }
                 await db.SaveChangesAsync(ct);
             }
+        }
+    }
+
+    private static DateTime _lastDelayCheck = DateTime.MinValue;
+
+    /// <summary>Điều độ sản xuất: 10 phút một lần gửi thông báo cho tổ sản xuất về lệnh trễ / chậm (mỗi lệnh một lần mỗi ngày)</summary>
+    private static async Task DelayWatchAsync(IServiceProvider sp, ErpDbContext db, DateTime now)
+    {
+        if (now - _lastDelayCheck < TimeSpan.FromMinutes(10)) return;
+        _lastDelayCheck = now;
+        var rule = await db.AlertRules.AsNoTracking().FirstOrDefaultAsync(r => r.Key == "mes-delay");
+        if (rule is { IsEnabled: false }) return;
+        var late = (await ProgressCore.ComputeAsync(db, rule?.Threshold ?? DispatchService.DefaultTolerancePct, now)).Where(p => p.Health == "late").ToList();
+        if (late.Count == 0) return;
+        var notify = sp.GetRequiredService<NotificationService>();
+        var today = now.Date;
+        foreach (var p in late)
+        {
+            var title = $"Lệnh {p.Order.Number} trễ tiến độ";
+            if (await db.Notifications.AnyAsync(n => n.Source == "MES" && n.Title == title && n.CreatedAt >= today)) continue;
+            await notify.NotifyAsync(new[] { AppRoles.Production, AppRoles.Admin }, null, title, p.Reason, "/Dispatch/Progress", "danger", "MES");
         }
     }
 

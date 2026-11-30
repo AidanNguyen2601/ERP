@@ -1,0 +1,26 @@
+@model List<ResourceStandard>
+@{ ViewData["Title"] = "Định biên & năng suất định mức"; var can = (bool)ViewBag.CanEdit; }
+<partial name="_MesNav" model="@("std")" />
+<div class="row g-3">
+    <div class="col-lg-8"><div class="card"><div class="card-body p-0"><table class="table table-sm mb-0">
+        <thead><tr><th>Chuyền / máy</th><th>Sản phẩm</th><th class="num">Định biên (người / ca)</th><th class="num">Năng suất (SP / giờ)</th><th class="num">SP / người-giờ</th><th class="num">SP / ngày</th><th>Ghi chú</th><th></th></tr></thead><tbody>
+        @foreach (var s in Model)
+        {
+            <tr><td>@s.WorkCenter?.Code <span class="small text-muted">@s.WorkCenter?.Name</span></td><td>@(s.Item != null ? s.Item.Code + " – " + s.Item.Name : "Mọi sản phẩm")</td><td class="num">@s.Crew</td><td class="num">@s.UnitsPerHour.ToQty()</td>
+                <td class="num">@(s.UnitsPerHour > 0 ? (s.UnitsPerHour / s.Crew).ToString("0.##") : "")</td><td class="num">@((s.UnitsPerHour * (s.WorkCenter?.DailyHours ?? 0)).ToQty())</td><td class="small">@s.Note</td>
+                <td>@if (can) { <form asp-action="DeleteStandard" asp-route-id="@s.Id" method="post" data-confirm="Xóa định mức này?"><button class="btn btn-sm btn-link py-0">Xóa</button></form> }</td></tr>
+        }
+        @if (!Model.Any()) { <tr><td colspan="8" class="text-center text-muted py-3">Chưa khai báo định biên / năng suất.</td></tr> }
+    </tbody></table></div>
+    <div class="card-footer small text-muted">Định mức riêng cho sản phẩm được ưu tiên hơn định mức chung của chuyền. Bộ lập lịch dùng năng suất định mức để tính thời gian chạy (số lượng ÷ SP/giờ); phân bổ nhân sự cảnh báo khi gán thiếu định biên; báo cáo “Năng suất thực tế” so sánh sản lượng ghi nhận với định mức này.</div></div></div>
+    @if (can)
+    {
+        <div class="col-lg-4"><div class="card"><div class="card-header">Khai báo định mức</div><div class="card-body"><form asp-action="SaveStandard" method="post" class="row g-2">
+            <div class="col-12"><select name="workCenterId" asp-items="ViewBag.Centers" class="form-select form-select-sm"></select></div>
+            <div class="col-12"><select name="itemId" asp-items="ViewBag.Items" class="form-select form-select-sm"><option value="">-- Mọi sản phẩm --</option></select></div>
+            <div class="col-6"><label class="form-label small">Định biên (người)</label><input name="crew" type="number" min="1" value="1" class="form-control form-control-sm" /></div>
+            <div class="col-6"><label class="form-label small">Năng suất (SP / giờ)</label><input name="unitsPerHour" type="number" step="0.01" min="0" class="form-control form-control-sm" /></div>
+            <div class="col-12"><input name="note" class="form-control form-control-sm" placeholder="Ghi chú" /></div>
+            <div class="col-12"><button class="btn btn-sm btn-primary">Lưu</button></div></form></div></div></div>
+    }
+</div>

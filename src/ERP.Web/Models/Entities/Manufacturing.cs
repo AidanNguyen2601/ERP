@@ -28,7 +28,7 @@ public enum OutsourceStatus
 }
 
 /// <summary>Trung tâm sản xuất / chuyền / tổ máy: nơi thực hiện công đoạn, có năng lực và đơn giá nhân công, SXC theo giờ</summary>
-public class WorkCenter
+public partial class WorkCenter
 {
     public int Id { get; set; }
     [Required(ErrorMessage = "Nhập mã"), StringLength(20)][Display(Name = "Mã")] public string Code { get; set; } = string.Empty;
@@ -73,7 +73,7 @@ public partial class Bom
 }
 
 /// <summary>Công đoạn của lệnh sản xuất (sao từ routing của định mức khi lập lệnh) để theo dõi tiến độ</summary>
-public class ProductionOperation
+public partial class ProductionOperation
 {
     public int Id { get; set; }
     /// <summary>Lịch theo năng lực hữu hạn (bộ lập lịch)</summary>
@@ -95,7 +95,7 @@ public class ProductionOperation
 }
 
 /// <summary>Ghi nhận sản lượng theo ca, chuyền, công đoạn</summary>
-public class ProductionOutput : IBranchOwned
+public partial class ProductionOutput : IBranchOwned
 {
     public int Id { get; set; }
     public int? BranchId { get; set; }
@@ -114,6 +114,8 @@ public class ProductionOutput : IBranchOwned
     public int Workers { get; set; } = 1;
     [StringLength(20)] public string Source { get; set; } = "Nhập tay";
     public int? ScaleTicketId { get; set; }
+    /// <summary>Mã do thiết bị / màn hình xưởng sinh ra để đồng bộ lại không bị ghi trùng</summary>
+    [StringLength(40)] public string? ClientRef { get; set; }
     [StringLength(300)] public string? Note { get; set; }
     public int? CreatedById { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.Now;

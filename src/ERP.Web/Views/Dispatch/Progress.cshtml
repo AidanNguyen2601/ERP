@@ -1,0 +1,35 @@
+@model List<OrderProgress>
+@{
+    ViewData["Title"] = "Tiến độ & cảnh báo trễ";
+    var late = (List<JobLate>)ViewBag.LateJobs; decimal tol = ViewBag.Tolerance;
+    string Bar(string h) => h == "late" ? "bg-danger" : h == "behind" ? "bg-warning" : "bg-success";
+}
+<partial name="_DispatchNav" model="@("progress")" />
+<div class="row g-2 mb-3">
+    <div class="col-md-3"><div class="card"><div class="card-body py-2"><div class="small text-muted">Lệnh đang sản xuất</div><div class="fs-4">@Model.Count</div></div></div></div>
+    <div class="col-md-3"><div class="card"><div class="card-body py-2"><div class="small text-muted">Trễ hạn</div><div class="fs-4 text-danger">@Model.Count(p => p.Health == "late")</div></div></div></div>
+    <div class="col-md-3"><div class="card"><div class="card-body py-2"><div class="small text-muted">Chậm hơn kế hoạch</div><div class="fs-4 text-warning">@Model.Count(p => p.Health == "behind")</div></div></div></div>
+    <div class="col-md-3"><div class="card"><div class="card-body py-2"><div class="small text-muted">Lệnh việc trễ</div><div class="fs-4 text-danger">@late.Count</div></div></div></div>
+</div>
+<div class="card mb-3"><div class="card-header">So sánh thực tế với kế hoạch theo lệnh sản xuất</div><div class="card-body p-0"><table class="table table-sm mb-0 align-middle">
+    <thead><tr><th>Lệnh</th><th>Sản phẩm</th><th>Kế hoạch</th><th style="width:220px">Tiến độ (thực tế / kế hoạch)</th><th class="num">Đạt</th><th>Dự kiến xong</th><th>Hạn</th><th>Lệnh việc</th><th>Tình trạng</th></tr></thead><tbody>
+    @foreach (var p in Model.OrderByDescending(x => x.Health == "late").ThenByDescending(x => x.Health == "behind").ThenBy(x => x.Order.DueDate))
+    {
+        <tr class="@(p.Health == "late" ? "table-danger" : p.Health == "behind" ? "table-warning" : "")"><td><a asp-controller="Production" asp-action="Details" asp-route-id="@p.Order.Id">@p.Order.Number</a></td><td class="small">@p.Order.Item?.Name</td>
+            <td class="small">@p.Start.ToString("dd/MM HH:mm") – @p.End.ToString("dd/MM HH:mm")</td>
+            <td><div class="progress position-relative" style="height:14px"><div class="progress-bar @Bar(p.Health)" style="width:@((p.ActualPct * 100).ToString("0"))%">@p.ActualPct.ToString("P0")</div><div class="position-absolute top-0 bottom-0" style="left:@((p.PlannedPct * 100).ToString("0"))%;border-left:2px solid #000" title="Kế hoạch @p.PlannedPct.ToString("P0")"></div></div></td>
+            <td class="num">@p.Good.ToQty() / @p.Order.Quantity.ToQty()</td><td class="small">@(p.Eta?.ToString("dd/MM HH:mm") ?? "–")</td><td class="small">@p.Order.DueDate.ToString("dd/MM")</td>
+            <td class="small">@p.JobsDone/@p.JobsTotal xong@(p.JobsLate > 0 ? $" · {p.JobsLate} trễ" : "")</td>
+            <td class="small">@if (p.Health == "ok") { <span class="badge bg-success">Đúng tiến độ</span> } else { <span class="badge @(p.Health == "late" ? "bg-danger" : "bg-warning text-dark")">@(p.Health == "late" ? "Trễ" : "Chậm")</span> <span>@p.Reason</span> }
+                <a asp-action="Index" asp-route-id="@p.Order.Id" class="ms-1">Điều độ</a></td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="9" class="text-center text-muted py-3">Không có lệnh sản xuất đang chạy.</td></tr> }
+</tbody></table></div><div class="card-footer small text-muted">Vạch đen = tiến độ kế hoạch theo thời gian. Trễ khi quá hạn, quá lịch hoặc dự kiến xong sau hạn; Chậm khi thực tế thấp hơn kế hoạch quá @tol.ToString("0.#") điểm %. Ngưỡng cấu hình tại Cảnh báo (mes-delay).</div></div>
+<div class="card"><div class="card-header">Lệnh việc trễ</div><div class="card-body p-0"><table class="table table-sm mb-0">
+    <thead><tr><th>Lệnh việc</th><th>Lệnh SX</th><th>Chuyền</th><th>Ca</th><th>Kế hoạch</th><th>Vấn đề</th><th class="num">Trễ (phút)</th></tr></thead><tbody>
+    @foreach (var l in late)
+    {
+        <tr><td>@l.Job.Number</td><td>@l.Job.ProductionOrder?.Number</td><td>@l.Job.WorkCenter?.Code</td><td>@l.Job.Shift</td><td class="small">@l.Job.PlannedStart.ToString("dd/MM HH:mm") – @l.Job.PlannedEnd.ToString("HH:mm")</td><td><span class="badge bg-danger">@l.Reason</span></td><td class="num">@l.Minutes</td></tr>
+    }
+    @if (!late.Any()) { <tr><td colspan="7" class="text-center text-muted py-3">Không có lệnh việc nào trễ.</td></tr> }
+</tbody></table></div></div>

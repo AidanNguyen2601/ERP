@@ -1,0 +1,17 @@
+@model List<ScrapReason>
+@{ ViewData["Title"] = "Nguyên nhân phế phẩm"; var can = (bool)ViewBag.CanEdit; }
+<partial name="_MaterialNav" model="@("scrap")" />
+<div class="row g-3">
+    <div class="col-lg-7"><div class="card"><div class="card-body p-0"><table class="table table-sm mb-0">
+        <thead><tr><th>Mã</th><th>Nguyên nhân</th><th>Nhóm</th><th></th></tr></thead><tbody>
+        @foreach (var r in Model) { <tr class="@(r.IsActive ? "" : "text-muted")"><td>@r.Code</td><td>@r.Name</td><td>@r.Category.GetDisplayName()</td><td>@if (can) { <form asp-action="ToggleScrapReason" asp-route-id="@r.Id" method="post"><button class="btn btn-sm btn-link py-0">@(r.IsActive ? "Ngừng" : "Bật lại")</button></form> }</td></tr> }
+    </tbody></table></div></div></div>
+    @if (can)
+    {
+        <div class="col-lg-5"><div class="card"><div class="card-header">Thêm nguyên nhân</div><div class="card-body"><form asp-action="SaveScrapReason" method="post" class="row g-2">
+            <div class="col-4"><input name="code" class="form-control form-control-sm" placeholder="Mã" required /></div>
+            <div class="col-8"><input name="name" class="form-control form-control-sm" placeholder="Nguyên nhân phế phẩm" required /></div>
+            <div class="col-8"><select name="category" asp-items="Html.GetEnumSelectList<ScrapCategory>()" class="form-select form-select-sm"></select></div>
+            <div class="col-4"><button class="btn btn-sm btn-primary">Lưu</button></div></form></div></div></div>
+    }
+</div>

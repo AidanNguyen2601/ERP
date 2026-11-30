@@ -142,7 +142,7 @@ public class SettingsController : ErpControllerBase
     public static readonly (string Scope, string Name)[] Scopes =
     {
         ("catalog.read", "Đọc danh mục khách hàng, NCC, hàng hóa, tồn kho"), ("invoice.read", "Đọc hóa đơn (tra cứu HĐĐT)"), ("order.write", "Tạo đơn bán nháp (web, sàn TMĐT)"),
-        ("bank.write", "Đẩy sao kê ngân hàng"), ("attendance.write", "Đẩy dữ liệu máy chấm công"), ("scale.write", "Đẩy phiếu cân (thiết bị cân)"),
+        ("bank.write", "Đẩy sao kê ngân hàng"), ("attendance.write", "Đẩy dữ liệu máy chấm công"), ("scale.write", "Đẩy phiếu cân (thiết bị cân)"), ("mes.write", "Đẩy dữ liệu thiết bị sản xuất (PLC, cảm biến, bộ đếm, đồng hồ đo)"),
     };
 
     [Authorize(Roles = AppRoles.Admin)]

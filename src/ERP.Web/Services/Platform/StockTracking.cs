@@ -15,6 +15,9 @@ public class StockTracker
     public List<StockLot> Lots { get; } = new();
     public List<StockBin> Bins { get; } = new();
     public List<StockLotMove> Moves { get; } = new();
+    /// <summary>Lô đang bị giữ / biệt trữ: không được xuất kho</summary>
+    public List<LotHold> Holds { get; } = new();
+    private bool Held(StockLot l) => Holds.Any(h => h.LotNo == l.LotNo && (h.ItemId == null || h.ItemId == l.ItemId));
     private readonly DateTime _date; private readonly string _docNumber; private readonly string _docType; private readonly int? _partnerId; private readonly string? _origin;
 
     public StockTracker(ErpDbContext db, DateTime date, string docNumber, string docType, int? partnerId, string? origin)
@@ -26,6 +29,7 @@ public class StockTracker
     {
         var ids = itemIds.Distinct().ToList();
         Lots.AddRange(await _db.StockLots.Where(l => ids.Contains(l.ItemId)).ToListAsync());
+        Holds.AddRange(await _db.LotHolds.Where(h => h.Active && (h.ItemId == null || ids.Contains(h.ItemId.Value))).ToListAsync());
         Bins.AddRange(await _db.StockBins.Where(b => ids.Contains(b.ItemId)).ToListAsync());
     }
 
@@ -72,10 +76,14 @@ public class StockTracker
     public (List<(StockLot Lot, decimal Qty)> Parts, decimal Remainder) Consume(Item item, int wh, decimal qty, string? lotNo, bool allowExpired, decimal levelQty)
     {
         var parts = new List<(StockLot, decimal)>();
-        var inWh = Lots.Where(l => l.ItemId == item.Id && l.WarehouseId == wh && l.Quantity > 0).ToList();
+        var allInWh = Lots.Where(l => l.ItemId == item.Id && l.WarehouseId == wh && l.Quantity > 0).ToList();
+        var inWh = allInWh.Where(l => !Held(l)).ToList();   // lô bị giữ không được tự chọn để xuất
+        var heldQty = allInWh.Sum(l => l.Quantity) - inWh.Sum(l => l.Quantity);
         var left = qty;
         if (!string.IsNullOrWhiteSpace(lotNo))
         {
+            var asked = allInWh.FirstOrDefault(l => l.LotNo == lotNo.Trim());
+            if (asked != null && Held(asked)) throw new BusinessException($"Lô {lotNo} của {item.Code} đang bị giữ: {Holds.First(h => h.LotNo == asked.LotNo && (h.ItemId == null || h.ItemId == asked.ItemId)).Reason}.");
             var lot = inWh.FirstOrDefault(l => l.LotNo == lotNo.Trim()) ?? throw new BusinessException($"Không có lô / serial {lotNo} của {item.Code} trong kho này.");
             if (lot.Quantity < qty) throw new BusinessException($"Lô {lotNo} của {item.Code} chỉ còn {lot.Quantity.ToQty()}, cần {qty.ToQty()}.");
             if (!allowExpired && lot.ExpiryDate != null && lot.ExpiryDate.Value.Date < _date.Date) throw new BusinessException($"Lô {lotNo} của {item.Code} đã hết hạn {lot.ExpiryDate:dd/MM/yyyy}.");
@@ -92,9 +100,9 @@ public class StockTracker
                 parts.Add((l, take)); left -= take;
             }
         }
-        var untracked = levelQty - inWh.Sum(l => l.Quantity);
+        var untracked = levelQty - allInWh.Sum(l => l.Quantity);
         if (left > 0 && left > Math.Max(0, untracked) + 0.0001m)
-            throw new BusinessException($"Không đủ tồn{(allowExpired ? "" : " còn hạn dùng")} của {item.Code} theo lô (cần {qty.ToQty()}, có {(qty - left + Math.Max(0, untracked)).ToQty()}).");
+            throw new BusinessException($"Không đủ tồn{(allowExpired ? "" : " còn hạn dùng")} của {item.Code} theo lô (cần {qty.ToQty()}, có {(qty - left + Math.Max(0, untracked)).ToQty()}){(heldQty > 0 ? $", ngoài ra {heldQty.ToQty()} đang bị giữ" : "")}.");
         foreach (var (lot, q) in parts) { lot.Quantity -= q; Log(item, wh, lot.LotNo, -q, lot.UnitCost, lot.ExpiryDate); }
         return (parts, Math.Max(0, left));
     }

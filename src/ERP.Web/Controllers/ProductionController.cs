@@ -13,10 +13,11 @@ public class ProductionController : ErpControllerBase
 {
     private readonly ProductionService _svc;
     private readonly ManufacturingService _mfg;
+    private readonly DispatchService _dispatch;
     private readonly BomService _boms;
     private readonly WorkflowService _wf;
     private readonly StockAvailabilityService _availability;
-    public ProductionController(ErpDbContext db, ProductionService svc, ManufacturingService mfg, BomService boms, WorkflowService wf, StockAvailabilityService availability) : base(db) { _svc = svc; _mfg = mfg; _boms = boms; _wf = wf; _availability = availability; }
+    public ProductionController(ErpDbContext db, ProductionService svc, ManufacturingService mfg, DispatchService dispatch, BomService boms, WorkflowService wf, StockAvailabilityService availability) : base(db) { _svc = svc; _mfg = mfg; _dispatch = dispatch; _boms = boms; _wf = wf; _availability = availability; }
     private bool CanEdit => User.InAny(AppRoles.ProductionTeam);
 
     private Task<ProductionOrder?> LoadAsync(int id) => Db.ProductionOrders.Include(p => p.Item).Include(p => p.Bom).ThenInclude(b => b!.Lines).Include(p => p.MaterialWarehouse).Include(p => p.FinishedWarehouse)
@@ -55,6 +56,9 @@ public class ProductionController : ErpControllerBase
         var rt = BomService.RoutingPerUnit(bom, await _boms.CentersAsync(), po.Quantity);
         ViewBag.StdLabor = (bom.LaborCostPerUnit > 0 || !bom.Operations.Any() ? bom.LaborCostPerUnit : rt.Labor) * po.Quantity;
         ViewBag.StdOverhead = (bom.OverheadPerUnit > 0 || !bom.Operations.Any() ? bom.OverheadPerUnit : rt.Overhead) * po.Quantity;
+        var actual = await HttpContext.RequestServices.GetRequiredService<ActualCostService>().ComputeAsync(po);
+        ViewBag.CostNote = actual.HasMesData ? $"Đã điền sẵn chi phí thực tế từ MES ({actual.Hours:0.#} giờ máy): {actual.Basis}. Có thể sửa trước khi hoàn thành." : null;
+        if (actual.HasMesData) { ViewBag.StdLabor = actual.Labor; ViewBag.StdOverhead = actual.Overhead; }
         // Bán thành phẩm: dòng còn thiếu tồn và chưa có lệnh con
         var semiIds = po.Lines.Where(l => l.Item?.Type == ItemType.SemiFinished).Select(l => l.ItemId).ToList();
         ViewBag.ChildQty = (await Db.ProductionOrders.Where(p => p.ParentOrderId == id && p.Status != ProductionStatus.Cancelled).ToListAsync()).GroupBy(p => p.ItemId).ToDictionary(g => g.Key, g => g.Sum(p => p.Quantity));
@@ -90,6 +94,21 @@ public class ProductionController : ErpControllerBase
         }
         else Success($"Đã tạo lệnh sản xuất {po.Number}.");
         return RedirectToAction(nameof(Details), new { id = po.Id });
+    }
+
+    /// <summary>Đổi mức ưu tiên; nâng lên Cao / Khẩn cấp thì báo bộ phận kế hoạch xem xét lập lại lịch</summary>
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> SetPriority(int id, OrderPriority priority, [FromServices] MesEvents events)
+    {
+        if (!CanEdit) return Denied();
+        var po = await Db.ProductionOrders.FindAsync(id) ?? throw new BusinessException("Không tìm thấy lệnh.");
+        if (po.Status is ProductionStatus.Completed or ProductionStatus.Closed or ProductionStatus.Cancelled) throw new BusinessException("Lệnh đã kết thúc.");
+        var raised = priority > po.Priority && priority >= OrderPriority.High;
+        po.Priority = priority;
+        await Db.SaveChangesAsync();
+        if (raised) await events.UrgentOrderAsync(po);
+        Success(raised ? $"Đã đặt ưu tiên {priority.GetDisplayName()} cho {po.Number}. Vào \"Lập lại lịch\" để chen lệnh vào lịch." : $"Đã đổi mức ưu tiên của {po.Number}.");
+        return RedirectToAction(nameof(Details), new { id });
     }
 
     [HttpPost, ValidateAntiForgeryToken]
@@ -181,7 +200,7 @@ public class ProductionController : ErpControllerBase
     {
         if (!CanEdit) return Denied();
         var po = await LoadAsync(id) ?? throw new BusinessException("Không tìm thấy lệnh.");
-        await _mfg.CloseAsync(po);
+        await _dispatch.CloseAsync(po);
         Success($"Đã đóng lệnh {po.Number}.");
         return RedirectToAction(nameof(Details), new { id });
     }

@@ -1,0 +1,14 @@
+@model List<ParetoItem>
+@{ ViewData["Title"] = "Pareto dừng máy"; DateTime f = ViewBag.From, t = ViewBag.To; string by = ViewBag.By; }
+<partial name="_AnalyticsNav" model="@("pareto")" />
+<form method="get" class="toolbar"><input name="from" type="date" value="@f.Iso()" class="form-control form-control-sm" style="width:auto" /> – <input name="to" type="date" value="@t.Iso()" class="form-control form-control-sm" style="width:auto" />
+    <select name="by" class="form-select form-select-sm" style="width:auto"><option value="reason" selected="@(by == "reason")">Theo nguyên nhân dừng</option><option value="equipment" selected="@(by == "equipment")">Theo thiết bị (chuyền / máy)</option></select><button class="btn btn-sm btn-primary">Xem</button></form>
+@if (Model.Any())
+{
+    <div class="card mb-3"><div class="card-header">Biểu đồ Pareto – thời gian dừng (phút) và phần trăm lũy kế</div><div class="card-body">@Html.Raw(AnalyticsService.ParetoSvg(Model))</div></div>
+}
+<div class="card"><div class="card-body p-0"><table class="table table-sm mb-0">
+    <thead><tr><th>@(by == "equipment" ? "Thiết bị" : "Nguyên nhân")</th><th class="num">Số lần</th><th class="num">Thời gian dừng (giờ)</th><th class="num">Tỷ trọng</th><th class="num">Lũy kế</th></tr></thead><tbody>
+    @foreach (var i in Model) { <tr class="@(i.Cumulative <= 0.8m ? "" : "text-muted")"><td>@i.Name</td><td class="num">@i.Count</td><td class="num">@((i.Minutes / 60m).ToString("0.#"))</td><td class="num">@((i.Share * 100).ToString("0.#"))%</td><td class="num">@((i.Cumulative * 100).ToString("0.#"))%</td></tr> }
+    @if (!Model.Any()) { <tr><td colspan="5" class="text-center text-muted py-3">Không có dừng máy trong khoảng thời gian này.</td></tr> }
+</tbody></table></div><div class="card-footer small text-muted">Các dòng đậm là nhóm nguyên nhân (thiết bị) chiếm 80% đầu tiên của tổng thời gian dừng – ưu tiên xử lý trước. Thời gian dừng được cắt theo khoảng thời gian đã chọn.</div></div>

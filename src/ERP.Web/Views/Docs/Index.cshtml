@@ -1,0 +1,22 @@
+@model List<ControlledDoc>
+@{
+    ViewData["Title"] = "Kiểm soát tài liệu"; var can = (bool)ViewBag.CanAuthor; ControlledDocKind? kind = ViewBag.Kind; ControlledDocStatus? status = ViewBag.Status;
+    string Badge(ControlledDocStatus s) => s switch { ControlledDocStatus.Approved => "bg-success", ControlledDocStatus.Pending => "bg-warning text-dark", ControlledDocStatus.Rejected => "bg-danger", ControlledDocStatus.Obsolete => "bg-secondary", _ => "bg-info text-dark" };
+}
+<div class="subnav"><a class="active" asp-controller="Docs" asp-action="Index">Kiểm soát tài liệu</a><a asp-controller="Ebr" asp-action="Index">Hồ sơ lô điện tử (eBR)</a><a asp-controller="Sop" asp-action="Index">SOP</a><a asp-controller="Boms" asp-action="Index">Công thức / BOM</a></div>
+<form method="get" class="toolbar">
+    <input name="q" value="@ViewBag.Q" class="form-control form-control-sm" placeholder="Mã / tiêu đề" style="width:200px" />
+    <select name="kind" asp-items="Html.GetEnumSelectList<ControlledDocKind>()" class="form-select form-select-sm" style="width:auto"><option value="">-- Mọi loại --</option></select>
+    <select name="status" asp-items="Html.GetEnumSelectList<ControlledDocStatus>()" class="form-select form-select-sm" style="width:auto"><option value="">-- Mọi trạng thái --</option></select>
+    <button class="btn btn-sm btn-outline-secondary">Lọc</button>
+    @if (can) { <a asp-action="Edit" class="btn btn-sm btn-primary ms-auto">Thêm tài liệu</a> }
+</form>
+<div class="card"><div class="card-body p-0"><table class="table table-sm table-hover mb-0 align-middle">
+    <thead><tr><th>Mã</th><th>Tiêu đề</th><th>Loại</th><th class="num">Phiên bản</th><th>Sản phẩm</th><th>Hiệu lực</th><th>Trạng thái</th></tr></thead><tbody>
+    @foreach (var d in Model)
+    {
+        <tr><td><a asp-action="Details" asp-route-id="@d.Id">@d.Code</a></td><td>@d.Title</td><td class="small">@d.Kind.GetDisplayName()</td><td class="num">@d.Version</td><td class="small">@d.Item?.Code</td><td class="small">@(d.EffectiveFrom?.ToString("dd/MM/yyyy") ?? "–") → @(d.EffectiveTo?.ToString("dd/MM/yyyy") ?? "–")</td>
+            <td><span class="badge @Badge(d.Status)">@d.Status.GetDisplayName()</span>@if (d.EffectiveNow) { <span class="badge bg-success ms-1">Đang hiệu lực</span> }</td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="7" class="text-center text-muted py-3">Chưa có tài liệu.</td></tr> }
+</tbody></table></div></div>

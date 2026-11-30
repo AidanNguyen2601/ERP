@@ -1,0 +1,36 @@
+@model List<OeeRow>
+@{
+    ViewData["Title"] = "Chỉ số OEE"; DateTime f = ViewBag.From, t = ViewBag.To; string basis = ViewBag.Basis; var trend = ViewBag.Trend as List<OeeDay>;
+    string P(decimal v) => (v * 100).ToString("0.#") + "%";
+    string Cls(decimal v) => v >= 0.85m ? "text-success" : v >= 0.6m ? "text-warning" : "text-danger";
+    var planned = Model.Sum(r => r.PlannedMinutes);
+    decimal W(Func<OeeRow, decimal> g) => planned <= 0 ? 0 : Model.Sum(r => g(r) * r.PlannedMinutes) / planned;
+}
+<partial name="_AnalyticsNav" model="@("oee")" />
+<form method="get" class="toolbar"><input name="from" type="date" value="@f.Iso()" class="form-control form-control-sm" style="width:auto" /> – <input name="to" type="date" value="@t.Iso()" class="form-control form-control-sm" style="width:auto" />
+    <select name="basis" class="form-select form-select-sm" style="width:auto"><option value="active" selected="@(basis == "active")">Chỉ tính ngày có hoạt động</option><option value="calendar" selected="@(basis == "calendar")">Mọi ngày làm việc (trừ Chủ nhật)</option></select>
+    <select name="workCenterId" asp-items="ViewBag.Centers" class="form-select form-select-sm" style="width:auto"><option value="">-- Mọi chuyền / máy --</option></select><button class="btn btn-sm btn-primary">Xem</button></form>
+@if (Model.Any())
+{
+    <div class="row g-2 mb-3">
+        <div class="col-6 col-md-3"><div class="card"><div class="card-body py-2"><div class="small text-muted">OEE (bình quân gia quyền)</div><div class="fs-3 @Cls(W(r => r.Oee))">@P(W(r => r.Oee))</div></div></div></div>
+        <div class="col-6 col-md-3"><div class="card"><div class="card-body py-2"><div class="small text-muted">Sẵn sàng</div><div class="fs-3">@P(W(r => r.Availability))</div></div></div></div>
+        <div class="col-6 col-md-3"><div class="card"><div class="card-body py-2"><div class="small text-muted">Hiệu suất</div><div class="fs-3">@P(W(r => r.Performance))</div></div></div></div>
+        <div class="col-6 col-md-3"><div class="card"><div class="card-body py-2"><div class="small text-muted">Chất lượng</div><div class="fs-3">@P(W(r => r.Quality))</div></div></div></div>
+    </div>
+}
+<div class="card mb-3"><div class="card-header">OEE theo chuyền / máy</div><div class="card-body p-0"><table class="table table-sm mb-0 align-middle">
+    <thead><tr><th>Chuyền / máy</th><th class="num">Thời gian kế hoạch (giờ)</th><th class="num">Dừng ngoài kế hoạch (giờ)</th><th class="num">Thời gian chạy (giờ)</th><th class="num">Đạt</th><th class="num">Lỗi</th><th class="num">Sẵn sàng</th><th class="num">Hiệu suất</th><th class="num">Chất lượng</th><th class="num">OEE</th></tr></thead><tbody>
+    @foreach (var r in Model)
+    {
+        <tr><td>@r.Center.Code <span class="small text-muted">@r.Center.Name</span></td><td class="num">@((r.PlannedMinutes / 60m).ToString("0.#"))</td><td class="num">@((r.UnplannedMinutes / 60m).ToString("0.#"))</td><td class="num">@((r.RunMinutes / 60m).ToString("0.#"))</td><td class="num">@r.Good.ToQty()</td><td class="num">@r.Scrap.ToQty()</td>
+            <td class="num">@P(r.Availability)</td><td class="num">@P(r.Performance)</td><td class="num">@P(r.Quality)</td><td class="num fw-bold @Cls(r.Oee)">@P(r.Oee)</td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="10" class="text-center text-muted py-3">Không có dữ liệu sản lượng hoặc dừng máy trong khoảng thời gian này.</td></tr> }
+</tbody></table></div><div class="card-footer small text-muted">OEE = Sẵn sàng × Hiệu suất × Chất lượng. Sẵn sàng = (thời gian kế hoạch − dừng ngoài kế hoạch) ÷ thời gian kế hoạch; thời gian kế hoạch là số ngày × giờ làm của chuyền, đã trừ dừng theo kế hoạch (bảo trì theo kế hoạch). Hiệu suất = thời gian lý tưởng (sản lượng ÷ năng suất định mức) ÷ thời gian chạy, tối đa 100%. Chất lượng = đạt ÷ (đạt + lỗi). Mốc tham khảo: từ 85% là tốt.</div></div>
+@if (trend != null && trend.Any())
+{
+    <div class="card"><div class="card-header">Xu hướng OEE theo ngày</div><div class="card-body p-0"><table class="table table-sm mb-0"><thead><tr><th>Ngày</th><th class="num">Sẵn sàng</th><th class="num">Hiệu suất</th><th class="num">Chất lượng</th><th class="num">OEE</th><th style="width:40%"></th></tr></thead><tbody>
+        @foreach (var d in trend) { <tr><td>@d.Day.ToString("dd/MM")</td><td class="num">@P(d.Availability)</td><td class="num">@P(d.Performance)</td><td class="num">@P(d.Quality)</td><td class="num fw-bold">@P(d.Oee)</td><td><div class="progress" style="height:10px"><div class="progress-bar @(d.Oee >= 0.85m ? "bg-success" : d.Oee >= 0.6m ? "bg-warning" : "bg-danger")" style="width:@((d.Oee * 100).ToString("0"))%"></div></div></td></tr> }
+    </tbody></table></div></div>
+}

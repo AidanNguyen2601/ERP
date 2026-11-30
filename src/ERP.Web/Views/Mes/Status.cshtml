@@ -1,0 +1,68 @@
+@model List<ERP.Web.Services.ResourceStatus>
+@{
+    ViewData["Title"] = "Trạng thái nguồn lực"; var can = (bool)ViewBag.CanEdit;
+    // Nhãn dùng trong JavaScript – dịch phía máy chủ theo ngôn ngữ đang chọn
+    var labels = new[] { "Tạm dừng CĐ", "Bắt đầu CĐ", "Dừng", "Bảo trì", "Chạy lại", "Đang chạy", "Chờ", "Dự kiến chạy lại", "Tiến độ lệnh", "người", "Hôm nay", "SP", "dừng", "Chưa phân xưởng",
+        "Chưa có nguồn lực – khai báo ở Danh mục nguồn lực.", "Không có công đoạn nào sẵn sàng tại nguồn lực này (lệnh phải đã phát).", "Chọn công đoạn bắt đầu:", "Lý do dừng (VD: hỏng motor, mất điện, thiếu người)?",
+        "Nội dung bảo trì?", "Dự kiến chạy lại (yyyy-MM-dd HH:mm), bỏ trống nếu chưa biết:", "Đặt tay" };
+    var dict = labels.ToDictionary(l => l, l => Lang.T(Context, l));
+}
+<partial name="_MesNav" model="@("status")" />
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
+    <div class="d-flex gap-2" id="counts"></div>
+    <div class="small text-muted">Tự làm mới mỗi 15 giây · cập nhật lúc <b id="at">--:--:--</b> <button class="btn btn-sm btn-light border ms-2" onclick="load()"><i class="bi bi-arrow-repeat"></i></button></div>
+</div>
+<div id="board"></div>
+<form id="stateForm" asp-action="SetState" method="post" class="d-none">@Html.AntiForgeryToken()<input name="id" /><input name="state" /><input name="reason" /><input name="expectedBack" /></form>
+<form id="opForm" method="post" class="d-none">@Html.AntiForgeryToken()<input name="id" /></form>
+<div class="small text-muted mt-3">Trạng thái: <b>Đang chạy</b> = có công đoạn đang làm · <b>Dừng</b> = hỏng / ngừng (đặt tay hoặc từ phân hệ bảo dưỡng) · <b>Chờ</b> = chờ công đoạn bắt đầu, chờ nguyên vật liệu hoặc chưa có việc · <b>Bảo trì</b> = đang bảo dưỡng. Trạng thái đặt tay được lưu kèm lý do để tính thời gian dừng; chọn “Chạy lại” để quay về tự động.</div>
+@section Scripts {
+<script>
+var CAN = @(can ? "true" : "false"), TT = @Json.Serialize(dict);
+function t(s) { return TT[s] || s; }
+var cls = { 1: 'success', 2: 'danger', 3: 'warning', 4: 'info' };
+var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); };
+function fmtMin(m) { return m >= 60 ? Math.floor(m / 60) + 'h' + (m % 60 ? ' ' + (m % 60) + 'm' : '') : m + 'm'; }
+function card(r) {
+  var c = cls[r.state];
+  var btn = '';
+  if (CAN && r.kind >= 2 && r.kind <= 3) {
+    if (r.state === 1) btn += '<button class="btn btn-sm btn-outline-secondary py-0 me-1" onclick="pauseOp(' + r.op + ')">' + t('Tạm dừng CĐ') + '</button>';
+    else if (r.state === 3) btn += '<button class="btn btn-sm btn-success py-0 me-1" onclick="startOp(' + r.id + ')">' + t('Bắt đầu CĐ') + '</button>';
+    if (r.state === 1 || r.state === 3) btn += '<button class="btn btn-sm btn-outline-danger py-0 me-1" onclick="setState(' + r.id + ',2)">' + t('Dừng') + '</button><button class="btn btn-sm btn-outline-info py-0" onclick="setState(' + r.id + ',4)">' + t('Bảo trì') + '</button>';
+    else if (r.manual) btn += '<button class="btn btn-sm btn-success py-0" onclick="setState(' + r.id + ',1)">' + t('Chạy lại') + '</button>';
+  }
+  return '<div class="col-sm-6 col-lg-4 col-xl-3"><div class="card h-100 border-' + c + '" style="border-width:2px"><div class="card-header bg-' + c + ' ' + (r.state === 3 ? 'text-dark' : 'text-white') + ' py-1 d-flex justify-content-between"><b>' + esc(r.code) + ' · ' + esc(r.name) + '</b><span>' + esc(r.stateName) + '</span></div>' +
+    '<div class="card-body py-2 small"><div class="text-muted">' + esc(r.kindName) + (r.minutes ? ' · ' + fmtMin(r.minutes) + ' ' : '') + (r.source ? ' · ' + esc(r.source) : '') + '</div>' +
+    '<div>' + esc(r.detail) + '</div>' + (r.back ? '<div class="text-danger">' + t('Dự kiến chạy lại') + ' ' + esc(r.back) + '</div>' : '') +
+    (r.state === 1 ? '<div class="progress my-1" style="height:8px"><div class="progress-bar bg-success" style="width:' + r.progress + '%"></div></div><div>' + t('Tiến độ lệnh') + ' ' + r.progress + '%' + (r.crew ? ' · ' + r.crew + ' ' + t('người') : '') + '</div>' : '') +
+    (r.kind >= 2 && r.kind <= 3 ? '<div class="text-muted">' + t('Hôm nay') + ': ' + Math.round(r.today) + ' ' + t('SP') + (r.downToday ? ' · ' + t('dừng') + ' ' + fmtMin(Math.round(r.downToday)) : '') + '</div>' : '') +
+    '<div class="mt-1">' + btn + '</div></div></div></div>';
+}
+function load() {
+  fetch('@Url.Action("StatusData")', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (d) {
+    document.getElementById('at').textContent = d.at;
+    document.getElementById('counts').innerHTML = [['success', 'Đang chạy', d.counts.running], ['danger', 'Dừng', d.counts.down], ['warning text-dark', 'Chờ', d.counts.waiting], ['info text-dark', 'Bảo trì', d.counts.maintenance]]
+      .map(function (x) { return '<span class="badge bg-' + x[0] + ' fs-6">' + t(x[1]) + ' ' + x[2] + '</span>'; }).join('');
+    var byId = {}; d.items.forEach(function (i) { byId[i.id] = i; });
+    var groups = {}, order = [];
+    d.items.filter(function (i) { return i.kind !== 1; }).forEach(function (i) { var p = i.parent && byId[i.parent] ? byId[i.parent] : null; var key = p ? p.id : (i.dept || '—'); var name = p ? p.code + ' · ' + p.name : (i.dept || t('Chưa phân xưởng')); if (!groups[key]) { groups[key] = { name: name, items: [] }; order.push(key); } groups[key].items.push(i); });
+    document.getElementById('board').innerHTML = order.map(function (k) { return '<h6 class="mt-3 mb-2">' + esc(groups[k].name) + '</h6><div class="row g-2">' + groups[k].items.map(card).join('') + '</div>'; }).join('') || '<div class="alert alert-light border">' + t('Chưa có nguồn lực – khai báo ở Danh mục nguồn lực.') + '</div>';
+  }).catch(function () { });
+}
+function setState(id, st) {
+  var reason = '', back = '';
+  if (st === 2 || st === 4) { reason = prompt(st === 2 ? t('Lý do dừng (VD: hỏng motor, mất điện, thiếu người)?') : t('Nội dung bảo trì?')); if (!reason) return; back = prompt(t('Dự kiến chạy lại (yyyy-MM-dd HH:mm), bỏ trống nếu chưa biết:')) || ''; if (back) back = back.replace(' ', 'T'); }
+  var f = document.getElementById('stateForm'); f.id.value = id; f.state.value = st; f.reason.value = reason; f.expectedBack.value = back; f.submit();
+}
+function startOp(wc) {
+  fetch('@Url.Action("NextOps")?id=' + wc, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (list) {
+    if (!list.length) { alert(t('Không có công đoạn nào sẵn sàng tại nguồn lực này (lệnh phải đã phát).')); return; }
+    var msg = list.map(function (o, i) { return (i + 1) + '. ' + o.text; }).join('\n'); var n = prompt(t('Chọn công đoạn bắt đầu:') + '\n' + msg, '1'); var o = list[(parseInt(n, 10) || 0) - 1]; if (!o) return;
+    var f = document.getElementById('opForm'); f.action = '@Url.Action("StartOp")'; f.id.value = o.Id; f.submit();
+  });
+}
+function pauseOp(id) { var f = document.getElementById('opForm'); f.action = '@Url.Action("PauseOp")'; f.id.value = id; f.submit(); }
+load(); setInterval(load, 15000);
+</script>
+}

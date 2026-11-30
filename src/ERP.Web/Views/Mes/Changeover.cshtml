@@ -1,0 +1,32 @@
+@model List<ChangeoverRule>
+@{ ViewData["Title"] = "Thời gian đổi mã hàng & vệ sinh"; var can = (bool)ViewBag.CanEdit; var defs = (List<WorkCenter>)ViewBag.Defaults; }
+<partial name="_MesNav" model="@("change")" />
+<div class="row g-3">
+    <div class="col-lg-8">
+        <div class="card mb-3"><div class="card-header">Quy tắc theo nhóm hàng</div><div class="card-body p-0"><table class="table table-sm mb-0">
+            <thead><tr><th>Nguồn lực</th><th>Từ nhóm hàng</th><th>Sang nhóm hàng</th><th class="num">Đổi mã (phút)</th><th class="num">Vệ sinh (phút)</th><th>Ghi chú</th><th></th></tr></thead><tbody>
+            @foreach (var r in Model)
+            {
+                <tr><td>@(r.WorkCenter?.Code ?? "Mọi nguồn lực")</td><td>@(r.FromGroup?.Name ?? "Mọi nhóm")</td><td>@(r.ToGroup?.Name ?? "Mọi nhóm")</td><td class="num">@r.SetupMinutes.ToQty()</td><td class="num">@r.CleaningMinutes.ToQty()</td><td class="small">@r.Note</td>
+                    <td>@if (can) { <form asp-action="DeleteChangeover" asp-route-id="@r.Id" method="post" data-confirm="Xóa quy tắc?"><button class="btn btn-sm btn-link py-0">Xóa</button></form> }</td></tr>
+            }
+            @if (!Model.Any()) { <tr><td colspan="7" class="text-center text-muted py-3">Chưa có quy tắc – dùng mặc định theo từng nguồn lực.</td></tr> }
+        </tbody></table></div></div>
+        <div class="card"><div class="card-header">Mặc định theo nguồn lực (khai báo ở Danh mục nguồn lực)</div><div class="card-body p-0"><table class="table table-sm mb-0"><tbody>
+            @foreach (var w in defs) { <tr><td>@w.Code <span class="small text-muted">@w.Name</span></td><td class="num">Đổi mã @w.SetupMinutes.ToQty() phút</td><td class="num">Vệ sinh @w.CleaningMinutes.ToQty() phút</td></tr> }
+            @if (!defs.Any()) { <tr><td class="text-center text-muted py-2">Chưa khai báo.</td></tr> }
+        </tbody></table></div>
+        <div class="card-footer small text-muted">Khi hai sản phẩm khác nhau chạy liên tiếp trên một nguồn lực, bộ lập lịch chen thêm thời gian đổi mã. Thứ tự áp dụng: quy tắc cụ thể nhất (nguồn lực + nhóm đi + nhóm đến) → quy tắc chung → mặc định của nguồn lực (cùng nhóm hàng: chỉ đổi mã; khác nhóm: đổi mã + vệ sinh). Tùy chọn “giảm đổi mã” khi lập lại lịch gom các lệnh cùng nhóm hàng liên tiếp.</div></div>
+    </div>
+    @if (can)
+    {
+        <div class="col-lg-4"><div class="card"><div class="card-header">Thêm quy tắc</div><div class="card-body"><form asp-action="SaveChangeover" method="post" class="row g-2">
+            <div class="col-12"><select name="workCenterId" asp-items="ViewBag.Centers" class="form-select form-select-sm"><option value="">-- Mọi nguồn lực --</option></select></div>
+            <div class="col-6"><select name="fromGroupId" asp-items="ViewBag.Groups" class="form-select form-select-sm"><option value="">Từ: mọi nhóm</option></select></div>
+            <div class="col-6"><select name="toGroupId" asp-items="ViewBag.Groups" class="form-select form-select-sm"><option value="">Sang: mọi nhóm</option></select></div>
+            <div class="col-6"><label class="form-label small">Đổi mã (phút)</label><input name="setupMinutes" type="number" min="0" value="0" class="form-control form-control-sm" /></div>
+            <div class="col-6"><label class="form-label small">Vệ sinh (phút)</label><input name="cleaningMinutes" type="number" min="0" value="0" class="form-control form-control-sm" /></div>
+            <div class="col-12"><input name="note" class="form-control form-control-sm" placeholder="Ghi chú (VD: vệ sinh dị ứng)" /></div>
+            <div class="col-12"><button class="btn btn-sm btn-primary">Lưu</button></div></form></div></div></div>
+    }
+</div>

@@ -1,0 +1,84 @@
+@model EbrRecord?
+@{
+    ViewData["Title"] = "Hồ sơ lô điện tử (eBR)"; var can = (bool)ViewBag.CanSign; var recent = (List<ProductionOrder>)ViewBag.Recent;
+}
+<style>@@media print { .subnav, .toolbar, .no-print, nav, header, aside, footer { display: none !important; } .card { break-inside: avoid; } body { background: #fff !important; } }</style>
+<div class="subnav"><a asp-controller="Docs" asp-action="Index">Kiểm soát tài liệu</a><a class="active" asp-controller="Ebr" asp-action="Index">Hồ sơ lô điện tử (eBR)</a></div>
+<form method="get" class="toolbar no-print">
+    <input name="number" class="form-control form-control-sm" style="width:200px" placeholder="Số lệnh sản xuất" value="@Model?.Order.Number" />
+    <select name="id" class="form-select form-select-sm" style="width:auto;max-width:320px" onchange="this.form.submit()"><option value="">-- Chọn lệnh gần đây --</option>@foreach (var o in recent) { <option value="@o.Id" selected="@(Model?.Order.Id == o.Id)">@o.Number – @o.Item?.Name</option> }</select>
+    <button class="btn btn-sm btn-primary">Xem hồ sơ</button>
+    @if (Model != null) { <button type="button" class="btn btn-sm btn-outline-secondary ms-auto" onclick="window.print()">In hồ sơ</button> }
+</form>
+@if (Model == null) { <div class="card"><div class="card-body text-muted">Chọn một lệnh sản xuất để tổng hợp hồ sơ lô: công thức, nguyên vật liệu theo lô, công đoạn, sản lượng, thông số quy trình, kiểm tra chất lượng, CCP, dừng máy, nhân sự và SOP đã xác nhận. Hồ sơ có thể ký duyệt khi lệnh đã hoàn thành và không còn sai lệch chưa xử lý.</div></div> }
+else
+{
+    var o = Model.Order;
+    <div class="card mb-3"><div class="card-body">
+        <div class="d-flex justify-content-between flex-wrap"><div><h5 class="mb-0">Hồ sơ lô – lệnh @o.Number</h5><div>@o.Item?.Code @o.Item?.Name · số lượng kế hoạch <b>@o.Quantity.ToQty()</b> @o.Item?.Unit · hoàn thành <b>@o.CompletedQty.ToQty()</b></div>
+            <div class="small text-muted">Công thức @Model.BomCode (phiên bản @Model.BomVersion) · bắt đầu @o.StartDate.ToString("dd/MM/yyyy") · hạn @o.DueDate.ToString("dd/MM/yyyy") · trạng thái @o.Status.GetDisplayName()@(o.SalesOrder != null ? " · đơn bán " + o.SalesOrder.Number : "")</div></div>
+            <div class="text-end">@if (Model.Approval == null) { <span class="badge bg-warning text-dark fs-6">Chưa ký duyệt</span> } else if (Model.ChangedAfterSign) { <span class="badge bg-danger fs-6">Dữ liệu đã thay đổi sau khi ký</span> } else { <span class="badge bg-success fs-6">Đã ký duyệt</span> }
+                @if (Model.Approval != null) { <div class="small">@Model.Approval.ApprovedByName · @Model.Approval.ApprovedAt.ToString("dd/MM/yyyy HH:mm")<div class="text-muted">@Model.Approval.Remarks</div></div> }
+                <div class="small text-muted">Dấu vân tay dữ liệu: @Model.Hash.Substring(0, 16)</div></div></div>
+    </div></div>
+    <div class="card mb-3 no-print"><div class="card-header">Điều kiện ký duyệt</div><div class="card-body">
+        <ul class="list-unstyled mb-2">@foreach (var c in Model.Checks) { <li><span class="badge @(c.Ok ? "bg-success" : c.Blocking ? "bg-danger" : "bg-warning text-dark")">@(c.Ok ? "Đạt" : c.Blocking ? "Chưa đạt" : "Lưu ý")</span> @c.Text</li> }</ul>
+        @if (can)
+        {
+            <form asp-action="Sign" asp-route-id="@o.Id" method="post" class="d-flex gap-2"><input name="remarks" class="form-control form-control-sm" placeholder="Nhận xét khi ký duyệt (bắt buộc nếu có thông số ngoài giới hạn)" /><button class="btn btn-sm btn-primary" disabled="@Model.Checks.Any(c => !c.Ok && c.Blocking)">@(Model.Approval == null ? "Ký duyệt hồ sơ lô" : "Ký lại")</button></form>
+        }
+    </div></div>
+    <div class="card mb-3"><div class="card-header">Nguyên vật liệu</div><div class="card-body p-0"><table class="table table-sm mb-0">
+        <thead><tr><th>Vật tư</th><th class="num">Định mức</th><th class="num">Đã xuất</th><th class="num">Giá trị</th></tr></thead><tbody>
+        @foreach (var l in Model.Lines) { <tr><td>@l.Item?.Code @l.Item?.Name</td><td class="num">@l.RequiredQty.ToQty()</td><td class="num">@l.IssuedQty.ToQty()</td><td class="num">@l.Cost.ToMoney()</td></tr> }
+    </tbody></table>
+    <table class="table table-sm mb-0 border-top"><thead><tr><th>Vật tư</th><th>Lô NVL</th><th class="num">Số lượng</th><th>Nhà cung cấp</th><th>Ghi nhận</th><th>Phiếu</th></tr></thead><tbody>
+        @foreach (var m in Model.Materials) { <tr><td>@m.ItemCode</td><td>@m.Lot</td><td class="num">@m.Qty.ToQty()</td><td class="small">@m.Supplier</td><td class="small">@m.Source</td><td class="small">@m.Doc</td></tr> }
+        @if (!Model.Materials.Any()) { <tr><td colspan="6" class="text-center text-muted">Không có NVL quản lý theo lô.</td></tr> }
+    </tbody></table></div></div>
+    <div class="card mb-3"><div class="card-header">Công đoạn và lệnh việc (lô / mẻ)</div><div class="card-body p-0"><table class="table table-sm mb-0">
+        <thead><tr><th>Công đoạn</th><th>Chuyền</th><th class="num">Kế hoạch (phút)</th><th class="num">Thực tế (phút)</th><th class="num">Đạt</th><th class="num">Lỗi</th><th>Trạng thái</th></tr></thead><tbody>
+        @foreach (var op in Model.Operations) { <tr><td>@op.Seq. @op.Name</td><td>@op.WorkCenter?.Code</td><td class="num">@op.PlannedMinutes.ToString("0")</td><td class="num">@op.ActualMinutes.ToString("0")</td><td class="num">@op.GoodQty.ToQty()</td><td class="num">@op.ScrapQty.ToQty()</td><td>@op.Status.GetDisplayName()</td></tr> }
+    </tbody></table>
+    <table class="table table-sm mb-0 border-top"><thead><tr><th>Lệnh việc</th><th>Lô</th><th>Công đoạn</th><th>Ca</th><th class="num">Kế hoạch</th><th class="num">Đạt</th><th class="num">Lỗi</th><th>Bắt đầu</th><th>Kết thúc</th></tr></thead><tbody>
+        @foreach (var j in Model.Jobs) { <tr><td>@j.Number</td><td>@j.LotNo</td><td class="small">@j.Operation?.Name</td><td>@j.Shift</td><td class="num">@j.PlannedQty.ToQty()</td><td class="num">@j.GoodQty.ToQty()</td><td class="num">@j.ScrapQty.ToQty()</td><td class="small">@j.StartedAt?.ToString("dd/MM HH:mm")</td><td class="small">@j.FinishedAt?.ToString("dd/MM HH:mm")</td></tr> }
+        @if (!Model.Jobs.Any()) { <tr><td colspan="9" class="text-center text-muted">Lệnh không phát qua điều độ.</td></tr> }
+    </tbody></table></div></div>
+    <div class="card mb-3"><div class="card-header">Ghi nhận sản lượng</div><div class="card-body p-0"><table class="table table-sm mb-0">
+        <thead><tr><th>Ngày</th><th>Ca</th><th>Chuyền</th><th>Công đoạn</th><th class="num">Đạt</th><th class="num">Lỗi</th><th>Nguyên nhân lỗi</th><th class="num">Phút</th><th>Nguồn</th></tr></thead><tbody>
+        @foreach (var x in Model.Outputs) { <tr><td class="small">@x.Date.ToString("dd/MM/yyyy")</td><td>@x.Shift</td><td>@x.WorkCenter?.Code</td><td class="small">@x.Operation?.Name</td><td class="num">@x.GoodQty.ToQty()</td><td class="num">@x.ScrapQty.ToQty()</td><td class="small">@x.ScrapReason?.Name</td><td class="num">@x.Minutes.ToString("0")</td><td class="small">@x.Source</td></tr> }
+        @if (!Model.Outputs.Any()) { <tr><td colspan="9" class="text-center text-muted">Chưa có ghi nhận.</td></tr> }
+    </tbody></table></div></div>
+    <div class="card mb-3"><div class="card-header">Thông số quy trình (@Model.Readings.Count giá trị, @Model.Readings.Count(x => x.OutOfSpec) ngoài giới hạn)</div><div class="card-body p-0"><table class="table table-sm mb-0">
+        <thead><tr><th>Thời điểm</th><th>Chuyền</th><th>Lô</th><th>Thông số</th><th class="num">Giá trị</th><th>Nguồn</th><th></th></tr></thead><tbody>
+        @foreach (var x in Model.Readings) { <tr class="@(x.OutOfSpec ? "table-danger" : "")"><td class="small">@x.At.ToString("dd/MM HH:mm")</td><td>@x.WorkCenter?.Code</td><td class="small">@x.LotNo</td><td>@x.Parameter</td><td class="num">@x.Value.ToString("0.##") @x.Unit</td><td class="small">@x.Source</td><td>@if (x.OutOfSpec) { <span class="badge bg-danger">Ngoài giới hạn</span> }</td></tr> }
+        @if (!Model.Readings.Any()) { <tr><td colspan="7" class="text-center text-muted">Chưa có thông số.</td></tr> }
+    </tbody></table></div></div>
+    <div class="row g-3 mb-3">
+        <div class="col-lg-6"><div class="card h-100"><div class="card-header">Kiểm tra chất lượng và NCR</div><div class="card-body p-0"><table class="table table-sm mb-0">
+            <thead><tr><th>Phiếu</th><th>Công đoạn</th><th>Lô</th><th>Kết luận</th><th class="num">Không đạt</th></tr></thead><tbody>
+            @foreach (var i in Model.Inspections) { <tr><td><a asp-controller="QcInspections" asp-action="Details" asp-route-id="@i.Id">@i.Number</a></td><td class="small">@i.Stage.GetDisplayName()</td><td class="small">@i.LotNo</td><td>@(i.Status == QcStatus.Draft ? "Nháp" : i.Result.GetDisplayName())</td><td class="num">@i.RejectedQty.ToQty()</td></tr> }
+            @foreach (var n in Model.Ncrs) { <tr class="table-warning"><td colspan="3">NCR @n.Number</td><td>@n.Status.GetDisplayName()</td><td class="num">@n.Quantity.ToQty()</td></tr> }
+            @if (!Model.Inspections.Any()) { <tr><td colspan="5" class="text-center text-muted">Chưa có phiếu kiểm tra.</td></tr> }
+        </tbody></table></div></div></div>
+        <div class="col-lg-6"><div class="card h-100"><div class="card-header">CCP và lô bị giữ</div><div class="card-body p-0"><table class="table table-sm mb-0">
+            <thead><tr><th>Nội dung</th><th>Lô</th><th>Xử lý</th></tr></thead><tbody>
+            @foreach (var d in Model.Deviations) { <tr class="@(d.Open ? "table-danger" : "")"><td>CCP @d.Parameter = @d.Value.ToString("0.##") (@d.Limit)</td><td class="small">@d.LotNo</td><td class="small">@(d.Open ? "Chờ xử lý" : d.Decision?.GetDisplayName() + " · " + d.Action)</td></tr> }
+            @foreach (var h in Model.Holds) { <tr><td>Giữ lô: @h.Reason</td><td class="small">@h.LotNo</td><td class="small">@(h.Active ? "Đang giữ" : "Giải phóng: " + h.ReleaseNote)</td></tr> }
+            @if (!Model.Deviations.Any() && !Model.Holds.Any()) { <tr><td colspan="3" class="text-center text-muted">Không có sai lệch CCP hoặc lô bị giữ.</td></tr> }
+        </tbody></table></div></div></div>
+    </div>
+    <div class="row g-3">
+        <div class="col-lg-6"><div class="card h-100"><div class="card-header">Dừng máy trong thời gian chạy lệnh</div><div class="card-body p-0"><table class="table table-sm mb-0">
+            <thead><tr><th>Chuyền</th><th>Từ</th><th>Nguyên nhân</th><th class="num">Phút</th></tr></thead><tbody>
+            @foreach (var l in Model.Downtime) { <tr><td>@l.WorkCenter?.Code</td><td class="small">@l.StartedAt.ToString("dd/MM HH:mm")</td><td>@(l.DowntimeReason?.Name ?? l.Reason)</td><td class="num">@l.Minutes.ToString("0")</td></tr> }
+            @if (!Model.Downtime.Any()) { <tr><td colspan="4" class="text-center text-muted">Không có.</td></tr> }
+        </tbody></table></div></div></div>
+        <div class="col-lg-6"><div class="card h-100"><div class="card-header">Nhân sự và hướng dẫn công việc đã xác nhận</div><div class="card-body p-0"><table class="table table-sm mb-0">
+            <thead><tr><th>Nhân viên</th><th>Công đoạn</th><th class="num">Phút</th><th class="num">Đạt</th></tr></thead><tbody>
+            @foreach (var w in Model.Crew) { <tr><td>@w.Employee?.Code @w.Employee?.FullName</td><td class="small">@w.OperationName</td><td class="num">@w.Minutes.ToString("0")</td><td class="num">@w.GoodQty.ToQty()</td></tr> }
+            @foreach (var a in Model.Acks) { <tr class="table-light"><td colspan="3">SOP @a.Sop?.Code v@a.Sop?.Version · @a.WorkJob?.Number</td><td class="small">@a.UserName</td></tr> }
+            @if (!Model.Crew.Any() && !Model.Acks.Any()) { <tr><td colspan="4" class="text-center text-muted">Không có.</td></tr> }
+        </tbody></table></div></div></div>
+    </div>
+}

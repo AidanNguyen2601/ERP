@@ -1,0 +1,22 @@
+@model List<HourDue>
+@{
+    ViewData["Title"] = "Bảo dưỡng theo giờ chạy"; var can = (bool)ViewBag.CanEdit;
+    var eqs = (List<Equipment>)ViewBag.Equipments; var hours = (Dictionary<int, decimal>)ViewBag.Hours;
+}
+<partial name="_MesMaintNav" model="@("hours")" />
+<div class="card mb-3"><div class="card-header">Kế hoạch bảo dưỡng theo giờ chạy máy</div><div class="card-body p-0"><table class="table table-sm mb-0 align-middle">
+    <thead><tr><th>Thiết bị</th><th>Nội dung</th><th class="num">Giờ chạy lũy kế</th><th class="num">Kể từ lần trước</th><th class="num">Chu kỳ (giờ)</th><th class="num">Còn lại (giờ)</th><th>Trạng thái</th><th></th></tr></thead><tbody>
+    @foreach (var d in Model)
+    {
+        <tr class="@(d.State == "overdue" ? "table-danger" : d.State == "due" ? "table-warning" : "")"><td>@d.Plan.Equipment?.Code <span class="small text-muted">@d.Plan.Equipment?.Name</span></td><td>@d.Plan.Title <span class="small text-muted">@d.Plan.Code</span></td>
+            <td class="num">@d.Hours.ToString("0.#")</td><td class="num">@d.SinceLast.ToString("0.#")</td><td class="num">@d.Plan.IntervalHours.ToString("0.#")</td><td class="num">@d.Remaining.ToString("0.#")</td>
+            <td><span class="badge @(d.State == "overdue" ? "bg-danger" : d.State == "due" ? "bg-warning text-dark" : "bg-success")">@(d.State == "overdue" ? "Quá hạn" : d.State == "due" ? "Sắp đến hạn" : "Còn hạn")</span></td>
+            <td>@if (d.OpenOrderId != null) { <a asp-controller="MaintenanceOrders" asp-action="Details" asp-route-id="@d.OpenOrderId" class="btn btn-sm btn-outline-primary py-0">Mở phiếu</a> } else if (can && d.State != "ok") { <form asp-action="CreateOrder" method="post"><input type="hidden" name="planId" value="@d.Plan.Id" /><button class="btn btn-sm btn-primary py-0">Lập phiếu bảo dưỡng</button></form> }</td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="8" class="text-center text-muted py-3">Chưa có kế hoạch bảo dưỡng theo giờ chạy. Đặt "Chu kỳ theo giờ chạy" khi lập kế hoạch bảo dưỡng.</td></tr> }
+</tbody></table></div><div class="card-footer small text-muted">Giờ chạy lũy kế = giờ chạy ban đầu của thiết bị + thời gian máy ghi nhận trong sản lượng của chuyền / máy gắn với thiết bị. Khi phiếu bảo dưỡng hoàn thành, số giờ chạy tại thời điểm đó được ghi lại làm mốc cho lần sau. Kế hoạch vẫn có thể đồng thời theo lịch ngày.</div></div>
+<div class="card"><div class="card-header">Giờ chạy của thiết bị</div><div class="card-body p-0"><table class="table table-sm mb-0">
+    <thead><tr><th>Thiết bị</th><th>Chuyền / máy</th><th class="num">Giờ chạy ban đầu</th><th class="num">Giờ chạy lũy kế</th></tr></thead><tbody>
+    @foreach (var e in eqs) { <tr><td><a asp-controller="Equipment" asp-action="Details" asp-route-id="@e.Id">@e.Code</a> <span class="small text-muted">@e.Name</span></td><td>@e.WorkCenter?.Code</td><td class="num">@e.InitialRunHours.ToString("0.#")</td><td class="num">@hours.GetValueOrDefault(e.Id).ToString("0.#")</td></tr> }
+    @if (!eqs.Any()) { <tr><td colspan="4" class="text-center text-muted py-3">Chưa có thiết bị nào gắn với chuyền / máy.</td></tr> }
+</tbody></table></div></div>

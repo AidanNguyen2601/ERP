@@ -1,0 +1,54 @@
+@model MaterialRequest
+@{
+    ViewData["Title"] = "Phiếu " + Model.Number;
+    bool canReq = (bool)ViewBag.CanRequest, canIssue = (bool)ViewBag.CanIssue; int me = ViewBag.Me; bool admin = ViewBag.IsAdmin;
+    var stock = (Dictionary<int, decimal>)ViewBag.Stock; var lots = (List<StockLot>)ViewBag.Lots; var doc = ViewBag.Doc as InventoryDoc;
+    var isIssue = Model.Kind == MaterialRequestKind.Issue; var mine = Model.RequestedById == me;
+    var steps = new[] { MaterialRequestStatus.Pending, MaterialRequestStatus.Approved, MaterialRequestStatus.Issued, MaterialRequestStatus.Received };
+}
+<partial name="_MaterialNav" model="@("req")" />
+<div class="d-flex justify-content-between flex-wrap gap-2 mb-2">
+    <div><h5 class="mb-0">@Model.Number · @Model.Kind.GetDisplayName()</h5><div class="small text-muted">Lệnh <a asp-controller="Production" asp-action="Details" asp-route-id="@Model.ProductionOrderId">@Model.ProductionOrder?.Number</a> · @Model.ProductionOrder?.Item?.Name · chuyền @(Model.WorkCenter?.Code ?? "–") · lập bởi @Model.RequestedByName @Model.RequestedAt.ToString("dd/MM HH:mm")@(Model.NeededBy != null ? " · cần trước " + Model.NeededBy.Value.ToString("dd/MM HH:mm") : "")</div></div>
+    <div><span class="badge fs-6 @(Model.Status == MaterialRequestStatus.Rejected ? "bg-danger" : Model.Status == MaterialRequestStatus.Cancelled ? "bg-secondary" : "bg-primary")">@Model.Status.GetDisplayName()</span></div>
+</div>
+@if (isIssue && Model.Status is not (MaterialRequestStatus.Rejected or MaterialRequestStatus.Cancelled))
+{
+    <div class="d-flex gap-2 mb-3 small">@foreach (var s in steps) { var done = (int)Model.Status >= (int)s; <span class="badge @(done ? "bg-success" : "bg-light text-muted border")">@s.GetDisplayName()</span> }</div>
+}
+@if (Model.Status == MaterialRequestStatus.Rejected) { <div class="alert alert-danger py-1 small">Từ chối bởi @Model.ApprovedByName: @Model.RejectReason</div> }
+@if (!string.IsNullOrWhiteSpace(Model.Note)) { <div class="alert alert-light border py-1 small">@Model.Note</div> }
+@{ var editIssue = isIssue && Model.Status == MaterialRequestStatus.Approved && canIssue; var editRecv = isIssue && Model.Status == MaterialRequestStatus.Issued && canReq; }
+<form method="post" asp-action="@(editIssue ? "Issue" : "Receive")" asp-route-id="@Model.Id">
+<div class="card"><div class="card-body p-0"><table class="table table-sm mb-0 align-middle">
+    <thead><tr><th>Vật tư</th><th class="num">@(isIssue ? "Số xin" : "Số trả")</th>@if (isIssue) { <th>Lô chỉ định</th><th class="num">Tồn kho</th> }<th class="num">@(isIssue ? "Kho xuất" : "Kho nhận")</th>@if (isIssue) { <th class="num">Xưởng nhận</th> }</tr></thead><tbody>
+    @foreach (var l in Model.Lines)
+    {
+        <tr><td>@l.Item?.Code <span class="small text-muted">@l.Item?.Name</span><input type="hidden" name="lineId" value="@l.Id" /></td><td class="num">@l.Qty.ToQty()</td>
+            @if (isIssue)
+            {
+                <td class="small">@l.LotNo</td><td class="num @(stock.GetValueOrDefault(l.ItemId) < l.Qty ? "text-danger" : "")">@stock.GetValueOrDefault(l.ItemId).ToQty()</td>
+                <td class="num">@if (editIssue) { <input name="qty" type="number" min="0" max="@l.Qty" step="any" value="@l.Qty" class="form-control form-control-sm text-end" style="width:110px;margin-left:auto" /> } else { @l.IssuedQty.ToQty() }</td>
+                <td class="num">@if (editRecv) { <input name="qty" type="number" min="0" max="@l.IssuedQty" step="any" value="@l.IssuedQty" class="form-control form-control-sm text-end" style="width:110px;margin-left:auto" /> } else { @(Model.Status == MaterialRequestStatus.Received ? l.ReceivedQty.ToQty() : "") }</td>
+            }
+            else { <td class="num">@(Model.Status == MaterialRequestStatus.Received ? l.ReceivedQty.ToQty() : "")</td> }</tr>
+    }
+</tbody></table></div></div>
+@if (editIssue) { <button class="btn btn-primary btn-sm mt-2">Xuất kho</button> }
+@if (editRecv) { <button class="btn btn-success btn-sm mt-2">Xác nhận đã nhận</button> }
+</form>
+<div class="d-flex gap-2 mt-2 flex-wrap">
+    @if (isIssue && Model.Status == MaterialRequestStatus.Pending && canReq) { <form asp-action="Approve" asp-route-id="@Model.Id" method="post"><button class="btn btn-success btn-sm" disabled="@(mine && !admin)">Duyệt</button></form> @if (mine && !admin) { <span class="small text-muted align-self-center">Người lập phiếu không được tự duyệt.</span> } }
+    @if (!isIssue && Model.Status == MaterialRequestStatus.Pending && canIssue) { <form asp-action="AcceptReturn" asp-route-id="@Model.Id" method="post"><button class="btn btn-success btn-sm">Kho nhận NVL trả về</button></form> }
+    @if (Model.Status is MaterialRequestStatus.Pending or MaterialRequestStatus.Approved && (canReq || canIssue))
+    {
+        <form asp-action="Reject" asp-route-id="@Model.Id" method="post" class="d-flex gap-1"><input name="reason" class="form-control form-control-sm" placeholder="Lý do từ chối" style="width:220px" /><button class="btn btn-outline-danger btn-sm">Từ chối</button></form>
+    }
+    @if (Model.Status is MaterialRequestStatus.Pending or MaterialRequestStatus.Approved && canReq && (mine || admin)) { <form asp-action="Cancel" asp-route-id="@Model.Id" method="post" data-confirm="Hủy phiếu này?"><button class="btn btn-outline-secondary btn-sm">Hủy phiếu</button></form> }
+</div>
+@if (doc != null) { <div class="small text-muted mt-3">Phiếu kho: <a asp-controller="Inventory" asp-action="Details" asp-route-id="@doc.Id">@doc.Number</a> · kho xuất @Model.IssuedByName @Model.IssuedAt?.ToString("dd/MM HH:mm")@(Model.ReceivedAt != null ? " · xưởng nhận " + Model.ReceivedByName + " " + Model.ReceivedAt.Value.ToString("dd/MM HH:mm") : "")</div> }
+@if (isIssue && lots.Any())
+{
+    <div class="card mt-3"><div class="card-header">Lô đang tồn trong kho (thứ tự xuất FEFO / FIFO)</div><div class="card-body p-0"><table class="table table-sm mb-0"><thead><tr><th>Vật tư</th><th>Lô</th><th class="num">Tồn</th><th>Hạn dùng</th></tr></thead><tbody>
+        @foreach (var l in lots) { var it = Model.Lines.First(x => x.ItemId == l.ItemId).Item; <tr><td>@it?.Code</td><td>@l.LotNo</td><td class="num">@l.Quantity.ToQty()</td><td class="small">@(l.ExpiryDate?.ToString("dd/MM/yyyy"))</td></tr> }
+    </tbody></table></div></div>
+}

@@ -1,0 +1,15 @@
+@model List<BreakdownRow>
+@{ ViewData["Title"] = "Sự cố dừng máy & sửa chữa đột xuất"; DateTime f = ViewBag.From, t = ViewBag.To; var can = (bool)ViewBag.CanEdit; }
+<partial name="_MesMaintNav" model="@("break")" />
+<form method="get" class="toolbar"><input name="from" type="date" value="@f.Iso()" class="form-control form-control-sm" style="width:auto" /> – <input name="to" type="date" value="@t.Iso()" class="form-control form-control-sm" style="width:auto" /><button class="btn btn-sm btn-outline-secondary">Xem</button></form>
+<div class="card"><div class="card-body p-0"><table class="table table-sm mb-0 align-middle">
+    <thead><tr><th>Dừng lúc</th><th>Chuyền / máy</th><th>Thiết bị</th><th>Nguyên nhân</th><th class="num">Thời gian dừng (phút)</th><th>Nguồn</th><th>Phiếu sửa chữa</th></tr></thead><tbody>
+    @foreach (var r in Model)
+    {
+        <tr><td class="small">@r.Log.StartedAt.ToString("dd/MM HH:mm")</td><td>@r.Log.WorkCenter?.Code</td><td class="small">@(r.Equipment != null ? r.Equipment.Code + " " + r.Equipment.Name : "chưa gắn thiết bị")</td><td>@(r.Log.DowntimeReason?.Name ?? r.Log.Reason)</td>
+            <td class="num">@r.Log.Minutes.ToString("0")@(r.Log.EndedAt == null ? " (đang dừng)" : "")</td><td class="small">@r.Log.Source</td>
+            <td>@if (r.Order != null) { <a asp-controller="MaintenanceOrders" asp-action="Details" asp-route-id="@r.Order.Id">@r.Order.Number</a> <span class="badge bg-secondary">@r.Order.Status.GetDisplayName()</span> }
+                else if (can && r.Equipment != null) { <form asp-action="Repair" method="post"><input type="hidden" name="logId" value="@r.Log.Id" /><button class="btn btn-sm btn-outline-danger py-0">Lập yêu cầu sửa chữa</button></form> }</td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="7" class="text-center text-muted py-3">Không có sự cố dừng máy trong khoảng thời gian này.</td></tr> }
+</tbody></table></div><div class="card-footer small text-muted">Khi công nhân dừng máy với nguyên nhân thuộc nhóm "Hỏng máy" trên màn hình xưởng, hệ thống tự lập yêu cầu sửa chữa cho thiết bị của chuyền và báo cho bộ phận bảo trì. Thời gian dừng máy của phiếu được cập nhật khi máy chạy lại.</div></div>

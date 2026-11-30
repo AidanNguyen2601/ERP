@@ -1,0 +1,16 @@
+@model ControlledDoc
+@{ ViewData["Title"] = ViewBag.Id == null ? "Thêm tài liệu" : "Sửa tài liệu"; }
+<form asp-action="Save" method="post" class="card"><div class="card-body row g-2">
+    <input type="hidden" name="id" value="@ViewBag.Id" />
+    <div class="col-md-3"><label class="form-label small mb-0">Mã tài liệu</label><input name="Code" value="@Model.Code" class="form-control form-control-sm" required /></div>
+    <div class="col-md-6"><label class="form-label small mb-0">Tiêu đề</label><input name="Title" value="@Model.Title" class="form-control form-control-sm" required /></div>
+    <div class="col-md-3"><label class="form-label small mb-0">Phiên bản</label><input name="Version" type="number" min="1" value="@Model.Version" class="form-control form-control-sm" /></div>
+    <div class="col-md-4"><label class="form-label small mb-0">Loại</label><select name="Kind" asp-items="Html.GetEnumSelectList<ControlledDocKind>()" class="form-select form-select-sm"></select></div>
+    <div class="col-md-4"><label class="form-label small mb-0">Sản phẩm</label><select name="ItemId" asp-items="ViewBag.Items" class="form-select form-select-sm"><option value="">-- Không --</option></select></div>
+    <div class="col-md-4"><label class="form-label small mb-0">Hiệu lực từ (để trống = ngày phê duyệt)</label><input name="EffectiveFrom" type="date" value="@Model.EffectiveFrom?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" /></div>
+    <div class="col-md-6"><label class="form-label small mb-0">SOP gắn với tài liệu (SOP chỉ hiển thị tại xưởng khi tài liệu đang hiệu lực)</label><select name="SopId" asp-items="ViewBag.Sops" class="form-select form-select-sm"><option value="">-- Không --</option></select></div>
+    <div class="col-md-6"><label class="form-label small mb-0">Công thức (BOM) gắn với tài liệu</label><select name="BomId" asp-items="ViewBag.Boms" class="form-select form-select-sm"><option value="">-- Không --</option></select></div>
+    <div class="col-12"><label class="form-label small mb-0">Đường dẫn / vị trí tệp (thư mục chia sẻ, hệ thống lưu trữ)</label><input name="Link" value="@Model.Link" class="form-control form-control-sm" /></div>
+    <div class="col-12"><label class="form-label small mb-0">Nội dung thay đổi / ghi chú</label><textarea name="Note" rows="3" class="form-control form-control-sm">@Model.Note</textarea></div>
+    <div class="col-12"><button class="btn btn-primary btn-sm">Lưu</button> <a asp-action="Index" class="btn btn-link btn-sm">Hủy</a></div>
+</div></form>

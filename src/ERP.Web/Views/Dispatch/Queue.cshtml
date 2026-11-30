@@ -1,0 +1,48 @@
+@model List<WorkJob>
+@{
+    ViewData["Title"] = "Hàng đợi lệnh việc tại xưởng";
+    var can = (bool)ViewBag.CanEdit; DateTime day = ViewBag.Day; bool all = ViewBag.All;
+    var now = DateTime.Now;
+    var ret = Context.Request.Path + Context.Request.QueryString;
+    int? selShop = ViewBag.WorkshopId; int? selWc = ViewBag.WorkCenterId;
+}
+<partial name="_DispatchNav" model="@("queue")" />
+<form method="get" class="toolbar">
+    <select name="workshopId" class="form-select form-select-sm" style="width:auto"><option value="">-- Mọi xưởng --</option>@foreach (var w in (List<WorkCenter>)ViewBag.Workshops) { <option value="@w.Id" selected="@(selShop == w.Id)">@w.Code – @w.Name</option> }</select>
+    <select name="workCenterId" class="form-select form-select-sm" style="width:auto"><option value="">-- Mọi chuyền / máy --</option>@foreach (var w in (List<WorkCenter>)ViewBag.Centers) { <option value="@w.Id" selected="@(selWc == w.Id)">@w.Code – @w.Name</option> }</select>
+    <input name="date" type="date" value="@day.Iso()" class="form-control form-control-sm" style="width:auto" />
+    <label class="small"><input type="checkbox" name="all" value="true" checked="@all" /> Mọi việc đang mở</label>
+    <button class="btn btn-sm btn-outline-secondary">Lọc</button>
+</form>
+@foreach (var g in Model.GroupBy(j => j.WorkCenter))
+{
+    <div class="card mb-3"><div class="card-header">@g.Key?.Code – @g.Key?.Name <span class="small text-muted">@g.First().Workshop?.Name</span></div><div class="card-body p-0"><table class="table table-sm mb-0 align-middle">
+        <thead><tr><th>Lệnh việc</th><th>Lệnh SX / sản phẩm</th><th>Công đoạn</th><th>Lô</th><th>Ca</th><th>Kế hoạch</th><th class="num">KH</th><th class="num">Đạt / Lỗi</th><th>Trạng thái</th><th></th></tr></thead><tbody>
+        @foreach (var j in g)
+        {
+            var late = ProgressCore.IsLate(j, now);
+            <tr class="@(late != null ? "table-danger" : "")"><td>@j.Number</td><td class="small">@j.ProductionOrder?.Number · @j.ProductionOrder?.Item?.Name</td><td class="small">@j.Operation?.Seq. @j.Operation?.Name</td><td class="small">@j.LotNo</td><td>@j.Shift</td>
+                <td class="small">@j.PlannedStart.ToString("dd/MM HH:mm") – @j.PlannedEnd.ToString("HH:mm")</td><td class="num">@j.PlannedQty.ToQty()</td><td class="num">@j.GoodQty.ToQty() / @j.ScrapQty.ToQty()</td>
+                <td><span class="badge @(j.Status == WorkJobStatus.Done ? "bg-success" : j.Status == WorkJobStatus.InProgress ? "bg-primary" : j.Status == WorkJobStatus.Cancelled ? "bg-secondary" : "bg-warning text-dark")">@j.Status.GetDisplayName()</span>@if (late != null) { <span class="badge bg-danger">@late</span> }</td>
+                <td class="text-nowrap">
+                @if (can && j.Status == WorkJobStatus.Dispatched)
+                {
+                    <form asp-action="Start" asp-route-id="@j.Id" method="post" class="d-inline"><input type="hidden" name="returnUrl" value="@ret" /><button class="btn btn-sm btn-primary py-0">Bắt đầu</button></form>
+                    <form asp-action="CancelJob" asp-route-id="@j.Id" method="post" class="d-inline" data-confirm="Hủy lệnh việc này?"><input type="hidden" name="returnUrl" value="@ret" /><button class="btn btn-sm btn-link text-danger py-0">Hủy</button></form>
+                }
+                </td></tr>
+            @if (can && j.Status == WorkJobStatus.InProgress)
+            {
+                <tr class="@(late != null ? "table-danger" : "")"><td colspan="10"><form asp-action="Report" asp-route-id="@j.Id" method="post" class="row g-1 align-items-center"><input type="hidden" name="returnUrl" value="@ret" />
+                    <div class="col-auto small">Báo kết quả:</div>
+                    <div class="col-auto"><input name="good" type="number" step="0.001" min="0" placeholder="SL đạt" class="form-control form-control-sm" style="width:100px" value="@j.Remaining" /></div>
+                    <div class="col-auto"><input name="scrap" type="number" step="0.001" min="0" placeholder="SL lỗi" class="form-control form-control-sm" style="width:90px" value="0" /></div>
+                    <div class="col-auto"><input name="minutes" type="number" step="1" min="0" placeholder="Phút" class="form-control form-control-sm" style="width:80px" value="@((int)Math.Max(0, (j.PlannedEnd - j.PlannedStart).TotalMinutes))" /></div>
+                    <div class="col-auto"><input name="workers" type="number" min="1" placeholder="Người" class="form-control form-control-sm" style="width:80px" value="@(j.WorkCenter?.Workers ?? 1)" /></div>
+                    <div class="col-auto"><input name="note" placeholder="Ghi chú" class="form-control form-control-sm" style="width:160px" /></div>
+                    <div class="col-auto"><button name="finish" value="false" class="btn btn-sm btn-outline-primary">Ghi sản lượng</button> <button name="finish" value="true" class="btn btn-sm btn-success">Ghi &amp; hoàn thành</button></div></form></td></tr>
+            }
+        }
+    </tbody></table></div></div>
+}
+@if (!Model.Any()) { <div class="card"><div class="card-body text-center text-muted">Không có lệnh việc nào trong phạm vi lọc.</div></div> }

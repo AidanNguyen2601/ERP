@@ -1,0 +1,34 @@
+@model List<MesDevice>
+@{ ViewData["Title"] = "Thiết bị kết nối"; var can = (bool)ViewBag.CanEdit; }
+<partial name="_CollectNav" model="@("dev")" />
+<div class="row g-3">
+    <div class="col-lg-8"><div class="card"><div class="card-body p-0"><table class="table table-sm mb-0 align-middle">
+        <thead><tr><th>Thiết bị</th><th>Loại</th><th>Chuyền / máy</th><th>Giao thức</th><th>Kết nối</th><th>Giá trị gần nhất</th><th></th></tr></thead><tbody>
+        @foreach (var d in Model)
+        {
+            <tr class="@(d.IsActive ? "" : "text-muted")"><td>@d.Code <span class="small text-muted">@d.Name</span></td><td>@d.Kind.GetDisplayName()</td><td>@d.WorkCenter?.Code</td><td class="small">@d.Protocol</td>
+                <td>@if (!d.IsActive) { <span class="badge bg-secondary">Ngừng</span> } else if (d.Online) { <span class="badge bg-success">Trực tuyến</span> } else { <span class="badge bg-danger">Mất kết nối</span> }
+                    <div class="small text-muted">@(d.LastSeenAt?.ToString("dd/MM HH:mm:ss") ?? "chưa có dữ liệu")</div></td>
+                <td class="small">@d.LastValue</td>
+                <td class="text-nowrap">@if (can)
+                {
+                    <form asp-action="TestDevice" asp-route-id="@d.Id" method="post" class="d-inline"><button class="btn btn-sm btn-link py-0">Kiểm tra</button></form>
+                    <form asp-action="ToggleDevice" asp-route-id="@d.Id" method="post" class="d-inline"><button class="btn btn-sm btn-link py-0">@(d.IsActive ? "Ngừng" : "Bật lại")</button></form>
+                }</td></tr>
+        }
+        @if (!Model.Any()) { <tr><td colspan="7" class="text-center text-muted py-3">Chưa khai báo thiết bị.</td></tr> }
+    </tbody></table></div>
+    <div class="card-footer small text-muted">Thiết bị (hoặc gateway của PLC) đẩy dữ liệu qua <code>POST /api/v1/mes/readings</code> bằng khóa API có quyền <code>mes.write</code> (tạo tại Cấu hình, Tích hợp API). Hệ thống không trực tiếp nói chuyện giao thức Modbus / OPC UA – dùng gateway hoặc phần mềm của hãng để chuyển thành HTTP. Thiết bị im lặng quá ngưỡng sẽ hiển thị Mất kết nối.</div></div></div>
+    @if (can)
+    {
+        <div class="col-lg-4"><div class="card"><div class="card-header">Khai báo thiết bị</div><div class="card-body"><form asp-action="SaveDevice" method="post" class="row g-2">
+            <div class="col-6"><input name="code" class="form-control form-control-sm" placeholder="Mã (VD: PLC-CAT1)" required /></div>
+            <div class="col-6"><select name="kind" asp-items="Html.GetEnumSelectList<DeviceKind>()" class="form-select form-select-sm"></select></div>
+            <div class="col-12"><input name="name" class="form-control form-control-sm" placeholder="Tên thiết bị" required /></div>
+            <div class="col-12"><select name="workCenterId" asp-items="ViewBag.Centers" class="form-select form-select-sm"><option value="">-- Chuyền / máy --</option></select></div>
+            <div class="col-7"><input name="protocol" class="form-control form-control-sm" placeholder="Giao thức / gateway" /></div>
+            <div class="col-5"><input name="offlineAfterSeconds" type="number" min="10" value="300" class="form-control form-control-sm" title="Ngưỡng mất kết nối (giây)" /></div>
+            <div class="col-12"><input name="note" class="form-control form-control-sm" placeholder="Ghi chú" /></div>
+            <div class="col-12"><button class="btn btn-sm btn-primary">Lưu</button></div></form></div></div></div>
+    }
+</div>

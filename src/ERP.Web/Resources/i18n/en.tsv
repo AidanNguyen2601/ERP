@@ -6165,3 +6165,1144 @@ ngày · mức phục vụ	days · service level
 Ứng viên đã được tuyển.	The candidate is already hired.
 – hết hạn	– expires
 ‹ Bảng kiểm kê đầy đủ	‹ Full stocktake sheet
+(không ghi)	(not recorded)
+(từ {0})	(from {0})
+; có thể chuyển sang nhóm {0}	; can switch to group {0}
+; dự kiến hoạt động lại {0}	; expected back in operation {0}
+; không có nguồn lực thay thế (nhóm tương đương)	; no replacement resource (equivalent group)
+Bình quân thực tế	Actual average
+Bảo dưỡng định kỳ lưỡi cưa	Periodic saw blade maintenance
+Bảo trì	Maintenance
+Chuyền / máy	Line / machine
+Chuyển nguồn lực thay thế	Switch to replacement resource
+Chuyển sang nguồn lực cùng nhóm tương đương khi máy hỏng / bận	Switch to a resource in the same equivalent group when a machine is down / busy
+Chuyển từ {0} (đang dừng / bận) sang {1}	Moved from {0} (down / busy) to {1}
+Chưa có chuyền / máy – khai báo ở “Danh mục nguồn lực”.	No lines / machines – declare them in “Resource catalog”.
+Chưa có lần lập lịch nào.	No scheduling runs yet.
+Chưa có quy tắc – dùng mặc định theo từng nguồn lực.	No rules – the defaults of each resource apply.
+Chưa có sản lượng ghi nhận theo nguồn lực trong kỳ.	No output recorded by resource in the period.
+Chưa có việc	No work yet
+Chưa khai báo định biên / năng suất.	No crew / productivity standards declared.
+Chưa khai báo.	Not declared.
+Chưa phân xưởng	No workshop
+Chỉ chuyển công đoạn sang chuyền hoặc máy.	Operations can only be moved to a line or machine.
+Chỉ gán được chuyền hoặc máy cho công đoạn.	Only a line or machine can be assigned to an operation.
+Chọn công đoạn bắt đầu:	Select the operation to start:
+Chọn nguồn lực loại Khuôn hoặc Công cụ.	Select a resource of type Mold or Tool.
+Chờ	Waiting
+Chờ bắt đầu {0} · {1}	Waiting to start {0} · {1}
+Chờ nguyên vật liệu – {0}	Waiting for materials – {0}
+Chờ {0} hoạt động lại	Waiting for {0} to be back in operation
+Các lần lập lịch gần đây	Recent scheduling runs
+Công cụ	Tool
+Công suất / ngày	Capacity / day
+Công đoạn không ở trạng thái đang làm.	The operation is not in progress.
+Công đoạn đang làm	Operation in progress
+Công đoạn đã hoàn thành – không đổi lịch.	The operation is done – its schedule cannot change.
+Công đoạn đã hoàn thành.	The operation is already done.
+Danh mục nguồn lực	Resource catalog
+Dừng	Down
+Dự kiến chạy lại	Expected to resume
+Dự kiến chạy lại (yyyy-MM-dd HH:mm), bỏ trống nếu chưa biết:	Expected to resume (yyyy-MM-dd HH:mm), leave blank if unknown:
+Ghi chú (VD: máy cưa CNC hỏng motor)	Note (e.g. CNC saw motor failure)
+Ghi chú (VD: vệ sinh dị ứng)	Note (e.g. allergen cleaning)
+Giảm đổi mã	Fewer changeovers
+Giờ máy	Machine hours
+Giữ nguyên công đoạn đã khóa (kéo thả tay)	Keep locked operations (manually dragged)
+Gom lệnh cùng nhóm hàng để giảm thời gian đổi mã	Group orders of the same item group to reduce changeover time
+Gán chuyền / máy, khuôn và nhân sự cho từng công đoạn	Assign line / machine, mold and staff to each operation
+Hạn hoàn thành {0} – xem xét lập lại lịch để chen lệnh.	Due {0} – consider rescheduling to fit the order in.
+Hệ thống (mẫu)	System (sample)
+Hỏng motor trục chính	Spindle motor failure
+Khai báo định mức	Declare standard
+Khi hai sản phẩm khác nhau chạy liên tiếp trên một nguồn lực, bộ lập lịch chen thêm thời gian đổi mã. Thứ tự áp dụng: quy tắc cụ thể nhất (nguồn lực + nhóm đi + nhóm đến) → quy tắc chung → mặc định của nguồn lực (cùng nhóm hàng: chỉ đổi mã; khác nhóm: đổi mã + vệ sinh). Tùy chọn “giảm đổi mã” khi lập lại lịch gom các lệnh cùng nhóm hàng liên tiếp.	When two different products run back to back on a resource, the scheduler inserts changeover time. Order of application: the most specific rule (resource + from group + to group) → general rule → resource default (same item group: setup only; different group: setup + cleaning). The “fewer changeovers” option when rescheduling groups orders of the same item group together.
+Khuôn	Mold
+Khuôn / công cụ	Mold / tool
+Khuôn kẹp định vị tủ 3 cánh	3-door cabinet clamping jig
+Không chuyển được.	Could not move.
+Không có công đoạn nào sẵn sàng tại nguồn lực này (lệnh phải đã phát).	No operation is ready at this resource (the order must be released).
+Không có công đoạn đang mở.	No open operations.
+Không có sự kiện nào ảnh hưởng đến lịch (máy hỏng, thiếu NVL, đơn gấp).	No events affect the schedule (machine breakdown, material shortage, urgent order).
+Không phát hiện xung đột nguồn lực trong lịch hiện tại.	No resource conflicts detected in the current schedule.
+Không tìm thấy công đoạn.	Operation not found.
+Không tìm thấy khuôn / công cụ.	Mold / tool not found.
+Không tìm thấy nguồn lực.	Resource not found.
+Kiểm tra	Check
+Kéo thả trên Gantt	Dragged on Gantt
+Loại nguồn lực	Resource type
+Lý do dừng (VD: hỏng motor, mất điện, thiếu người)?	Reason for stopping (e.g. motor failure, power outage, short staff)?
+Lần này không có thay đổi.	No changes this time.
+Lập lại lịch	Reschedule
+Lập lại lịch khi có thay đổi	Reschedule on changes
+Lập lịch ban đầu (dữ liệu mẫu)	Initial schedule (sample data)
+Lập lịch lần đầu	First scheduling
+Lập lịch thủ công	Manual scheduling
+Lệnh sản xuất chưa được phát hoặc đã kết thúc.	The production order is not released or has ended.
+Lệnh {0} được đặt mức ưu tiên {1}	Order {0} set to priority {1}
+Lệnh · công đoạn	Order · operation
+Lệnh đã kết thúc.	The order has ended.
+Lịch Gantt	Gantt schedule
+Lịch cũ	Old schedule
+Lịch dự kiến	Planned schedule
+Lịch hiện tại đã khớp với kết quả lập lịch – không có thay đổi.	The current schedule already matches the scheduling result – no changes.
+Lịch mới	New schedule
+Lịch sử lập lịch	Scheduling history
+Lịch sử lịch	Schedule history
+Lỗi %	Scrap %
+MES – trạng thái nguồn lực	MES – resource status
+Màu theo lệnh · vạch chéo = thời gian đổi mã / vệ sinh · viền đỏ = dự kiến trễ hạn · viền vàng = lệnh khẩn cấp · ⚠ = lệnh thiếu nguyên vật liệu. Lệnh xếp theo mức ưu tiên rồi hạn hoàn thành.	Colors by order · hatched = changeover / cleaning time · red outline = expected late · yellow outline = urgent order · ⚠ = order short of materials. Orders are sequenced by priority, then due date.
+Máy	Machine
+Máy hỏng / nguồn lực dừng	Machine breakdown / resource down
+Mất kết nối.	Connection lost.
+Mất điện	Power outage
+Mặc định theo nguồn lực (khai báo ở Danh mục nguồn lực)	Defaults per resource (declared in the Resource catalog)
+Mọi nguồn lực	All resources
+Mọi nhóm	All groups
+Mọi sản phẩm	All products
+Mỗi nguồn lực làm một công đoạn một lúc, năng lực ngày = số giờ làm × hiệu suất, bắt đầu 8h, nghỉ Chủ nhật; công đoạn sau bắt đầu khi công đoạn trước của lệnh xong; thời lượng theo năng suất định mức (nếu khai báo) hoặc phút kế hoạch − phút đã làm; chen thời gian đổi mã / vệ sinh khi chuyển sản phẩm; nguồn lực đang dừng / hỏng không được xếp việc đến khi hoạt động lại.	Each resource works on one operation at a time; daily capacity = working hours × efficiency, starting at 8:00, Sundays off; an operation starts when the order's previous operation ends; duration uses the standard rate (if declared) or planned minutes − minutes already worked; changeover / cleaning time is inserted when switching products; a resource that is down is not given work until it is back in operation.
+Mở khóa mọi công đoạn đã kéo thả?	Unlock all dragged operations?
+Mở lệnh	Open order
+NS / người-giờ	Output / person-hour
+NS lao động (SP/người-giờ)	Labor productivity (units/person-hour)
+NS thực tế	Actual rate
+NS thực tế (SP/giờ)	Actual rate (units/hour)
+NS thực tế = SL đạt ÷ giờ máy ghi nhận; NS / người-giờ = SL đạt ÷ (giờ máy × số người); bình quân thực tế là số người bình quân gia quyền theo giờ. Định mức lấy ở “Định biên & năng suất” (hoặc năng suất chuẩn của nguồn lực).	Actual rate = good quantity ÷ recorded machine hours; output / person-hour = good quantity ÷ (machine hours × people); actual average is the hour-weighted average headcount. Standards come from “Crew & productivity” (or the resource's standard rate).
+NS định mức	Standard rate
+NS định mức (SP/giờ)	Standard rate (units/hour)
+Nguồn lực	Resource
+Nguồn lực (MES)	Resources (MES)
+Nguồn lực không sẵn sàng	Resource unavailable
+Nguồn lực đang chạy một công đoạn khác – hoàn thành hoặc dừng công đoạn đó trước.	The resource is running another operation – complete or pause that operation first.
+Nguồn lực đang dừng / bảo trì – chọn "Chạy" trước khi bắt đầu công đoạn.	The resource is down / in maintenance – set it to "Run" before starting the operation.
+Người lập kế hoạch kéo thả	Planner dragged it
+Người đặt	Set by
+Nhân sự (định biên)	Staff (crew)
+Nhân sự nghỉ phép	Staff on leave
+Nhóm tương đương	Equivalent group
+Nhập lý do dừng.	Enter the reason for stopping.
+NĂNG SUẤT THỰC TẾ SO VỚI ĐỊNH MỨC	ACTUAL PRODUCTIVITY VS STANDARD
+Năng suất (SP / giờ)	Productivity (units / hour)
+Năng suất không âm.	Productivity must not be negative.
+Năng suất thực tế	Actual productivity
+Năng suất thực tế so với định mức	Actual productivity vs standard
+Năng suất định mức (SP / giờ)	Standard productivity (units / hour)
+Nội dung bảo trì?	Maintenance details?
+Phân bổ & xung đột	Allocation & conflicts
+Phân bổ nguồn lực	Resource allocation
+Quy tắc theo nhóm hàng	Rules by item group
+Rảnh	Idle
+SP / ngày	Units / day
+SP / người-giờ	Units / person-hour
+Sai thứ tự công đoạn	Wrong operation sequence
+Sang nhóm hàng	To item group
+Sang: mọi nhóm	To: all groups
+Súng phun sơn PU	PU spray gun
+Số phút không âm.	Minutes must not be negative.
+Sự kiện cần lập lại lịch	Events requiring rescheduling
+Theo lý do	By reason
+Thiếu NVL	Short of materials
+Thiếu người (nghỉ ốm)	Short staff (sick leave)
+Thiếu định biên	Short of crew
+Thuộc	Parent
+Thuộc (xưởng / chuyền)	Belongs to (workshop / line)
+Thêm quy tắc	Add rule
+Thời gian dừng	Downtime
+Thời gian dừng nguồn lực	Resource downtime
+Thời gian vệ sinh dây chuyền (phút)	Line cleaning time (minutes)
+Thời gian đổi mã hàng & vệ sinh	Changeover & cleaning time
+Thời gian đổi mã hàng (phút)	Item changeover time (minutes)
+Trùng khuôn / công cụ	Mold / tool clash
+Trùng lịch nguồn lực	Resource schedule clash
+Trùng nhân sự	Staff clash
+Trạng thái nguồn lực	Resource status
+Trạng thái:	Status:
+Tùy chọn lập lại lịch	Rescheduling options
+Tổ cắt ván thủ công (dự phòng)	Manual board cutting team (standby)
+Tổng thời gian dừng theo nguồn lực	Total downtime by resource
+Tủ 3 cánh lắp chậm hơn	3-door cabinets take longer to assemble
+Từ nhóm hàng	From item group
+Từ: mọi nhóm	From: all groups
+Tự làm mới mỗi 15 giây · cập nhật lúc	Auto-refreshes every 15 seconds · updated at
+Vệ sinh (phút)	Cleaning (min)
+Vệ sinh {0} phút	Cleaning {0} min
+Vị trí mới gây xung đột:	The new position causes conflicts:
+Vẫn chuyển công đoạn?	Move the operation anyway?
+Xem trước lịch mới	Preview new schedule
+Xem trước thay đổi ({0} công đoạn)	Preview of changes ({0} operations)
+Xung đột	Conflict
+Xung đột được kiểm tra trên lịch dự kiến: trùng giờ trên cùng máy / chuyền, trùng khuôn, nhân sự gán trùng giờ hoặc đang nghỉ phép đã duyệt, thiếu định biên, nguồn lực đang dừng / hỏng, sai thứ tự công đoạn. Lưu phân bổ vẫn được khi còn xung đột – người lập kế hoạch quyết định.	Conflicts are checked on the planned schedule: overlapping hours on the same machine / line, mold clashes, staff assigned at the same time or on approved leave, short crew, resource down / broken, wrong operation sequence. An allocation can still be saved with conflicts – the planner decides.
+Xóa định mức này?	Delete this standard?
+Xưởng sản xuất chính	Main production workshop
+Xếp lại theo ưu tiên / năng lực	Re-sequenced by priority / capacity
+cảnh báo	warning
+chưa lập lịch	not scheduled
+giảm đổi mã	fewer changeovers
+giờ hữu dụng	effective hours
+người	people
+nhưng {0} dự kiến bắt đầu {1}	but {0} is expected to start {1}
+phút	min
+xem ai rảnh	see who is free
+{0} ({1}, hạn {2})	{0} ({1}, due {2})
+{0} bắt đầu {1} trước khi công đoạn "{2}" kết thúc ({3})	{0} starts {1} before operation "{2}" ends ({3})
+{0} công đoạn dự kiến trễ hạn	{0} operations expected to be late
+{0} công đoạn thay đổi, {1} công đoạn dự kiến trễ hạn.	{0} operations changed, {1} operations expected to be late.
+{0} công đoạn đang xếp lịch trên nguồn lực này	{0} operations are scheduled on this resource
+{0} công đoạn đang xếp lịch trên nguồn lực này – xem xét lập lại lịch.	{0} operations are scheduled on this resource – consider rescheduling.
+{0} giờ/ngày {1}	{0} h/day {1}
+{0} lần	{0} times
+{0} lệnh có mức ưu tiên cao / khẩn cấp	{0} orders have high / urgent priority
+{0} lệnh thiếu nguyên vật liệu	{0} orders are short of materials
+{0} nghỉ {1}–{2} nhưng được gán cho {3}	{0} is on leave {1}–{2} but is assigned to {3}
+{0} thay đổi	{0} changes
+{0} thay đổi · {1} trễ	{0} changes · {1} late
+{0} trễ hạn	{0} late
+{0} {1} dùng cho cả {2} và {3} cùng lúc	{0} {1} is used by both {2} and {3} at the same time
+{0} {1} dừng: {2}	{0} {1} down: {2}
+{0} {1} đang {2}	{0} {1} is {2}
+{0} đang dừng / hỏng	{0} is down / broken
+{0} được gán cho {1} và {2} cùng lúc	{0} is assigned to {1} and {2} at the same time
+{0}: gán {1}/{2} người theo định biên của {3}	{0}: assigned {1}/{2} people per the crew of {3}
+{0}: {1} ({2}–{3}) trùng {4} ({5}–{6})	{0}: {1} ({2}–{3}) clashes with {4} ({5}–{6})
+· dừng	· down
+Áp dụng lịch mới ({0} thay đổi)	Apply new schedule ({0} changes)
+Áp dụng lịch mới cho {0} công đoạn?	Apply the new schedule to {0} operations?
+Đã bắt đầu công đoạn.	Operation started.
+Đã chuyển công đoạn	Operation moved
+Đã chuyển nguồn lực về chạy.	Resource set back to running.
+Đã khóa (kéo thả)	Locked (dragged)
+Đã lưu phân bổ nguồn lực.	Resource allocation saved.
+Đã lưu phân bổ nhưng còn xung đột:	Allocation saved but conflicts remain:
+Đã lưu phân bổ – có cảnh báo, xem bên dưới.	Allocation saved – there are warnings, see below.
+Đã lưu quy tắc đổi mã / vệ sinh.	Changeover / cleaning rule saved.
+Đã lưu định biên và năng suất định mức.	Crew and standard productivity saved.
+Đã lập lại lịch sản xuất – {0}	Production schedule rebuilt – {0}
+Đã lập lại lịch: {0} công đoạn thay đổi, {1} công đoạn dự kiến trễ hạn.	Rescheduled: {0} operations changed, {1} operations expected to be late.
+Đã mở khóa lịch – bộ lập lịch tự động sẽ xếp lại các công đoạn này.	Schedule unlocked – the automatic scheduler will re-sequence these operations.
+Đã nạp dữ liệu mẫu MES.	MES sample data loaded.
+Đã tạm dừng công đoạn.	Operation paused.
+Đã đặt trạng thái "{0}".	Status set to "{0}".
+Đã đặt ưu tiên {0} cho {1}. Vào "Lập lại lịch" để chen lệnh vào lịch.	Priority {0} set for {1}. Go to "Reschedule" to fit the order into the schedule.
+Đã đổi mức ưu tiên của {0}.	Priority of {0} changed.
+Đơn hàng gấp	Urgent order
+Đạt định mức	Meets standard
+Đạt định mức (%)	Meets standard (%)
+Đặt tay	Manual
+Định biên	Crew
+Định biên & năng suất	Crew & productivity
+Định biên & năng suất định mức	Crew & standard productivity
+Định biên (người / ca)	Crew (people / shift)
+Định biên (người)	Crew (people)
+Định biên tối thiểu 1 người.	The minimum crew is 1 person.
+Định mức chung	General standard
+Định mức riêng cho sản phẩm được ưu tiên hơn định mức chung của chuyền. Bộ lập lịch dùng năng suất định mức để tính thời gian chạy (số lượng ÷ SP/giờ); phân bổ nhân sự cảnh báo khi gán thiếu định biên; báo cáo “Năng suất thực tế” so sánh sản lượng ghi nhận với định mức này.	A product-specific standard takes precedence over the line's general standard. The scheduler uses the standard rate to compute run time (quantity ÷ units/hour); staff allocation warns when the crew is short; the “Actual productivity” report compares recorded output with this standard.
+Đổi	Change
+Đổi màu sơn: vệ sinh súng phun, buồng sơn	Paint color change: clean the spray gun and booth
+Đổi mã	Changeover
+Đổi mã & vệ sinh	Changeover & cleaning
+Đổi mã (phút)	Changeover (min)
+Đổi mã / vệ sinh (phút)	Changeover / cleaning (min)
+Đổi mã {0} phút	Changeover {0} min
+Đổi đồ gá khi đổi mẫu	Change fixtures when switching models
+đang bảo dưỡng	under maintenance
+đang diễn ra	in progress
+đang hỏng	broken down
+đến {0}	until {0}
+đổi mã {0} phút	changeover {0} min
+Ưu tiên:	Priority:
+– cảnh báo:	– warning:
+Chạy lại	Resume
+Tạm dừng CĐ	Pause op.
+Bắt đầu CĐ	Start op.
+Dự kiến chạy lại (yyyy-MM-dd HH:mm), bỏ trống nếu chưa biết	Expected to resume (yyyy-MM-dd HH:mm), leave blank if unknown
+Tiến độ lệnh	Order progress
+SP	units
+dừng	down
+Chưa có nguồn lực – khai báo ở Danh mục nguồn lực.	No resources – declare them in the Resource catalog.
+Cao	High
+Công đoạn đang làm tại nguồn lực	Operation in progress at the resource
+Công đoạn đã khóa (kéo thả)	Locked operation (dragged)
+Trạng thái: Chạy = có công đoạn đang làm · Dừng = hỏng / ngừng (đặt tay hoặc từ phân hệ bảo dưỡng) · Chờ = chờ công đoạn bắt đầu, chờ nguyên vật liệu hoặc chưa có việc · Bảo trì = đang bảo dưỡng. Trạng thái đặt tay được lưu kèm lý do để tính thời gian dừng; chọn “Chạy lại” để quay về tự động.	Status: Running = an operation is in progress · Down = broken / stopped (set manually or from the maintenance module) · Waiting = waiting for an operation to start, waiting for materials or no work · Maintenance = under maintenance. A manually set status is stored with its reason to compute downtime; choose “Resume” to return to automatic.
+Kéo thanh công đoạn để đổi giờ hoặc thả sang hàng nguồn lực khác; công đoạn kéo thả được khóa (	Drag an operation bar to change its time or drop it on another resource row; dragged operations are locked (
+= có công đoạn đang làm ·	= an operation is in progress ·
+= hỏng / ngừng (đặt tay hoặc từ phân hệ bảo dưỡng) ·	= broken / stopped (set manually or from the maintenance module) ·
+= chờ công đoạn bắt đầu, chờ nguyên vật liệu hoặc chưa có việc ·	= waiting for an operation to start, waiting for materials or no work ·
+= đang bảo dưỡng. Trạng thái đặt tay được lưu kèm lý do để tính thời gian dừng; chọn “Chạy lại” để quay về tự động.	= under maintenance. A manually set status is stored with its reason to compute downtime; choose “Resume” to return to automatic.
+Công đoạn đang mở	Open operations
+Xung đột nguồn lực ({0} lỗi, {1} cảnh báo)	Resource conflicts ({0} errors, {1} warnings)
+dự kiến hoạt động lại {0}	expected back in operation {0}
+không có nguồn lực thay thế (nhóm tương đương)	no replacement resource (equivalent group)
+có thể chuyển sang nhóm {0}	can switch to group {0}
+MES – điều độ sản xuất	MES – production dispatching
+Điều độ sản xuất	Production dispatching
+Điều độ – phát lệnh xuống xưởng	Dispatching – release orders to the shop floor
+Phát lệnh xuống xưởng	Release to shop floor
+Hàng đợi tại xưởng	Shop-floor queue
+Hàng đợi lệnh việc tại xưởng	Shop-floor job queue
+Tiến độ & cảnh báo trễ	Progress & delay alerts
+Hoàn thành & đóng lệnh	Complete & close orders
+Lệnh sản xuất đã phát – chờ điều độ	Released production orders – awaiting dispatch
+Lệnh việc	Work job
+Lệnh việc đã phát	Dispatched work jobs
+Mẻ	Batch
+Cỡ mẻ (SP / mẻ, 0 = không chia mẻ)	Batch size (units / batch, 0 = no batch split)
+Chia theo ca	Split by shift
+Thu hồi lệnh việc chưa chạy	Recall jobs not yet started
+Chi tiết lệnh	Order details
+Chọn một lệnh sản xuất để chia mẻ / lô / ca và phát xuống chuyền. Mỗi công đoạn trong quy trình (routing) sẽ sinh ra các lệnh việc giao cho chuyền / máy tương ứng; xưởng được xác định theo chuyền cấp trên.	Select a production order to split into batches / lots / shifts and release to the lines. Each routing operation produces work jobs assigned to its line / machine; the workshop is the line's parent.
+Chưa có lệnh sản xuất nào ở trạng thái đã phát.	No production orders have been released yet.
+chưa phát	not dispatched
+Đã phát	Dispatched
+Mọi xưởng	All workshops
+Mọi chuyền / máy	All lines / machines
+Mọi việc đang mở	All open jobs
+Lệnh SX / sản phẩm	Order / product
+Đạt / Lỗi	Good / Scrap
+Báo kết quả:	Report result:
+Ghi sản lượng	Record output
+Ghi & hoàn thành	Record & finish
+Không có lệnh việc nào trong phạm vi lọc.	No work jobs in the selected filter.
+Chưa bắt đầu	Not started
+Quá giờ kế hoạch	Past planned time
+Trễ hạn	Overdue
+Chậm hơn kế hoạch	Behind plan
+Lệnh việc trễ	Late work jobs
+So sánh thực tế với kế hoạch theo lệnh sản xuất	Actual vs plan by production order
+Tiến độ (thực tế / kế hoạch)	Progress (actual / plan)
+Dự kiến xong	Expected finish
+Đúng tiến độ	On schedule
+Trễ	Late
+Chậm	Behind
+Điều độ	Dispatch
+Không có lệnh sản xuất đang chạy.	No production orders running.
+Vấn đề	Issue
+Trễ (phút)	Late (min)
+Không có lệnh việc nào trễ.	No late work jobs.
+Lệnh chờ hoàn thành / đóng	Orders awaiting completion / closing
+Chưa đạt	Not met
+Kết quả theo lệnh việc	Results by work job
+Lệnh đã hoàn thành (nhập kho thành phẩm, kết chuyển chi phí)	Order completed (finished goods received, costs transferred)
+Các lệnh bán thành phẩm đã hoàn thành	Semi-finished orders completed
+Mọi lệnh việc tại xưởng đã hoàn thành hoặc hủy	All shop-floor work jobs finished or cancelled
+Mọi công đoạn đã hoàn thành	All operations completed
+Đã xuất đủ nguyên vật liệu theo định mức	All materials issued per BOM
+Không còn phiếu kiểm tra chất lượng nháp	No draft quality inspections left
+Chọn một lệnh để xem danh mục kiểm tra trước khi đóng. Lệnh chỉ đóng được khi đã hoàn thành, mọi lệnh việc và công đoạn đã xong, nguyên vật liệu đã xuất đủ và không còn phiếu kiểm tra chất lượng nháp.	Select an order to see its pre-close checklist. An order can be closed only when completed, all work jobs and operations are done, materials are fully issued and no draft quality inspections remain.
+Lệnh sản xuất trễ tiến độ	Production order behind schedule
+Lệnh sản xuất chậm so với kế hoạch	Production order behind plan
+Lệnh sản xuất / lệnh việc trễ tiến độ	Late production orders / work jobs
+Còn {0} lệnh việc chưa hoàn thành tại xưởng	{0} work jobs still open on the shop floor
+Còn {0} công đoạn chưa hoàn thành	{0} operations not yet completed
+Còn {0} lệnh bán thành phẩm chưa hoàn thành	{0} semi-finished orders not yet completed
+{0} dòng nguyên vật liệu chưa xuất đủ	{0} material lines not fully issued
+Còn {0} phiếu kiểm tra chất lượng chưa kết luận	{0} quality inspections not yet concluded
+Lệnh việc tại xưởng chưa hoàn thành hoặc chưa hủy.	Shop-floor work jobs not yet finished or cancelled.
+Chỉ phát xuống xưởng lệnh sản xuất đã phát hoặc đang sản xuất.	Only released or in-progress production orders can be dispatched.
+Không có lệnh việc nào để phát.	No work jobs to dispatch.
+Lệnh việc không ở trạng thái chờ chạy.	The work job is not waiting to start.
+Chuyền / máy đang chạy một lệnh việc khác – hoàn thành lệnh đó trước.	The line / machine is running another work job – finish it first.
+Lệnh việc đã hoàn thành hoặc đã hủy.	The work job is already finished or cancelled.
+Chỉ hủy được lệnh việc chưa chạy.	Only work jobs not yet started can be cancelled.
+Không tìm thấy lệnh việc.	Work job not found.
+Cỡ mẻ không âm.	Batch size cannot be negative.
+Lệnh chưa có công đoạn (routing): không có gì để phát xuống xưởng.	The order has no operations (routing): nothing to dispatch.
+Đã phát {0} lệnh việc của {1} xuống xưởng.	Dispatched {0} work jobs of {1} to the shop floor.
+Đã thu hồi {0} lệnh việc chưa chạy.	Recalled {0} work jobs not yet started.
+Không có lệnh việc nào chưa chạy để thu hồi.	No unstarted work jobs to recall.
+Đã bắt đầu lệnh việc.	Work job started.
+Đã ghi sản lượng.	Output recorded.
+Đã ghi sản lượng và hoàn thành lệnh việc.	Output recorded and work job finished.
+Đã hủy lệnh việc.	Work job cancelled.
+Điều độ xuống xưởng	Dispatch to shop floor
+Kiểm tra đóng lệnh	Pre-close checks
+Chỉ lệnh đã phát (Released) hoặc đang sản xuất mới được phát xuống xưởng.	Only released or in-progress production orders can be dispatched to the shop floor.
+Còn {0} lệnh nháp / đã duyệt chưa phát:	{0} draft / approved orders not yet released:
+Phát {0} lệnh việc xuống xưởng	Dispatch {0} work jobs to the shop floor
+-- Mọi xưởng --	-- All workshops --
+-- Mọi chuyền / máy --	-- All lines / machines --
+Công đoạn {0}: đã phát đủ số lượng.	Operation {0}: full quantity already dispatched.
+Công đoạn {0}: đã hoàn thành.	Operation {0}: already completed.
+Công đoạn {0}: chưa gán chuyền / máy.	Operation {0}: no line / machine assigned.
+Vạch đen = tiến độ kế hoạch theo thời gian. Trễ khi quá hạn, quá lịch hoặc dự kiến xong sau hạn; Chậm khi thực tế thấp hơn kế hoạch quá {0} điểm %. Ngưỡng cấu hình tại Cảnh báo (mes-delay).	Black marker = planned progress over time. Late when past due, past schedule or expected to finish after the due date; Behind when actual is more than {0} percentage points below plan. Threshold is set under Alerts (mes-delay).
+Xử lý các mục chưa đạt rồi quay lại đóng lệnh. Hoàn thành lệnh tại	Resolve the unmet items, then return to close the order. Complete the order on the
+trang chi tiết lệnh	order details page
+; lệnh việc chưa chạy có thể thu hồi ở	; work jobs not yet started can be recalled under
+Chỉ đạt {0}% số lượng kế hoạch ({1}/{2})	Only {0}% of planned quantity reached ({1}/{2})
+Đạt {0}% số lượng kế hoạch	{0}% of planned quantity reached
+Sản lượng ghi nhận ({0}) đủ so với số nhập kho ({1})	Recorded output ({0}) covers the quantity received into stock ({1})
+Sản lượng ghi nhận ({0}) ít hơn số nhập kho ({1})	Recorded output ({0}) is below the quantity received into stock ({1})
+MES – màn hình xưởng	MES – shop-floor screen
+MES – thu thập dữ liệu	MES – data collection
+Thu thập dữ liệu	Data collection
+Màn hình xưởng	Shop-floor screen
+Thiết bị kết nối	Connected devices
+Nguyên nhân dừng	Downtime reason
+Thông số quy trình	Process parameters
+Nhật ký quét mã	Scan log
+Danh mục nguyên nhân dừng	Downtime reason catalog
+Giao thức	Protocol
+Giao thức / gateway	Protocol / gateway
+Kết nối	Connection
+Giá trị gần nhất	Latest value
+Trực tuyến	Online
+Mất kết nối	Offline
+Ngừng	Disable
+Bật lại	Enable
+Chưa khai báo thiết bị.	No devices registered.
+Khai báo thiết bị	Register device
+Mã (VD: PLC-CAT1)	Code (e.g. PLC-CAT1)
+-- Chuyền / máy --	-- Line / machine --
+Thiết bị (hoặc gateway của PLC) đẩy dữ liệu qua	Devices (or the PLC gateway) push data through
+bằng khóa API có quyền	using an API key with scope
+(tạo tại Cấu hình, Tích hợp API). Hệ thống không trực tiếp nói chuyện giao thức Modbus / OPC UA – dùng gateway hoặc phần mềm của hãng để chuyển thành HTTP. Thiết bị im lặng quá ngưỡng sẽ hiển thị Mất kết nối.	(created under Settings, API integration). The system does not speak Modbus / OPC UA directly – use a gateway or the vendor's software to convert to HTTP. A device that stays silent beyond its threshold is shown as Offline.
+Thiết bị cân	Weighing scale
+Cảm biến	Sensor
+Đồng hồ đo	Meter
+Bộ đếm sản phẩm	Product counter
+Hỏng máy	Machine breakdown
+Bảo trì theo kế hoạch	Planned maintenance
+Đổi mã / vệ sinh	Changeover / cleaning
+Thiếu nhân lực	Labor shortage
+Thêm nguyên nhân	Add reason
+Thời gian dừng 30 ngày theo nhóm	Downtime in the last 30 days by group
+Top nguyên nhân (Pareto)	Top reasons (Pareto)
+Chưa phân loại	Uncategorized
+Hỏng điện / điều khiển	Electrical / control failure
+Hỏng cơ khí / kẹt máy	Mechanical failure / jam
+Bảo dưỡng hằng ngày	Daily maintenance
+Chờ nguyên vật liệu	Waiting for materials
+Chờ bán thành phẩm	Waiting for semi-finished goods
+Đổi mã hàng / đổi khuôn	Product / mold changeover
+Vệ sinh dây chuyền	Line cleaning
+Chờ kiểm tra chất lượng	Waiting for quality check
+Xử lý lỗi chất lượng	Handling quality defect
+Nghỉ giữa ca / họp	Break / meeting
+Lý do khác	Other reason
+Dừng không rõ lý do (thiết bị tự ghi)	Stopped, reason unknown (auto-recorded)
+Giá trị đo theo mẻ	Readings by batch
+Giới hạn cho phép	Allowed limits
+Khai báo giới hạn	Define limits
+Nhập giá trị đo	Enter a reading
+gắn vào lệnh việc đang chạy của chuyền nếu có	attached to the running work job of the line, if any
+Chỉ ngoài giới hạn	Out of limits only
+-- Mọi sản phẩm --	-- All products --
+Giới hạn dưới	Lower limit
+Giới hạn trên	Upper limit
+Thông số (VD: Nhiệt độ)	Parameter (e.g. Temperature)
+Mọi chuyền	All lines
+Chỉ lần quét lỗi	Failed scans only
+Người quét	Scanned by
+Chưa có lần quét nào.	No scans yet.
+Không rõ	Unknown
+Dừng máy	Stop machine
+Ghi đạt	Record good
+Ghi lỗi	Record scrap
+Chọn chuyền / máy	Select line / machine
+Ngoại tuyến – dữ liệu được lưu trên máy và sẽ tự đồng bộ	Offline – data is saved on this device and will sync automatically
+thao tác chờ đồng bộ	actions waiting to sync
+Đồng bộ	Sync
+Đã đồng bộ	Synced
+Bị từ chối	Rejected
+Thao tác bị từ chối	Rejected actions
+Ghi thông số	Record parameter
+Quét mã (lô, vật tư, thành phẩm, lệnh việc)	Scan a code (lot, material, finished goods, work job)
+Quét camera	Scan with camera
+Trình duyệt không hỗ trợ quét camera – dùng máy quét mã vạch hoặc gõ mã.	This browser cannot scan with the camera – use a barcode scanner or type the code.
+Chưa nhận được dữ liệu và chưa có bản lưu trên máy.	No data received and no copy saved on this device.
+Đã lưu thao tác trên máy	Action saved on this device
+Hoàn thành lệnh việc này?	Finish this work job?
+Chạy lại máy?	Resume the machine?
+Chưa có lệnh việc nào được phát cho chuyền này.	No work jobs have been dispatched to this line.
+Gửi tối đa 500 thao tác mỗi lần.	Send at most 500 actions per request.
+Chọn nguyên nhân dừng	Select a downtime reason
+Thiếu lệnh việc.	Work job missing.
+Thiếu chuyền.	Line missing.
+Chọn nguyên nhân dừng trong danh mục.	Select a downtime reason from the catalog.
+Không tìm thấy nguyên nhân dừng.	Downtime reason not found.
+Không tìm thấy chuyền / máy.	Line / machine not found.
+Nhập tên thông số.	Enter the parameter name.
+Loại thao tác không hợp lệ.	Invalid action type.
+Thiết bị chưa được khai báo trong MES.	The device is not registered in MES.
+Thiết bị đã ngừng sử dụng.	The device is no longer in use.
+Đúng vật tư: {0} thuộc định mức lệnh {1}	Correct material: {0} is in the BOM of order {1}
+Sai vật tư: {0} không thuộc định mức lệnh {1}	Wrong material: {0} is not in the BOM of order {1}
+Đã ghi +{0} {1} cho {2}	Recorded +{0} {1} for {2}
+Nguyên nhân	Reason
+Thông số	Parameter
+MES – vật tư tại xưởng	MES – shop-floor materials
+MES – truy xuất nguồn gốc	MES – traceability
+Vật tư tại xưởng	Shop-floor materials
+Yêu cầu & cấp phát NVL	Material requests & issuing
+Yêu cầu & cấp phát nguyên vật liệu	Material requests & issuing
+Hao hụt & phế phẩm	Waste & scrap
+Nguyên nhân phế phẩm	Scrap reasons
+Lô thành phẩm & tem	Finished-goods lots & labels
+Bán thành phẩm theo lô	Semi-finished goods by lot
+Quy tắc đặt mã	Coding rules
+Quy tắc đặt mã lô & pallet	Lot & pallet coding rules
+Xin cấp NVL	Request materials
+Trả NVL thừa	Return surplus materials
+Xin cấp nguyên vật liệu	Request raw materials
+Trả nguyên vật liệu thừa	Return surplus raw materials
+-- Chọn lệnh --	-- Select order --
+-- Mọi trạng thái --	-- All statuses --
+Vật tư theo định mức lệnh	Materials per BOM of order
+Còn thiếu	Still needed
+Lô chỉ định	Specified lot
+Chuyền / máy nhận	Receiving line / machine
+Chuyền nhận	Receiving line
+Gửi phiếu	Submit request
+Tự chọn FEFO / FIFO	Auto-pick FEFO / FIFO
+Số lượng trả	Quantity to return
+Số lượng xin	Quantity requested
+Số xin	Requested
+Số trả	Returned
+Từ chối bởi	Rejected by
+Xưởng nhận	Received by shop
+Xác nhận đã nhận	Confirm received
+Người lập phiếu không được tự duyệt.	The requester cannot approve their own request.
+Kho nhận NVL trả về	Warehouse receives returned materials
+Phiếu kho:	Stock document:
+· kho xuất	· issued by
+· xưởng nhận	· received by
+· cần trước	· needed by
+· lập bởi	· requested by
+· chuyền	· line
+Lô đang tồn trong kho (thứ tự xuất FEFO / FIFO)	Lots in stock (issued in FEFO / FIFO order)
+Lý do từ chối	Reason for rejection
+Hủy phiếu này?	Cancel this request?
+Chưa có phiếu nào.	No requests yet.
+Quy trình: xưởng lập phiếu, người có thẩm quyền duyệt (không tự duyệt phiếu của mình), kho xuất NVL (ghi nợ 154, có 152), xưởng xác nhận nhận hàng. NVL thừa được trả về kho bằng phiếu trả.	Flow: the shop raises a request, an authorized person approves (never one's own request), the warehouse issues the materials (debit 154, credit 152) and the shop confirms receipt. Surplus materials go back to the warehouse with a return request.
+Ngưỡng cảnh báo (%)	Alert threshold (%)
+Nguyên vật liệu thực tế so với định mức (lệnh đã hoàn thành)	Actual materials vs norm (completed orders)
+Định mức theo sản lượng đạt	Norm for good output
+Thực tế đã dùng (ròng)	Actual used (net)
+Vượt định mức	Over norm
+Định mức theo sản lượng đạt = định mức của lệnh ÷ số lượng lệnh × số lượng nhập kho. Chênh lệch dương là hao hụt, gồm phế phẩm và NVL thất thoát.	Norm for good output = order norm ÷ order quantity × quantity received into stock. A positive variance is waste, including scrap and lost material.
+Phế phẩm theo nguyên nhân	Scrap by reason
+Phế phẩm theo công đoạn	Scrap by operation
+Lần ghi	Entries
+Không có phế phẩm.	No scrap.
+(chưa ghi nguyên nhân)	(reason not recorded)
+(không theo công đoạn)	(not by operation)
+Ví dụ:	Example:
+Thẻ có thể dùng	Available tokens
+mã xưởng ·	workshop code ·
+mã chuyền ·	line code ·
+số lệnh sản xuất ·	production order no. ·
+mã hàng	item code
+ngày sản xuất, đổi định dạng tùy ý	production date, any format
+số thứ tự tăng dần, bắt buộc có một thẻ; số đếm riêng cho từng tiền tố (mỗi chuyền, mỗi ngày bắt đầu lại từ 1 nếu mã có ngày)	running number, exactly one required; counted separately for each prefix (each line, and each day restarts at 1 when the code includes the date)
+Các công đoạn của cùng một mẻ dùng chung số lô, lấy theo chuyền của công đoạn cuối.	All operations of one batch share a lot number, taken from the line of the last operation.
+Số đã cấp gần đây	Recently issued numbers
+Chưa cấp số nào.	No numbers issued yet.
+Nhập số lô thành phẩm để truy ngược tới NVL và nhà cung cấp; nhập số lô NVL để truy xuôi tới thành phẩm và khách hàng.	Enter a finished-goods lot to trace back to materials and suppliers; enter a material lot to trace forward to finished goods and customers.
+Số lô (thành phẩm hoặc nguyên vật liệu)	Lot number (finished goods or raw materials)
+Truy ngược – lô thành phẩm	Backward trace – finished-goods lot
+Truy xuôi – lô	Forward trace – lot
+Đã bán cho	Sold to
+chưa bán	not sold
+Nguyên vật liệu đã dùng	Materials used
+Lô NVL	Material lot
+Dùng cho	Used for
+Chưa có NVL theo lô nào gắn với lô này (NVL chưa quản lý theo lô hoặc chưa xuất kho).	No material lots linked to this lot (materials not lot-tracked or not issued yet).
+"Theo mẻ" là NVL đã quét hoặc tự trừ theo sản lượng gắn đúng mẻ; "Theo lệnh" là NVL xuất kho cho cả lệnh, chưa xác định được mẻ dùng.	"By batch" means materials scanned or auto-deducted and tied to the exact batch; "By order" means materials issued to the whole order, with the batch not yet identified.
+Lô thành phẩm	Finished-goods lot
+Liên kết	Link
+Đã xuất cho lệnh	Issued to order
+chưa có lô thành phẩm gắn với lệnh này	no finished-goods lot linked to this order yet
+Theo mẻ	By batch
+Theo lệnh	By order
+Đã xếp pallet	Palletized
+Tạo pallet	Create pallet
+Số tem	Number of labels
+Số lượng trên mỗi bao / kiện	Quantity per bag / pack
+Chưa có lô thành phẩm nào (cần lệnh việc đã ghi sản lượng ở công đoạn cuối).	No finished-goods lots yet (a work job with output on the last operation is needed).
+Số trên mỗi tem = số lượng một bao / kiện (để 0 nếu không ghi). Tạo pallet sinh mã pallet theo quy tắc và mở trang in tem pallet.	The number on each label is the quantity of one bag / pack (0 to leave it out). Creating a pallet generates its code by the rule and opens the pallet label page.
+-- Mọi bán thành phẩm --	-- All semi-finished goods --
+Gồm cả lô đã dùng hết	Include fully used lots
+Đã nhập	Received
+Còn tồn	In stock
+Đã dùng hết	Used up
+Chưa có lô bán thành phẩm. Bán thành phẩm phải được bật theo dõi theo lô ở danh mục hàng hóa.	No semi-finished lots yet. Semi-finished items must be set to lot tracking in the item catalog.
+Lô bán thành phẩm sinh ra khi lệnh sản xuất bán thành phẩm nhập kho và được trừ khi lệnh thành phẩm cha dùng đến; bấm số lô để xem luân chuyển.	A semi-finished lot is created when its production order is received into stock and is reduced when the parent order consumes it; click a lot number to see its movement.
+Xin cấp	Request issue
+Trả NVL	Return materials
+Yêu cầu NVL	Request materials
+Tự trừ NVL: Bật	Auto-deduct materials: On
+Tự trừ NVL: Tắt	Auto-deduct materials: Off
+Tự trừ NVL theo sản lượng (backflush)	Auto-deduct materials by output (backflush)
+Đã xuất kho – đang vận chuyển	Issued – in transit
+Xưởng đã nhận	Received by shop
+Lỗi nguyên vật liệu	Material defect
+Lỗi máy móc	Machine fault
+Lỗi thao tác	Operator error
+Lỗi thiết kế / quy trình	Design / process error
+Lô / mẻ thành phẩm	Finished-goods lot / batch
+Nguyên vật liệu lỗi	Defective raw material
+Nguyên vật liệu sai quy cách	Raw material out of specification
+Máy chạy lỗi / sai thông số	Machine fault / wrong settings
+Kẹt máy làm hỏng sản phẩm	Machine jam damaged the product
+Thao tác sai	Wrong operation
+Rơi vỡ khi thao tác	Dropped / broken while handling
+Lỗi quy trình / bản vẽ	Process / drawing error
+Nhập số lượng cho ít nhất một vật tư.	Enter a quantity for at least one material.
+Vật tư không thuộc định mức của lệnh sản xuất.	The material is not in the BOM of the production order.
+Chỉ lập yêu cầu cho lệnh sản xuất đã phát hoặc đang sản xuất.	Requests can only be raised for released or in-progress production orders.
+Lệnh chưa có kho nguyên vật liệu.	The order has no material warehouse.
+Chỉ duyệt phiếu xin cấp đang chờ duyệt.	Only pending issue requests can be approved.
+Người lập phiếu không được tự duyệt phiếu của mình.	The requester cannot approve their own request.
+Phiếu không còn ở trạng thái có thể từ chối.	The request can no longer be rejected.
+Nhập lý do từ chối.	Enter the reason for rejection.
+Chỉ hủy được phiếu chưa xuất kho.	Only requests not yet issued can be cancelled.
+Chỉ người lập phiếu hoặc quản trị được hủy.	Only the requester or an administrator can cancel.
+Chỉ xuất kho cho phiếu đã duyệt.	Only approved requests can be issued.
+Lệnh sản xuất đã kết thúc hoặc chưa phát.	The production order has ended or has not been released.
+Không có vật tư nào để xuất.	No materials to issue.
+Chỉ xác nhận nhận cho phiếu kho đã xuất.	Receipt can only be confirmed for issued requests.
+Chỉ nhận phiếu trả đang chờ kho xác nhận.	Only return requests awaiting the warehouse can be accepted.
+Không tìm thấy phiếu yêu cầu.	Request not found.
+Không tìm thấy lệnh sản xuất.	Production order not found.
+Nhập nguyên nhân và mã.	Enter the code and name.
+Nhập mã và tên nguyên nhân.	Enter the code and name of the reason.
+Mã nguyên nhân đã tồn tại.	The reason code already exists.
+Không tìm thấy nguyên nhân.	Reason not found.
+Đã lưu nguyên nhân phế phẩm.	Scrap reason saved.
+Đã lưu phiếu.	Request saved.
+Đã duyệt phiếu.	Request approved.
+Đã từ chối phiếu.	Request rejected.
+Đã hủy phiếu.	Request cancelled.
+Đã xác nhận nhận vật tư.	Material receipt confirmed.
+Kho đã nhận NVL trả về.	The warehouse has received the returned materials.
+Đã bật tự trừ NVL theo sản lượng cho lệnh.	Auto-deduction of materials by output is on for the order.
+Đã tắt tự trừ NVL.	Auto-deduction of materials is off.
+Đã lưu quy tắc đặt mã. Áp dụng cho các lô / pallet sinh từ bây giờ.	Coding rule saved. It applies to lots / pallets generated from now on.
+Nhập quy tắc đặt mã.	Enter a coding rule.
+Quy tắc phải có đúng một thẻ số thứ tự {SEQ:000}.	The rule must contain exactly one sequence token {SEQ:000}.
+Quy tắc tối đa 80 ký tự.	The rule is limited to 80 characters.
+Định dạng ngày trong {DATE:...} không hợp lệ.	The date format in {DATE:...} is not valid.
+Lệnh việc chưa có số lô.	The work job has no lot number.
+Số lượng trên pallet phải lớn hơn 0.	The quantity on the pallet must be greater than 0.
+Lệnh chưa có kho thành phẩm.	The order has no finished-goods warehouse.
+Đã tạo pallet {0}.	Pallet {0} created.
+Đã lập phiếu {0}.	Request {0} created.
+Đã xuất kho {0}. Xưởng xác nhận khi nhận được hàng.	Stock document {0} issued. The shop confirms when the goods arrive.
+Chọn nguyên nhân phế phẩm	Select a scrap reason
+Nguyên nhân lỗi	Defect reason
+MES – chất lượng & SOP	MES – quality & SOP
+MES – nhân công	MES – labor
+Chất lượng & SOP	Quality & SOP
+Kiểm tra trong quá trình (IPQC)	In-process inspection (IPQC)
+Giữ lô & biệt trữ	Lot hold & quarantine
+Điểm kiểm soát tới hạn (CCP)	Critical control points (CCP)
+Điểm kiểm soát tới hạn (CCP / HACCP)	Critical control points (CCP / HACCP)
+Kiểm soát thống kê (SPC)	Statistical process control (SPC)
+Kiểm soát quá trình bằng thống kê (SPC)	Statistical process control (SPC)
+Hướng dẫn công việc (SOP)	Standard operating procedures (SOP)
+Sản phẩm không đạt (NCR)	Nonconforming products (NCR)
+Phân công theo chuyền, ca	Roster by line & shift
+Phân công nhân sự theo chuyền, ca	Staff roster by line & shift
+Kỹ năng & chứng chỉ	Skills & certificates
+Thời gian & năng suất	Time & productivity
+Thời gian làm việc & năng suất	Work time & productivity
+Lương sản phẩm	Piece-rate pay
+Lượt kiểm đang theo dõi	Inspections being tracked
+Kế hoạch có tần suất	Plans with a frequency
+Kế hoạch kiểm	Inspection plan
+Tần suất (phút)	Frequency (min)
+Lần kiểm gần nhất	Last inspection
+Hạn kế tiếp	Next due
+chưa kiểm	not inspected yet
+Còn hạn	On time
+Mở phiếu nháp	Open draft
+Lập phiếu kiểm	Create inspection
+Không có lệnh việc nào cần kiểm. Đặt tần suất cho kế hoạch kiểm tra công đoạn "Trong quá trình sản xuất" để hệ thống nhắc lịch kiểm.	No work jobs need inspection. Set a frequency on an "In-process" inspection plan so the system reminds you when a check is due.
+Lịch kiểm tính từ lần lập phiếu gần nhất của cùng kế hoạch (hoặc từ lúc bắt đầu lệnh việc). Phiếu kiểm lập tại đây chép tiêu chí và cỡ mẫu từ kế hoạch; kế hoạch bật "Giữ lô" sẽ khóa lô cho tới khi kết luận Đạt.	The schedule counts from the latest inspection of the same plan (or from the start of the work job). Inspections created here copy criteria and sample size from the plan; a plan with "Hold lot" locks the lot until the result is Pass.
+Gồm cả lô đã giải phóng	Include released lots
+Giữ lúc	Held at
+Đang giữ	On hold
+Đã giải phóng	Released
+Giải phóng	Release
+Không có lô nào bị giữ.	No lots on hold.
+Lô bị giữ không được tự chọn khi xuất kho và bị chặn nếu chỉ định đúng lô đó (bán hàng, cấp NVL cho sản xuất). Chỉ người quản lý chất lượng được giải phóng.	A held lot is never auto-picked when issuing stock and is blocked if that exact lot is specified (sales, material issue to production). Only a quality manager can release it.
+Giữ lô thủ công	Manual lot hold
+-- Mọi mặt hàng --	-- All items --
+Giữ lô	Hold lot
+Lý do giải phóng	Release reason
+Lý do giữ	Hold reason
+Giám sát CCP đúng tần suất	CCP monitoring on schedule
+Lần đo gần nhất	Last reading
+Đã qua (phút)	Elapsed (min)
+Chu kỳ (phút)	Cycle (min)
+Quá hạn giám sát	Monitoring overdue
+Đúng hạn	On time
+Không có chuyền nào đang chạy cần giám sát CCP.	No running line needs CCP monitoring.
+Sai lệch tại điểm kiểm soát tới hạn	Critical control point deviations
+Giới hạn	Limit
+Chưa có sai lệch CCP.	No CCP deviations.
+Khi giá trị đo vượt giới hạn tới hạn, hệ thống mở sai lệch, giữ lô của lệnh việc đang chạy và báo cho chất lượng, sản xuất. Chọn "Giải phóng lô" khi đóng thì lô được thả; xử lý lại hoặc loại bỏ thì lô vẫn bị giữ.	When a reading exceeds the critical limit, the system opens a deviation, holds the lot of the running work job and alerts quality and production. Choosing "Release lot" when closing releases the lot; rework or reject keeps it on hold.
+Các điểm kiểm soát tới hạn	Critical control points
+mỗi	every
+Chưa khai báo CCP.	No CCPs defined.
+Khai báo CCP	Define CCP
+Hành động khắc phục đã làm	Corrective action taken
+Thông số (VD: Nhiệt độ tâm)	Parameter (e.g. Core temperature)
+Mục tiêu	Target
+Mối nguy được kiểm soát	Controlled hazard
+Hành động khắc phục chuẩn	Standard corrective action
+Giám sát mỗi (phút)	Monitor every (min)
+Giải phóng lô	Release lot
+Xử lý lại / tái chế	Rework / recycle
+Loại bỏ lô	Reject lot
+-- Chọn thông số / chỉ tiêu --	-- Select parameter / criterion --
+Số đo quy trình	Process readings
+Kết quả kiểm tra chất lượng	Quality inspection results
+Phân tích	Analyze
+Chọn thông số để xem biểu đồ kiểm soát, năng lực quá trình Cp / Cpk và các dấu hiệu bất thường.	Select a parameter to see the control chart, process capability Cp / Cpk and out-of-control signals.
+Số điểm	Points
+Trung bình	Mean
+Độ lệch chuẩn	Std. deviation
+Ngoài giới hạn kỹ thuật	Out of specification
+Biểu đồ kiểm soát (giá trị cá nhân) –	Control chart (individual values) –
+TB = trung bình · UCL / LCL = TB ± 2,66 × khoảng dịch chuyển trung bình · USL / LSL = giới hạn kỹ thuật · điểm đỏ là điểm bất thường. Cp / Cpk tính bằng độ lệch chuẩn mẫu của toàn bộ số liệu.	TB = mean · UCL / LCL = mean ± 2.66 × average moving range · USL / LSL = specification limits · red points are out-of-control. Cp / Cpk use the sample standard deviation of all data.
+Tín hiệu bất thường	Out-of-control signals
+Quá trình ổn định, không có tín hiệu bất thường.	The process is stable, no out-of-control signals.
+Hướng dẫn công việc	Work instruction
+Mã SOP	SOP code
+Số bước	Steps
+Bắt buộc đọc	Must read
+Không hiệu lực	Not in effect
+Phiên bản mới	New version
+Thêm SOP	Add SOP
+Sửa SOP	Edit SOP
+Nhật ký xác nhận đã đọc	Read-acknowledgement log
+Nhật ký xác nhận đã đọc SOP	SOP read-acknowledgement log
+Người xác nhận	Acknowledged by
+Chưa có xác nhận nào.	No acknowledgements yet.
+Mọi công đoạn	All operations
+-- Mọi chuyền --	-- All lines --
+Chưa có SOP.	No SOPs yet.
+Màn hình xưởng hiển thị SOP khớp cụ thể nhất với lệnh việc (sản phẩm, chuyền, công đoạn). SOP bắt buộc đọc phải được công nhân xác nhận trước khi bắt đầu lệnh việc.	The shop-floor screen shows the SOP that best matches the work job (product, line, operation). A must-read SOP has to be acknowledged by the worker before the work job starts.
+Bắt buộc xác nhận đã đọc trước khi bắt đầu	Must be acknowledged before starting
+Các bước thao tác (mỗi dòng một bước; bắt đầu dòng bằng ! cho bước quan trọng về an toàn / chất lượng)	Steps (one per line; start a line with ! for a safety / quality critical step)
+Ngừng các phiên bản cũ của cùng mã SOP	Retire older versions of the same SOP code
+Đơn giá lương sản phẩm	Piece-rate prices
+Chưa có đơn giá.	No rates yet.
+Đơn giá cụ thể hơn được ưu tiên (sản phẩm + công đoạn, rồi sản phẩm, rồi công đoạn); cùng mức thì lấy đơn giá có hiệu lực mới nhất.	The more specific rate wins (product + operation, then product, then operation); at equal specificity the most recent effective rate is used.
+Dòng lương sản phẩm sinh từ sản lượng –	Piece-rate lines generated from output –
+Chưa sinh dòng nào trong tháng.	Nothing generated this month.
+Sinh lương sản phẩm từ sản lượng	Generate piece-rate pay from output
+Xem tháng	View month
+Sinh dòng lương sản phẩm	Generate piece-rate lines
+Các dòng sinh ra nằm trong danh sách lương sản phẩm của nhân sự và được bảng lương tháng lấy vào như dòng nhập tay. Chạy lại không tạo trùng.	Generated lines appear in the HR piece-rate list and are picked up by the monthly payroll like manual entries. Running again creates no duplicates.
+Thêm đơn giá	Add rate
+Công đoạn (nếu có)	Operation (if any)
+Đơn giá (đ / SP)	Rate (VND / unit)
+« Tuần trước	« Previous week
+Tuần sau »	Next week »
+Sao chép ngày	Copy day
+sang	to
+Sao chép	Copy
+Vẫn phân công dù thiếu tay nghề	Assign even if skills are missing
+Phân công	Assign
+định biên	crew standard
+Ô vàng = chưa đủ định biên của chuyền. Dấu ⚠ = phân công dù thiếu kỹ năng / chứng chỉ. Hệ thống không cho phân công trùng ca, người đang nghỉ phép đã duyệt, hoặc người chưa đủ điều kiện tay nghề (trừ khi chọn "vẫn phân công").	Yellow cell = line crew standard not met. ⚠ = assigned despite missing skills / certificates. The system rejects double-booked shifts, staff on approved leave and staff lacking the required skills (unless "assign anyway" is ticked).
+Bỏ phân công	Remove assignment
+Ma trận kỹ năng	Skill matrix
+Chưa ghi nhận kỹ năng nhân viên nào.	No employee skills recorded yet.
+Số trong ô là cấp độ (1–5). Xanh: còn hiệu lực; vàng: chứng chỉ hết hạn trong 30 ngày; đỏ: đã hết hạn.	The number in a cell is the level (1–5). Green: valid; yellow: certificate expires within 30 days; red: expired.
+Điều kiện tay nghề cho chuyền / công đoạn	Skill requirements for lines / operations
+Kỹ năng	Skill
+Cấp tối thiểu	Minimum level
+Chưa khai báo điều kiện.	No requirements defined.
+Thêm kỹ năng / chứng chỉ	Add skill / certificate
+Ghi kỹ năng cho nhân viên	Record an employee skill
+Điều kiện tay nghề	Skill requirement
+Tên kỹ năng	Skill name
+Cấp độ	Level
+Năng suất cá nhân	Individual productivity
+Sản lượng được chia đều cho những người đang vào việc trên lệnh việc tại thời điểm ghi nhận; chỉ tính các lượt đã ra việc.	Output is shared equally among the people clocked in on the work job at the time of recording; only completed time entries are counted.
+Thời gian làm việc theo lệnh việc	Work time by work job
+Vào	In
+Ra	Out
+đang làm	working
+Chưa có lượt vào việc nào.	No clock-ins yet.
+Tần suất kiểm tra trong quá trình (phút)	In-process inspection frequency (min)
+Giữ lô chờ kết quả kiểm	Hold lot pending inspection result
+Chỉ cho kiểm tra trong quá trình: nhắc lịch kiểm cho lệnh việc đang chạy (0 = không nhắc).	In-process only: reminds you of due checks for running work jobs (0 = no reminders).
+Khóa lô (không xuất kho) từ lúc lập phiếu cho tới khi kết luận Đạt.	Locks the lot (no stock issue) from creating the inspection until the result is Pass.
+-- Mọi công thức (BOM) --	-- All recipes (BOM) --
+Giá trị mục tiêu	Target value
+Mối nguy	Hazard
+Quan trọng	Critical
+Lô đang bị giữ: {0}	Lot on hold: {0}
+Chưa có SOP khớp	No matching SOP
+Điểm kiểm soát tới hạn (CCP): {0}	Critical control point (CCP): {0}
+Cần xác nhận đã đọc hướng dẫn công việc {0} trước khi bắt đầu.	You must confirm reading work instruction {0} before starting.
+Nhập số lô cần giữ.	Enter the lot number to hold.
+Nhập lý do giữ lô.	Enter the reason for holding the lot.
+Không tìm thấy lệnh giữ lô.	Lot hold not found.
+Lô đã được giải phóng.	The lot has already been released.
+Nhập lý do giải phóng lô.	Enter the reason for releasing the lot.
+Không tìm thấy sai lệch CCP.	CCP deviation not found.
+Sai lệch đã được đóng.	The deviation is already closed.
+Ghi nhận hành động khắc phục đã thực hiện.	Record the corrective action taken.
+Không tìm thấy kế hoạch kiểm tra trong quá trình.	In-process inspection plan not found.
+Kế hoạch kiểm tra không áp dụng cho lệnh việc này.	The inspection plan does not apply to this work job.
+Nhập tên thông số của điểm kiểm soát.	Enter the parameter of the control point.
+Nhập giới hạn tới hạn (dưới và / hoặc trên).	Enter the critical limit (lower and / or upper).
+Ghi mối nguy mà điểm kiểm soát này ngăn ngừa.	State the hazard this control point prevents.
+Đã khai báo điểm kiểm soát tới hạn.	Critical control point defined.
+Đã đóng sai lệch CCP.	CCP deviation closed.
+Đã giải phóng lô.	Lot released.
+Đã lưu SOP {0} phiên bản {1}.	SOP {0} version {1} saved.
+Không tìm thấy SOP.	SOP not found.
+Nhập mã và tiêu đề SOP.	Enter the SOP code and title.
+Nhập ít nhất một bước thao tác.	Enter at least one step.
+Hiệu lực đến phải sau hiệu lực từ.	Effective-to must be after effective-from.
+Mã SOP và phiên bản đã tồn tại.	The SOP code and version already exist.
+Chọn ca.	Select a shift.
+Nhân viên đã nghỉ việc.	The employee has left.
+Đã phân công.	Assigned.
+Ngày nguồn chưa có phân công.	The source day has no assignments.
+Chọn ngày đích khác ngày nguồn.	Choose a target day different from the source day.
+Nhập mã và tên kỹ năng.	Enter the skill code and name.
+Mã kỹ năng đã tồn tại.	The skill code already exists.
+Đã lưu kỹ năng.	Skill saved.
+Đã lưu kỹ năng của nhân viên.	Employee skill saved.
+Cấp độ từ 1 đến 5.	Level must be 1 to 5.
+Ngày hết hạn phải sau ngày cấp.	Expiry must be after the issue date.
+Không tìm thấy nhân viên.	Employee not found.
+Không tìm thấy kỹ năng.	Skill not found.
+Chọn chuyền / máy hoặc nhập tên công đoạn áp dụng.	Select a line / machine or enter the operation it applies to.
+Cấp tối thiểu từ 1 đến 5.	Minimum level must be 1 to 5.
+Đã lưu điều kiện tay nghề.	Skill requirement saved.
+Đơn giá phải lớn hơn 0.	The rate must be greater than 0.
+Chọn sản phẩm hoặc nhập công đoạn áp dụng.	Select a product or enter the operation it applies to.
+Đã lưu đơn giá.	Rate saved.
+Không tìm thấy đơn giá.	Rate not found.
+Nhập mã nhân viên.	Enter the employee code.
+Lệnh việc chưa chạy hoặc đã kết thúc.	The work job is not running or has finished.
+Thiếu SOP.	SOP missing.
+Phiếu kiểm {0} không đạt	Inspection {0} failed
+Kiểm tra IPQC quá hạn	Overdue IPQC inspection
+Sai lệch CCP chưa xử lý	Unresolved CCP deviation
+CCP quá hạn giám sát	CCP monitoring overdue
+Chứng chỉ kỹ năng đã hết hạn	Skill certificate expired
+Chất lượng tại xưởng: IPQC quá hạn, CCP sai lệch / quá hạn giám sát, lô đang giữ	Shop-floor quality: overdue IPQC, CCP deviations / overdue monitoring, lots on hold
+Chứng chỉ kỹ năng sắp hết hạn	Skill certificates about to expire
+{0} lượt làm việc đã ra việc có sản lượng chưa tính lương.	{0} completed time entries with output not yet paid.
+MES – bảo trì theo giờ chạy	MES – run-hour maintenance
+MES – tài liệu & hồ sơ lô	MES – documents & batch records
+MES – bảng Andon	MES – Andon board
+MES – phân tích hiệu suất (OEE)	MES – performance analytics (OEE)
+MES – tích hợp ERP	MES – ERP integration
+Phân tích hiệu suất	Performance analytics
+Tài liệu & hồ sơ lô	Documents & batch records
+Bảo trì theo giờ chạy	Run-hour maintenance
+Tích hợp ERP	ERP integration
+Andon	Andon
+Dừng lúc	Stopped at
+Thời gian dừng (phút)	Downtime (min)
+Phiếu sửa chữa	Repair order
+Lập yêu cầu sửa chữa	Create repair request
+Không có sự cố dừng máy trong khoảng thời gian này.	No breakdowns in this period.
+Khi công nhân dừng máy với nguyên nhân thuộc nhóm "Hỏng máy" trên màn hình xưởng, hệ thống tự lập yêu cầu sửa chữa cho thiết bị của chuyền và báo cho bộ phận bảo trì. Thời gian dừng máy của phiếu được cập nhật khi máy chạy lại.	When a worker stops a machine with a reason in the "Machine breakdown" group on the shop-floor screen, the system raises a repair request for the line's equipment and alerts maintenance. The order's downtime is updated when the machine runs again.
+Sự cố dừng máy & sửa chữa đột xuất	Breakdowns & emergency repairs
+Sự cố & sửa chữa đột xuất	Breakdowns & emergency repairs
+Kế hoạch bảo dưỡng theo giờ chạy máy	Run-hour maintenance plans
+Giờ chạy lũy kế	Cumulative run hours
+Kể từ lần trước	Since last service
+Chu kỳ (giờ)	Cycle (hours)
+Còn lại (giờ)	Remaining (hours)
+Mở phiếu	Open order
+Lập phiếu bảo dưỡng	Create maintenance order
+Chưa có kế hoạch bảo dưỡng theo giờ chạy. Đặt "Chu kỳ theo giờ chạy" khi lập kế hoạch bảo dưỡng.	No run-hour maintenance plans. Set a "Run-hour interval" when creating a maintenance plan.
+Giờ chạy lũy kế = giờ chạy ban đầu của thiết bị + thời gian máy ghi nhận trong sản lượng của chuyền / máy gắn với thiết bị. Khi phiếu bảo dưỡng hoàn thành, số giờ chạy tại thời điểm đó được ghi lại làm mốc cho lần sau. Kế hoạch vẫn có thể đồng thời theo lịch ngày.	Cumulative run hours = the equipment's initial run hours + machine time recorded in the output of the line / machine linked to it. When a maintenance order is completed, the run hours at that moment become the baseline for next time. A plan can also follow a calendar schedule at the same time.
+Giờ chạy của thiết bị	Equipment run hours
+Giờ chạy ban đầu	Initial run hours
+Chưa có thiết bị nào gắn với chuyền / máy.	No equipment is linked to a line / machine.
+Bảo dưỡng theo giờ chạy	Run-hour maintenance
+Sắp đến hạn	Due soon
+Phiếu bảo dưỡng / sửa chữa	Maintenance / repair orders
+Lịch sử & chi phí bảo trì	Maintenance history & costs
+Chu kỳ theo giờ chạy (giờ)	Run-hour interval (hours)
+0 = chỉ theo lịch ngày	0 = calendar schedule only
+Cộng với giờ chạy ghi nhận từ sản lượng của chuyền gắn với thiết bị	Added to the run hours recorded from the output of the line linked to the equipment
+Kiểm soát tài liệu	Document control
+Hồ sơ lô điện tử (eBR)	Electronic batch record (eBR)
+Bị từ chối:	Rejected:
+Đường dẫn / vị trí tệp:	File path / location:
+Nội dung thay đổi / ghi chú:	Change description / notes:
+Hiệu lực:	Validity:
+SOP gắn kèm:	Linked SOP:
+Công thức gắn kèm:	Linked recipe:
+Phê duyệt:	Approval:
+Người soạn không được tự phê duyệt.	The author cannot approve their own document.
+Ngừng hiệu lực	Retire
+Các phiên bản	Versions
+Soạn	Author
+· sản phẩm	· product
+Ngừng hiệu lực tài liệu này?	Retire this document?
+Mã tài liệu	Document code
+Hiệu lực từ (để trống = ngày phê duyệt)	Effective from (blank = approval date)
+SOP gắn với tài liệu (SOP chỉ hiển thị tại xưởng khi tài liệu đang hiệu lực)	Linked SOP (the SOP is shown on the shop floor only while the document is in effect)
+Công thức (BOM) gắn với tài liệu	Linked recipe (BOM)
+Đường dẫn / vị trí tệp (thư mục chia sẻ, hệ thống lưu trữ)	File path / location (shared folder, storage system)
+Nội dung thay đổi / ghi chú	Change description / notes
+Thêm tài liệu	Add document
+Sửa tài liệu	Edit document
+Công thức / BOM	Recipes / BOM
+Mã / tiêu đề	Code / title
+Bản vẽ	Drawing
+SOP / hướng dẫn công việc	SOP / work instruction
+Công thức / định mức	Recipe / norm
+Tiêu chuẩn / quy cách	Standard / specification
+Soạn thảo	Draft
+Chờ phê duyệt	Pending approval
+Đã phê duyệt	Approved
+Hết hiệu lực	Obsolete
+-- Chọn lệnh gần đây --	-- Select a recent order --
+Xem hồ sơ	View record
+In hồ sơ	Print record
+Chọn một lệnh sản xuất để tổng hợp hồ sơ lô: công thức, nguyên vật liệu theo lô, công đoạn, sản lượng, thông số quy trình, kiểm tra chất lượng, CCP, dừng máy, nhân sự và SOP đã xác nhận. Hồ sơ có thể ký duyệt khi lệnh đã hoàn thành và không còn sai lệch chưa xử lý.	Select a production order to compile the batch record: recipe, material lots, operations, output, process parameters, quality inspections, CCP, downtime, staff and acknowledged SOPs. The record can be signed once the order is completed and no deviations are left unresolved.
+Hồ sơ lô – lệnh	Batch record – order
+Chưa ký duyệt	Not signed
+Dữ liệu đã thay đổi sau khi ký	Data changed after signing
+Đã ký duyệt	Signed
+Dấu vân tay dữ liệu:	Data fingerprint:
+Điều kiện ký duyệt	Signing conditions
+Không có NVL quản lý theo lô.	No lot-tracked materials.
+Công đoạn và lệnh việc (lô / mẻ)	Operations and work jobs (lot / batch)
+Kế hoạch (phút)	Plan (min)
+Thực tế (phút)	Actual (min)
+Lệnh không phát qua điều độ.	The order was not dispatched through scheduling.
+Ghi nhận sản lượng	Output records
+Chưa có ghi nhận.	No records yet.
+Thông số quy trình (	Process parameters (
+Ngoài giới hạn	Out of limits
+Chưa có thông số.	No parameters yet.
+Kiểm tra chất lượng và NCR	Quality inspections and NCRs
+Chưa có phiếu kiểm tra.	No inspections yet.
+CCP và lô bị giữ	CCP and held lots
+Giữ lô:	Lot hold:
+Không có sai lệch CCP hoặc lô bị giữ.	No CCP deviations or held lots.
+Dừng máy trong thời gian chạy lệnh	Downtime while the order was running
+Nhân sự và hướng dẫn công việc đã xác nhận	Staff and acknowledged work instructions
+Số lệnh sản xuất	Production order no.
+Nhận xét khi ký duyệt (bắt buộc nếu có thông số ngoài giới hạn)	Remarks when signing (required if parameters were out of limits)
+· đơn bán	· sales order
+Ký duyệt hồ sơ lô	Sign batch record
+Ký lại	Sign again
+Giải phóng:	Released:
+Lệnh sản xuất đã hoàn thành	Production order completed
+Chỉ tính ngày có hoạt động	Count only active days
+Mọi ngày làm việc (trừ Chủ nhật)	All working days (except Sunday)
+OEE (bình quân gia quyền)	OEE (weighted average)
+Sẵn sàng	Availability
+OEE theo chuyền / máy	OEE by line / machine
+Thời gian kế hoạch (giờ)	Planned time (hours)
+Dừng ngoài kế hoạch (giờ)	Unplanned stops (hours)
+Thời gian chạy (giờ)	Run time (hours)
+Không có dữ liệu sản lượng hoặc dừng máy trong khoảng thời gian này.	No output or downtime data in this period.
+OEE = Sẵn sàng × Hiệu suất × Chất lượng. Sẵn sàng = (thời gian kế hoạch − dừng ngoài kế hoạch) ÷ thời gian kế hoạch; thời gian kế hoạch là số ngày × giờ làm của chuyền, đã trừ dừng theo kế hoạch (bảo trì theo kế hoạch). Hiệu suất = thời gian lý tưởng (sản lượng ÷ năng suất định mức) ÷ thời gian chạy, tối đa 100%. Chất lượng = đạt ÷ (đạt + lỗi). Mốc tham khảo: từ 85% là tốt.	OEE = Availability × Performance × Quality. Availability = (planned time − unplanned stops) ÷ planned time; planned time is days × the line's working hours, less planned stops (planned maintenance). Performance = ideal time (output ÷ standard rate) ÷ run time, capped at 100%. Quality = good ÷ (good + scrap). Benchmark: 85% or more is good.
+Xu hướng OEE theo ngày	OEE trend by day
+Chỉ số OEE	OEE
+Theo chuyền / máy	By line / machine
+Theo ca	By shift
+Theo sản phẩm	By product
+Thực tế đạt	Actual good
+Đạt kế hoạch	Plan attainment
+Hiệu suất thời gian	Time efficiency
+Không có lệnh việc nào trong khoảng thời gian này.	No work jobs in this period.
+So sánh các lệnh việc đã phát xuống xưởng có ngày kế hoạch trong kỳ: số lượng kế hoạch với sản lượng đạt thực tế, thời gian kế hoạch với thời gian thực tế ghi nhận (hiệu suất thời gian trên 100% nghĩa là làm nhanh hơn kế hoạch), tỷ lệ lỗi = lỗi ÷ (đạt + lỗi).	Compares work jobs dispatched with a planned date in the period: planned quantity vs actual good output, planned time vs recorded actual time (time efficiency above 100% means faster than planned); scrap rate = scrap ÷ (good + scrap).
+Sản lượng, hiệu suất, hao hụt	Output, efficiency, waste
+Sản lượng & hiệu suất	Output & efficiency
+Theo nguyên nhân dừng	By downtime reason
+Theo thiết bị (chuyền / máy)	By equipment (line / machine)
+Biểu đồ Pareto – thời gian dừng (phút) và phần trăm lũy kế	Pareto chart – downtime (min) and cumulative percentage
+Số lần	Count
+Thời gian dừng (giờ)	Downtime (hours)
+Tỷ trọng	Share
+Lũy kế	Cumulative
+Không có dừng máy trong khoảng thời gian này.	No downtime in this period.
+Các dòng đậm là nhóm nguyên nhân (thiết bị) chiếm 80% đầu tiên của tổng thời gian dừng – ưu tiên xử lý trước. Thời gian dừng được cắt theo khoảng thời gian đã chọn.	Bold rows are the reasons (equipment) making up the first 80% of total downtime – tackle them first. Downtime is clipped to the selected period.
+Pareto dừng máy	Downtime Pareto
+Tỷ lệ đạt lần đầu (FPY) theo công đoạn	First-pass yield (FPY) by operation
+Tỷ lệ phế phẩm	Scrap rate
+Không có sản lượng trong kỳ.	No output in the period.
+Tỷ lệ đạt kiểm tra chất lượng theo công đoạn kiểm	Quality inspection pass rate by inspection stage
+Công đoạn kiểm	Inspection stage
+Tỷ lệ đạt lần đầu	First-pass rate
+Không có phiếu kiểm đã kết luận.	No concluded inspections.
+Năng suất đạt qua mọi công đoạn (RTY) theo lệnh	Rolled throughput yield (RTY) by order
+Số công đoạn	Operations
+Không có lệnh có sản lượng theo công đoạn.	No orders with output by operation.
+FPY = đạt ÷ (đạt + lỗi) của từng công đoạn; RTY = tích FPY của các công đoạn trong lệnh.	FPY = good ÷ (good + scrap) per operation; RTY = product of the FPY of the order's operations.
+Chất lượng & tỷ lệ đạt	Quality & yield
+Gọi hỗ trợ cho một chuyền	Call support for a line
+Gọi	Call
+Nội dung (nếu có)	Message (optional)
+Bảng Andon	Andon board
+Chuyền đang chạy	Running lines
+Chuyền dừng	Stopped lines
+Chờ việc	Waiting for work
+Đang bảo trì	Under maintenance
+Cuộc gọi hỗ trợ	Support calls
+Lệnh trễ	Late orders
+CCP chưa xử lý	Open CCP deviations
+IPQC quá hạn	Overdue IPQC
+OEE hôm nay	OEE today
+Xác nhận	Acknowledge
+Đã xử lý xong	Resolved
+Không có chuyền nào.	No lines.
+Chưa có việc đang chạy	No work running
+đang chờ	waiting
+Khóa API thiết bị	Device API keys
+Nhật ký thay đổi	Change log
+Quyền theo xưởng	Workshop permissions
+Luồng dữ liệu giữa MES (cấp 3) và ERP (cấp 4)	Data flow between MES (level 3) and ERP (level 4)
+Hướng	Direction
+Dữ liệu	Data
+Cách thực hiện trong hệ thống	How it works in the system
+Trong kỳ	In period
+Lệnh sản xuất, BOM, routing, danh mục vật tư, kho, nhân sự	Production orders, BOM, routing, item master, warehouses, staff
+Dùng chung một cơ sở dữ liệu với ERP: lệnh đã phát hiện ngay ở điều độ, màn hình xưởng; BOM theo phiên bản có hiệu lực; nhân sự và ca từ phân hệ nhân sự	Shares one database with ERP: released orders appear at once in scheduling and the shop-floor screen; BOMs by effective version; staff and shifts from HR
+Sản lượng, tiêu hao, phế phẩm	Output, consumption, scrap
+Ghi nhận tại xưởng lưu thẳng vào sản lượng của lệnh sản xuất (theo ca, chuyền, công đoạn, nguyên nhân lỗi)	Shop-floor records go straight into the production order's output (by shift, line, operation, scrap reason)
+Xuất NVL, nhập bán thành phẩm và thành phẩm theo lệnh	Material issue, receipt of semi-finished and finished goods by order
+Cấp phát, tự trừ NVL theo sản lượng và hoàn thành lệnh tạo phiếu kho, bút toán Nợ 154 / Có 152 và nhập kho theo lô	Material issue, backflush and order completion create stock documents, the debit 154 / credit 152 entries and lot-based receipts
+Chi phí thực tế phục vụ giá thành	Actual costs for product costing
+NVL thực xuất; nhân công và sản xuất chung tính từ giờ làm và giờ máy thực tế × đơn giá của chuyền, điền sẵn khi hoàn thành lệnh	Materials actually issued; labor and overhead computed from actual worked hours and machine hours × the line's rates, pre-filled when completing the order
+Thiết bị → MES	Device → MES
+Số đếm, trạng thái máy, thông số, phiếu cân	Counts, machine state, parameters, weigh tickets
+API có khóa và phạm vi quyền riêng cho từng thiết bị / gateway	API with a key and scope per device / gateway
+Bảo mật	Security
+Phân quyền theo xưởng, vai trò; lưu vết thay đổi	Workshop and role permissions; change tracking
+Vai trò quyết định chức năng; "Quyền theo xưởng" giới hạn chuyền / máy được xem; nhật ký thay đổi lưu người, thời điểm, giá trị cũ → mới của các dữ liệu MES	Roles decide features; "Workshop permissions" limit the lines / machines a user sees; the change log keeps who, when and old → new values of MES data
+Đối soát	Reconciliation
+Đối soát kết quả sản xuất MES với ERP	Reconciling MES production results with ERP
+SL đạt MES	MES good qty
+NVL ghi trên lệnh	Materials on order
+NVL phiếu kho ròng	Net materials per stock docs
+Không có lệnh sản xuất trong kỳ.	No production orders in the period.
+Đối soát: sản lượng ghi nhận ở công đoạn cuối với số lượng hoàn thành và số nhập kho thành phẩm; NVL ghi trên lệnh với tổng phiếu xuất kho ròng (xuất trừ nhập trả) của lệnh.	Reconciliation: output recorded at the last operation vs completed quantity and finished-goods receipts; materials on the order vs the net stock issue documents (issues minus returns) of the order.
+Tích hợp MES – ERP (ISA-95)	MES – ERP integration (ISA-95)
+Xưởng được phép	Allowed workshops
+Chưa có xưởng nào (khai báo ở Danh mục nguồn lực).	No workshops yet (define them in the resource catalog).
+Người dùng được gán xưởng chỉ thấy chuyền / máy thuộc các xưởng đó trên màn hình xưởng, hàng đợi điều độ, bảng Andon và phân công ca. Người dùng không được gán xưởng nào (và quản trị) thấy tất cả.	A user assigned to workshops sees only the lines / machines of those workshops on the shop-floor screen, the dispatch queue, the Andon board and the shift roster. Users with no workshops (and administrators) see everything.
+xem mọi xưởng	sees all workshops
+Bảo trì / sửa máy	Maintenance / repair
+Quản lý / hỗ trợ khác	Supervisor / other support
+Gọi hỗ trợ	Call support
+Quản lý	Supervisor
+Đã gửi cuộc gọi hỗ trợ	Support call sent
+Đã gửi cuộc gọi hỗ trợ.	Support call sent.
+Đã phân công ca	Shift assigned
+Đã lập yêu cầu sửa chữa {0}.	Repair request {0} created.
+Đã lập phiếu bảo dưỡng {0}.	Maintenance order {0} created.
+Đã lưu tài liệu {0} phiên bản {1}.	Document {0} version {1} saved.
+Đã tạo phiên bản {0} (soạn thảo).	Version {0} created (draft).
+Đã gửi duyệt.	Submitted for approval.
+Đã phê duyệt tài liệu.	Document approved.
+Đã từ chối tài liệu.	Document rejected.
+Đã ngừng hiệu lực tài liệu.	Document retired.
+Đã ký duyệt hồ sơ lô điện tử.	Electronic batch record signed.
+Đã lưu quyền theo xưởng. Người dùng không được gán xưởng nào thì xem được mọi xưởng.	Workshop permissions saved. Users with no workshop assigned see every workshop.
+Bạn không có quyền với xưởng này.	You do not have permission for this workshop.
+Không tìm thấy tài liệu.	Document not found.
+Nhập mã và tiêu đề tài liệu.	Enter the document code and title.
+Mã tài liệu và phiên bản đã tồn tại.	The document code and version already exist.
+Chỉ sửa tài liệu đang soạn thảo hoặc bị từ chối; muốn thay đổi hãy tạo phiên bản mới.	Only draft or rejected documents can be edited; create a new version to change it.
+Đã có phiên bản đang soạn thảo hoặc chờ duyệt.	A draft or pending version already exists.
+Chỉ gửi duyệt tài liệu đang soạn thảo.	Only draft documents can be submitted.
+Ghi đường dẫn tệp hoặc nội dung thay đổi trước khi gửi duyệt.	Enter a file path or change description before submitting.
+Chỉ phê duyệt tài liệu đang chờ duyệt.	Only pending documents can be approved.
+Người soạn tài liệu không được tự phê duyệt.	The author cannot approve their own document.
+Chỉ từ chối tài liệu đang chờ duyệt.	Only pending documents can be rejected.
+Chỉ ngừng hiệu lực tài liệu đã phê duyệt.	Only approved documents can be retired.
+Không tìm thấy kế hoạch bảo dưỡng.	Maintenance plan not found.
+Kế hoạch chưa được duyệt hoặc đã ngừng.	The plan is not approved or has been stopped.
+Kế hoạch đã có phiếu bảo dưỡng đang mở.	The plan already has an open maintenance order.
+Không tìm thấy sự cố dừng máy.	Breakdown not found.
+Chỉ lập phiếu sửa chữa cho sự cố dừng máy hoặc bảo trì.	A repair order can only be created for a breakdown or maintenance stop.
+Không tìm thấy cuộc gọi.	Call not found.
+Cuộc gọi đã được xử lý.	The call has already been resolved.
+Chưa đủ điều kiện ký duyệt hồ sơ lô: {0}.	The batch record cannot be signed yet: {0}.
+Hồ sơ lô đã được ký duyệt và dữ liệu không thay đổi.	The batch record is already signed and the data has not changed.
+Có thông số ngoài giới hạn: nhập nhận xét khi ký duyệt.	Some parameters were out of limits: enter a remark when signing.
+Mọi lệnh việc đã hoàn thành	All work jobs completed
+Mọi phiếu kiểm tra chất lượng đã kết luận	All quality inspections concluded
+Không còn sai lệch CCP chưa xử lý	No unresolved CCP deviations
+Không có lô nào đang bị giữ	No lots on hold
+Mọi thông số quy trình trong giới hạn	All process parameters within limits
+Không còn báo cáo không phù hợp (NCR) đang mở	No open nonconformance reports (NCR)
+MES – điều hành sản xuất	MES – production operations
+Dashboard widget	Widget dashboard
+Tự làm mới	Auto refresh
+Không tự làm mới	No auto refresh
+Làm mới 30 giây	Refresh every 30 s
+Làm mới 1 phút	Refresh every 1 min
+Làm mới 5 phút	Refresh every 5 min
+Tùy chỉnh	Customize
+Thêm widget	Add widget
+Áp dụng mẫu bố cục…	Apply a layout template…
+Về mặc định theo vai trò	Reset to role default
+Kéo thả để sắp xếp · dùng nút trên từng widget để đổi kích thước, tùy chọn hoặc xóa. Bố cục lưu riêng cho bạn.	Drag to reorder · use the buttons on each widget to resize, set options or remove. The layout is saved for you only.
+Xong	Done
+Chưa có widget nào. Bấm “Tùy chỉnh” rồi “Thêm widget” hoặc chọn một mẫu bố cục.	No widgets yet. Click “Customize”, then “Add widget”, or pick a layout template.
+Tìm widget...	Find a widget...
+Tùy chọn widget	Widget options
+Tiêu đề hiển thị	Display title
+Chiều rộng	Width
+Chiều cao	Height
+Toàn dòng	Full row
+Vừa	Medium
+Khoảng thời gian	Period
+1 ngày	1 day
+7 ngày	7 days
+14 ngày	14 days
+30 ngày	30 days
+90 ngày	90 days
+180 ngày	180 days
+365 ngày	365 days
+Số dòng hiển thị	Rows shown
+Kiểu hiển thị	Display style
+Bảng	Table
+Lãi gộp tháng này	Gross profit this month
+Doanh thu & chi phí theo tháng	Revenue & cost by month
+Khách hàng doanh thu cao nhất	Top customers by revenue
+Hóa đơn bán quá hạn	Overdue sales invoices
+Tài chính	Finance
+Kho & thương mại	Inventory & trade
+Cơ hội bán hàng đang mở	Open sales opportunities
+Chứng từ chờ phê duyệt	Documents pending approval
+Lệnh trễ hoặc chậm tiến độ	Late or behind-schedule orders
+Sản lượng đạt theo ngày	Good output per day
+Trạng thái chuyền	Line status
+Pareto nguyên nhân dừng máy	Downtime cause Pareto
+Tỷ lệ đạt lần đầu theo công đoạn	First-pass yield by operation
+Cuộc gọi hỗ trợ Andon	Andon support calls
+Yêu cầu NVL đang xử lý	Material requests in progress
+Bảo dưỡng theo giờ chạy sắp đến hạn	Run-hour maintenance coming due
+Nhân sự & bảo trì	HR & maintenance
+Kế hoạch bảo dưỡng quá hạn	Overdue maintenance plans
+Số cảnh báo cần xử lý	Open alerts
+Điều hành	Executive
+Sản xuất & MES	Manufacturing & MES
+Kho & mua hàng	Warehouse & purchasing
+Tháng trước chưa có doanh thu	No revenue last month
+Tháng trước	Last month
+Biên lãi gộp	Gross margin
+Quỹ tiền mặt và tài khoản ngân hàng	Cash on hand and bank accounts
+tối thiểu	minimum
+quy đổi	weighted
+đã hoàn thành	completed
+lỗi	scrap
+sản phẩm	units
+chuyền	lines
+lô đang bị giữ	lots on hold
+chờ duyệt	pending approval
+chờ xuất kho	awaiting issue
+Còn	Remaining
+mất kết nối	disconnected
+nghiêm trọng	critical

@@ -1,0 +1,45 @@
+@model List<EmployeeSkill>
+@{
+    ViewData["Title"] = "Kỹ năng & chứng chỉ"; var can = (bool)ViewBag.CanEdit;
+    var skills = (List<Skill>)ViewBag.Skills; var reqs = (List<SkillRequirement>)ViewBag.Reqs; var emps = (List<Employee>)ViewBag.Emps;
+}
+<partial name="_LaborNav" model="@("skills")" />
+<div class="row g-3">
+    <div class="col-lg-8">
+        <div class="card mb-3"><div class="card-header">Ma trận kỹ năng</div><div class="card-body p-0 table-responsive"><table class="table table-sm mb-0 align-middle">
+            <thead><tr><th>Nhân viên</th>@foreach (var s in skills.Where(s => s.IsActive)) { <th class="text-center">@s.Code</th> }</tr></thead><tbody>
+            @foreach (var e in emps.Where(e => Model.Any(m => m.EmployeeId == e.Id)))
+            {
+                <tr><td>@e.Code <span class="small text-muted">@e.FullName</span></td>
+                @foreach (var s in skills.Where(s => s.IsActive))
+                {
+                    var m = Model.FirstOrDefault(x => x.EmployeeId == e.Id && x.SkillId == s.Id);
+                    <td class="text-center">@if (m != null) { <span class="badge @(m.Expired ? "bg-danger" : m.ExpiryDate != null && m.ExpiryDate < DateTime.Today.AddDays(30) ? "bg-warning text-dark" : "bg-success")" title="@m.CertNo @(m.ExpiryDate != null ? "hết hạn " + m.ExpiryDate.Value.ToString("dd/MM/yyyy") : "")">@m.Level</span> @if (can) { <form asp-action="DeleteEmployeeSkill" asp-route-id="@m.Id" method="post" class="d-inline"><button class="btn btn-sm btn-link p-0 text-muted" title="Xóa">&times;</button></form> } }</td>
+                }</tr>
+            }
+            @if (!Model.Any()) { <tr><td colspan="@(skills.Count + 1)" class="text-center text-muted py-3">Chưa ghi nhận kỹ năng nhân viên nào.</td></tr> }
+        </tbody></table></div><div class="card-footer small text-muted">Số trong ô là cấp độ (1–5). Xanh: còn hiệu lực; vàng: chứng chỉ hết hạn trong 30 ngày; đỏ: đã hết hạn.</div></div>
+        <div class="card"><div class="card-header">Điều kiện tay nghề cho chuyền / công đoạn</div><div class="card-body p-0"><table class="table table-sm mb-0">
+            <thead><tr><th>Kỹ năng</th><th>Chuyền / máy</th><th>Công đoạn</th><th class="num">Cấp tối thiểu</th><th></th></tr></thead><tbody>
+            @foreach (var r in reqs) { <tr><td>@r.Skill?.Code @r.Skill?.Name</td><td>@(r.WorkCenter?.Code ?? "Mọi chuyền")</td><td>@(r.OperationName ?? "Mọi công đoạn")</td><td class="num">@r.MinLevel</td><td>@if (can) { <form asp-action="DeleteRequirement" asp-route-id="@r.Id" method="post"><button class="btn btn-sm btn-link py-0">Xóa</button></form> }</td></tr> }
+            @if (!reqs.Any()) { <tr><td colspan="5" class="text-center text-muted py-3">Chưa khai báo điều kiện.</td></tr> }
+        </tbody></table></div></div>
+    </div>
+    @if (can)
+    {
+        <div class="col-lg-4">
+            <div class="card mb-3"><div class="card-header">Thêm kỹ năng / chứng chỉ</div><div class="card-body"><form asp-action="SaveSkill" method="post" class="row g-2"><div class="col-4"><input name="code" class="form-control form-control-sm" placeholder="Mã" required /></div><div class="col-8"><input name="name" class="form-control form-control-sm" placeholder="Tên kỹ năng" required /></div><div class="col-12"><button class="btn btn-sm btn-primary">Lưu</button></div></form></div></div>
+            <div class="card mb-3"><div class="card-header">Ghi kỹ năng cho nhân viên</div><div class="card-body"><form asp-action="SaveEmployeeSkill" method="post" class="row g-2">
+                <div class="col-12"><select name="employeeId" asp-items="ViewBag.Employees" class="form-select form-select-sm"></select></div>
+                <div class="col-8"><select name="skillId" asp-items="ViewBag.SkillList" class="form-select form-select-sm"></select></div><div class="col-4"><input name="level" type="number" min="1" max="5" value="1" class="form-control form-control-sm" title="Cấp độ" /></div>
+                <div class="col-12"><input name="certNo" class="form-control form-control-sm" placeholder="Số chứng chỉ" /></div>
+                <div class="col-6"><label class="small">Ngày cấp</label><input name="issuedDate" type="date" class="form-control form-control-sm" /></div><div class="col-6"><label class="small">Hết hạn</label><input name="expiryDate" type="date" class="form-control form-control-sm" /></div>
+                <div class="col-12"><button class="btn btn-sm btn-primary">Lưu</button></div></form></div></div>
+            <div class="card"><div class="card-header">Điều kiện tay nghề</div><div class="card-body"><form asp-action="SaveRequirement" method="post" class="row g-2">
+                <div class="col-12"><select name="skillId" asp-items="ViewBag.SkillList" class="form-select form-select-sm"></select></div>
+                <div class="col-12"><select name="workCenterId" asp-items="ViewBag.Centers" class="form-select form-select-sm"><option value="">-- Mọi chuyền / máy --</option></select></div>
+                <div class="col-8"><input name="operationName" class="form-control form-control-sm" placeholder="Công đoạn (nếu có)" /></div><div class="col-4"><input name="minLevel" type="number" min="1" max="5" value="1" class="form-control form-control-sm" title="Cấp tối thiểu" /></div>
+                <div class="col-12"><button class="btn btn-sm btn-primary">Lưu</button></div></form></div></div>
+        </div>
+    }
+</div>

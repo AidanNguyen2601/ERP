@@ -1,0 +1,48 @@
+@model List<ProcessReading>
+@{ ViewData["Title"] = "Thông số quy trình"; var can = (bool)ViewBag.CanEdit; var specs = (List<ProcessSpec>)ViewBag.Specs; bool oos = ViewBag.Oos; int? wcSel = ViewBag.WorkCenterId; }
+<partial name="_CollectNav" model="@("param")" />
+<form method="get" class="toolbar">
+    <select name="workCenterId" asp-items="ViewBag.Centers" class="form-select form-select-sm" style="width:auto"><option value="">-- Mọi chuyền / máy --</option></select>
+    <input name="parameter" value="@ViewBag.Parameter" placeholder="Thông số" class="form-control form-control-sm" style="width:160px" />
+    <label class="small"><input type="checkbox" name="oos" value="true" checked="@oos" /> Chỉ ngoài giới hạn</label>
+    <button class="btn btn-sm btn-outline-secondary">Lọc</button>
+</form>
+<div class="row g-3">
+    <div class="col-lg-8"><div class="card"><div class="card-header">Giá trị đo theo mẻ</div><div class="card-body p-0"><table class="table table-sm mb-0">
+        <thead><tr><th>Thời điểm</th><th>Chuyền / máy</th><th>Lô</th><th>Thông số</th><th class="num">Giá trị</th><th>Nguồn</th><th></th></tr></thead><tbody>
+        @foreach (var r in Model)
+        {
+            <tr class="@(r.OutOfSpec ? "table-danger" : "")"><td class="small">@r.At.ToString("dd/MM HH:mm:ss")</td><td>@r.WorkCenter?.Code</td><td class="small">@r.LotNo</td><td>@r.Parameter</td><td class="num">@r.Value.ToString("0.##") @r.Unit</td><td class="small">@r.Source</td>
+                <td>@if (r.OutOfSpec) { <span class="badge bg-danger">Ngoài giới hạn</span> }</td></tr>
+        }
+        @if (!Model.Any()) { <tr><td colspan="7" class="text-center text-muted py-3">Chưa có dữ liệu.</td></tr> }
+    </tbody></table></div></div></div>
+    <div class="col-lg-4">
+        <div class="card"><div class="card-header">Giới hạn cho phép</div><div class="card-body p-0"><table class="table table-sm mb-0"><tbody>
+            @foreach (var s in specs)
+            {
+                <tr><td>@s.Parameter <div class="small text-muted">@(s.WorkCenter?.Code ?? "Mọi chuyền")@(s.Item != null ? " · " + s.Item.Code : "")</div></td><td class="num">@(s.MinValue?.ToString("0.##") ?? "–") … @(s.MaxValue?.ToString("0.##") ?? "–") @s.Unit</td>
+                    <td>@if (can) { <form asp-action="DeleteSpec" asp-route-id="@s.Id" method="post" data-confirm="Xóa giới hạn này?"><button class="btn btn-sm btn-link py-0">Xóa</button></form> }</td></tr>
+            }
+            @if (!specs.Any()) { <tr><td class="text-center text-muted py-3">Chưa khai báo.</td></tr> }
+        </tbody></table></div></div>
+        @if (can)
+        {
+            <div class="card mt-3"><div class="card-header">Khai báo giới hạn</div><div class="card-body"><form asp-action="SaveSpec" method="post" class="row g-2">
+                <div class="col-8"><input name="parameter" class="form-control form-control-sm" placeholder="Thông số (VD: Nhiệt độ)" required /></div>
+                <div class="col-4"><input name="unit" class="form-control form-control-sm" placeholder="Đơn vị" /></div>
+                <div class="col-6"><input name="minValue" type="number" step="any" class="form-control form-control-sm" placeholder="Giới hạn dưới" /></div>
+                <div class="col-6"><input name="maxValue" type="number" step="any" class="form-control form-control-sm" placeholder="Giới hạn trên" /></div>
+                <div class="col-12"><select name="workCenterId" asp-items="ViewBag.Centers" class="form-select form-select-sm"><option value="">-- Mọi chuyền / máy --</option></select></div>
+                <div class="col-12"><select name="itemId" asp-items="ViewBag.Items" class="form-select form-select-sm"><option value="">-- Mọi sản phẩm --</option></select></div>
+                <div class="col-12"><select name="bomId" asp-items="ViewBag.Boms" class="form-select form-select-sm"><option value="">-- Mọi công thức (BOM) --</option></select></div>
+                <div class="col-6"><input name="target" type="number" step="any" class="form-control form-control-sm" placeholder="Giá trị mục tiêu" /></div>
+                <div class="col-12"><button class="btn btn-sm btn-primary">Lưu</button></div></form></div></div>
+            <div class="card mt-3"><div class="card-header">Nhập giá trị đo</div><div class="card-body"><form asp-action="AddReading" method="post" class="row g-2">
+                <div class="col-12"><select name="workCenterId" asp-items="ViewBag.Centers" class="form-select form-select-sm" required></select></div>
+                <div class="col-7"><input name="parameter" class="form-control form-control-sm" placeholder="Thông số" required /></div>
+                <div class="col-5"><input name="value" type="number" step="any" class="form-control form-control-sm" placeholder="Giá trị" required /></div>
+                <div class="col-12"><button class="btn btn-sm btn-outline-primary">Ghi nhận</button> <span class="small text-muted">gắn vào lệnh việc đang chạy của chuyền nếu có</span></div></form></div></div>
+        }
+    </div>
+</div>

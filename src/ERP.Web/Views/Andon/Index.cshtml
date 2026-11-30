@@ -1,0 +1,52 @@
+@{
+    ViewData["Title"] = "Bảng Andon"; var can = (bool)ViewBag.CanAct;
+    var labels = new[] { "Đang chạy", "Dừng", "Chờ", "Bảo trì", "Chuyền đang chạy", "Chuyền dừng", "Chờ việc", "Đang bảo trì", "Cuộc gọi hỗ trợ", "Lệnh trễ", "CCP chưa xử lý", "IPQC quá hạn", "OEE hôm nay",
+        "Lệnh việc", "Hôm nay", "mục tiêu", "phút", "Xác nhận", "Đã xử lý xong", "Đã nhận", "Không có chuyền nào.", "Cập nhật", "Chưa có việc đang chạy", "đang chờ" };
+    var dict = labels.Distinct().ToDictionary(l => l, l => Lang.T(Context, l));
+}
+@Html.AntiForgeryToken()
+<partial name="_AnalyticsNav" model="@("andon")" />
+<style>
+    #andon .tile { border-radius: .6rem; color: #fff; padding: .75rem 1rem; min-height: 150px; } #andon .kpi { border-radius: .5rem; background: var(--bs-body-bg, #fff); border: 1px solid #dee2e6; padding: .5rem 1rem; }
+    #andon .s1 { background: #198754; } #andon .s2 { background: #dc3545; } #andon .s3 { background: #fd7e14; } #andon .s4 { background: #0aa2c0; } #andon .blink { animation: blink 1s infinite; } @@keyframes blink { 50% { opacity: .55; } }
+</style>
+<div id="andon">
+    <div class="d-flex flex-wrap gap-2 mb-3 align-items-stretch" id="kpis"></div>
+    <div class="row g-3" id="board"></div>
+    @if (can)
+    {
+        <div class="card mt-3"><div class="card-header">Gọi hỗ trợ cho một chuyền</div><div class="card-body"><form asp-action="Raise" method="post" class="row g-2">
+            <div class="col-md-3"><select name="workCenterId" id="callWc" class="form-select form-select-sm"></select></div>
+            <div class="col-md-3"><select name="kind" asp-items="Html.GetEnumSelectList<AndonKind>()" class="form-select form-select-sm"></select></div>
+            <div class="col-md-4"><input name="message" class="form-control form-control-sm" placeholder="Nội dung (nếu có)" /></div><div class="col-md-2"><button class="btn btn-sm btn-danger">Gọi</button></div></form></div></div>
+    }
+    <div class="small text-muted mt-2" id="stamp"></div>
+</div>
+@section Scripts {
+<script>
+var L = @Json.Serialize(dict), CAN = @(can ? "true" : "false");
+function t(s) { return L[s] || s; }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
+function tok() { return document.querySelector('input[name=__RequestVerificationToken]').value; }
+function act(url, id) { fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'RequestVerificationToken': tok(), 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'id=' + id }).then(load); }
+function kpi(label, val, cls) { return '<div class="kpi"><div class="small text-muted">' + esc(label) + '</div><div class="fs-3 ' + (cls || '') + '">' + val + '</div></div>'; }
+function load() {
+    fetch('@Url.Action("Data")', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (d) {
+        document.getElementById('kpis').innerHTML = kpi(t('Chuyền đang chạy'), d.running, 'text-success') + kpi(t('Chuyền dừng'), d.down, d.down ? 'text-danger' : '') + kpi(t('Chờ việc'), d.waiting) + kpi(t('Đang bảo trì'), d.maintenance)
+            + kpi(t('Cuộc gọi hỗ trợ'), d.calls, d.calls ? 'text-danger' : '') + kpi(t('Lệnh trễ'), d.late, d.late ? 'text-danger' : '') + kpi(t('CCP chưa xử lý'), d.ccp, d.ccp ? 'text-danger' : '') + kpi(t('IPQC quá hạn'), d.ipqc, d.ipqc ? 'text-warning' : '')
+            + kpi(t('OEE hôm nay'), d.oee == null ? '–' : Math.round(d.oee * 1000) / 10 + '%');
+        document.getElementById('board').innerHTML = d.lines.map(function (l) {
+            var pct = l.target > 0 ? Math.min(100, Math.round(l.todayGood * 100 / l.target)) : 0;
+            var calls = l.calls.map(function (c) { return '<div class="bg-white text-dark rounded p-1 mt-1 small blink"><b>' + esc(c.kind) + '</b> ' + esc(c.message || '') + ' · ' + c.minutes + ' ' + esc(t('phút')) + (c.acked ? ' · ' + esc(t('Đã nhận')) + ' ' + esc(c.by || '') : '')
+                + (CAN ? ' <button class="btn btn-sm btn-outline-primary py-0" onclick="act(\'@Url.Action("Ack")\',' + c.id + ')">' + esc(t('Xác nhận')) + '</button> <button class="btn btn-sm btn-success py-0" onclick="act(\'@Url.Action("Resolve")\',' + c.id + ')">' + esc(t('Đã xử lý xong')) + '</button>' : '') + '</div>'; }).join('');
+            return '<div class="col-md-6 col-xl-4"><div class="tile s' + l.state + '"><div class="d-flex justify-content-between"><div class="fs-5 fw-bold">' + esc(l.code) + ' ' + esc(l.name) + '</div><div class="fs-6">' + esc(l.stateName) + ' · ' + l.minutes + ' ' + esc(t('phút')) + '</div></div>'
+                + '<div class="small">' + esc(l.detail) + '</div><div class="mt-1">' + (l.job ? esc(l.job) + ' · ' + esc(l.item) + ' · ' + l.good + ' / ' + l.plan : '<span class="opacity-75">' + esc(t('Chưa có việc đang chạy')) + '</span>') + '</div>'
+                + '<div class="small mt-1">' + esc(t('Hôm nay')) + ': ' + l.todayGood + ' / ' + l.target + ' (' + esc(t('mục tiêu')) + ')</div><div class="progress mt-1" style="height:8px"><div class="progress-bar bg-light" style="width:' + pct + '%"></div></div>' + calls + '</div></div>';
+        }).join('') || '<div class="alert alert-light border">' + esc(t('Không có chuyền nào.')) + '</div>';
+        var sel = document.getElementById('callWc'); if (sel && !sel.options.length) sel.innerHTML = d.lines.map(function (l) { return '<option value="' + l.id + '">' + esc(l.code) + ' – ' + esc(l.name) + '</option>'; }).join('');
+        document.getElementById('stamp').textContent = t('Cập nhật') + ' ' + d.at;
+    }).catch(function () { });
+}
+load(); setInterval(load, 10000);
+</script>
+}

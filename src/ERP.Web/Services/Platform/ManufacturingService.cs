@@ -90,7 +90,8 @@ public class ManufacturingService
     private readonly ProductionService _prod;
     private readonly BomService _boms;
     private readonly CurrentUser _user;
-    public ManufacturingService(ErpDbContext db, InventoryService inv, ProductionService prod, BomService boms, CurrentUser user) { _db = db; _inv = inv; _prod = prod; _boms = boms; _user = user; }
+    private readonly NotificationService _notify;
+    public ManufacturingService(ErpDbContext db, InventoryService inv, ProductionService prod, BomService boms, CurrentUser user, NotificationService notify) { _db = db; _inv = inv; _prod = prod; _boms = boms; _user = user; _notify = notify; }
 
     /// <summary>Tiến độ lệnh (0–100): trung bình sản lượng đạt của các công đoạn so với số lượng lệnh; lệnh không có routing tính theo sản lượng ghi nhận / số lượng hoàn thành</summary>
     public static int Progress(ProductionOrder po)
@@ -102,7 +103,7 @@ public class ManufacturingService
     }
 
     // ------------------------------------------------------------------ Sản lượng theo ca / công đoạn
-    public async Task<ProductionOutput> AddOutputAsync(ProductionOrder po, int? operationId, DateTime date, string shift, int? workCenterId, decimal good, decimal scrap, decimal minutes, int workers, string source = "Nhập tay", int? ticketId = null, string? note = null)
+    public async Task<ProductionOutput> AddOutputAsync(ProductionOrder po, int? operationId, DateTime date, string shift, int? workCenterId, decimal good, decimal scrap, decimal minutes, int workers, string source = "Nhập tay", int? ticketId = null, string? note = null, WorkJob? job = null, int? scrapReasonId = null)
     {
         if (po.Status is not (ProductionStatus.Released or ProductionStatus.InProgress)) throw new BusinessException("Chỉ ghi nhận sản lượng cho lệnh đã phát và chưa hoàn thành.");
         if (good < 0 || scrap < 0 || minutes < 0) throw new BusinessException("Số lượng và thời gian không âm.");
@@ -116,7 +117,8 @@ public class ManufacturingService
         var o2 = new ProductionOutput
         {
             ProductionOrderId = po.Id, ProductionOperationId = op?.Id, Date = date, Shift = shift, WorkCenterId = workCenterId, GoodQty = good, ScrapQty = scrap,
-            Minutes = minutes, Workers = Math.Max(1, workers), Source = source, ScaleTicketId = ticketId, Note = note, CreatedById = _user.Id, BranchId = po.BranchId
+            Minutes = minutes, Workers = Math.Max(1, workers), Source = source, ScaleTicketId = ticketId, Note = note, CreatedById = _user.Id, BranchId = po.BranchId,
+            ScrapReasonId = scrap > 0 ? scrapReasonId : null
         };
         _db.ProductionOutputs.Add(o2);
         if (op != null)
@@ -127,12 +129,62 @@ public class ManufacturingService
             if (op.Status == OperationStatus.Done) op.FinishedAt = date;
         }
         await _db.SaveChangesAsync();
+        // Tự trừ NVL theo sản lượng ở công đoạn cuối (hoặc khi lệnh không có routing)
+        if (po.AutoBackflush && (op == null || po.Operations.All(x => x.Seq <= op.Seq))) await BackflushAsync(po, job, good + scrap);
         return o2;
     }
 
     /// <summary>Số lượng thành phẩm đạt ghi nhận: công đoạn cuối nếu có routing, ngược lại tổng sản lượng đạt</summary>
     public static decimal RecordedGood(ProductionOrder po) =>
         po.Operations.Any() ? po.Operations.OrderBy(o => o.Seq).Last().GoodQty : po.Outputs.Sum(o => o.GoodQty);
+
+
+    // ------------------------------------------------------------------ Tự trừ NVL theo sản lượng (backflush)
+    /// <summary>Số lượng có thể xuất của NVL trong kho: hàng theo lô chỉ tính lô còn hạn dùng</summary>
+    public async Task<decimal> AvailableAsync(Item item, int warehouseId)
+    {
+        var level = await _db.StockLevels.Where(s => s.ItemId == item.Id && s.WarehouseId == warehouseId).SumAsync(s => (decimal?)s.Quantity) ?? 0;
+        if (!StockTracker.IsTracked(item)) return level;
+        var lots = await _db.StockLots.Where(l => l.ItemId == item.Id && l.WarehouseId == warehouseId && l.Quantity > 0).ToListAsync();
+        var usable = lots.Where(l => l.ExpiryDate == null || l.ExpiryDate.Value.Date >= DateTime.Today).Sum(l => l.Quantity);
+        return usable + Math.Max(0, level - lots.Sum(l => l.Quantity));
+    }
+
+    /// <summary>Trừ NVL theo định mức cho số lượng vừa sản xuất (đạt + lỗi). Chỉ xuất phần còn thiếu so với định mức, không vượt tồn; thiếu tồn thì báo cho kho và xưởng.
+    /// Ghi liên kết lô NVL đã xuất với lô thành phẩm của mẻ để truy xuất.</summary>
+    public async Task<InventoryDoc?> BackflushAsync(ProductionOrder po, WorkJob? job, decimal units)
+    {
+        if (!po.AutoBackflush || units <= 0 || po.Quantity <= 0 || po.MaterialWarehouseId == null || po.Status is not (ProductionStatus.Released or ProductionStatus.InProgress)) return null;
+        if (!_db.Entry(po).Collection(p => p.Lines).IsLoaded) await _db.Entry(po).Collection(p => p.Lines).LoadAsync();
+        var wh = po.MaterialWarehouseId.Value;
+        var ids = po.Lines.Select(l => l.ItemId).ToList();
+        var items = await _db.Items.Where(i => ids.Contains(i.Id)).ToDictionaryAsync(i => i.Id);
+        var take = new List<(int, decimal, decimal)>(); var short1 = new List<string>();
+        foreach (var l in po.Lines)
+        {
+            var need = Math.Min(Math.Round(l.RequiredQty / po.Quantity * units, 3), l.RequiredQty - l.IssuedQty);
+            if (need <= 0) continue;
+            var avail = await AvailableAsync(items[l.ItemId], wh);
+            if (avail < need) { short1.Add($"{items[l.ItemId].Code} thiếu {(need - Math.Max(0, avail)).ToQty()}"); need = Math.Floor(Math.Max(0, avail) * 1000) / 1000; }
+            if (need > 0) take.Add((l.ItemId, need, 0m));
+        }
+        if (short1.Count > 0)
+            await _notify.NotifyAsync(new[] { AppRoles.Warehouse, AppRoles.Production, AppRoles.Admin }, null, $"Backflush lệnh {po.Number}: thiếu tồn NVL", string.Join("; ", short1), $"/Material", "danger", "MES");
+        if (take.Count == 0) return null;
+        var doc = await _inv.CreateAndPostAsync(InvDocType.Issue, DateTime.Today, wh, DocOrigin.Production, po.Number, po.Id, null, $"Tự trừ NVL theo sản lượng lệnh {po.Number}", take, _user.Id);
+        foreach (var l in po.Lines)
+        {
+            var dl = doc.Lines.Where(x => x.ItemId == l.ItemId).ToList();
+            if (dl.Count == 0) continue;
+            l.IssuedQty += dl.Sum(x => x.Quantity); l.Cost += dl.Sum(x => x.Amount);
+        }
+        po.MaterialCost = po.Lines.Sum(l => l.Cost);
+        if (po.Status == ProductionStatus.Released) po.Status = ProductionStatus.InProgress;
+        foreach (var m in await _db.StockLotMoves.Where(m => m.InventoryDocId == doc.Id && m.Quantity < 0).ToListAsync())
+            _db.LotLinks.Add(new LotLink { ProductionOrderId = po.Id, WorkJobId = job?.Id, FgLotNo = job?.LotNo, FgItemId = po.ItemId, ItemId = m.ItemId, RmLotNo = m.LotNo, Qty = -m.Quantity, Source = "Backflush", UserName = _user.Name });
+        await _db.SaveChangesAsync();
+        return doc;
+    }
 
     // ------------------------------------------------------------------ Xuất bổ sung / trả lại nguyên vật liệu
     public async Task<InventoryDoc> ExtraIssueAsync(ProductionOrder po, int lineId, decimal qty, DateTime date)
@@ -192,6 +244,7 @@ public class ManufacturingService
         if (po.Status != ProductionStatus.Completed) throw new BusinessException("Chỉ đóng lệnh đã hoàn thành.");
         var open = await _db.ProductionOrders.AnyAsync(p => p.ParentOrderId == po.Id && p.Status != ProductionStatus.Completed && p.Status != ProductionStatus.Closed && p.Status != ProductionStatus.Cancelled);
         if (open) throw new BusinessException("Còn lệnh sản xuất bán thành phẩm chưa hoàn thành.");
+        if (await _db.WorkJobs.AnyAsync(j => j.ProductionOrderId == po.Id && (j.Status == WorkJobStatus.Dispatched || j.Status == WorkJobStatus.InProgress))) throw new BusinessException("Còn lệnh việc tại xưởng chưa hoàn thành hoặc chưa hủy.");
         po.Status = ProductionStatus.Closed; po.ClosedDate = DateTime.Today;
         await _db.SaveChangesAsync();
     }

@@ -1,0 +1,21 @@
+@model List<IpqcTask>
+@{ ViewData["Title"] = "Kiểm tra trong quá trình (IPQC)"; var can = (bool)ViewBag.CanQc; int plans = ViewBag.PlansWithFreq; }
+<partial name="_QcMesNav" model="@("ipqc")" />
+<div class="row g-2 mb-3">
+    <div class="col-md-3"><div class="card"><div class="card-body py-2"><div class="small text-muted">Lượt kiểm đang theo dõi</div><div class="fs-4">@Model.Count</div></div></div></div>
+    <div class="col-md-3"><div class="card"><div class="card-body py-2"><div class="small text-muted">Đến hạn</div><div class="fs-4 text-warning">@Model.Count(t => t.State == "due")</div></div></div></div>
+    <div class="col-md-3"><div class="card"><div class="card-body py-2"><div class="small text-muted">Quá hạn</div><div class="fs-4 text-danger">@Model.Count(t => t.State == "overdue")</div></div></div></div>
+    <div class="col-md-3"><div class="card"><div class="card-body py-2"><div class="small text-muted">Kế hoạch có tần suất</div><div class="fs-4">@plans</div></div></div></div>
+</div>
+<div class="card"><div class="card-body p-0"><table class="table table-sm mb-0 align-middle">
+    <thead><tr><th>Lệnh việc</th><th>Sản phẩm</th><th>Công đoạn</th><th>Chuyền</th><th>Lô</th><th>Kế hoạch kiểm</th><th class="num">Tần suất (phút)</th><th>Lần kiểm gần nhất</th><th>Hạn kế tiếp</th><th>Trạng thái</th><th></th></tr></thead><tbody>
+    @foreach (var t in Model)
+    {
+        <tr class="@(t.State == "overdue" ? "table-danger" : t.State == "due" ? "table-warning" : "")"><td>@t.Job.Number</td><td class="small">@t.Job.ProductionOrder?.Item?.Name</td><td class="small">@t.Job.Operation?.Name</td><td>@t.Job.WorkCenter?.Code</td><td class="small">@t.Job.LotNo</td>
+            <td>@t.Plan.Code <span class="small text-muted">@t.Plan.Name</span>@if (t.Plan.HoldLot) { <span class="badge bg-secondary ms-1">Giữ lô</span> }</td><td class="num">@t.Plan.FrequencyMinutes</td><td class="small">@(t.Last?.ToString("dd/MM HH:mm") ?? "chưa kiểm")</td><td class="small">@t.Due.ToString("dd/MM HH:mm")</td>
+            <td><span class="badge @(t.State == "overdue" ? "bg-danger" : t.State == "due" ? "bg-warning text-dark" : "bg-success")">@(t.State == "overdue" ? "Quá hạn" : t.State == "due" ? "Đến hạn" : "Còn hạn")</span>@if (t.State == "overdue") { <span class="small text-muted"> @t.LateMinutes phút</span> }</td>
+            <td>@if (t.OpenDraftId != null) { <a asp-controller="QcInspections" asp-action="Edit" asp-route-id="@t.OpenDraftId" class="btn btn-sm btn-outline-primary py-0">Mở phiếu nháp</a> }
+                else if (can) { <form asp-action="CreateIpqc" method="post"><input type="hidden" name="jobId" value="@t.Job.Id" /><input type="hidden" name="planId" value="@t.Plan.Id" /><button class="btn btn-sm btn-primary py-0">Lập phiếu kiểm</button></form> }</td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="11" class="text-center text-muted py-3">Không có lệnh việc nào cần kiểm. Đặt tần suất cho kế hoạch kiểm tra công đoạn "Trong quá trình sản xuất" để hệ thống nhắc lịch kiểm.</td></tr> }
+</tbody></table></div><div class="card-footer small text-muted">Lịch kiểm tính từ lần lập phiếu gần nhất của cùng kế hoạch (hoặc từ lúc bắt đầu lệnh việc). Phiếu kiểm lập tại đây chép tiêu chí và cỡ mẫu từ kế hoạch; kế hoạch bật "Giữ lô" sẽ khóa lô cho tới khi kết luận Đạt.</div></div>

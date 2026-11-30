@@ -27,8 +27,18 @@
             <div class="meta">Định mức <a asp-controller="Boms" asp-action="Details" asp-route-id="@Model.BomId">@bom.Code</a> (v@(bom.VersionNo)) · NVL từ @Model.MaterialWarehouse?.Name → TP vào @Model.FinishedWarehouse?.Name · @Model.StartDate.ToDate() → @Model.DueDate.ToDate()
                 @(Model.SalesOrder != null ? " · Phục vụ đơn " + Model.SalesOrder.Number : "") · Lập bởi @(Model.CreatedBy?.FullName ?? "Hệ thống")@(Model.ApprovedAt != null ? $" · Duyệt {Model.ApprovedAt.ToDate()}" : "")@(Model.ClosedDate != null ? $" · Đóng {Model.ClosedDate.ToDate()}" : "")</div>
             @if (parent != null) { <div class="meta">Bán thành phẩm cho lệnh <a asp-action="Details" asp-route-id="@parent.Id">@parent.Number</a></div> }
+            <div class="meta mt-1">Ưu tiên: <span class="badge @(Model.Priority >= OrderPriority.High ? "bg-danger" : "bg-secondary")">@Model.Priority.GetDisplayName()</span>
+                @if (can && Model.Status is not (ProductionStatus.Completed or ProductionStatus.Closed or ProductionStatus.Cancelled)) { <form asp-action="SetPriority" asp-route-id="@Model.Id" method="post" class="d-inline-flex gap-1 ms-2"><select name="priority" asp-items="Html.GetEnumSelectList<OrderPriority>()" class="form-select form-select-sm py-0" style="width:auto"></select><button class="btn btn-sm btn-light border py-0">Đổi</button></form><script>document.querySelector('select[name=priority]').value='@((int)Model.Priority)';</script> }
+                · <a asp-controller="Mes" asp-action="Allocation" asp-route-orderId="@Model.Id">Phân bổ nguồn lực</a></div>
             @if (!string.IsNullOrWhiteSpace(Model.Note)) { <div>@Model.Note</div> }</div>
         <div class="actions">
+            @if (Model.Status is ProductionStatus.Released or ProductionStatus.InProgress) { <a asp-controller="Dispatch" asp-action="Index" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-secondary">Điều độ xuống xưởng</a> }
+            @if (Model.Status is ProductionStatus.Released or ProductionStatus.InProgress)
+            {
+                <a asp-controller="Material" asp-action="Create" asp-route-orderId="@Model.Id" class="btn btn-sm btn-outline-secondary">Yêu cầu NVL</a>
+                @if (can) { <form asp-controller="Material" asp-action="Backflush" method="post" class="d-inline"><input type="hidden" name="orderId" value="@Model.Id" /><input type="hidden" name="on" value="@(Model.AutoBackflush ? "false" : "true")" /><input type="hidden" name="returnUrl" value="@Context.Request.Path" /><button class="btn btn-sm @(Model.AutoBackflush ? "btn-success" : "btn-outline-secondary")" title="Tự trừ NVL theo định mức khi ghi nhận sản lượng ở công đoạn cuối">Tự trừ NVL: @(Model.AutoBackflush ? "Bật" : "Tắt")</button></form> }
+            }
+            @if (Model.Status is ProductionStatus.Completed) { <a asp-controller="Dispatch" asp-action="Close" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-secondary">Kiểm tra đóng lệnh</a> }
             @if (Model.Status is ProductionStatus.InProgress or ProductionStatus.Completed or ProductionStatus.Closed)
             { <partial name="_QcButton" model="@(new QcLink("productionId", Model.Id, Model.Number, new List<(int, string)> { (Model.ItemId, Model.Item?.Name ?? "") }))" /> }
             @if (can && Model.Status == ProductionStatus.Draft) { <form asp-action="Submit" asp-route-id="@Model.Id" method="post"><button class="btn btn-sm btn-outline-primary">Gửi duyệt</button></form> }
@@ -83,6 +93,7 @@
                 <form asp-action="Complete" asp-route-id="@Model.Id" method="post" class="row g-2" data-confirm="Hoàn thành lệnh và nhập kho?">
                     <div class="col-6"><label class="form-label small">Ngày hoàn thành</label><input type="date" name="date" value="@DateTime.Today.Iso()" class="form-control form-control-sm" /></div>
                     <div class="col-6"><label class="form-label small">SL đạt (đã ghi nhận @recorded.ToQty())</label><input type="number" step="0.001" name="completedQty" value="@((recorded > 0 ? recorded : Model.Quantity).Raw())" class="form-control form-control-sm" /></div>
+                    @if (ViewBag.CostNote != null) { <div class="col-12"><div class="alert alert-info py-1 small mb-0">@ViewBag.CostNote</div></div> }
                     <div class="col-6"><label class="form-label small">Chi phí nhân công</label><input type="number" step="1000" name="labor" value="@(((decimal)ViewBag.StdLabor).Raw())" class="form-control form-control-sm" /></div>
                     <div class="col-6"><label class="form-label small">Chi phí SX chung</label><input type="number" step="1000" name="overhead" value="@(((decimal)ViewBag.StdOverhead).Raw())" class="form-control form-control-sm" /></div>
                     <div class="col-12"><button class="btn btn-sm btn-success">Hoàn thành</button> <span class="small text-muted">Mặc định theo @(bom.Operations.Any() ? "quy trình (routing)" : "định mức"), sửa theo thực tế.</span></div>

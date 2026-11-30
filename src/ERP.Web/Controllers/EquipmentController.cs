@@ -76,6 +76,7 @@ public class EquipmentController : ErpControllerBase
         if (e.Id == 0) Db.Equipments.Add(e);
         e.Code = model.Code; e.Name = model.Name.Trim(); e.Model = model.Model; e.Manufacturer = model.Manufacturer; e.SerialNo = model.SerialNo; e.FixedAssetId = model.FixedAssetId;
         e.WorkCenterId = model.WorkCenterId; e.Department = model.Department; e.Location = model.Location; e.Criticality = model.Criticality; e.InstallDate = model.InstallDate;
+        e.InitialRunHours = Math.Max(0, model.InitialRunHours);
         e.WarrantyUntil = model.WarrantyUntil; e.ExpenseAccountId = model.ExpenseAccountId; e.Note = model.Note;
         if (model.Status != e.Status && (e.Id == 0 || !Db.MaintenanceOrders.Any(o => o.EquipmentId == e.Id && o.Status == MaintenanceStatus.InProgress))) e.Status = model.Status;
         await Db.SaveChangesAsync();

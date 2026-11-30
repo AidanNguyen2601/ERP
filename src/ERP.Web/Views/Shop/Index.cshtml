@@ -1,0 +1,48 @@
+@{
+    ViewData["Title"] = "Màn hình xưởng";
+    var can = (bool)ViewBag.CanEdit;
+    var centers = (List<WorkCenter>)ViewBag.Centers;
+    // Nhãn dùng trong JavaScript – dịch phía máy chủ theo ngôn ngữ đang chọn
+    var labels = new[] { "Chạy", "Dừng", "Chờ", "Bảo trì", "Đang chạy", "Bắt đầu", "Ghi đạt", "Ghi lỗi", "Hoàn thành", "Dừng máy", "Chạy lại", "Chọn nguyên nhân dừng", "Hủy", "Đạt", "Lỗi", "Kế hoạch", "Số lượng",
+        "Chưa có lệnh việc nào được phát cho chuyền này.", "Trực tuyến", "Ngoại tuyến – dữ liệu được lưu trên máy và sẽ tự đồng bộ", "thao tác chờ đồng bộ", "Đồng bộ", "Đã đồng bộ", "Bị từ chối", "Chọn chuyền / máy",
+        "Thông số quy trình", "Giá trị", "Ghi thông số", "Quét mã (lô, vật tư, thành phẩm, lệnh việc)", "Quét camera", "Trình duyệt không hỗ trợ quét camera – dùng máy quét mã vạch hoặc gõ mã.", "Hôm nay", "Trễ",
+        "Chưa nhận được dữ liệu và chưa có bản lưu trên máy.", "Đã lưu thao tác trên máy", "Hoàn thành lệnh việc này?", "Chạy lại máy?", "Ngoài giới hạn", "Thông số", "Lô", "Ca", "Từ", "Lệnh việc", "Chuyền / máy",
+        "Dừng từ", "Thao tác bị từ chối", "Xóa", "Chờ", "Nguyên nhân lỗi", "Chọn nguyên nhân phế phẩm", "Hướng dẫn công việc", "Cần xác nhận đã đọc", "Đã đọc và hiểu", "Nhân sự", "Mã nhân viên", "Vào việc", "Ra việc", "Quan trọng", "Đọc hướng dẫn trước khi bắt đầu", "Đã gửi cuộc gọi hỗ trợ" };
+    var dict = labels.Distinct().ToDictionary(l => l, l => Lang.T(Context, l));
+}
+@Html.AntiForgeryToken()
+<partial name="_CollectNav" model="@("shop")" />
+<style>
+    #shop .big { min-height: 52px; font-size: 1.05rem; }
+    #shop .jobcard { border-left: 6px solid #6c757d; } #shop .jobcard.run { border-left-color: #198754; } #shop .jobcard.late { border-left-color: #dc3545; }
+    #shop .banner { border-radius: .5rem; padding: .75rem 1rem; color: #fff; } #shop .reasonbtn { min-height: 56px; }
+    #shop #toast { position: fixed; right: 12px; bottom: 12px; z-index: 2000; max-width: 420px; }
+</style>
+<div id="shop" data-can="@(can ? "1" : "0")">
+    <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+        <select id="wcSel" class="form-select big" style="width:auto;min-width:260px"></select>
+        <span id="net" class="badge"></span><span id="pending" class="badge bg-warning text-dark d-none"></span>
+        <a asp-controller="Material" asp-action="Create" class="btn btn-outline-primary btn-sm">Yêu cầu NVL</a>
+        <span class="small ms-2">Gọi hỗ trợ:</span> <button class="btn btn-outline-danger btn-sm" data-andon="1" type="button">Bảo trì</button><button class="btn btn-outline-danger btn-sm" data-andon="2" type="button">Chất lượng</button><button class="btn btn-outline-danger btn-sm" data-andon="3" type="button">Vật tư</button><button class="btn btn-outline-danger btn-sm" data-andon="4" type="button">Quản lý</button>
+        <button id="syncBtn" class="btn btn-outline-secondary btn-sm d-none" type="button">Đồng bộ</button>
+        <span id="stamp" class="small text-muted ms-auto"></span>
+    </div>
+    <div id="banner"></div>
+    <div id="reasons" class="card my-2 d-none"><div class="card-header d-flex justify-content-between"><span>Chọn nguyên nhân dừng</span><button type="button" class="btn btn-sm btn-outline-secondary" id="reasonCancel">Hủy</button></div><div class="card-body"><div id="reasonGrid" class="row g-2"></div></div></div>
+    <div class="row g-3 mt-1">
+        <div class="col-lg-8"><div id="jobs"></div></div>
+        <div class="col-lg-4">
+            <div class="card mb-3"><div class="card-header">Quét mã (lô, vật tư, thành phẩm, lệnh việc)</div><div class="card-body">
+                <div class="input-group"><input id="scanIn" class="form-control big" autocomplete="off" inputmode="none" /><button id="scanBtn" class="btn btn-outline-primary big" type="button">Quét camera</button></div>
+                <video id="scanVid" class="w-100 mt-2 d-none" playsinline muted></video></div></div>
+            <div class="card"><div class="card-header">Thông số quy trình</div><div class="card-body"><div id="paramBox"></div></div></div>
+        </div>
+    </div>
+    <div id="rejected" class="mt-3"></div>
+</div>
+<div id="toast"></div>
+@section Scripts {
+<script>window.SHOP = { labels: @Json.Serialize(dict), stateUrl: '@Url.Action("State", "Shop")', syncUrl: '@Url.Action("Sync", "Shop")', tokenUrl: '@Url.Action("Token", "Shop")', wc: @(ViewBag.WorkCenterId == null ? "null" : ViewBag.WorkCenterId.ToString()),
+    centers: @Json.Serialize(centers.Select(c => new { id = c.Id, name = c.Code + " – " + c.Name })) };</script>
+<script src="~/js/shop.js" asp-append-version="true"></script>
+}

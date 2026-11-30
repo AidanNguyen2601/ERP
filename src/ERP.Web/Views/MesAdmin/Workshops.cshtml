@@ -1,0 +1,15 @@
+@model List<AppUser>
+@{ ViewData["Title"] = "Quyền theo xưởng"; var shops = (List<WorkCenter>)ViewBag.Shops; var access = (Dictionary<int, HashSet<int>>)ViewBag.Access; }
+<div class="subnav"><a asp-controller="Integration" asp-action="Index">Tích hợp ERP</a><a class="active" asp-controller="MesAdmin" asp-action="Workshops">Quyền theo xưởng</a></div>
+<div class="card"><div class="card-body p-0"><table class="table table-sm mb-0 align-middle">
+    <thead><tr><th>Người dùng</th><th>Vai trò</th><th>Xưởng được phép</th><th></th></tr></thead><tbody>
+    @foreach (var u in Model)
+    {
+        var mine = access.GetValueOrDefault(u.Id) ?? new HashSet<int>();
+        <tr><td>@u.Username <span class="small text-muted">@u.FullName</span></td><td class="small">@AppRoles.DisplayName(u.Role)</td>
+            <td colspan="2"><form asp-action="SaveWorkshops" method="post" class="d-flex flex-wrap gap-3 align-items-center"><input type="hidden" name="userId" value="@u.Id" />
+                @foreach (var s in shops) { <label class="small"><input type="checkbox" name="workshopIds" value="@s.Id" checked="@mine.Contains(s.Id)" /> @s.Code – @s.Name</label> }
+                @if (!shops.Any()) { <span class="text-muted small">Chưa có xưởng nào (khai báo ở Danh mục nguồn lực).</span> }
+                <button class="btn btn-sm btn-primary">Lưu</button>@if (!mine.Any()) { <span class="small text-muted">xem mọi xưởng</span> }</form></td></tr>
+    }
+</tbody></table></div><div class="card-footer small text-muted">Người dùng được gán xưởng chỉ thấy chuyền / máy thuộc các xưởng đó trên màn hình xưởng, hàng đợi điều độ, bảng Andon và phân công ca. Người dùng không được gán xưởng nào (và quản trị) thấy tất cả.</div></div>

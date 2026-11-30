@@ -1,0 +1,56 @@
+@model List<ProductionOperation>
+@{
+    ViewData["Title"] = "Phân bổ nguồn lực"; var can = (bool)ViewBag.CanEdit; var conflicts = (List<ERP.Web.Services.ConflictItem>)ViewBag.Conflicts;
+    var centers = (List<WorkCenter>)ViewBag.Centers; var tools = (List<WorkCenter>)ViewBag.Tools; var emps = (List<Employee>)ViewBag.Employees; var stds = (List<ResourceStandard>)ViewBag.Stds;
+    var shortage = (Dictionary<int, List<string>>)ViewBag.Shortage;
+}
+<partial name="_MesNav" model="@("alloc")" />
+@if (conflicts.Any())
+{
+    <div class="card border-danger mb-3"><div class="card-header bg-danger text-white py-1">Xung đột nguồn lực (@conflicts.Count(c => c.Level == "error") lỗi, @conflicts.Count(c => c.Level != "error") cảnh báo)</div><div class="card-body p-0"><table class="table table-sm mb-0"><tbody>
+        @foreach (var c in conflicts) { <tr><td style="width:90px"><span class="badge @(c.Level == "error" ? "bg-danger" : "bg-warning text-dark")">@(c.Level == "error" ? "Xung đột" : "Cảnh báo")</span></td><td class="small">@c.Kind</td><td class="small">@c.Message</td>
+            <td class="text-end">@if (c.OrderId != null) { <a class="small" asp-action="Allocation" asp-route-orderId="@c.OrderId">Mở lệnh</a> }</td></tr> }
+    </tbody></table></div></div>
+}
+else { <div class="alert alert-success py-2 small">Không phát hiện xung đột nguồn lực trong lịch hiện tại.</div> }
+<div class="card"><div class="card-header d-flex justify-content-between"><span>@Lang.T(Context, "Công đoạn đang mở") @if (ViewBag.OrderId != null) { <a class="small ms-2" asp-action="Allocation">Xem tất cả</a> }</span><span class="small text-muted">Gán chuyền / máy, khuôn và nhân sự cho từng công đoạn</span></div>
+<div class="card-body p-0"><div class="table-responsive"><table class="table table-sm mb-0">
+    <thead><tr><th>Lệnh</th><th>Công đoạn</th><th>Lịch dự kiến</th><th>Chuyền / máy</th><th>Khuôn / công cụ</th><th>Nhân sự (định biên)</th><th></th></tr></thead><tbody>
+    @foreach (var o in Model)
+    {
+        var need = o.WorkCenter != null && o.ProductionOrder != null ? ERP.Web.Services.AllocationService.RequiredCrew(o.WorkCenter, o.ProductionOrder.ItemId, stds) : 0;
+        <tr><td><a asp-controller="Production" asp-action="Details" asp-route-id="@o.ProductionOrderId">@o.ProductionOrder?.Number</a>
+                <div class="small text-muted">@o.ProductionOrder?.Item?.Name</div>@if (shortage.ContainsKey(o.ProductionOrderId)) { <span class="badge bg-warning text-dark">Thiếu NVL</span> }</td>
+            <td>@o.Seq. @o.Name <span class="badge bg-light text-dark border">@o.Status.GetDisplayName()</span>@if (can) { <form id="fo@o.Id" asp-action="Assign" asp-route-id="@o.Id" method="post"></form> }</td>
+            <td class="small text-nowrap">@(o.PlannedStart != null ? o.PlannedStart.Value.ToString("dd/MM HH:mm") + " – " + o.PlannedEnd?.ToString("dd/MM HH:mm") : "chưa lập lịch") @if (o.Locked) { <i class="bi bi-lock-fill text-primary" title="Đã khóa (kéo thả)"></i> }</td>
+            @if (can)
+            {
+                <td><select form="fo@o.Id" name="workCenterId" class="form-select form-select-sm"><option value="">--</option>@foreach (var c in centers) { <option value="@c.Id" selected="@(c.Id == o.WorkCenterId)">@c.Code @c.Name</option> }</select></td>
+                <td><select form="fo@o.Id" name="toolId" class="form-select form-select-sm"><option value="">--</option>@foreach (var c in tools) { <option value="@c.Id" selected="@(c.Id == o.ToolId)">@c.Code @c.Name</option> }</select></td>
+                <td style="min-width:240px"><select form="fo@o.Id" name="employeeIds" multiple size="3" class="form-select form-select-sm" data-op="@o.Id">@foreach (var e in emps) { <option value="@e.Id" selected="@o.Crew.Any(c => c.EmployeeId == e.Id)">@e.Code @e.FullName</option> }</select>
+                    <div class="small text-muted">@o.Crew.Count@(need > 0 ? "/" + need : "") người <a href="#" class="avail" data-op="@o.Id">xem ai rảnh</a></div></td>
+                <td><button form="fo@o.Id" class="btn btn-sm btn-primary">Lưu</button></td>
+            }
+            else
+            {
+                <td>@o.WorkCenter?.Code</td><td>@o.Tool?.Code</td><td class="small">@string.Join(", ", o.Crew.Select(c => c.Employee?.FullName))</td><td></td>
+            }
+        </tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="7" class="text-center text-muted py-3">Không có công đoạn đang mở.</td></tr> }
+</tbody></table></div></div></div>
+<div class="small text-muted mt-2">Xung đột được kiểm tra trên lịch dự kiến: trùng giờ trên cùng máy / chuyền, trùng khuôn, nhân sự gán trùng giờ hoặc đang nghỉ phép đã duyệt, thiếu định biên, nguồn lực đang dừng / hỏng, sai thứ tự công đoạn. Lưu phân bổ vẫn được khi còn xung đột – người lập kế hoạch quyết định.</div>
+@section Scripts {
+<script>
+document.querySelectorAll('.avail').forEach(function (a) {
+  a.addEventListener('click', function (e) {
+    e.preventDefault();
+    var op = a.dataset.op, sel = document.querySelector('select[data-op="' + op + '"]');
+    fetch('@Url.Action("Availability")?opId=' + op, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (list) {
+      var m = {}; list.forEach(function (x) { m[x.id] = x.note; });
+      Array.prototype.forEach.call(sel.options, function (o) { var n = m[o.value]; o.text = o.text.replace(/ — .*$/, '') + (n ? ' — ' + n : ''); o.style.color = n ? '#dc3545' : ''; });
+    });
+  });
+});
+</script>
+}

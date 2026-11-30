@@ -83,6 +83,7 @@ public class QcPlansController : ErpControllerBase
         target.Code = model.Code; target.Name = model.Name.Trim(); target.Stage = model.Stage; target.ItemId = model.ItemId; target.ItemType = model.ItemType;
         target.SamplePct = model.SamplePct; target.Note = model.Note; target.IsActive = model.IsActive;
         target.SamplingMethod = model.SamplingMethod; target.AqlValue = model.SamplingMethod == QcSamplingMethod.Aql ? model.AqlValue : null; target.FixedSampleQty = model.FixedSampleQty;
+        target.FrequencyMinutes = model.Stage == QcStage.InProcess ? Math.Max(0, model.FrequencyMinutes) : 0; target.HoldLot = model.HoldLot;
         target.MaxDefectPct = model.MaxDefectPct; target.OperationName = string.IsNullOrWhiteSpace(model.OperationName) ? null : model.OperationName.Trim();
         // Phiếu kiểm tra đã lập giữ bản sao tiêu chí riêng nên thay toàn bộ dòng kế hoạch không ảnh hưởng lịch sử
         if (existing != null) Db.QcPlanLines.RemoveRange(existing.Lines.ToList());

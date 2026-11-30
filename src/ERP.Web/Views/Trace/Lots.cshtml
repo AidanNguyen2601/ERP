@@ -1,0 +1,14 @@
+@model List<WorkJob>
+@{ ViewData["Title"] = "Lô thành phẩm & tem"; var can = (bool)ViewBag.CanEdit; var packed = (Dictionary<(string, int), decimal>)ViewBag.Packed; }
+<partial name="_MaterialNav" model="@("lots")" />
+<div class="card"><div class="card-body p-0"><table class="table table-sm mb-0 align-middle">
+    <thead><tr><th>Lô</th><th>Sản phẩm</th><th>Lệnh</th><th>Chuyền</th><th>Ca</th><th class="num">Đạt</th><th class="num">Đã xếp pallet</th><th>In tem</th><th>Đóng pallet</th></tr></thead><tbody>
+    @foreach (var j in Model)
+    {
+        var done = packed.GetValueOrDefault((j.LotNo!, j.ProductionOrder!.ItemId)); var left = j.GoodQty - done;
+        <tr><td><a asp-action="Index" asp-route-lot="@j.LotNo">@j.LotNo</a></td><td>@j.ProductionOrder?.Item?.Name</td><td>@j.ProductionOrder?.Number</td><td>@j.WorkCenter?.Code</td><td>@j.Shift</td><td class="num">@j.GoodQty.ToQty()</td><td class="num">@done.ToQty()</td>
+            <td><form asp-action="JobLabel" asp-route-id="@j.Id" method="get" target="_blank" class="d-flex gap-1"><input name="copies" type="number" min="1" max="200" value="1" class="form-control form-control-sm" style="width:64px" title="Số tem" /><input name="perPack" type="number" min="0" step="any" value="0" class="form-control form-control-sm" style="width:72px" title="Số lượng trên mỗi bao / kiện" /><button class="btn btn-sm btn-outline-secondary">In tem</button></form></td>
+            <td>@if (can && left > 0) { <form asp-action="Palletize" method="post" class="d-flex gap-1"><input type="hidden" name="jobId" value="@j.Id" /><input name="qty" type="number" min="0" step="any" max="@left" value="@left" class="form-control form-control-sm" style="width:90px" /><button class="btn btn-sm btn-primary">Tạo pallet</button></form> }</td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="9" class="text-center text-muted py-3">Chưa có lô thành phẩm nào (cần lệnh việc đã ghi sản lượng ở công đoạn cuối).</td></tr> }
+</tbody></table></div><div class="card-footer small text-muted">Số trên mỗi tem = số lượng một bao / kiện (để 0 nếu không ghi). Tạo pallet sinh mã pallet theo quy tắc và mở trang in tem pallet.</div></div>

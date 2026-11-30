@@ -1,0 +1,40 @@
+@model TraceResult?
+@{ ViewData["Title"] = "Truy xuất nguồn gốc"; }
+<partial name="_MaterialNav" model="@("trace")" />
+<form method="get" class="toolbar"><input name="lot" value="@ViewBag.Lot" class="form-control form-control-sm" style="width:300px" placeholder="Số lô (thành phẩm hoặc nguyên vật liệu)" autofocus /><button class="btn btn-sm btn-primary">Truy xuất</button>
+    <span class="small text-muted">Nhập số lô thành phẩm để truy ngược tới NVL và nhà cung cấp; nhập số lô NVL để truy xuôi tới thành phẩm và khách hàng.</span></form>
+@if (Model != null && !Model.Found) { <div class="alert alert-warning">Không tìm thấy lô "@Model.Query" trong lệnh sản xuất, liên kết lô và sổ lô kho.</div> }
+@if (Model != null && Model.Batches.Any())
+{
+    <h6 class="mt-3">Truy ngược – lô thành phẩm @Model.Query</h6>
+    <div class="card mb-3"><div class="card-body p-0"><table class="table table-sm mb-0 align-middle">
+        <thead><tr><th>Sản phẩm</th><th>Lệnh sản xuất</th><th class="num">Số lượng</th><th>Nguồn</th><th>Thông số quy trình</th><th>Đã bán cho</th></tr></thead><tbody>
+        @foreach (var b in Model.Batches)
+        {
+            <tr><td>@b.ItemCode <span class="small text-muted">@b.ItemName</span></td><td><a asp-controller="Production" asp-action="Details" asp-route-id="@b.OrderId">@b.OrderNo</a></td><td class="num">@b.Produced.ToQty()</td><td class="small">@b.Via</td>
+                <td class="small">@(b.Readings == 0 ? "–" : $"{b.Readings} giá trị")@if (b.OutOfSpec > 0) { <span class="badge bg-danger ms-1">@b.OutOfSpec ngoài giới hạn</span> }</td>
+                <td class="small">@if (b.Customers.Any()) { @foreach (var c in b.Customers) { <div>@c.Partner · @c.Doc · @c.Date.ToString("dd/MM/yyyy") · @c.Qty.ToQty()</div> } } else { <span class="text-muted">chưa bán</span> }</td></tr>
+        }
+    </tbody></table></div></div>
+    <div class="card mb-3"><div class="card-header">Nguyên vật liệu đã dùng</div><div class="card-body p-0"><table class="table table-sm mb-0">
+        <thead><tr><th>Vật tư</th><th>Lô NVL</th><th class="num">Số lượng</th><th>Nhà cung cấp</th><th>Ngày nhập</th><th>Hạn dùng</th><th>Phiếu nhập</th><th>Dùng cho</th><th>Ghi nhận</th></tr></thead><tbody>
+        @foreach (var m in Model.Materials)
+        {
+            <tr><td>@m.ItemCode <span class="small text-muted">@m.ItemName</span></td><td><a asp-action="Index" asp-route-lot="@m.LotNo">@m.LotNo</a></td><td class="num">@m.Qty.ToQty()</td><td>@m.Supplier</td><td class="small">@m.Received?.ToString("dd/MM/yyyy")</td><td class="small">@m.Expiry?.ToString("dd/MM/yyyy")</td><td class="small">@m.Doc</td><td class="small">@m.UsedFor</td><td class="small">@m.Source</td></tr>
+        }
+        @if (!Model.Materials.Any()) { <tr><td colspan="9" class="text-center text-muted py-3">Chưa có NVL theo lô nào gắn với lô này (NVL chưa quản lý theo lô hoặc chưa xuất kho).</td></tr> }
+    </tbody></table></div><div class="card-footer small text-muted">"Theo mẻ" là NVL đã quét hoặc tự trừ theo sản lượng gắn đúng mẻ; "Theo lệnh" là NVL xuất kho cho cả lệnh, chưa xác định được mẻ dùng.</div></div>
+}
+@if (Model != null && (Model.Forward.Any() || Model.Origin.Any()))
+{
+    <h6 class="mt-3">Truy xuôi – lô @Model.Query đã dùng vào</h6>
+    <div class="card"><div class="card-body p-0"><table class="table table-sm mb-0 align-middle">
+        <thead><tr><th>Lô thành phẩm</th><th>Sản phẩm</th><th>Lệnh sản xuất</th><th class="num">Số lượng</th><th>Liên kết</th><th>Khách hàng</th></tr></thead><tbody>
+        @foreach (var f in Model.Forward)
+        {
+            <tr><td><a asp-action="Index" asp-route-lot="@f.LotNo">@f.LotNo</a></td><td>@f.ItemCode <span class="small text-muted">@f.ItemName</span></td><td><a asp-controller="Production" asp-action="Details" asp-route-id="@f.OrderId">@f.OrderNo</a></td><td class="num">@f.Produced.ToQty()</td><td class="small">@f.Via</td>
+                <td class="small">@if (f.Customers.Any()) { @foreach (var c in f.Customers) { <div>@c.Partner · @c.Doc · @c.Date.ToString("dd/MM/yyyy") · @c.Qty.ToQty()</div> } } else { <span class="text-muted">chưa bán</span> }</td></tr>
+        }
+        @foreach (var o in Model.Origin) { <tr><td colspan="2" class="text-muted">Đã xuất cho lệnh @o.UsedFor (@o.ItemCode)</td><td colspan="4" class="small text-muted">chưa có lô thành phẩm gắn với lệnh này</td></tr> }
+    </tbody></table></div></div>
+}

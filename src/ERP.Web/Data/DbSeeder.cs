@@ -24,6 +24,8 @@ public static class DbSeeder
         if (await db.Users.AnyAsync())
         {
             await SeedCatalogsAsync(db);
+            await MesCollectSeeder.SeedReasonsAsync(db);
+            await MesTraceSeeder.SeedCatalogAsync(db);
             await EnsureAccountsAsync(db);
             await Tt99Migration.RunAsync(db);
             await PlatformSeeder.SeedAsync(db, sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<ErpSettings>>().Value.PoApprovalThreshold);
@@ -40,6 +42,8 @@ public static class DbSeeder
         }
         await SeedCoreAsync(sp, db);
         await SeedCatalogsAsync(db);
+        await MesCollectSeeder.SeedReasonsAsync(db);
+        await MesTraceSeeder.SeedCatalogAsync(db);
         await EnsureAccountsAsync(db);
         await Tt99Migration.RunAsync(db);
         await PlatformSeeder.SeedAsync(db, sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<ErpSettings>>().Value.PoApprovalThreshold);
@@ -62,6 +66,11 @@ public static class DbSeeder
         await MaintenanceDemoSeeder.SeedAsync(sp, db, lf.CreateLogger("MaintenanceDemoSeeder"));
         await HrDemoSeeder.SeedAsync(sp, db, lf.CreateLogger("HrDemoSeeder"));
         await CrmDemoSeeder.SeedAsync(sp, db, lf.CreateLogger("CrmDemoSeeder"));
+        await MesDemoSeeder.SeedAsync(sp, db, lf.CreateLogger("MesDemoSeeder"));
+        await MesDispatchDemoSeeder.SeedAsync(sp, db, lf.CreateLogger("MesDispatchDemoSeeder"));
+        await MesCollectSeeder.SeedDemoAsync(sp, db, lf.CreateLogger("MesCollectSeeder"));
+        await MesQualitySeeder.SeedDemoAsync(sp, db, lf.CreateLogger("MesQualitySeeder"));
+        await MesScenarioSeeder.SeedAsync(sp, db, lf.CreateLogger("MesScenarioSeeder"));
     }
 
     /// <summary>Giữ chỗ: TT99 không quy định TK cấp 2 cho 521 (giảm trừ doanh thu ghi trực tiếp TK 521) – xem Tt99Migration</summary>
@@ -136,7 +145,7 @@ public static class DbSeeder
     /// <summary>Giá trị mặc định cho cột mới NOT NULL thêm vào bảng đã có dữ liệu</summary>
     private static readonly Dictionary<string, string> ColumnDefaults = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["AllBranches"] = "1", ["BenefitKind"] = "0", ["WarrantyMonths"] = "0", ["Advance"] = "0", ["ExchangeRate"] = "1", ["CurrencyCode"] = "N'VND'", ["ExpiryAlertDays"] = "30", ["VersionNo"] = "1", ["OrderType"] = "1", ["SamplingMethod"] = "1", ["AnnualLeaveDays"] = "12",
+        ["AllBranches"] = "1", ["BenefitKind"] = "0", ["WarrantyMonths"] = "0", ["Kind"] = "2", ["Priority"] = "2", ["Advance"] = "0", ["ExchangeRate"] = "1", ["CurrencyCode"] = "N'VND'", ["ExpiryAlertDays"] = "30", ["VersionNo"] = "1", ["OrderType"] = "1", ["SamplingMethod"] = "1", ["AnnualLeaveDays"] = "12",
     };
 
     /// <summary>Thêm các cột có trong model nhưng chưa có trong bảng (dựa trên lệnh CREATE TABLE do EF sinh). Không sửa / xóa cột cũ.</summary>
