@@ -215,6 +215,7 @@ public static class Menu
         }},
         new() { Key = "system", Title = "Hệ thống", Icon = "bi-shield-lock", Tint = "#f1f5f9", Items = new MenuItem[]
         {
+            new() { Key = "help", Title = "Hướng dẫn sử dụng", Icon = "bi-question-circle", Controller = "Help", Active = m => m.Is("Help") },
             new() { Key = "approvals", Title = "Duyệt chứng từ", Icon = "bi-check2-circle", Controller = "Approvals", Active = m => m.Is("Approvals") },
             new() { Key = "users", Title = "Người dùng & phân quyền", Icon = "bi-person-gear", Controller = "Users", Visible = Admin, Active = m => m.Is("Users") },
             new() { Key = "permissions", Title = "Ma trận phân quyền", Icon = "bi-grid-3x3-gap", Controller = "Org", Action = "Permissions", Visible = u => u.InAny(AppRoles.Admin + "," + AppRoles.Director), Active = m => m.Is("Org", "Permissions") },

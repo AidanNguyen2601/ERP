@@ -83,6 +83,7 @@
                 </div>
             </div>
             <div class="d-flex align-items-center gap-2">
+                <a class="icon-btn" asp-controller="Help" asp-action="Index" title="Hướng dẫn sử dụng" aria-label="Hướng dẫn sử dụng"><i class="bi bi-question-circle"></i></a>
                 @if (branchList.Count > 1)
                 {
                     <form asp-controller="Org" asp-action="Switch" method="post" class="d-none d-md-block" title="@Lang.T(Context, "Chi nhánh")">
