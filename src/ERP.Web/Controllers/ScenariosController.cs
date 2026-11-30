@@ -35,7 +35,8 @@ public class ScenariosController : ErpControllerBase
         var flows = new List<ScFlow>
         {
             await PurchaseAsync(), await SalesAsync(), await ProductionAsync(), await QualityAsync(),
-            await InventoryAsync(), await AssetsAsync(), await AccountingAsync(), await CashAsync(), CustomizeFlow()
+            await InventoryAsync(), await AssetsAsync(), await AccountingAsync(), await CashAsync(), CustomizeFlow(),
+            CrmFlow(), HrPayrollFlow(), MesFlow(), MaintenanceFlow(), TaxFlow(), ReportsFlow(), TalentFlow(), AdminFlow()
         };
         ViewBag.Flows = flows;
         // Chỉ liệt kê tài khoản còn dùng mật khẩu mẫu (đã đổi mật khẩu thì không hiển thị)
@@ -213,6 +214,126 @@ public class ScenariosController : ErpControllerBase
                 Chips(new[] { A("Công nợ phải thu", U("Index", "Debts", new { kind = "ar" })), A("Công nợ phải trả", U("Index", "Debts", new { kind = "ap" })), A("Tuổi nợ phải thu", U("Aging", "Debts", new { kind = "ar" })) })),
             new("Báo cáo & dự báo dòng tiền", "Thu chi theo tháng và dự báo 8 tuần từ hóa đơn đến hạn.", R(AppRoles.Accountant, AppRoles.Director),
                 Chips(new[] { A("Báo cáo dòng tiền", U("Flow", "Cash")) })),
+        });
+
+    // ------------------------------------------------------------------ 10. CRM
+    private ScFlow CrmFlow() => new("crm", "10. CRM: khách hàng tiềm năng → cơ hội → báo giá", "bi-funnel",
+        "Dùng luồng này để ghi nhận đầu mối, theo dõi các lần chăm sóc, đánh giá cơ hội và chuyển cơ hội đủ điều kiện sang báo giá/đơn bán. Cập nhật trạng thái sau mỗi lần liên hệ để đội ngũ không bỏ sót việc.",
+        new List<ScStep>
+        {
+            new("Ghi nhận khách hàng tiềm năng", "Tạo lead với tên liên hệ, doanh nghiệp, nguồn biết đến và người phụ trách. Kiểm tra trùng trước khi lưu; bổ sung số điện thoại/email để có thể liên hệ.", R(AppRoles.Sales),
+                Chips(new[] { A("Danh sách lead", U("Leads", "Crm")), A("Tạo lead", U("LeadForm", "Crm")) })),
+            new("Lên lịch và ghi nhận hoạt động", "Ghi cuộc gọi, email, cuộc hẹn hoặc việc cần làm; đặt hạn xử lý và người phụ trách. Sau khi hoàn tất, ghi kết quả và bước tiếp theo vào lịch sử khách hàng.", R(AppRoles.Sales),
+                Chips(new[] { A("Hoạt động & việc cần làm", U("Activities", "Crm", new { openTasks = true })) })),
+            new("Chuyển lead thành cơ hội", "Khi xác nhận được nhu cầu, chuyển lead thành cơ hội và liên kết khách hàng hiện có hoặc tạo khách hàng mới. Nhập tên cơ hội, giá trị dự kiến và người phụ trách.", R(AppRoles.Sales),
+                Chips(new[] { A("Chi tiết lead", U("Leads", "Crm")), A("Pipeline cơ hội", U("Pipeline", "Crm")) })),
+            new("Theo dõi pipeline và liên kết báo giá", "Di chuyển cơ hội qua các giai đoạn theo tình hình thực tế, ghi lý do khi thắng/thua. Khi lập báo giá, liên kết báo giá vào cơ hội để truy vết từ nhu cầu đến đơn hàng.", R(AppRoles.Sales),
+                Chips(new[] { A("Pipeline", U("Pipeline", "Crm")), A("Báo giá", U("Index", "Quotes")), A("Đơn bán", U("Index", "SalesOrders")) }))
+        });
+
+    // ------------------------------------------------------------------ 11. Nhân sự & tiền lương
+    private ScFlow HrPayrollFlow() => new("hr-payroll", "11. Nhân sự → chấm công → tính lương", "bi-people",
+        "Quản lý vòng đời nhân viên từ hồ sơ và hợp đồng đến chấm công, phép, tính lương, duyệt bảng lương và phiếu lương. Chốt dữ liệu đầu vào trước khi tạo bảng lương tháng.",
+        new List<ScStep>
+        {
+            new("Tạo hồ sơ nhân viên và hợp đồng", "Khai báo mã nhân viên, phòng ban, chức danh, ngày vào làm và thông tin trả lương. Lập hợp đồng với ngày hiệu lực, mức lương và điều khoản; theo dõi danh sách sắp hết hạn.", R(AppRoles.Admin, AppRoles.Accountant, AppRoles.Director),
+                Chips(new[] { A("Hồ sơ nhân viên", U("Employees", "Payroll")), A("Hợp đồng lao động", U("Contracts", "Hr")) })),
+            new("Khai báo ca làm và thành phần thu nhập", "Thiết lập ca/kíp áp dụng, khoản phụ cấp, thưởng hoặc khấu trừ theo chính sách công ty. Kiểm tra ngày hiệu lực trước khi dùng cho kỳ tính lương.", R(AppRoles.Admin, AppRoles.Accountant),
+                Chips(new[] { A("Ca làm việc", U("Shifts", "Hr")), A("Thành phần lương", U("Components", "Hr")), A("Thưởng", U("Bonuses", "Hr")) })),
+            new("Chốt công, tăng ca và nghỉ phép", "Chọn đúng tháng/năm, rà số ngày công, giờ tăng ca và ngày nghỉ cho từng nhân viên. Đối chiếu đơn nghỉ đã duyệt và sửa dữ liệu sai trước khi lưu bảng công.", R(AppRoles.Admin, AppRoles.Accountant),
+                Chips(new[] { A("Chấm công", U("Attendance", "Payroll")), A("Máy chấm công", U("TimeClock", "Hr")), A("Nghỉ phép", U("Leave", "Hr")) })),
+            new("Tạo, tính lại và gửi duyệt bảng lương", "Tạo bảng lương theo tháng và chi nhánh sau khi chốt công. Kiểm tra lương cơ bản, phụ cấp, tăng ca, khấu trừ và thực lĩnh; tính lại nếu có thay đổi rồi gửi duyệt theo quy trình.", R(AppRoles.Accountant, AppRoles.Director),
+                Chips(new[] { A("Danh sách bảng lương", U("Index", "Payroll")), A("Hộp duyệt", U("Index", "Approvals")), A("Thuế TNCN & BHXH", U("Pit05", "Compliance")) }))
+        });
+
+    // ------------------------------------------------------------------ 12. MES
+    private ScFlow MesFlow() => new("mes", "12. MES: điều độ → giao việc → ghi nhận sản xuất", "bi-cpu",
+        "Theo dõi lệnh đã phát hành tại xưởng, phân bổ công đoạn và ghi nhận sản lượng tốt, phế phẩm, thời gian làm việc. Chỉ đóng lệnh khi đã đối chiếu sản lượng và chất lượng.",
+        new List<ScStep>
+        {
+            new("Kiểm tra nguồn lực và lịch sản xuất", "Xem trạng thái máy/trạm, năng lực trung tâm làm việc, định mức năng suất và lịch công đoạn. Ghi nhận thời gian dừng máy kèm nguyên nhân để lập lịch sát thực tế.", R(AppRoles.Production, AppRoles.Maintenance),
+                Chips(new[] { A("Trạng thái thiết bị", U("Status", "Mes")), A("Năng suất", U("Productivity", "Mes")), A("Thời gian dừng", U("Downtime", "Mes")), A("Lịch điều độ", U("Reschedule", "Mes")) })),
+            new("Phân bổ công đoạn và phát lệnh xuống chuyền", "Chọn lệnh sản xuất đã phát hành, trung tâm làm việc, dụng cụ và nhân sự phù hợp. Kiểm tra vật tư sẵn sàng trước khi đưa việc vào hàng đợi của chuyền.", R(AppRoles.Production),
+                Chips(new[] { A("Phân bổ nguồn lực", U("Allocation", "Mes")), A("Hàng đợi công việc", U("Queue", "Dispatch")), A("Lệnh sản xuất", U("Index", "Production")) })),
+            new("Bắt đầu việc và báo cáo kết quả ca", "Tại hàng đợi, bắt đầu công việc rồi nhập sản lượng đạt, phế phẩm, số phút, số người và ghi chú. Tách rõ phế phẩm khỏi sản lượng đạt; chỉ đánh dấu hoàn tất khi công đoạn đã kết thúc.", R(AppRoles.Production),
+                Chips(new[] { A("Hàng đợi xưởng", U("Queue", "Dispatch")), A("Tiến độ lệnh", U("Progress", "Dispatch")), A("Ghi nhận tại xưởng", U("Index", "Shop")) })),
+            new("Kiểm tra chất lượng và truy xuất lô", "Tạo kiểm tra IPQC theo kế hoạch tại công đoạn, ghi kết quả thông số; nếu không đạt thì giữ lô và chỉ giải phóng sau quyết định xử lý. Tra cứu ngược từ số lô khi cần điều tra.", R(AppRoles.Quality, AppRoles.Production),
+                Chips(new[] { A("Kiểm tra IPQC", U("Ipqc", "QcMes")), A("Lô đang giữ", U("Holds", "QcMes")), A("Truy xuất lô", U("Index", "Trace")) }))
+        });
+
+    // ------------------------------------------------------------------ 13. Bảo trì
+    private ScFlow MaintenanceFlow() => new("maintenance", "13. Bảo trì thiết bị", "bi-tools",
+        "Thiết lập lịch bảo trì phòng ngừa, phát sinh lệnh sửa chữa khi có sự cố, ghi vật tư và giờ công, nghiệm thu rồi xem lịch sử và chi phí thiết bị.",
+        new List<ScStep>
+        {
+            new("Đăng ký thiết bị và hồ sơ máy", "Tạo thiết bị, gắn mã tài sản nếu có, khai báo khu vực/bộ phận và trạng thái vận hành. Lưu hồ sơ, tài liệu kỹ thuật, ngày kiểm định hoặc hạn chứng nhận để tra cứu.", R(AppRoles.Maintenance, AppRoles.Admin),
+                Chips(new[] { A("Danh mục thiết bị", U("Index", "Equipment")), A("Loại bảo trì", U("Types", "Equipment")) })),
+            new("Lập kế hoạch bảo trì định kỳ", "Chọn thiết bị, chu kỳ, ngày dự kiến và danh sách công việc cần kiểm tra. Gửi duyệt kế hoạch rồi tạo lệnh theo lịch; điều chỉnh lịch nếu thiết bị đang dừng hoặc xưởng đổi kế hoạch.", R(AppRoles.Maintenance, AppRoles.Director),
+                Chips(new[] { A("Kế hoạch bảo trì", U("Index", "MaintenancePlans")), A("Lịch bảo trì", U("Calendar", "MaintenancePlans")) })),
+            new("Báo sự cố và xử lý lệnh sửa chữa", "Tạo lệnh sự cố gắn với thiết bị, mô tả hiện tượng và mức ưu tiên. Khi thực hiện, thêm vật tư/phụ tùng, ghi công việc kiểm tra, kết quả và nguyên nhân hỏng.", R(AppRoles.Maintenance),
+                Chips(new[] { A("Tạo lệnh sự cố", U("Create", "MaintenanceOrders", new { kind = "Breakdown" })), A("Danh sách lệnh", U("Index", "MaintenanceOrders", new { open = true })) })),
+            new("Hoàn tất, nghiệm thu và xem chi phí", "Ghi phương án khắc phục, giờ công, chi phí ngoài và thời gian dừng máy. Chuyển hoàn tất để người phụ trách nghiệm thu; xem lịch sử và chi phí để đánh giá thiết bị.", R(AppRoles.Maintenance, AppRoles.Director),
+                Chips(new[] { A("Lệnh chờ nghiệm thu", U("Index", "MaintenanceOrders")), A("Lịch sử bảo trì", U("History", "MaintenanceReports")), A("Chi phí bảo trì", U("Costs", "MaintenanceReports")), A("KPI bảo trì", U("Kpi", "MaintenanceReports")) }))
+        });
+
+    // ------------------------------------------------------------------ 14. Thuế & hóa đơn
+    private ScFlow TaxFlow() => new("tax", "14. Hóa đơn điện tử → đối chiếu → kê khai thuế", "bi-receipt-cutoff",
+        "Rà soát hóa đơn mua vào/bán ra, phát hành hoặc xử lý hóa đơn sai, đối chiếu dữ liệu với cổng thuế và lập tờ khai theo kỳ. Kiểm tra chứng từ trước khi ghi sổ tờ khai.",
+        new List<ScStep>
+        {
+            new("Rà soát danh sách hóa đơn", "Lọc hóa đơn theo chiều mua/bán, trạng thái, kỳ và hóa đơn chưa thanh toán. Mở chi tiết để kiểm tra đối tác, mã số thuế, mặt hàng, thuế suất và số tiền.", R(AppRoles.Accountant),
+                Chips(new[] { A("Hóa đơn bán ra", U("Index", "Invoices", new { direction = "Sales" })), A("Hóa đơn mua vào", U("Index", "Invoices", new { direction = "Purchase" })) })),
+            new("Phát hành và xử lý hóa đơn sai", "Chỉ phát hành sau khi kiểm tra thông tin pháp lý và số liệu. Nếu hóa đơn sai, dùng chức năng thay thế hoặc hủy theo tình huống, nhập lý do và lưu vết xử lý; tải XML khi cần gửi/đối chiếu.", R(AppRoles.Accountant),
+                Chips(new[] { A("Danh sách hóa đơn", U("Index", "Invoices")), A("Báo cáo VAT hóa đơn", U("VatReport", "Invoices")) })),
+            new("Đối chiếu dữ liệu hóa đơn với cổng thuế", "Chọn khoảng ngày và chiều hóa đơn, nhập dữ liệu đối chiếu từ cổng thuế theo hướng dẫn trên màn hình. Xử lý các dòng thiếu hoặc khác thông tin trước khi lập tờ khai.", R(AppRoles.Accountant),
+                Chips(new[] { A("Đối chiếu hóa đơn", U("Match", "Tax")) })),
+            new("Lập tờ khai VAT/CIT theo kỳ", "Chọn năm và kỳ kê khai, rà số liệu hệ thống và các chỉ tiêu cần nhập bổ sung. Xem lại số thuế phải nộp/khấu trừ trước khi ghi sổ; xuất XML VAT nếu cần nộp trên cổng thuế.", R(AppRoles.Accountant, AppRoles.Director),
+                Chips(new[] { A("Tờ khai VAT", U("Vat", "Tax")), A("XML VAT", U("VatXml", "Tax")), A("Tạm tính CIT", U("Cit", "Tax")) }))
+        });
+
+    // ------------------------------------------------------------------ 15. Báo cáo
+    private ScFlow ReportsFlow() => new("reports", "15. Báo cáo quản trị và lịch gửi", "bi-bar-chart-line",
+        "Chọn báo cáo theo câu hỏi quản trị, lọc đúng kỳ/chi nhánh, đối chiếu với sổ nguồn và lưu cấu hình báo cáo cần dùng định kỳ.",
+        new List<ScStep>
+        {
+            new("Xem dashboard vận hành", "Theo dõi các chỉ số tổng quan, lọc theo kỳ hoặc phạm vi dữ liệu được cấp quyền. Mở báo cáo chi tiết để tìm chứng từ tạo nên số liệu.", R(AppRoles.Director, AppRoles.Accountant, AppRoles.Sales, AppRoles.Production),
+                Chips(new[] { A("Dashboard", U("Index", "Dashboard")), A("Dashboard điều hành", U("Index", "Executive")), A("Trung tâm báo cáo", U("Index", "ReportCenter")) })),
+            new("Lọc và xuất báo cáo chuẩn", "Chọn báo cáo tồn kho, công nợ, doanh thu, dòng tiền hoặc tài chính; đặt ngày bắt đầu/kết thúc và các bộ lọc. Đối chiếu tổng với sổ cái trước khi dùng số liệu bên ngoài.", R(AppRoles.Accountant, AppRoles.Director),
+                Chips(new[] { A("Báo cáo tài chính", U("TrialBalance", "Reports")), A("Báo cáo tồn kho", U("StockSummary", "StandardReports")), A("Báo cáo chất lượng", U("Index", "QcReports")) })),
+            new("Tạo báo cáo động", "Chọn bộ dữ liệu, trường cần xem và điều kiện lọc; chạy thử, kiểm tra kết quả rồi lưu để dùng lại hoặc chia sẻ theo quyền. Chỉ chia sẻ báo cáo chứa dữ liệu mà người nhận được phép xem.", R(AppRoles.Accountant, AppRoles.Director),
+                Chips(new[] { A("Danh sách báo cáo động", U("Index", "DynamicReports")), A("Thiết kế báo cáo", U("Designer", "DynamicReports")) })),
+            new("Lên lịch gửi và theo dõi cảnh báo", "Chọn báo cáo, người nhận, tần suất và thời gian gửi; chạy thử trước khi kích hoạt. Thiết lập cảnh báo tồn kho/công nợ phù hợp và kiểm tra lịch sử gửi khi người nhận báo chưa nhận được.", R(AppRoles.Admin, AppRoles.Accountant, AppRoles.Director),
+                Chips(new[] { A("Lịch gửi báo cáo", U("Index", "ReportSchedules")), A("Cảnh báo", U("Index", "Alerts")) }))
+        });
+
+    // ------------------------------------------------------------------ 16. Tuyển dụng, đào tạo & đánh giá
+    private ScFlow TalentFlow() => new("talent", "16. Tuyển dụng → hội nhập → đào tạo và đánh giá", "bi-person-workspace",
+        "Theo dõi ứng viên từ vị trí tuyển dụng đến nhận việc, sau đó quản lý đào tạo, đánh giá và tài sản bàn giao cho nhân viên.",
+        new List<ScStep>
+        {
+            new("Mở vị trí và tiếp nhận ứng viên", "Khai báo chức danh, bộ phận, số lượng và yêu cầu tuyển. Ghi nhận ứng viên, nguồn hồ sơ, kết quả từng vòng và lịch phỏng vấn.", R(AppRoles.Admin, AppRoles.Director),
+                Chips(new[] { A("Vị trí tuyển dụng", U("Jobs", "Talent")) })),
+            new("Chuyển ứng viên thành nhân viên", "Sau khi thống nhất điều kiện nhận việc, chuyển ứng viên đạt yêu cầu sang hồ sơ nhân viên và nhập lương cơ bản, ngày bắt đầu. Hoàn thiện hợp đồng và thông tin tổ chức trước ngày đi làm.", R(AppRoles.Admin, AppRoles.Accountant),
+                Chips(new[] { A("Ứng viên & tuyển dụng", U("Jobs", "Talent")), A("Hồ sơ nhân viên", U("Employees", "Payroll")), A("Hợp đồng", U("Contracts", "Hr")) })),
+            new("Giao tài sản và đăng ký đào tạo", "Lập phiếu bàn giao thiết bị/thẻ cho đúng nhân viên, ghi điều kiện và theo dõi hoàn trả. Tạo khóa học, chọn học viên, nhập kết quả và chứng nhận sau khóa học.", R(AppRoles.Admin),
+                Chips(new[] { A("Tài sản nhân viên", U("Assets", "Talent")), A("Đào tạo", U("Training", "Talent")) })),
+            new("Đánh giá hiệu suất và ghi nhận thưởng", "Tạo chu kỳ, thời gian và tiêu chí đánh giá; nhân viên và quản lý hoàn thành phần nhận xét/điểm theo quy định. Rà soát kết quả trước khi chuyển khoản thưởng vào kỳ lương.", R(AppRoles.Admin, AppRoles.Director),
+                Chips(new[] { A("Chu kỳ đánh giá", U("Appraisals", "Talent")), A("Bảng lương", U("Index", "Payroll")) }))
+        });
+
+    // ------------------------------------------------------------------ 17. Quản trị và vận hành hệ thống
+    private ScFlow AdminFlow() => new("admin", "17. Khởi tạo và quản trị hệ thống", "bi-shield-check",
+        "Dành cho quản trị viên và người phụ trách triển khai: thiết lập công ty/chi nhánh, người dùng, quyền, danh mục ban đầu và sao lưu dữ liệu.",
+        new List<ScStep>
+        {
+            new("Khai báo công ty, chi nhánh và tham số", "Thiết lập thông tin pháp nhân, chi nhánh, kỳ kế toán và tham số nghiệp vụ trước khi nhập chứng từ. Kiểm tra đúng chi nhánh đang làm việc khi nhập dữ liệu.", R(AppRoles.Admin, AppRoles.Director),
+                Chips(new[] { A("Công ty & chi nhánh", U("Index", "Org")), A("Tham số hệ thống", U("Index", "Settings")) })),
+            new("Tạo tài khoản và phân quyền", "Tạo người dùng, gán vai trò đúng nhiệm vụ và kiểm tra các mục menu được phép truy cập. Dùng ma trận phân quyền/ghi đè quyền để thu hẹp quyền theo nhu cầu; thử đăng nhập bằng tài khoản vai trò sau khi cấu hình.", R(AppRoles.Admin),
+                Chips(new[] { A("Người dùng", U("Index", "Users")), A("Ma trận phân quyền", U("Permissions", "Org")), A("Quy trình duyệt", U("Rules", "Approvals")) })),
+            new("Nạp danh mục ban đầu", "Chuẩn hóa mã hàng, khách hàng, nhà cung cấp, đơn vị tính, phòng ban và số dư/định mức trước khi nhập file. Tải mẫu Excel, kiểm tra dữ liệu hợp lệ rồi nhập; xử lý các dòng lỗi và đối chiếu tổng sau nhập.", R(AppRoles.Admin, AppRoles.Accountant),
+                Chips(new[] { A("Nhập dữ liệu Excel", U("Index", "Import")), A("Hàng hóa", U("Index", "Items")), A("Khách hàng", U("Index", "Partners", new { type = "customer" })), A("Nhà cung cấp", U("Index", "Partners", new { type = "vendor" })) })),
+            new("Sao lưu và kiểm tra nhật ký", "Chạy sao lưu theo lịch triển khai, kiểm tra thời điểm và trạng thái bản sao lưu. Theo dõi nhật ký thao tác khi cần truy vết ai thay đổi dữ liệu hoặc cấu hình.", R(AppRoles.Admin, AppRoles.Director),
+                Chips(new[] { A("Sao lưu dữ liệu", U("Index", "Backup")), A("Nhật ký thao tác", U("Index", "Audit")) }))
         });
 
     // ------------------------------------------------------------------ 9. Tùy biến
