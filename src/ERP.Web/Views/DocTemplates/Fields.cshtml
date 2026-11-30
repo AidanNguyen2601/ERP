@@ -1,0 +1,122 @@
+@using ERP.Web.Models.Entities
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    ViewData["Title"] = "Trường merge tùy chỉnh";
+    var all = (List<WordMergeField>)ViewBag.All;
+    var edit = (WordMergeField?)ViewBag.Edit;
+    var labels = (Dictionary<string, string>)ViewBag.SourceLabels;
+    var sources = (List<SelectListItem>)ViewBag.Sources;
+    var records = (List<SelectListItem>)ViewBag.Records;
+    var catalog = (List<(string Token, string Description)>)ViewBag.Catalog;
+    var sample = (string)ViewBag.SampleSource;
+    var f = edit ?? new WordMergeField { Format = "none", IsActive = true };
+}
+<div class="mb-3"><a asp-action="Index" class="text-decoration-none"><i class="bi bi-arrow-left me-1"></i>Quay lại Mẫu Word</a></div>
+@if (TempData["Success"] is string ok) { <div class="alert alert-success">@ok</div> }
+@if (TempData["Error"] is string err) { <div class="alert alert-danger">@err</div> }
+<div class="mb-4"><div class="text-uppercase small fw-semibold text-primary mb-1">Cấu hình động</div><h1 class="h3 mb-1">Trường merge tùy chỉnh</h1>
+    <div class="text-muted">Tự định nghĩa thêm mã trường (ghép văn bản, công thức, tổng / đếm dòng chi tiết). Lưu xong là dùng ngay <code>{{Tên}}</code> trong mọi mẫu Word, không cần sửa code.</div></div>
+
+<div class="row g-4">
+    <div class="col-xl-5"><div class="card border-0 shadow-sm"><div class="card-body p-4">
+        <h2 class="h5 mb-3">@(edit == null ? "Thêm trường mới" : "Sửa trường " + edit.Name)</h2>
+        <form asp-action="SaveField" method="post" class="vstack gap-3" id="fieldForm">
+            <input type="hidden" name="Id" value="@f.Id" />
+            <div><label class="form-label">Áp dụng cho</label>
+                <select name="SourceType" class="form-select" id="fieldSource">
+                    <option value="">Mọi loại chứng từ</option>
+                    @foreach (var s in sources) { <option value="@s.Value" selected="@(s.Value == (edit?.SourceType ?? (string)ViewBag.SourceType))">@s.Text</option> }
+                </select></div>
+            <div class="row g-2">
+                <div class="col-md-6"><label class="form-label">Tên mã (trong Word)</label><input name="Name" class="form-control" maxlength="60" placeholder="VD: ThanhTienSauCK" value="@f.Name" required /><div class="form-text">Chữ không dấu, số, _ hoặc . — dùng là <code>{{Tên}}</code>.</div></div>
+                <div class="col-md-6"><label class="form-label">Tên hiển thị</label><input name="Label" class="form-control" maxlength="160" placeholder="Thành tiền sau chiết khấu" value="@f.Label" required /></div>
+            </div>
+            <div class="row g-2">
+                <div class="col-md-7"><label class="form-label">Loại trường</label>
+                    <select name="Kind" class="form-select" id="fieldKind">
+                        <option value="0" selected="@(f.Kind == MergeFieldKind.Text)">Văn bản / ghép trường</option>
+                        <option value="1" selected="@(f.Kind == MergeFieldKind.Formula)">Công thức số học</option>
+                        <option value="2" selected="@(f.Kind == MergeFieldKind.Sum)">Tổng một cột của bảng chi tiết</option>
+                        <option value="3" selected="@(f.Kind == MergeFieldKind.Count)">Đếm số dòng của bảng chi tiết</option>
+                    </select></div>
+                <div class="col-md-5"><label class="form-label">Định dạng kết quả</label>
+                    <select name="Format" asp-items="@((List<SelectListItem>)ViewBag.Formats)" class="form-select" id="fieldFormat"></select></div>
+            </div>
+            <div><label class="form-label">Biểu thức / nội dung</label><textarea name="Expression" id="fieldExpr" class="form-control font-monospace" rows="3" maxlength="600" required>@f.Expression</textarea>
+                <div class="form-text" id="exprHelp"></div></div>
+            <div class="row g-2">
+                <div class="col-md-5"><label class="form-label">Tính cho từng dòng của bảng (tùy chọn)</label><input name="Collection" class="form-control" maxlength="60" placeholder="VD: Lines" value="@f.Collection" /></div>
+                <div class="col-md-4"><label class="form-label">Giá trị khi trống</label><input name="DefaultValue" class="form-control" maxlength="200" value="@f.DefaultValue" /></div>
+                <div class="col-md-3"><label class="form-label">Thứ tự tính</label><input name="SortOrder" type="number" class="form-control" value="@f.SortOrder" /></div>
+            </div>
+            <div class="form-check"><input type="checkbox" name="IsActive" value="true" class="form-check-input" id="fa" checked="@f.IsActive" /><input type="hidden" name="IsActive" value="false" /><label class="form-check-label" for="fa">Đang dùng</label></div>
+            <div class="rounded-3 border bg-light p-3">
+                <div class="fw-semibold small mb-2"><i class="bi bi-play-circle me-1"></i>Thử trên bản ghi có sẵn</div>
+                <div class="d-flex gap-2 flex-wrap align-items-center">
+                    <select id="testRecord" class="form-select form-select-sm w-auto" style="max-width:320px">
+                        <option value="">@(string.IsNullOrEmpty(sample) ? "Chọn loại chứng từ ở trên rồi bấm Lưu loại" : "-- Chọn bản ghi --")</option>
+                        @foreach (var r in records) { <option value="@r.Value">@r.Text</option> }
+                    </select>
+                    <button type="button" class="btn btn-sm btn-outline-primary" id="testBtn">Thử</button>
+                    <a class="btn btn-sm btn-link" href="#" id="reloadSource">Nạp bản ghi theo loại đã chọn</a>
+                </div>
+                <div id="testOut" class="small mt-2"></div>
+            </div>
+            <div class="d-flex gap-2"><button class="btn btn-primary"><i class="bi bi-save me-1"></i>Lưu trường</button>@if (edit != null) { <a asp-action="Fields" asp-route-sourceType="@edit.SourceType" class="btn btn-light">Hủy sửa</a> }</div>
+        </form>
+    </div></div></div>
+
+    <div class="col-xl-7">
+        <div class="card border-0 shadow-sm mb-4"><div class="card-body p-4">
+            <h2 class="h5 mb-3">Trường đã cấu hình</h2>
+            <div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr><th>Mã</th><th>Tên / áp dụng</th><th>Biểu thức</th><th></th></tr></thead><tbody>
+            @foreach (var x in all)
+            {
+                <tr class="@(x.IsActive ? "" : "text-muted")">
+                    <td><code>{{@x.Name}}</code></td>
+                    <td>@x.Label<div class="small text-muted">@(x.SourceType == "" ? "Mọi loại" : labels.GetValueOrDefault(x.SourceType) ?? x.SourceType)@(x.Collection != "" ? " · mỗi dòng " + x.Collection : "")</div></td>
+                    <td class="small font-monospace text-break">@x.Expression<div class="text-muted">@x.Kind · @ERP.Web.Services.MergeFieldEngine.FormatLabel(x.Format)</div></td>
+                    <td class="text-nowrap text-end">
+                        <a asp-action="Fields" asp-route-editId="@x.Id" asp-route-sourceType="@x.SourceType" class="btn btn-sm btn-outline-primary">Sửa</a>
+                        <form asp-action="DeleteField" asp-route-id="@x.Id" method="post" class="d-inline" onsubmit="return confirm('Xóa trường này? Mẫu Word đang dùng mã này sẽ giữ nguyên mã chưa thay.')"><button class="btn btn-sm btn-outline-danger">Xóa</button></form>
+                    </td>
+                </tr>
+            }
+            @if (!all.Any()) { <tr><td colspan="4" class="text-center text-muted py-4">Chưa có trường tùy chỉnh. Ví dụ: <code>{{Customer.Name}} - {{Number}}</code>, hoặc <code>{{Quantity}} * {{UnitPrice}}</code> theo từng dòng.</td></tr> }
+            </tbody></table></div>
+        </div></div>
+        <div class="card border-0 shadow-sm"><div class="card-body p-4">
+            <h2 class="h6">Cách viết biểu thức</h2>
+            <ul class="small text-muted mb-2 ps-3">
+                <li><b>Văn bản:</b> ghép chữ và trường, ví dụ <code>Khách hàng {{Customer.Name}} – đơn {{Number}}</code>. Có thể định dạng từng trường: <code>{{Total|money}}</code>, <code>{{Date|date}}</code>, <code>{{Name|upper}}</code>, <code>{{Total|words}}</code>.</li>
+                <li><b>Công thức:</b> <code>{{Quantity}} * {{UnitPrice}} * (1 - {{DiscountPct}} / 100)</code> — dùng + − * / và ngoặc; trường rỗng tính là 0.</li>
+                <li><b>Tổng cột:</b> <code>Lines.LineAmount</code> (Bảng.Cột). <b>Đếm dòng:</b> <code>Lines</code>.</li>
+                <li>Điền “Tính cho từng dòng của bảng” để trường được tính cho mỗi dòng và dùng trong dòng lặp <code>{{#Lines}}…{{/Lines}}</code>; trường chứng từ có thể tổng hợp lại bằng Tổng cột.</li>
+                <li>Trường tính theo thứ tự “Thứ tự tính”, trường sau dùng được kết quả trường trước.</li>
+            </ul>
+            @if (catalog.Any())
+            {
+                <details><summary class="small fw-semibold">Các mã có thể dùng trong biểu thức (@catalog.Count)</summary>
+                    <div class="small mt-2" style="max-height:220px;overflow:auto">@foreach (var c in catalog) { <div><code>@c.Token</code> <span class="text-muted">@c.Description</span></div> }</div></details>
+            }
+        </div></div>
+    </div>
+</div>
+@section Scripts {
+<script>
+(function () {
+  var help = { '0': 'Văn bản; dùng {{Trường}} hoặc {{Trường|định_dạng}}. Ví dụ: {{Customer.Name}} - {{Number}}', '1': 'Công thức số: {{Quantity}} * {{UnitPrice}}', '2': 'Bảng.Cột, ví dụ Lines.LineAmount', '3': 'Tên bảng chi tiết, ví dụ Lines' };
+  var kind = document.getElementById('fieldKind'), h = document.getElementById('exprHelp'); function upd() { h.textContent = help[kind.value]; } kind.onchange = upd; upd();
+  document.getElementById('reloadSource').onclick = function (e) { e.preventDefault(); var s = document.getElementById('fieldSource').value; location.href = '@Url.Action("Fields")' + (s ? '?sourceType=' + encodeURIComponent(s) : ''); };
+  document.getElementById('testBtn').onclick = function () {
+    var form = document.getElementById('fieldForm'), out = document.getElementById('testOut'), rec = document.getElementById('testRecord').value, src = '@sample';
+    if (!src || !rec) { out.innerHTML = '<span class="text-danger">Chọn loại chứng từ (bấm “Nạp bản ghi…”) và một bản ghi để thử.</span>'; return; }
+    var fd = new FormData(form); fd.append('sourceType', src); fd.append('recordId', rec); fd.delete('IsActive');
+    fetch('@Url.Action("TestField")', { method: 'POST', body: fd, credentials: 'same-origin', headers: { 'RequestVerificationToken': (document.querySelector('meta[name=csrf-token]') || {}).content || '' } })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (x) { var esc = function (s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; };
+        out.innerHTML = !x.ok ? '<span class="text-danger">' + esc(x.j.error || 'Lỗi') + '</span>' : x.j.rows ? 'Kết quả theo dòng (' + x.j.total + ' dòng): <b>' + x.j.rows.map(esc).join(' | ') + '</b>' : 'Kết quả: <b>' + esc(x.j.value) + '</b>'; });
+  };
+})();
+</script>
+}

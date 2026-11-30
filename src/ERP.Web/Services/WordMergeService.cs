@@ -37,6 +37,26 @@ public sealed class WordMergeService
         { throw new InvalidDataException("Không đọc được mẫu DOCX. Hãy mở và lưu lại bằng Microsoft Word hoặc LibreOffice rồi tải lên.", ex); }
     }
 
+    /// <summary>Liệt kê mọi mã trường (kể cả MERGEFIELD của Word) có trong mẫu, trừ cặp đánh dấu dòng lặp.</summary>
+    public static IReadOnlyList<string> ExtractTokens(byte[] content)
+    {
+        var found = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        using var input = new MemoryStream(content, writable: false);
+        using var zip = new ZipArchive(input, ZipArchiveMode.Read);
+        foreach (var entry in zip.Entries.Where(e => e.FullName.StartsWith("word/", StringComparison.OrdinalIgnoreCase) && e.FullName.EndsWith(".xml", StringComparison.OrdinalIgnoreCase)))
+        {
+            using var stream = entry.Open();
+            using var reader = XmlReader.Create(stream, SafeXmlSettings());
+            var xml = XDocument.Load(reader);
+            foreach (var paragraph in xml.Descendants(W + "p"))
+            {
+                foreach (Match m in Token.Matches(string.Concat(paragraph.Descendants(W + "t").Select(t => t.Value)))) found.Add(m.Groups[1].Value);
+                foreach (var i in paragraph.Descendants(W + "instrText")) { var m = FieldCode.Match(i.Value); if (m.Success) found.Add(m.Groups[1].Value); }
+            }
+        }
+        return found.OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
     public byte[] Merge(byte[] source, IReadOnlyDictionary<string, string> values, IReadOnlyDictionary<string, IReadOnlyList<IReadOnlyDictionary<string, string>>> collections)
     {
         Validate(source);

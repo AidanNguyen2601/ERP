@@ -6,6 +6,7 @@
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
     <div><div class="text-uppercase small fw-semibold text-primary mb-1">Tài liệu theo biểu mẫu khách hàng</div><h1 class="h3 mb-1">Mẫu Word & Merge Field</h1><div class="text-muted">Tải mẫu DOCX lên, gắn trường dữ liệu ERP và tạo bản Word theo đúng bố cục khách hàng cung cấp.</div></div>
+    @if (canManage) { <a asp-action="Fields" class="btn btn-outline-primary align-self-start"><i class="bi bi-sliders me-1"></i>Trường merge tùy chỉnh</a> }
 </div>
 @if (TempData["Success"] is string success) { <div class="alert alert-success">@success</div> }
 @if (TempData["Error"] is string error) { <div class="alert alert-danger">@error</div> }
@@ -68,6 +69,16 @@
                 <div><label class="form-label">Loại hồ sơ / chứng từ</label><select name="sourceType" asp-items="ViewBag.Sources" class="form-select" required><option value="">-- Chọn loại --</option></select><div class="form-text">Danh sách merge field phụ thuộc vào loại đã chọn.</div></div>
                 <div><label class="form-label">Tệp biểu mẫu</label><input type="file" name="file" class="form-control" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" required /><div class="form-text">Chỉ nhận .docx, tối đa 10 MB. Đặt sẵn logo, font, lề, bảng và chữ ký trong Word.</div></div>
                 <button class="btn btn-primary"><i class="bi bi-cloud-arrow-up me-1"></i>Lưu mẫu DOCX</button>
+            </form>
+            <hr />
+            <div class="fw-semibold mb-1">Chưa có tệp Word? Bắt đầu từ mẫu khởi tạo</div>
+            <div class="small text-muted mb-2">Hệ thống sinh sẵn tệp Word chứa đầy đủ merge field của loại chứng từ. Tải về, chỉnh bố cục trong Word rồi tải lên lại.</div>
+            <form asp-action="SaveStarter" method="post" class="vstack gap-2">
+                <select name="sourceType" asp-items="ViewBag.Sources" class="form-select form-select-sm" required><option value="">-- Chọn loại --</option></select>
+                <div class="d-flex gap-2 flex-wrap">
+                    <button type="submit" formaction="@Url.Action("SaveStarter")" class="btn btn-sm btn-outline-primary"><i class="bi bi-file-earmark-plus me-1"></i>Tạo mẫu khởi tạo trong hệ thống</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="var s=this.form.sourceType.value; if(s) location.href='@Url.Action("Starter")?sourceType='+encodeURIComponent(s); else alert('Chọn loại chứng từ trước.')"><i class="bi bi-download me-1"></i>Tải tệp Word khởi tạo</button>
+                </div>
             </form>
         }
         else { <div class="alert alert-light border mb-0">Chỉ quản trị viên, Ban Giám đốc hoặc Kế toán được thêm và xóa biểu mẫu. Bạn vẫn có thể tạo tài liệu từ mẫu đang hoạt động.</div> }

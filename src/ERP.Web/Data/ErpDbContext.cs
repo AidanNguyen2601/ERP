@@ -90,6 +90,7 @@ public class ErpDbContext : DbContext
 
     public DbSet<AppUser> Users => Set<AppUser>();
     public DbSet<WordDocumentTemplate> WordDocumentTemplates => Set<WordDocumentTemplate>();
+    public DbSet<WordMergeField> WordMergeFields => Set<WordMergeField>();
     // Kế toán tổng hợp
     public DbSet<Account> Accounts => Set<Account>();
     public DbSet<FiscalPeriod> FiscalPeriods => Set<FiscalPeriod>();
@@ -457,6 +458,7 @@ public class ErpDbContext : DbContext
         modelBuilder.Entity<ProductionOutput>().HasIndex(x => new { x.Date, x.WorkCenterId });
         modelBuilder.Entity<CatalogItem>().HasIndex(x => new { x.Type, x.Code }).IsUnique();
         modelBuilder.Entity<UserPreference>().HasIndex(x => new { x.UserId, x.Key }).IsUnique();
+        modelBuilder.Entity<WordMergeField>().HasIndex(x => new { x.SourceType, x.Name }).IsUnique();
         modelBuilder.Entity<PostingRule>().HasIndex(x => x.Key).IsUnique();
         modelBuilder.Entity<QcPlan>().HasIndex(x => x.Code).IsUnique();
         modelBuilder.Entity<QcInspection>().HasIndex(x => x.Number).IsUnique();

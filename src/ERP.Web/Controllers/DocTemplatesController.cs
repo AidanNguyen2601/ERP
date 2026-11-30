@@ -13,7 +13,7 @@ using ERP.Web.Services;
 namespace ERP.Web.Controllers;
 
 [Authorize]
-public sealed class DocTemplatesController : ErpControllerBase
+public sealed partial class DocTemplatesController : ErpControllerBase
 {
     private readonly WordMergeService _merge;
     private readonly ILogger<DocTemplatesController> _logger;
@@ -79,7 +79,7 @@ public sealed class DocTemplatesController : ErpControllerBase
                 var data = await DocumentDataAsync(sourceType, selectedRecordId);
                 if (data != null)
                 {
-                    ViewBag.PreviewFields = FieldCatalog(sourceType).Select(field => new MergeFieldPreview(
+                    ViewBag.PreviewFields = FieldCatalog(sourceType, await CustomFieldsAsync(sourceType)).Select(field => new MergeFieldPreview(
                         field.Token, field.Description,
                         data.Value.Values.GetValueOrDefault(field.Token.Trim('{', '}')) ?? "",
                         field.Token.StartsWith("{{#", StringComparison.Ordinal) || field.Token.StartsWith("{{/", StringComparison.Ordinal))).ToList();
@@ -111,7 +111,7 @@ public sealed class DocTemplatesController : ErpControllerBase
             var template = new WordDocumentTemplate { Name = name.Trim(), SourceType = sourceType, OriginalFileName = Path.GetFileName(file.FileName), Content = content, CreatedById = Me };
             Db.WordDocumentTemplates.Add(template); await Db.SaveChangesAsync();
             await Db.LogAsync("Tải mẫu Word", nameof(WordDocumentTemplate), template.Name, template.Id, template.OriginalFileName);
-            TempData["Success"] = "Đã lưu mẫu Word. Hãy mở mục Trường dữ liệu trong trang tạo tài liệu để chèn merge field vào biểu mẫu.";
+            TempData["Success"] = "Đã lưu mẫu Word. Hãy mở mục Trường dữ liệu trong trang tạo tài liệu để chèn merge field vào biểu mẫu." + await UnknownNoteAsync(sourceType, content);
         }
         catch (InvalidDataException ex) { TempData["Error"] = ex.Message; }
         catch (Exception ex) { _logger.LogError(ex, "Không lưu được mẫu Word"); TempData["Error"] = "Không thể đọc hoặc lưu tệp DOCX này."; }
@@ -142,6 +142,7 @@ public sealed class DocTemplatesController : ErpControllerBase
         if (template == null) return NotFound();
         if (!CanAccessSource(template.SourceType)) return Forbid();
         ViewBag.SourceLabel = Sources.FirstOrDefault(s => s.Key == template.SourceType)?.Label ?? template.SourceType;
+        ViewBag.Analysis = await AnalyzeAsync(template.SourceType, template.Content);
         return View(template);
     }
 
@@ -167,9 +168,10 @@ public sealed class DocTemplatesController : ErpControllerBase
             var previousFileName = template.OriginalFileName;
             template.Content = content;
             template.OriginalFileName = Path.GetFileName(file.FileName);
+            template.Version = Math.Max(1, template.Version) + 1; template.UpdatedAt = DateTime.Now;
             await Db.SaveChangesAsync();
             await Db.LogAsync("Cập nhật mẫu Word", nameof(WordDocumentTemplate), template.Name, template.Id, $"{previousFileName} → {template.OriginalFileName}");
-            TempData["Success"] = "Đã thay nội dung mẫu. Các lần tạo Word tiếp theo sẽ dùng tệp DOCX mới.";
+            TempData["Success"] = $"Đã thay nội dung mẫu (phiên bản {template.Version}). Các lần tạo Word tiếp theo sẽ dùng tệp DOCX mới." + await UnknownNoteAsync(template.SourceType, content);
             return RedirectToAction(nameof(Index));
         }
         catch (InvalidDataException ex)
@@ -191,7 +193,8 @@ public sealed class DocTemplatesController : ErpControllerBase
         if (template == null) return NotFound();
         if (!CanAccessSource(template.SourceType)) return Forbid();
         ViewBag.Template = template;
-        ViewBag.Fields = FieldCatalog(template.SourceType);
+        ViewBag.SourceLabel = Sources.FirstOrDefault(s => s.Key == template.SourceType)?.Label ?? template.SourceType;
+        ViewBag.Fields = FieldCatalog(template.SourceType, await CustomFieldsAsync(template.SourceType));
         ViewBag.Records = await RecordsAsync(template.SourceType);
         return View();
     }
@@ -265,7 +268,7 @@ public sealed class DocTemplatesController : ErpControllerBase
         return date == null ? text : $"{text} · {Format(date)}";
     }
 
-    private static IReadOnlyList<(string Token, string Description)> FieldCatalog(string sourceType)
+    private static IReadOnlyList<(string Token, string Description)> FieldCatalog(string sourceType, IEnumerable<WordMergeField>? custom = null)
     {
         var baseFields = new List<(string Token, string Description)> { ("{{CurrentDate}}", "Ngày tạo bản Word"), ("{{CurrentUser}}", "Người tạo bản Word") };
         var source = Sources.FirstOrDefault(x => x.Key == sourceType);
@@ -306,6 +309,8 @@ public sealed class DocTemplatesController : ErpControllerBase
         }
         if (collectionProperties.Count > 0)
             baseFields.AddRange(new[] { ("{{ItemCode}}", "Mã hàng trong dòng"), ("{{ItemName}}", "Tên hàng trong dòng"), ("{{Unit}}", "Đơn vị tính"), ("{{Quantity}}", "Số lượng dòng"), ("{{UnitPrice}}", "Đơn giá dòng"), ("{{LineAmount}}", "Thành tiền dòng"), ("{{VatRate}}", "Thuế suất dòng") });
+        foreach (var c in (custom ?? Enumerable.Empty<WordMergeField>()).Where(c => c.IsActive).OrderBy(c => c.SortOrder))
+            baseFields.Insert(2, ("{{" + c.Name + "}}", "Tùy chỉnh · " + c.Label + (c.Collection.Length > 0 ? " (từng dòng " + c.Collection + ")" : "")));
         return baseFields.GroupBy(x => x.Token, StringComparer.OrdinalIgnoreCase).Select(g => g.First()).ToList();
     }
 
@@ -369,6 +374,7 @@ public sealed class DocTemplatesController : ErpControllerBase
         if (decimal.TryParse(totalText, NumberStyles.Number, CultureInfo.GetCultureInfo("vi-VN"), out var total)) values["TotalInWords"] = VietnameseNumber.ToWords(total);
         values["CurrentDate"] = DateTime.Today.ToString("dd/MM/yyyy"); values["CurrentUser"] = User.Identity?.Name ?? "";
         values["LineCount"] = collections.Values.Sum(rows => rows.Count).ToString(CultureInfo.InvariantCulture);
+        collections = MergeFieldEngine.Apply(await CustomFieldsAsync(type), values, collections);
         return (values, collections, ReadProperty(document, "Number")?.ToString() ?? ReadProperty(document, "Code")?.ToString() ?? id.ToString(CultureInfo.InvariantCulture));
     }
 
