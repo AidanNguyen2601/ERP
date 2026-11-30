@@ -133,6 +133,14 @@ public static class Menu
             new() { Key = "bom", Title = "Định mức (BOM)", Icon = "bi-diagram-3", Controller = "Boms", Active = m => m.Is("Boms") },
             new() { Key = "mps", Title = "Kế hoạch tổng thể (MPS)", Icon = "bi-calendar-range", Controller = "Mps", Active = m => m.Is("Mps") },
             new() { Key = "mfg-schedule", Title = "Lập lịch theo năng lực", Icon = "bi-calendar-range", Controller = "Planning", Action = "Schedule", Visible = u => u.InAny(AppRoles.FinanceView + "," + AppRoles.Production), Active = m => m.Is("Planning", "Schedule") },
+            new() { Key = "mrp", Title = "Hoạch định vật tư", Icon = "bi-clipboard-data", Controller = "Production", Action = "Mrp", Active = m => m.Is("Production", "Mrp") },
+            new() { Key = "mfgout", Title = "Thống kê sản lượng", Icon = "bi-bar-chart-steps", Controller = "Production", Action = "Outputs", Active = m => m.Is("Production", "Outputs") },
+            new() { Key = "mfgvar", Title = "Định mức vs thực tế", Icon = "bi-arrow-left-right", Controller = "Production", Action = "Variance", Visible = u => u.InAny(AppRoles.FinanceView + "," + AppRoles.Production), Active = m => m.Is("Production", "Variance") },
+            new() { Key = "outsource", Title = "Gia công ngoài", Icon = "bi-box-arrow-up-right", Controller = "Outsource", Active = m => m.Is("Outsource") },
+            new() { Key = "costing", Title = "Giá thành sản phẩm", Icon = "bi-calculator", Controller = "Costing", Visible = u => u.InAny(AppRoles.FinanceView + "," + AppRoles.Production), Active = m => m.Is("Costing") },
+        }},
+        new() { Key = "mes", Title = "MES – điều hành sản xuất", Icon = "bi-cpu", Tint = "#f0f9ff", Items = new MenuItem[]
+        {
             new() { Key = "mes-status", Title = "MES – trạng thái nguồn lực", Icon = "bi-activity", Controller = "Mes", Action = "Status", Visible = u => u.InAny(AppRoles.FinanceView + "," + AppRoles.Production + "," + AppRoles.Maintenance), Active = m => m.Is("Mes") || m.Is("WorkCenters") },
             new() { Key = "mes-dispatch", Title = "MES – điều độ sản xuất", Icon = "bi-send-check", Controller = "Dispatch", Action = "Index", Visible = u => u.InAny(AppRoles.FinanceView + "," + AppRoles.Production + "," + AppRoles.Maintenance), Active = m => m.Is("Dispatch") },
             new() { Key = "mes-shop", Title = "MES – màn hình xưởng", Icon = "bi-tablet-landscape", Controller = "Shop", Action = "Index", Visible = u => u.InAny(AppRoles.ProductionTeam + "," + AppRoles.Maintenance), Active = m => m.Is("Shop") },
@@ -146,11 +154,6 @@ public static class Menu
             new() { Key = "mes-docs", Title = "MES – tài liệu & hồ sơ lô", Icon = "bi-file-earmark-check", Controller = "Docs", Action = "Index", Visible = u => u.InAny(AppRoles.FinanceView + "," + AppRoles.Production + "," + AppRoles.Warehouse + "," + AppRoles.Quality + "," + AppRoles.Maintenance), Active = m => m.Is("Docs") || m.Is("Ebr") },
             new() { Key = "mes-maint", Title = "MES – bảo trì theo giờ chạy", Icon = "bi-tools", Controller = "MesMaint", Action = "HourPlans", Visible = u => u.InAny(AppRoles.FinanceView + "," + AppRoles.Production + "," + AppRoles.Warehouse + "," + AppRoles.Quality + "," + AppRoles.Maintenance), Active = m => m.Is("MesMaint") },
             new() { Key = "mes-integration", Title = "MES – tích hợp ERP", Icon = "bi-diagram-2", Controller = "Integration", Action = "Index", Visible = u => u.InAny(AppRoles.FinanceView + "," + AppRoles.Production + "," + AppRoles.Warehouse + "," + AppRoles.Quality + "," + AppRoles.Maintenance), Active = m => m.Is("Integration") },
-            new() { Key = "mrp", Title = "Hoạch định vật tư", Icon = "bi-clipboard-data", Controller = "Production", Action = "Mrp", Active = m => m.Is("Production", "Mrp") },
-            new() { Key = "mfgout", Title = "Thống kê sản lượng", Icon = "bi-bar-chart-steps", Controller = "Production", Action = "Outputs", Active = m => m.Is("Production", "Outputs") },
-            new() { Key = "mfgvar", Title = "Định mức vs thực tế", Icon = "bi-arrow-left-right", Controller = "Production", Action = "Variance", Visible = u => u.InAny(AppRoles.FinanceView + "," + AppRoles.Production), Active = m => m.Is("Production", "Variance") },
-            new() { Key = "outsource", Title = "Gia công ngoài", Icon = "bi-box-arrow-up-right", Controller = "Outsource", Active = m => m.Is("Outsource") },
-            new() { Key = "costing", Title = "Giá thành sản phẩm", Icon = "bi-calculator", Controller = "Costing", Visible = u => u.InAny(AppRoles.FinanceView + "," + AppRoles.Production), Active = m => m.Is("Costing") },
         }},
         new() { Key = "maint", Title = "Bảo dưỡng thiết bị", Icon = "bi-wrench-adjustable", Tint = "#fff7ed", Items = new MenuItem[]
         {
