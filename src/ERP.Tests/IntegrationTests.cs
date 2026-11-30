@@ -52,6 +52,7 @@ public class ErpFixture : IAsyncLifetime
             b.UseEnvironment("Development");
             b.UseSetting("ConnectionStrings:ErpConnection", cs);
             b.UseSetting("Database:SeedOnStartup", "true");
+            b.UseSetting("Database:SeedMesScenario", "false");
         });
         _ = Factory.Server;   // khởi động ứng dụng → tạo database và nạp dữ liệu mẫu
     }
