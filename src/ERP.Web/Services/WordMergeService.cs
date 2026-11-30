@@ -11,6 +11,7 @@ public sealed class WordMergeService
 {
     private static readonly XNamespace W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
     private static readonly Regex Token = new(@"\{\{\s*([A-Za-z0-9_.]+)\s*\}\}", RegexOptions.Compiled);
+    private static readonly Regex CollectionMarker = new(@"\{\{#([A-Za-z_][A-Za-z0-9_]*)\}\}", RegexOptions.Compiled);
     private static readonly Regex FieldCode = new("""MERGEFIELD\s+"?([A-Za-z0-9_.]+)"?""", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     public const int MaxUploadBytes = 10 * 1024 * 1024;
@@ -36,7 +37,7 @@ public sealed class WordMergeService
         { throw new InvalidDataException("Không đọc được mẫu DOCX. Hãy mở và lưu lại bằng Microsoft Word hoặc LibreOffice rồi tải lên.", ex); }
     }
 
-    public byte[] Merge(byte[] source, IReadOnlyDictionary<string, string> values, IReadOnlyList<IReadOnlyDictionary<string, string>>? lines = null)
+    public byte[] Merge(byte[] source, IReadOnlyDictionary<string, string> values, IReadOnlyDictionary<string, IReadOnlyList<IReadOnlyDictionary<string, string>>> collections)
     {
         Validate(source);
         using var input = new MemoryStream(source, writable: false);
@@ -53,7 +54,7 @@ public sealed class WordMergeService
                 {
                     using var reader = XmlReader.Create(from, SafeXmlSettings());
                     var xml = XDocument.Load(reader, LoadOptions.PreserveWhitespace);
-                    MergeXml(xml, values, lines ?? Array.Empty<IReadOnlyDictionary<string, string>>());
+                    MergeXml(xml, values, collections);
                     xml.Save(to, SaveOptions.DisableFormatting);
                 }
                 else from.CopyTo(to);
@@ -64,25 +65,30 @@ public sealed class WordMergeService
 
     private static XmlReaderSettings SafeXmlSettings() => new() { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = MaxExpandedBytes };
 
-    private static void MergeXml(XDocument xml, IReadOnlyDictionary<string, string> values, IReadOnlyList<IReadOnlyDictionary<string, string>> lines)
+    private static void MergeXml(XDocument xml, IReadOnlyDictionary<string, string> values, IReadOnlyDictionary<string, IReadOnlyList<IReadOnlyDictionary<string, string>>> collections)
     {
         if (xml.Root == null) return;
-        // A template row marked with {{#Lines}} and {{/Lines}} is copied once for each document line.
-        foreach (var row in xml.Descendants(W + "tr").Where(r => string.Concat(r.Descendants(W + "t").Select(t => t.Value)).Contains("{{#Lines}}", StringComparison.Ordinal)).ToList())
+        // A template row marked with {{#Lines}}/{{/Lines}}, {{#Steps}}/{{/Steps}}, etc. repeats per detail row.
+        foreach (var row in xml.Descendants(W + "tr").ToList())
         {
-            var rows = new List<XElement>();
-            foreach (var line in lines)
+            var text = string.Concat(row.Descendants(W + "t").Select(t => t.Value));
+            var marker = CollectionMarker.Match(text);
+            if (!marker.Success) continue;
+            var collectionName = marker.Groups[1].Value;
+            if (!collections.TryGetValue(collectionName, out var records) || !text.Contains("{{/" + collectionName + "}}", StringComparison.Ordinal)) continue;
+            var outputRows = new List<XElement>();
+            foreach (var line in records)
             {
                 var clone = new XElement(row);
-                ReplaceParagraphTokens(clone, values, line, stripMarkers: true);
-                rows.Add(clone);
+                ReplaceParagraphTokens(clone, values, line, collectionName);
+                outputRows.Add(clone);
             }
-            row.ReplaceWith(rows);
+            row.ReplaceWith(outputRows);
         }
         foreach (var paragraph in xml.Descendants(W + "p"))
         {
             MergeFieldCodes(paragraph, values);
-            ReplaceParagraphTokens(paragraph, values, null, stripMarkers: true);
+            ReplaceParagraphTokens(paragraph, values, null, null);
         }
     }
 
@@ -98,7 +104,7 @@ public sealed class WordMergeService
         }
     }
 
-    private static void ReplaceParagraphTokens(XElement root, IReadOnlyDictionary<string, string> values, IReadOnlyDictionary<string, string>? line, bool stripMarkers)
+    private static void ReplaceParagraphTokens(XElement root, IReadOnlyDictionary<string, string> values, IReadOnlyDictionary<string, string>? line, string? collectionName)
     {
         var textNodes = root.Descendants(W + "t").ToList();
         if (textNodes.Count == 0) return;
@@ -113,8 +119,13 @@ public sealed class WordMergeService
             if (replacement == null) continue;
             ReplaceRange(textNodes, m.Index, m.Length, replacement);
         }
-        if (stripMarkers)
-            foreach (var node in textNodes) node.Value = node.Value.Replace("{{#Lines}}", "", StringComparison.Ordinal).Replace("{{/Lines}}", "", StringComparison.Ordinal);
+        if (collectionName != null)
+        {
+            flat = string.Concat(textNodes.Select(n => n.Value));
+            var markers = new[] { "{{#" + collectionName + "}}", "{{/" + collectionName + "}}" };
+            var ranges = markers.SelectMany(marker => Regex.Matches(flat, Regex.Escape(marker)).Cast<Match>()).OrderByDescending(m => m.Index);
+            foreach (var marker in ranges) ReplaceRange(textNodes, marker.Index, marker.Length, "");
+        }
     }
 
     private static void ReplaceRange(IReadOnlyList<XElement> nodes, int start, int length, string value)

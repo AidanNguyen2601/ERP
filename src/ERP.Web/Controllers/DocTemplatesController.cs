@@ -22,19 +22,46 @@ public sealed class DocTemplatesController : ErpControllerBase
     public DocTemplatesController(ErpDbContext db, WordMergeService merge, ILogger<DocTemplatesController> logger) : base(db)
     { _merge = merge; _logger = logger; }
 
-    private static readonly (string Key, string Label)[] Sources =
+    private sealed record MergeSource(string Key, string Label, Type EntityType);
+    private static readonly MergeSource[] Sources =
     {
-        ("SalesOrder", "Đơn bán hàng"), ("PurchaseOrder", "Đơn mua hàng"), ("Invoice", "Hóa đơn"),
-        ("CashVoucher", "Phiếu thu / chi"), ("InventoryDoc", "Phiếu kho"), ("ProductionOrder", "Lệnh sản xuất"),
-        ("Partner", "Hồ sơ khách hàng / nhà cung cấp"), ("Employee", "Hồ sơ nhân viên"), ("LaborContract", "Hợp đồng lao động"),
-        ("Contract", "Hợp đồng thương mại"), ("FixedAsset", "Hồ sơ tài sản"), ("MaintenanceOrder", "Lệnh bảo trì / sửa chữa")
+        new("SalesOrder", "Đơn bán hàng", typeof(SalesOrder)), new("SalesQuote", "Báo giá bán hàng", typeof(SalesQuote)),
+        new("SalesCreditNote", "Phiếu giảm trừ / trả hàng bán", typeof(SalesCreditNote)), new("PurchaseOrder", "Đơn mua hàng", typeof(PurchaseOrder)),
+        new("PurchaseRequisition", "Đề nghị mua hàng", typeof(PurchaseRequisition)), new("Rfq", "Yêu cầu báo giá nhà cung cấp", typeof(Rfq)),
+        new("PurchaseReturn", "Phiếu trả hàng nhà cung cấp", typeof(PurchaseReturn)), new("Invoice", "Hóa đơn mua / bán", typeof(Invoice)),
+        new("CashVoucher", "Phiếu thu / chi", typeof(CashVoucher)), new("BankStatement", "Sao kê ngân hàng", typeof(BankStatement)),
+        new("DebtOffset", "Phiếu bù trừ công nợ", typeof(DebtOffset)), new("JournalEntry", "Chứng từ kế toán", typeof(JournalEntry)),
+        new("InventoryDoc", "Phiếu nhập / xuất / chuyển kho", typeof(InventoryDoc)), new("Stocktake", "Phiếu kiểm kê kho", typeof(Stocktake)),
+        new("ProductionOrder", "Lệnh sản xuất", typeof(ProductionOrder)),
+        new("Bom", "Định mức sản xuất (BOM)", typeof(Bom)), new("OutsourceOrder", "Lệnh gia công ngoài", typeof(OutsourceOrder)),
+        new("OutsourceReceipt", "Phiếu nhận gia công", typeof(OutsourceReceipt)), new("MpsPlan", "Kế hoạch sản xuất tổng thể", typeof(MpsPlan)),
+        new("QcInspection", "Phiếu kiểm tra chất lượng", typeof(QcInspection)), new("QcNonconformance", "Phiếu không phù hợp (NCR)", typeof(QcNonconformance)),
+        new("QcPlan", "Kế hoạch kiểm tra chất lượng", typeof(QcPlan)), new("MaintenanceOrder", "Lệnh bảo trì / sửa chữa", typeof(MaintenanceOrder)),
+        new("MaintenancePlan", "Kế hoạch bảo trì", typeof(MaintenancePlan)), new("Equipment", "Hồ sơ thiết bị", typeof(Equipment)),
+        new("FixedAsset", "Hồ sơ tài sản cố định", typeof(FixedAsset)), new("AssetTransfer", "Biên bản điều chuyển tài sản", typeof(AssetTransfer)),
+        new("Partner", "Hồ sơ khách hàng / nhà cung cấp", typeof(Partner)), new("Employee", "Hồ sơ nhân viên", typeof(Employee)),
+        new("LaborContract", "Hợp đồng lao động", typeof(LaborContract)), new("LeaveRequest", "Đơn xin nghỉ phép", typeof(LeaveRequest)),
+        new("Attendance", "Bảng chấm công", typeof(Attendance)), new("PayrollRun", "Bảng lương", typeof(PayrollRun)),
+        new("JobOpening", "Vị trí tuyển dụng", typeof(JobOpening)), new("Candidate", "Hồ sơ ứng viên", typeof(Candidate)),
+        new("Appraisal", "Đánh giá nhân viên", typeof(Appraisal)), new("TrainingCourse", "Khóa đào tạo", typeof(TrainingCourse)),
+        new("Contract", "Hợp đồng thương mại", typeof(Contract)), new("Lead", "Hồ sơ khách hàng tiềm năng", typeof(Lead)),
+        new("Opportunity", "Hồ sơ cơ hội kinh doanh", typeof(Opportunity)), new("CrmActivity", "Nhật ký chăm sóc khách hàng", typeof(CrmActivity)),
+        new("Campaign", "Chiến dịch bán hàng", typeof(Campaign)), new("ServiceTicket", "Phiếu yêu cầu dịch vụ", typeof(ServiceTicket)),
+        new("ControlledDoc", "Tài liệu kiểm soát", typeof(ControlledDoc)), new("Sop", "Quy trình thao tác chuẩn (SOP)", typeof(Sop)),
+        new("EbrApproval", "Hồ sơ lô điện tử (eBR)", typeof(EbrApproval)), new("TaxPortalInvoice", "Dữ liệu hóa đơn từ cổng thuế", typeof(TaxPortalInvoice)),
+        new("VatDeclaration", "Tờ khai thuế GTGT", typeof(VatDeclaration)), new("CitDeclaration", "Tờ khai thuế TNDN", typeof(CitDeclaration)),
+        new("LandedCost", "Chi phí mua hàng / giá nhập", typeof(LandedCost)), new("SupplierEvaluation", "Đánh giá nhà cung cấp", typeof(SupplierEvaluation)),
+        new("EquipmentDocument", "Hồ sơ giấy tờ thiết bị", typeof(EquipmentDocument)), new("DepreciationRun", "Đợt tính khấu hao", typeof(DepreciationRun)),
+        new("ScaleTicket", "Phiếu cân hàng", typeof(ScaleTicket)), new("StockLot", "Hồ sơ lô hàng", typeof(StockLot)), new("Pallet", "Hồ sơ pallet", typeof(Pallet)),
+        new("Company", "Hồ sơ công ty", typeof(Company)), new("Branch", "Hồ sơ chi nhánh", typeof(Branch))
     };
 
     public async Task<IActionResult> Index()
     {
-        ViewBag.Templates = await Db.WordDocumentTemplates.AsNoTracking().OrderByDescending(t => t.CreatedAt)
+        var allowedSources = Sources.Where(s => CanAccessSource(s.Key)).Select(s => s.Key).ToArray();
+        ViewBag.Templates = await Db.WordDocumentTemplates.AsNoTracking().Where(t => allowedSources.Contains(t.SourceType)).OrderByDescending(t => t.CreatedAt)
             .Select(t => new WordTemplateListItem(t.Id, t.Name, t.SourceType, t.OriginalFileName, t.IsActive, t.CreatedAt)).ToListAsync();
-        ViewBag.Sources = new SelectList(Sources.Select(s => new { s.Key, s.Label }), "Key", "Label");
+        ViewBag.Sources = new SelectList(Sources.Where(s => CanAccessSource(s.Key)).Select(s => new { s.Key, s.Label }), "Key", "Label");
         ViewBag.CanManage = CanManage;
         return View();
     }
@@ -43,7 +70,7 @@ public sealed class DocTemplatesController : ErpControllerBase
     public async Task<IActionResult> Upload(string name, string sourceType, IFormFile? file)
     {
         if (!CanManage) return Forbid();
-        if (!Sources.Any(x => x.Key == sourceType)) { TempData["Error"] = "Hãy chọn đúng loại hồ sơ hoặc chứng từ."; return RedirectToAction(nameof(Index)); }
+        if (!CanAccessSource(sourceType)) { TempData["Error"] = "Bạn không có quyền sử dụng loại hồ sơ hoặc chứng từ này."; return RedirectToAction(nameof(Index)); }
         if (string.IsNullOrWhiteSpace(name) || name.Trim().Length > 160) { TempData["Error"] = "Tên mẫu không được để trống và tối đa 160 ký tự."; return RedirectToAction(nameof(Index)); }
         if (file == null || file.Length == 0 || file.Length > WordMergeService.MaxUploadBytes || !WordMergeService.IsDocx(file.FileName))
         { TempData["Error"] = "Chỉ nhận tệp .docx, dung lượng tối đa 10 MB."; return RedirectToAction(nameof(Index)); }
@@ -74,6 +101,7 @@ public sealed class DocTemplatesController : ErpControllerBase
     public async Task<IActionResult> DownloadSource(int id)
     {
         var template = await Db.WordDocumentTemplates.AsNoTracking().FirstOrDefaultAsync(t => t.Id == id && t.IsActive);
+        if (template != null && !CanAccessSource(template.SourceType)) return Forbid();
         return template == null ? NotFound() : File(template.Content,
             "application/vnd.openxmlformats-officedocument.wordprocessingml.document", SafeName(template.OriginalFileName));
     }
@@ -82,6 +110,7 @@ public sealed class DocTemplatesController : ErpControllerBase
     {
         var template = await Db.WordDocumentTemplates.AsNoTracking().FirstOrDefaultAsync(t => t.Id == templateId && t.IsActive);
         if (template == null) return NotFound();
+        if (!CanAccessSource(template.SourceType)) return Forbid();
         ViewBag.Template = template;
         ViewBag.Fields = FieldCatalog(template.SourceType);
         ViewBag.Records = await RecordsAsync(template.SourceType);
@@ -93,11 +122,12 @@ public sealed class DocTemplatesController : ErpControllerBase
     {
         var template = await Db.WordDocumentTemplates.FirstOrDefaultAsync(t => t.Id == templateId && t.IsActive);
         if (template == null) return NotFound();
+        if (!CanAccessSource(template.SourceType)) return Forbid();
         try
         {
             var data = await DocumentDataAsync(template.SourceType, recordId);
             if (data == null) return NotFound();
-            var output = _merge.Merge(template.Content, data.Value.Values, data.Value.Lines);
+            var output = _merge.Merge(template.Content, data.Value.Values, data.Value.Collections);
             var fileName = SafeName($"{template.Name}_{data.Value.Number}") + ".docx";
             await Db.LogAsync("Tạo tài liệu từ mẫu Word", nameof(WordDocumentTemplate), template.Name, template.Id, data.Value.Number);
             return File(output, "application/vnd.openxmlformats-officedocument.wordprocessingml.document", fileName);
@@ -108,58 +138,111 @@ public sealed class DocTemplatesController : ErpControllerBase
 
     private bool CanManage => MergeRoles.Any(User.IsInRole);
 
-    private async Task<List<SelectListItem>> RecordsAsync(string sourceType)
+    private bool CanAccessSource(string sourceType)
     {
+        if (User.InAny(AppRoles.FinanceView)) return true;
+        bool Has(params string[] roles) => roles.Any(User.IsInRole);
         return sourceType switch
         {
-            "SalesOrder" => await Db.SalesOrders.OrderByDescending(x => x.Date).Take(500).Select(x => new SelectListItem(x.Number + " · " + (x.Customer == null ? "" : x.Customer.Name), x.Id.ToString())).ToListAsync(),
-            "PurchaseOrder" => await Db.PurchaseOrders.OrderByDescending(x => x.Date).Take(500).Select(x => new SelectListItem(x.Number + " · " + (x.Vendor == null ? "" : x.Vendor.Name), x.Id.ToString())).ToListAsync(),
-            "Invoice" => await Db.Invoices.OrderByDescending(x => x.Date).Take(500).Select(x => new SelectListItem((x.InvoiceNo ?? x.Number) + " · " + (x.Partner == null ? "" : x.Partner.Name), x.Id.ToString())).ToListAsync(),
-            "CashVoucher" => await Db.CashVouchers.OrderByDescending(x => x.Date).Take(500).Select(x => new SelectListItem(x.Number + " · " + x.Description, x.Id.ToString())).ToListAsync(),
-            "InventoryDoc" => await Db.InventoryDocs.OrderByDescending(x => x.Date).Take(500).Select(x => new SelectListItem(x.Number + " · " + x.Reason, x.Id.ToString())).ToListAsync(),
-            "ProductionOrder" => await Db.ProductionOrders.OrderByDescending(x => x.Id).Take(500).Select(x => new SelectListItem(x.Number, x.Id.ToString())).ToListAsync(),
-            "Partner" => await Db.Partners.OrderBy(x => x.Code).Take(500).Select(x => new SelectListItem(x.Code + " · " + x.Name, x.Id.ToString())).ToListAsync(),
-            "Employee" => await Db.Employees.OrderBy(x => x.Code).Take(500).Select(x => new SelectListItem(x.Code + " · " + x.FullName, x.Id.ToString())).ToListAsync(),
-            "LaborContract" => await Db.LaborContracts.Include(x => x.Employee).OrderByDescending(x => x.SignedDate).Take(500).Select(x => new SelectListItem(x.Number + " · " + (x.Employee == null ? "" : x.Employee.FullName), x.Id.ToString())).ToListAsync(),
-            "Contract" => await Db.Contracts.OrderByDescending(x => x.SignDate).Take(500).Select(x => new SelectListItem(x.Number + " · " + x.Title, x.Id.ToString())).ToListAsync(),
-            "FixedAsset" => await Db.FixedAssets.OrderBy(x => x.Code).Take(500).Select(x => new SelectListItem(x.Code + " · " + x.Name, x.Id.ToString())).ToListAsync(),
-            "MaintenanceOrder" => await Db.MaintenanceOrders.OrderByDescending(x => x.CreatedAt).Take(500).Select(x => new SelectListItem(x.Number + " · " + x.Title, x.Id.ToString())).ToListAsync(),
-            _ => new List<SelectListItem>()
+            "SalesOrder" or "SalesQuote" or "SalesCreditNote" or "Lead" or "Opportunity" or "CrmActivity" or "Campaign" or "ServiceTicket" => Has(AppRoles.Sales),
+            "Partner" => Has(AppRoles.Sales, AppRoles.Purchasing, AppRoles.Warehouse, AppRoles.Production),
+            "PurchaseOrder" or "PurchaseRequisition" or "Rfq" or "PurchaseReturn" or "LandedCost" or "SupplierEvaluation" => Has(AppRoles.Purchasing),
+            "InventoryDoc" or "Stocktake" or "StockLot" or "Pallet" or "ScaleTicket" => Has(AppRoles.Warehouse, AppRoles.Purchasing, AppRoles.Production),
+            "ProductionOrder" or "Bom" or "OutsourceOrder" or "OutsourceReceipt" or "MpsPlan" or "EbrApproval" => Has(AppRoles.Production),
+            "QcInspection" or "QcNonconformance" or "QcPlan" or "ControlledDoc" or "Sop" => Has(AppRoles.Quality, AppRoles.Production, AppRoles.Warehouse),
+            "MaintenanceOrder" or "MaintenancePlan" or "Equipment" or "EquipmentDocument" => Has(AppRoles.Maintenance, AppRoles.Production),
+            "Company" or "Branch" => User.IsInRole(AppRoles.Admin),
+            _ => false
         };
+    }
+
+    private async Task<List<SelectListItem>> RecordsAsync(string sourceType)
+    {
+        var source = Sources.FirstOrDefault(x => x.Key == sourceType);
+        if (source == null) return new List<SelectListItem>();
+        var records = await LoadRecordsAsync(source.EntityType);
+        return records.Select(record => new SelectListItem(RecordLabel(record),
+            ReadProperty(record, "Id")?.ToString() ?? "")).ToList();
+    }
+
+    private async Task<List<object>> LoadRecordsAsync(Type entityType)
+    {
+        var method = GetType().GetMethod(nameof(LoadRecordsTypedAsync), BindingFlags.NonPublic | BindingFlags.Instance)!.MakeGenericMethod(entityType);
+        var task = (Task)method.Invoke(this, null)!;
+        await task;
+        return ((System.Collections.IEnumerable)task.GetType().GetProperty("Result")!.GetValue(task)!).Cast<object>().ToList();
+    }
+
+    private async Task<List<TEntity>> LoadRecordsTypedAsync<TEntity>() where TEntity : class =>
+        await Db.Set<TEntity>().AsNoTracking().OrderByDescending(entity => EF.Property<int>(entity, "Id")).Take(500).ToListAsync();
+
+    private static string RecordLabel(object record)
+    {
+        var label = new[] { "Number", "InvoiceNo", "Code", "FullName", "Name", "Title", "DocumentNo", "Reference" }
+            .Select(name => ReadProperty(record, name)).FirstOrDefault(value => value != null && !string.IsNullOrWhiteSpace(value.ToString()));
+        var date = new[] { "Date", "SignedDate", "StartDate", "CreatedAt", "Period", "Month" }
+            .Select(name => ReadProperty(record, name)).FirstOrDefault(value => value != null);
+        var text = label == null ? record.GetType().Name : Format(label);
+        return date == null ? text : $"{text} · {Format(date)}";
     }
 
     private static IReadOnlyList<(string Token, string Description)> FieldCatalog(string sourceType)
     {
         var baseFields = new List<(string Token, string Description)> { ("{{CurrentDate}}", "Ngày tạo bản Word"), ("{{CurrentUser}}", "Người tạo bản Word") };
-        var mainType = sourceType switch
+        var source = Sources.FirstOrDefault(x => x.Key == sourceType);
+        if (source == null) return baseFields;
+        AddCatalogFields(baseFields, source.EntityType, "", "");
+        AddCatalogFields(baseFields, source.EntityType, "Document.", "Chứng từ · ");
+        foreach (var property in source.EntityType.GetProperties(BindingFlags.Public | BindingFlags.Instance))
         {
-            "SalesOrder" => typeof(SalesOrder), "PurchaseOrder" => typeof(PurchaseOrder), "Invoice" => typeof(Invoice),
-            "CashVoucher" => typeof(CashVoucher), "InventoryDoc" => typeof(InventoryDoc), "ProductionOrder" => typeof(ProductionOrder),
-            "Partner" => typeof(Partner), "Employee" => typeof(Employee), "LaborContract" => typeof(LaborContract),
-            "Contract" => typeof(Contract), "FixedAsset" => typeof(FixedAsset), "MaintenanceOrder" => typeof(MaintenanceOrder), _ => null
-        };
-        if (mainType != null) AddCatalogFields(baseFields, mainType, "", "");
-        var related = sourceType switch
-        {
-            "SalesOrder" or "PurchaseOrder" or "Invoice" or "Contract" => new[] { (typeof(Partner), "Partner.", "Đối tác") },
-            "CashVoucher" => new[] { (typeof(Partner), "Partner.", "Đối tác"), (typeof(CashAccount), "CashAccount.", "Quỹ / tài khoản") },
-            "InventoryDoc" => new[] { (typeof(Partner), "Partner.", "Đối tác"), (typeof(Warehouse), "Warehouse.", "Kho") },
-            "ProductionOrder" => new[] { (typeof(Item), "Item.", "Sản phẩm") },
-            "LaborContract" => new[] { (typeof(Employee), "Employee.", "Nhân viên") },
-            "MaintenanceOrder" => new[] { (typeof(Equipment), "Equipment.", "Thiết bị") },
-            "Employee" => new[] { (typeof(Employee), "Employee.", "Nhân viên") },
-            _ => Array.Empty<(Type, string, string)>()
-        };
-        foreach (var group in related) AddCatalogFields(baseFields, group.Item1, group.Item2, group.Item3 + " · ");
+            var relatedType = NavigationType(property.PropertyType);
+            if (relatedType == null || relatedType == typeof(AppUser)) continue;
+            if (typeof(System.Collections.IEnumerable).IsAssignableFrom(property.PropertyType) && property.PropertyType != typeof(string))
+            {
+                if (!IsLineCollection(property.Name)) continue;
+                AddCatalogFields(baseFields, relatedType, "", "Dòng · ");
+                foreach (var lineProperty in relatedType.GetProperties(BindingFlags.Public | BindingFlags.Instance))
+                {
+                    var lineRelatedType = NavigationType(lineProperty.PropertyType);
+                    if (lineRelatedType != null && lineRelatedType != typeof(AppUser)) AddCatalogFields(baseFields, lineRelatedType, lineProperty.Name + ".", lineProperty.Name + " · ");
+                }
+                continue;
+            }
+            var prefix = property.Name + ".";
+            AddCatalogFields(baseFields, relatedType, prefix, property.Name + " · ");
+            if (property.Name is "Customer" or "Vendor" or "Counterparty") AddCatalogFields(baseFields, relatedType, "Partner.", "Đối tác · ");
+            if (property.Name == "Employee") AddCatalogFields(baseFields, relatedType, "Employee.", "Nhân viên · ");
+            if (property.Name == "Equipment") AddCatalogFields(baseFields, relatedType, "Equipment.", "Thiết bị · ");
+            if (property.Name == "Item") AddCatalogFields(baseFields, relatedType, "Item.", "Mặt hàng · ");
+        }
         baseFields.Add(("{{TotalInWords}}", "Tổng tiền bằng chữ"));
         if (sourceType == "CashVoucher") baseFields.Add(("{{AmountInWords}}", "Số tiền bằng chữ"));
-        baseFields.Add(("{{Lines}}", "Dòng hàng; dùng bảng lặp {{#Lines}} ... {{/Lines}} và các trường dòng bên dưới"));
-        baseFields.AddRange(new[] { ("{{ItemCode}}", "Mã hàng trong dòng"), ("{{ItemName}}", "Tên hàng trong dòng"), ("{{Unit}}", "Đơn vị tính"), ("{{Quantity}}", "Số lượng dòng"), ("{{UnitPrice}}", "Đơn giá dòng"), ("{{LineAmount}}", "Thành tiền dòng"), ("{{VatRate}}", "Thuế suất dòng") });
+        baseFields.Add(("{{LineCount}}", "Số dòng chi tiết"));
+        var collectionProperties = source.EntityType.GetProperties(BindingFlags.Public | BindingFlags.Instance)
+            .Where(p => IsLineCollection(p.Name) && NavigationType(p.PropertyType) != null).ToList();
+        foreach (var collection in collectionProperties)
+        {
+            baseFields.Add(("{{#" + collection.Name + "}}", $"Bắt đầu dòng lặp của {collection.Name}"));
+            baseFields.Add(("{{/" + collection.Name + "}}", $"Kết thúc dòng lặp của {collection.Name}"));
+        }
+        if (collectionProperties.Count > 0)
+            baseFields.AddRange(new[] { ("{{ItemCode}}", "Mã hàng trong dòng"), ("{{ItemName}}", "Tên hàng trong dòng"), ("{{Unit}}", "Đơn vị tính"), ("{{Quantity}}", "Số lượng dòng"), ("{{UnitPrice}}", "Đơn giá dòng"), ("{{LineAmount}}", "Thành tiền dòng"), ("{{VatRate}}", "Thuế suất dòng") });
         return baseFields.GroupBy(x => x.Token, StringComparer.OrdinalIgnoreCase).Select(g => g.First()).ToList();
     }
 
+    private static Type? NavigationType(Type type)
+    {
+        if (type == typeof(string)) return null;
+        if (typeof(System.Collections.IEnumerable).IsAssignableFrom(type) && type.IsGenericType) type = type.GetGenericArguments().FirstOrDefault() ?? type;
+        return type.IsClass && type.Namespace == typeof(Partner).Namespace ? type : null;
+    }
+
+    private static bool IsLineCollection(string name) => new[] { "Line", "Part", "Task", "Step", "Milestone", "Output", "Operation", "Material", "Action", "Item", "Document", "Version" }
+        .Any(part => name.Contains(part, StringComparison.OrdinalIgnoreCase));
+
     private static void AddCatalogFields(List<(string Token, string Description)> fields, Type type, string prefix, string label)
     {
+        if (type == typeof(AppUser)) return;
         foreach (var property in type.GetProperties(BindingFlags.Public | BindingFlags.Instance))
         {
             var propertyType = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
@@ -170,60 +253,84 @@ public sealed class DocTemplatesController : ErpControllerBase
         }
     }
 
-    private async Task<(Dictionary<string, string> Values, List<IReadOnlyDictionary<string, string>> Lines, string Number)?> DocumentDataAsync(string type, int id)
+    private async Task<(Dictionary<string, string> Values, Dictionary<string, IReadOnlyList<IReadOnlyDictionary<string, string>>> Collections, string Number)?> DocumentDataAsync(string type, int id)
     {
-        object? document = null; object? partner = null; object? employee = null; object? item = null; object? warehouse = null; object? equipment = null; object? cashAccount = null; IEnumerable<object> rawLines = Array.Empty<object>();
-        switch (type)
+        var source = Sources.FirstOrDefault(x => x.Key == type);
+        if (source == null) return null;
+        var document = await FindRecordAsync(source.EntityType, id);
+        if (document == null) return null;
+        var entityEntry = Db.Entry(document);
+        foreach (var navigation in entityEntry.Navigations.ToList())
         {
-            case "SalesOrder":
-                var so = await Db.SalesOrders.Include(x => x.Customer).Include(x => x.Lines).ThenInclude(x => x.Item).FirstOrDefaultAsync(x => x.Id == id); if (so == null) return null; document = so; partner = so.Customer; rawLines = so.Lines.Cast<object>(); break;
-            case "PurchaseOrder":
-                var po = await Db.PurchaseOrders.Include(x => x.Vendor).Include(x => x.Lines).ThenInclude(x => x.Item).FirstOrDefaultAsync(x => x.Id == id); if (po == null) return null; document = po; partner = po.Vendor; rawLines = po.Lines.Cast<object>(); break;
-            case "Invoice":
-                var invoice = await Db.Invoices.Include(x => x.Partner).Include(x => x.Lines).ThenInclude(x => x.Item).FirstOrDefaultAsync(x => x.Id == id); if (invoice == null) return null; document = invoice; partner = invoice.Partner; rawLines = invoice.Lines.Cast<object>(); break;
-            case "CashVoucher":
-                var cash = await Db.CashVouchers.Include(x => x.Partner).Include(x => x.CashAccount).FirstOrDefaultAsync(x => x.Id == id); if (cash == null) return null; document = cash; partner = cash.Partner; cashAccount = cash.CashAccount; break;
-            case "InventoryDoc":
-                var inv = await Db.InventoryDocs.Include(x => x.Partner).Include(x => x.Warehouse).Include(x => x.Lines).ThenInclude(x => x.Item).FirstOrDefaultAsync(x => x.Id == id); if (inv == null) return null; document = inv; partner = inv.Partner; warehouse = inv.Warehouse; rawLines = inv.Lines.Cast<object>(); break;
-            case "ProductionOrder":
-                var order = await Db.ProductionOrders.Include(x => x.Item).Include(x => x.Lines).ThenInclude(x => x.Item).FirstOrDefaultAsync(x => x.Id == id); if (order == null) return null; document = order; item = order.Item; rawLines = order.Lines.Cast<object>(); break;
-            case "Partner": document = await Db.Partners.FirstOrDefaultAsync(x => x.Id == id); if (document == null) return null; partner = document; break;
-            case "Employee": document = await Db.Employees.FirstOrDefaultAsync(x => x.Id == id); if (document == null) return null; employee = document; break;
-            case "LaborContract":
-                var labor = await Db.LaborContracts.Include(x => x.Employee).FirstOrDefaultAsync(x => x.Id == id); if (labor == null) return null; document = labor; employee = labor.Employee; break;
-            case "Contract":
-                var contract = await Db.Contracts.Include(x => x.Partner).FirstOrDefaultAsync(x => x.Id == id); if (contract == null) return null; document = contract; partner = contract.Partner; break;
-            case "FixedAsset": document = await Db.FixedAssets.FirstOrDefaultAsync(x => x.Id == id); if (document == null) return null; break;
-            case "MaintenanceOrder":
-                var maintenance = await Db.MaintenanceOrders.Include(x => x.Equipment).FirstOrDefaultAsync(x => x.Id == id); if (maintenance == null) return null; document = maintenance; equipment = maintenance.Equipment; break;
-            default: return null;
+            if (SkipNavigation(navigation.Metadata.Name) || navigation.Metadata.TargetEntityType.ClrType == typeof(AppUser)) continue;
+            if (!navigation.Metadata.IsCollection || IsLineCollection(navigation.Metadata.Name)) await navigation.LoadAsync();
         }
         var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         AddProperties(values, document, ""); AddProperties(values, document, "Document.");
-        AddProperties(values, partner, "Partner."); AddProperties(values, employee, "Employee."); AddProperties(values, item, "Item."); AddProperties(values, warehouse, "Warehouse."); AddProperties(values, equipment, "Equipment."); AddProperties(values, cashAccount, "CashAccount.");
-        if (document is CashVoucher voucher) values["AmountInWords"] = VietnameseNumber.ToWords(voucher.Amount);
-        if (values.TryGetValue("Total", out var totalText) && decimal.TryParse(totalText, NumberStyles.Number, CultureInfo.GetCultureInfo("vi-VN"), out var total)) values["TotalInWords"] = VietnameseNumber.ToWords(total);
+        if (source.EntityType == typeof(Partner)) AddProperties(values, document, "Partner.");
+        if (source.EntityType == typeof(Employee)) AddProperties(values, document, "Employee.");
+        var collections = new Dictionary<string, IReadOnlyList<IReadOnlyDictionary<string, string>>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var navigation in entityEntry.Navigations.Where(n => n.Metadata.IsCollection && IsLineCollection(n.Metadata.Name)))
+        {
+            if (navigation.CurrentValue is not System.Collections.IEnumerable children) continue;
+            var rows = new List<IReadOnlyDictionary<string, string>>();
+            foreach (var child in children.Cast<object>()) rows.Add(await LineDataAsync(child));
+            collections[navigation.Metadata.Name] = rows;
+        }
+        foreach (var navigation in entityEntry.References)
+        {
+            if (SkipNavigation(navigation.Metadata.Name) || navigation.Metadata.TargetEntityType.ClrType == typeof(AppUser) || navigation.CurrentValue == null) continue;
+            var related = navigation.CurrentValue;
+            var prefix = navigation.Metadata.Name + ".";
+            AddProperties(values, related, prefix);
+            if (navigation.Metadata.Name is "Customer" or "Vendor" or "Counterparty") AddProperties(values, related, "Partner.");
+        }
+        if (values.TryGetValue("Amount", out var amountText) && decimal.TryParse(amountText, NumberStyles.Number, CultureInfo.GetCultureInfo("vi-VN"), out var amount)) values["AmountInWords"] = VietnameseNumber.ToWords(amount);
+        var totalText = new[] { "Total", "TotalAmount", "TotalGross" }.Select(key => values.GetValueOrDefault(key)).FirstOrDefault(value => !string.IsNullOrWhiteSpace(value));
+        if (decimal.TryParse(totalText, NumberStyles.Number, CultureInfo.GetCultureInfo("vi-VN"), out var total)) values["TotalInWords"] = VietnameseNumber.ToWords(total);
         values["CurrentDate"] = DateTime.Today.ToString("dd/MM/yyyy"); values["CurrentUser"] = User.Identity?.Name ?? "";
-        var lines = rawLines.Select(ToLine).ToList();
-        values["LineCount"] = lines.Count.ToString(CultureInfo.InvariantCulture);
-        return (values, lines, ReadProperty(document, "Number")?.ToString() ?? ReadProperty(document, "Code")?.ToString() ?? id.ToString(CultureInfo.InvariantCulture));
+        values["LineCount"] = collections.Values.Sum(rows => rows.Count).ToString(CultureInfo.InvariantCulture);
+        return (values, collections, ReadProperty(document, "Number")?.ToString() ?? ReadProperty(document, "Code")?.ToString() ?? id.ToString(CultureInfo.InvariantCulture));
     }
 
-    private static IReadOnlyDictionary<string, string> ToLine(object line)
+    private async Task<IReadOnlyDictionary<string, string>> LineDataAsync(object line)
     {
         var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        AddProperties(map, ReadProperty(line, "Item"), "Item.");
-        map["ItemCode"] = ReadProperty(ReadProperty(line, "Item"), "Code")?.ToString() ?? "";
-        map["ItemName"] = ReadProperty(ReadProperty(line, "Item"), "Name")?.ToString() ?? "";
-        map["Unit"] = ReadProperty(ReadProperty(line, "Item"), "Unit")?.ToString() ?? "";
-        foreach (var key in new[] { "Quantity", "UnitPrice", "VatRate", "Note", "Amount", "LineTotal" })
+        var entry = Db.Entry(line);
+        AddProperties(map, line, "");
+        foreach (var navigation in entry.References)
         {
-            var value = ReadProperty(line, key);
-            if (value != null) map[key == "Amount" || key == "LineTotal" ? "LineAmount" : key] = Format(value);
+            if (SkipNavigation(navigation.Metadata.Name) || navigation.Metadata.TargetEntityType.ClrType == typeof(AppUser) || navigation.Metadata.TargetEntityType.ClrType == line.GetType()) continue;
+            await navigation.LoadAsync();
+            var related = navigation.CurrentValue;
+            if (related == null) continue;
+            AddProperties(map, related, navigation.Metadata.Name + ".");
+            if (navigation.Metadata.Name is "Item" or "Product")
+            {
+                map["ItemCode"] = ReadProperty(related, "Code")?.ToString() ?? "";
+                map["ItemName"] = ReadProperty(related, "Name")?.ToString() ?? "";
+                map["Unit"] = ReadProperty(related, "Unit")?.ToString() ?? "";
+            }
         }
+        if (!map.ContainsKey("ItemName")) map["ItemName"] = ReadProperty(line, "Description")?.ToString() ?? ReadProperty(line, "Name")?.ToString() ?? "";
         if (!map.ContainsKey("UnitPrice") && ReadProperty(line, "UnitCost") is { } unitCost) map["UnitPrice"] = Format(unitCost);
+        foreach (var amountName in new[] { "Amount", "LineTotal", "Total" })
+            if (ReadProperty(line, amountName) is { } amount) { map["LineAmount"] = Format(amount); break; }
         return map;
     }
+
+    private static bool SkipNavigation(string name) => name is "CreatedBy" or "ApprovedBy" or "Owner" or "Branch" or "Requester" or "User" or "EmployeeUser";
+
+    private async Task<object?> FindRecordAsync(Type entityType, int id)
+    {
+        var method = GetType().GetMethod(nameof(FindRecordTypedAsync), BindingFlags.NonPublic | BindingFlags.Instance)!.MakeGenericMethod(entityType);
+        var task = (Task)method.Invoke(this, new object[] { id })!;
+        await task;
+        return task.GetType().GetProperty("Result")!.GetValue(task);
+    }
+
+    private async Task<object?> FindRecordTypedAsync<TEntity>(int id) where TEntity : class =>
+        await Db.Set<TEntity>().FirstOrDefaultAsync(entity => EF.Property<int>(entity, "Id") == id);
 
     private static object? ReadProperty(object? obj, string name) => obj?.GetType().GetProperty(name, BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase)?.GetValue(obj);
     private static void AddProperties(IDictionary<string, string> target, object? obj, string prefix)
@@ -231,7 +338,8 @@ public sealed class DocTemplatesController : ErpControllerBase
         if (obj == null) return;
         foreach (var property in obj.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance))
         {
-            if (!property.CanRead || property.Name is "CreatedBy" or "ApprovedBy" or "Owner" or "Branch" or "Employee" or "Partner" or "Lines") continue;
+            if (!property.CanRead || property.Name is "PasswordHash" or "Secret" or "ApiKey" or "CreatedBy" or "ApprovedBy" or "Owner" or "Branch" or "Requester" or "User" ||
+                property.Name == "Id" || property.Name.EndsWith("Id", StringComparison.Ordinal)) continue;
             var type = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
             if (type.IsClass && type != typeof(string) || typeof(System.Collections.IEnumerable).IsAssignableFrom(type) && type != typeof(string)) continue;
             object? value; try { value = property.GetValue(obj); } catch { continue; }
@@ -253,5 +361,5 @@ public sealed class DocTemplatesController : ErpControllerBase
         return string.IsNullOrWhiteSpace(safe) ? "TaiLieu" : safe[..Math.Min(safe.Length, 140)];
     }
     public sealed record WordTemplateListItem(int Id, string Name, string SourceType, string OriginalFileName, bool IsActive, DateTime CreatedAt)
-    { public string SourceLabel => Sources.FirstOrDefault(x => x.Key == SourceType).Label ?? SourceType; }
+    { public string SourceLabel => Sources.FirstOrDefault(x => x.Key == SourceType)?.Label ?? SourceType; }
 }

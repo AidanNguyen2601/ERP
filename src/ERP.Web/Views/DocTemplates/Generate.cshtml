@@ -31,10 +31,10 @@
     </div>
     <div class="col-xl-4">
         <div class="card border-0 shadow-sm mb-3"><div class="card-body p-4">
-            <div class="d-flex gap-2 align-items-center mb-3"><i class="bi bi-table text-primary fs-5"></i><h2 class="h6 mb-0">Lặp dòng hàng trong bảng</h2></div>
-            <ol class="small text-muted ps-3 mb-3"><li>Tạo bảng Word với một dòng chi tiết mẫu.</li><li>Đặt <code>{{#Lines}}</code> và <code>{{/Lines}}</code> trong dòng mẫu đó.</li><li>Đặt các trường dòng hàng vào ô tương ứng.</li></ol>
+            <div class="d-flex gap-2 align-items-center mb-3"><i class="bi bi-table text-primary fs-5"></i><h2 class="h6 mb-0">Lặp các dòng chi tiết</h2></div>
+            <ol class="small text-muted ps-3 mb-3"><li>Tạo bảng Word với một dòng mẫu cho chi tiết.</li><li>Trong cùng dòng bảng, dùng cặp field bắt đầu/kết thúc phần lặp được liệt kê bên trái, ví dụ <code>{{#Lines}}</code> và <code>{{/Lines}}</code>.</li><li>Chèn field của dòng chi tiết vào các ô tương ứng. ERP nhân bản dòng bảng cho từng dòng dữ liệu.</li></ol>
             <div class="rounded-3 bg-light p-3 small"><div><code>{{ItemCode}}</code> · <code>{{ItemName}}</code></div><div><code>{{Unit}}</code> · <code>{{Quantity}}</code></div><div><code>{{UnitPrice}}</code> · <code>{{VatRate}}</code> · <code>{{LineAmount}}</code></div></div>
-            <div class="form-text mt-2">Dòng mẫu được nhân bản cho từng dòng của đơn bán, đơn mua, hóa đơn, phiếu kho hoặc lệnh sản xuất.</div>
+            <div class="form-text mt-2">Tên collection lặp thay đổi theo hồ sơ, ví dụ Lines, Steps, Parts hoặc Tasks. Chỉ dùng cặp field xuất hiện trong danh sách bên trái.</div>
         </div></div>
         <div class="card border-0 shadow-sm"><div class="card-body p-4">
             <h2 class="h6"><i class="bi bi-info-circle text-info me-1"></i>Lưu ý</h2>
