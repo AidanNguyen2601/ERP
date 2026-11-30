@@ -1,117 +1,334 @@
 @{
-    ViewData["Title"] = "Hướng dẫn sử dụng";
+    ViewData["Title"] = "Hướng dẫn sử dụng ERP";
 }
 
-<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+<div class="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-3">
     <div>
-        <p class="text-muted mb-0">Tra cứu cách thao tác các phân hệ ERP. Menu hiển thị tùy theo quyền của tài khoản.</p>
+        <p class="text-muted mb-1">Hướng dẫn theo quy trình, vai trò và trạng thái chứng từ đang có trong ERP.</p>
+        <p class="small text-muted mb-0">Chọn nghiệp vụ bên dưới. Tên menu có thể khác đôi chút theo quyền, chi nhánh và cấu hình của công ty.</p>
     </div>
     <a class="btn btn-outline-primary" asp-controller="Home" asp-action="Index"><i class="bi bi-house me-1"></i>Về trang chủ</a>
 </div>
 
-<div class="row g-3 mb-4">
-    <div class="col-12 col-md-6 col-xl-3"><a class="card h-100 text-decoration-none" href="#bat-dau"><div class="card-body"><i class="bi bi-box-arrow-in-right text-primary fs-4"></i><h2 class="h6 mt-2">Bắt đầu</h2><p class="text-muted small mb-0">Đăng nhập, menu và quyền</p></div></a></div>
-    <div class="col-12 col-md-6 col-xl-3"><a class="card h-100 text-decoration-none" href="#mua-ban"><div class="card-body"><i class="bi bi-arrow-left-right text-success fs-4"></i><h2 class="h6 mt-2">Mua và bán</h2><p class="text-muted small mb-0">Đơn hàng, nhận/giao hàng, hóa đơn</p></div></a></div>
-    <div class="col-12 col-md-6 col-xl-3"><a class="card h-100 text-decoration-none" href="#kho-san-xuat"><div class="card-body"><i class="bi bi-box-seam text-info fs-4"></i><h2 class="h6 mt-2">Kho và sản xuất</h2><p class="text-muted small mb-0">Tồn kho, kiểm kê, lệnh sản xuất, MES</p></div></a></div>
-    <div class="col-12 col-md-6 col-xl-3"><a class="card h-100 text-decoration-none" href="#ke-toan"><div class="card-body"><i class="bi bi-journal-check text-warning fs-4"></i><h2 class="h6 mt-2">Kế toán và báo cáo</h2><p class="text-muted small mb-0">Chứng từ, công nợ, khóa kỳ, báo cáo</p></div></a></div>
+<div class="card mb-3 border-primary-subtle">
+    <div class="card-body">
+        <label for="guideSearch" class="form-label fw-semibold"><i class="bi bi-search me-1"></i>Tìm trong hướng dẫn</label>
+        <div class="input-group">
+            <input id="guideSearch" class="form-control" type="search" placeholder="Ví dụ: nhận hàng, ghi sổ, chấm công, kiểm kê…" />
+            <button id="guideClear" class="btn btn-outline-secondary" type="button">Xóa</button>
+        </div>
+        <div id="guideNoResults" class="small text-muted mt-2 d-none">Không tìm thấy mục phù hợp. Thử từ khóa ngắn hơn hoặc liên hệ quản trị viên.</div>
+    </div>
 </div>
 
-<section class="card mb-3" id="bat-dau"><div class="card-body">
-    <h2 class="h5"><i class="bi bi-compass me-2 text-primary"></i>Bắt đầu sử dụng</h2>
-    <ol class="mb-3">
-        <li>Mở địa chỉ ERP do quản trị viên cung cấp và đăng nhập bằng tài khoản riêng.</li>
-        <li>Dùng menu bên trái hoặc thanh tìm chức năng để mở phân hệ. Có thể bấm biểu tượng <i class="bi bi-question-circle"></i> trên thanh đầu trang để quay lại hướng dẫn này.</li>
-        <li>Chọn chi nhánh đang làm việc nếu hệ thống hiển thị bộ chọn chi nhánh.</li>
-        <li>Đổi mật khẩu trong menu tài khoản; đăng xuất sau khi sử dụng, nhất là trên thiết bị dùng chung.</li>
-    </ol>
-    <div class="alert alert-info mb-0"><strong>Không thấy một chức năng?</strong> Menu và thao tác được giới hạn theo vai trò, quyền chi nhánh và quyền riêng của chức năng. Hãy liên hệ quản trị viên để được kiểm tra, không dùng tài khoản của người khác.</div>
-</div></section>
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3"><a class="card h-100 text-decoration-none" href="#mua-hang"><div class="card-body py-3"><i class="bi bi-cart3 text-primary me-2"></i>Mua hàng</div></a></div>
+    <div class="col-6 col-lg-3"><a class="card h-100 text-decoration-none" href="#ban-hang"><div class="card-body py-3"><i class="bi bi-bag-check text-success me-2"></i>Bán hàng</div></a></div>
+    <div class="col-6 col-lg-3"><a class="card h-100 text-decoration-none" href="#kho"><div class="card-body py-3"><i class="bi bi-box-seam text-info me-2"></i>Kho</div></a></div>
+    <div class="col-6 col-lg-3"><a class="card h-100 text-decoration-none" href="#san-xuat"><div class="card-body py-3"><i class="bi bi-gear-wide-connected text-warning me-2"></i>Sản xuất / MES</div></a></div>
+    <div class="col-6 col-lg-3"><a class="card h-100 text-decoration-none" href="#ke-toan"><div class="card-body py-3"><i class="bi bi-journal-bookmark text-primary me-2"></i>Kế toán</div></a></div>
+    <div class="col-6 col-lg-3"><a class="card h-100 text-decoration-none" href="#nhan-su"><div class="card-body py-3"><i class="bi bi-people text-success me-2"></i>Nhân sự</div></a></div>
+    <div class="col-6 col-lg-3"><a class="card h-100 text-decoration-none" href="#chat-luong"><div class="card-body py-3"><i class="bi bi-patch-check text-info me-2"></i>Chất lượng</div></a></div>
+    <div class="col-6 col-lg-3"><a class="card h-100 text-decoration-none" href="#bao-tri"><div class="card-body py-3"><i class="bi bi-wrench-adjustable text-warning me-2"></i>Bảo trì thiết bị</div></a></div>
+</div>
 
-<section class="card mb-3"><div class="card-body">
-    <h2 class="h5">Quy trình chung khi lập chứng từ</h2>
-    <ol class="mb-0">
-        <li>Tìm chứng từ trước để tránh lập trùng. Lọc theo mã, đối tượng, ngày hoặc trạng thái.</li>
-        <li>Chọn đúng ngày, chi nhánh, đối tượng, kho và kỳ; nhập các dòng hàng/bút toán, số lượng, đơn giá, thuế và ghi chú cần thiết.</li>
-        <li>Kiểm tra tổng tiền và dữ liệu liên quan. Lưu nháp nếu còn cần rà soát.</li>
-        <li>Chỉ gửi duyệt, xác nhận, ghi sổ hoặc phát hành khi chứng từ đã được kiểm tra và bạn có thẩm quyền.</li>
-        <li>Lưu lại mã chứng từ để tra cứu. Nếu đã ghi sổ mà cần sửa, dùng quy trình hủy/đảo/điều chỉnh được phân quyền.</li>
-    </ol>
-</div></section>
+<div class="alert alert-info">
+    <strong>Quy tắc an toàn:</strong> Nháp chưa làm thay đổi nghiệp vụ đã ghi nhận. Các nút như <em>Gửi duyệt</em>, <em>Xác nhận</em>, <em>Ghi sổ</em>, <em>Phát hành</em>, <em>Hoàn thành</em> có thể cập nhật tồn kho, công nợ, sổ cái hoặc trạng thái đơn. Hãy đọc thông báo xác nhận và kiểm tra dữ liệu trước khi bấm.
+</div>
 
-<section class="card mb-3" id="mua-ban"><div class="card-body">
-    <h2 class="h5"><i class="bi bi-cart-check me-2 text-success"></i>Mua hàng</h2>
+<section class="card mb-3 guide-section" id="bat-dau" data-guide="bắt đầu đăng nhập menu tìm chức năng đổi mật khẩu chi nhánh quyền">
+<div class="card-body">
+    <h2 class="h5"><i class="bi bi-compass me-2 text-primary"></i>1. Bắt đầu, tìm chức năng và theo dõi việc cần làm</h2>
     <ol>
-        <li>Trong <strong>Mua hàng</strong>, tạo đề nghị mua/đơn mua; chọn nhà cung cấp, mặt hàng, số lượng, giá, thuế, kho nhận và ngày dự kiến.</li>
-        <li>Gửi duyệt nếu trạng thái hoặc quy trình yêu cầu. Người duyệt xử lý trong mục <strong>Duyệt chứng từ</strong>.</li>
-        <li>Khi nhận hàng, thủ kho ghi nhận số lượng thực nhận; nếu nhận nhiều đợt, ghi riêng từng lần theo đơn.</li>
-        <li>Kế toán đối chiếu đơn mua, phiếu nhận và hóa đơn tại đối chiếu 3 bên/hóa đơn mua vào; làm rõ chênh lệch trước khi ghi nhận.</li>
-        <li>Thanh toán bằng phiếu chi hoặc giao dịch ngân hàng, chọn đúng nhà cung cấp và khoản cần thanh toán.</li>
+        <li>Đăng nhập bằng tài khoản riêng. Biểu tượng dấu hỏi trên thanh đầu trang luôn mở trang này; dùng thanh tìm chức năng ở menu để tìm nhanh tên phân hệ.</li>
+        <li>Nếu có nhiều chi nhánh, chọn đúng chi nhánh trước khi tạo chứng từ. Danh sách và số liệu có thể chỉ thuộc chi nhánh đang chọn.</li>
+        <li>Mở danh sách chứng từ, lọc theo ngày/trạng thái/mã/đối tượng, rồi bấm mã để xem chi tiết. Dùng nút tạo mới trong đúng phân hệ.</li>
+        <li>Chuông thông báo, mục chờ duyệt và cảnh báo giúp theo dõi công việc. Người duyệt mở <strong>Hệ thống → Duyệt chứng từ</strong>, xem nội dung và bình luận trước khi duyệt/từ chối.</li>
+        <li>Đổi mật khẩu từ menu tên người dùng. Tránh chọn ghi nhớ trên máy dùng chung và đăng xuất sau khi làm việc.</li>
     </ol>
-    <hr />
-    <h2 class="h5"><i class="bi bi-bag-check me-2 text-success"></i>Bán hàng</h2>
-    <ol class="mb-0">
-        <li>Tạo báo giá (nếu sử dụng), sau đó lập đơn bán với khách hàng, hàng hóa/dịch vụ, số lượng, giá, chiết khấu, thuế và điều khoản thanh toán.</li>
-        <li>Kiểm tra tồn khả dụng và hạn mức công nợ trước khi xác nhận. Đơn vượt điều kiện có thể cần quản lý duyệt.</li>
-        <li>Lập giao hàng theo số lượng thực xuất và kho. Ghi nhận giao từng đợt nếu cần.</li>
-        <li>Kế toán lập hóa đơn bán ra, rà soát thông tin khách hàng, mã số thuế, ngày và thuế suất.</li>
-        <li>Khi thu tiền, lập phiếu thu/giao dịch ngân hàng và phân bổ đúng khách hàng, hóa đơn.</li>
+    <p class="mb-0"><strong>Trạng thái thường gặp:</strong> Nháp là còn chỉnh sửa; Chờ duyệt đang chờ người có quyền; đã xác nhận/đã duyệt cho phép bước tiếp theo; Đã ghi sổ/đã phát hành là đã ghi nhận nghiệp vụ; Đã hủy là không tiếp tục xử lý chứng từ đó. Tên trạng thái khác nhau tùy loại chứng từ.</p>
+</div></section>
+
+<section class="card mb-3 guide-section" id="mua-hang" data-guide="mua hàng đề nghị mua rfq hỏi giá đơn mua duyệt nhận hàng hóa đơn mua đối chiếu ba bên chi phí landed cost nhà cung cấp">
+<div class="card-body">
+    <h2 class="h5"><i class="bi bi-cart3 me-2 text-primary"></i>2. Mua hàng từ nhu cầu đến thanh toán</h2>
+    <h3 class="h6 mt-3">2.1. Lập đề nghị mua</h3>
+    <ol>
+        <li>Mở <strong>Mua hàng → Đề nghị mua hàng → Thêm</strong>. Điền ngày đề nghị, ngày cần hàng, bộ phận, mục đích và từng dòng vật tư/hàng hóa.</li>
+        <li>Mỗi dòng chọn mặt hàng, số lượng cần, đơn giá dự kiến và ghi chú/qui cách. Đơn giá dự kiến phục vụ tham khảo, chưa phải giá đặt cuối.</li>
+        <li>Lưu nháp để rà soát hoặc gửi duyệt. Theo dõi trạng thái: Nháp → Chờ duyệt → Đã duyệt → Đã lập đơn mua/báo giá. Có thể tạo đề nghị từ cảnh báo tồn thấp hoặc từ nhu cầu MRP để tránh nhập lại.</li>
+        <li>Khi đã duyệt, chọn các dòng cần mua rồi chuyển thành đơn mua (chọn nhà cung cấp, kho nhận) hoặc tạo RFQ nếu cần so sánh báo giá.</li>
+    </ol>
+    <h3 class="h6">2.2. Hỏi giá nhà cung cấp (RFQ)</h3>
+    <ol>
+        <li>Tạo RFQ, nhập hạn nhận báo giá, điều kiện/yêu cầu, mặt hàng và số lượng; chọn các nhà cung cấp cần hỏi.</li>
+        <li>Gửi yêu cầu theo kênh làm việc của công ty. Khi nhận báo giá, mở RFQ và nhập đơn giá theo từng mặt hàng/nhà cung cấp; cập nhật đơn vị đã phản hồi.</li>
+        <li>So sánh giá, thời gian giao và điều kiện. Chọn nhà cung cấp trúng; tạo đơn mua từ RFQ và chọn kho nhận.</li>
+    </ol>
+    <h3 class="h6">2.3. Lập, duyệt và nhận đơn mua</h3>
+    <ol>
+        <li>Mở <strong>Mua hàng → Đơn mua hàng → Lập đơn</strong>. Chọn nhà cung cấp, kho nhận, hợp đồng (nếu có), ngày đặt, ngày giao dự kiến và ghi chú.</li>
+        <li>Thêm dòng hàng: kiểm tra mã/tên, số lượng, đơn giá, chiết khấu/thuế nếu biểu mẫu có, đơn vị tính và thành tiền. Soát nhà cung cấp và kho trước khi gửi.</li>
+        <li>Bấm <strong>Lưu nháp</strong> để tiếp tục sửa hoặc <strong>Lưu & gửi duyệt</strong>. Đơn dưới ngưỡng cấu hình có thể tự duyệt; từ ngưỡng trở lên chuyển Ban Giám đốc. Theo dõi trạng thái Nháp → Chờ duyệt → Đã duyệt.</li>
+        <li>Khi hàng đến, mở đơn và chọn <strong>Nhận hàng</strong>. Nhập ngày nhận và số lượng thực nhận cho từng dòng, không nhập số lượng đặt nếu thực tế khác. Bổ sung số lô/hạn dùng khi hàng cần theo dõi.</li>
+        <li>Nhận nhiều lần bằng nhiều phiếu nhận. Trạng thái sẽ là Nhận một phần rồi Đã nhận đủ; hoàn tất đơn theo quy trình sau khi mọi dòng đã nhận/xử lý.</li>
+    </ol>
+    <h3 class="h6">2.4. Hóa đơn mua, đối chiếu và chi phí mua</h3>
+    <ol>
+        <li>Từ đơn mua đã nhận, tạo hóa đơn mua theo số lượng nhận ròng. Kiểm tra số hóa đơn, ký hiệu, ngày, hạn thanh toán, thuế suất và đơn giá với hóa đơn gốc.</li>
+        <li>Hàng có tồn kho phải theo luồng đơn mua/nhận hàng; hóa đơn mua trực tiếp chỉ dành cho dịch vụ hoặc chi phí. Không dùng hóa đơn dịch vụ để nhập hàng tồn.</li>
+        <li>Trong <strong>Đối chiếu 3 bên</strong>, so đơn mua ↔ số nhận ↔ hóa đơn. Chênh lệch số lượng/đơn giá cần làm rõ; thay đổi đơn giá vượt ngưỡng có thể phải duyệt.</li>
+        <li>Phí vận chuyển, bảo hiểm, thuế nhập khẩu… ghi tại <strong>Chi phí mua hàng</strong>, liên kết đơn mua, chọn loại chi phí, nhà cung cấp dịch vụ (nếu có), số tiền trước thuế, VAT, tài khoản đối ứng và cách phân bổ theo số lượng hoặc giá trị.</li>
+        <li>Phần chi phí phân bổ được cộng vào giá trị hàng còn trong kho; phần hàng đã xuất có thể đi vào giá vốn. Kiểm tra đối tượng, hóa đơn dịch vụ và dòng hàng trước khi ghi nhận.</li>
+    </ol>
+    <div class="alert alert-warning mb-0"><strong>Vai trò thường tham gia:</strong> người đề nghị tạo nhu cầu; Mua hàng làm RFQ/đơn mua; Ban Giám đốc duyệt đơn vượt ngưỡng; Thủ kho xác nhận hàng thực nhận; Kế toán đối chiếu hóa đơn và ghi nhận thanh toán. Quyền thực tế phụ thuộc ma trận quyền.</div>
+</div></section>
+
+<section class="card mb-3 guide-section" id="ban-hang" data-guide="bán hàng crm lead cơ hội báo giá đơn bán hạn mức công nợ xác nhận giao hàng xuất hóa đơn thu tiền trả hàng giảm giá">
+<div class="card-body">
+    <h2 class="h5"><i class="bi bi-bag-check me-2 text-success"></i>3. Bán hàng từ khách tiềm năng đến thu tiền</h2>
+    <h3 class="h6 mt-3">3.1. CRM, khách tiềm năng và cơ hội</h3>
+    <ol>
+        <li>Mở <strong>Bán hàng → CRM</strong>. Tạo khách tiềm năng với nguồn, người phụ trách, thông tin liên hệ và nhu cầu; ghi lại cuộc gọi, lịch hẹn hoặc việc cần làm trong hoạt động.</li>
+        <li>Cập nhật giai đoạn khách tiềm năng và ghi lý do khi chuyển giai đoạn. Khi đủ điều kiện, chuyển thành cơ hội; liên kết khách hàng hiện có hoặc tạo khách hàng mới.</li>
+        <li>Trong cơ hội, cập nhật giá trị dự kiến, ngày dự kiến chốt, xác suất/người phụ trách và lịch sử hoạt động. Di chuyển cơ hội qua pipeline; khi có nhu cầu cụ thể, lập báo giá và liên kết với cơ hội.</li>
+        <li>Ticket hỗ trợ/bảo hành và chiến dịch marketing được theo dõi ở các mục tương ứng; ghi trạng thái, người xử lý và kết quả để các nhóm tiếp nhận được.</li>
+    </ol>
+    <h3 class="h6">3.2. Báo giá và đơn bán</h3>
+    <ol>
+        <li>Tạo báo giá cho đúng khách hàng; thêm mặt hàng, số lượng, giá, chiết khấu, điều kiện hiệu lực/giao hàng và ghi chú. In/xem bản báo giá để rà soát trước khi gửi khách.</li>
+        <li>Mở <strong>Bán hàng → Đơn bán hàng → Lập đơn</strong>. Chọn khách, kho xuất, nhân viên bán hàng, hợp đồng, ngày đơn/ngày giao; thêm các dòng hàng và kiểm tra giá gợi ý, chiết khấu, VAT.</li>
+        <li>Lưu nháp nếu còn thương lượng. Chọn <strong>Lưu & xác nhận đơn</strong> khi đã chốt với khách. Hệ thống kiểm tra hạn mức công nợ/tồn khả dụng; đơn vượt điều kiện có thể cần cấp quản lý duyệt.</li>
+        <li>Trạng thái đơn thường đi từ Nháp → Đã xác nhận → Giao một phần → Đã giao đủ → Hoàn tất. Không tạo đơn mới chỉ để ghi phần giao còn thiếu; tiếp tục giao trên đơn hiện có.</li>
+    </ol>
+    <h3 class="h6">3.3. Giao hàng, hóa đơn, thu tiền và hàng trả</h3>
+    <ol>
+        <li>Tại đơn đã xác nhận, chọn <strong>Giao hàng</strong>; nhập ngày giao và số lượng giao từng dòng. Chọn đúng kho thành phẩm/hàng hóa. Nếu giao một phần, nhập đúng số lượng đợt này; phần còn lại vẫn theo dõi trên đơn.</li>
+        <li>Việc giao hàng làm xuất kho và ghi nhận giá vốn theo cấu hình. Kiểm tra tồn trước khi xác nhận; không ghi giao hàng cao hơn số lượng còn phải giao.</li>
+        <li>Lập hóa đơn từ đơn/giao hàng để lấy dòng hàng và lượng đã giao. Bán hàng hóa có tồn kho phải đi qua đơn bán; hóa đơn bán trực tiếp dùng dịch vụ. Trên hóa đơn rà soát khách hàng, MST, ký hiệu, ngày, hạn thanh toán, thuế, tiền và tiền tệ.</li>
+        <li>Hóa đơn bán có thể lưu nháp hoặc phát hành. Số hóa đơn bán được cấp khi phát hành theo ký hiệu cấu hình. Hóa đơn mua cần số hóa đơn nhà cung cấp và được ghi sổ.</li>
+        <li>Ghi nhận tiền khách trả ở <strong>Quỹ & ngân hàng → Phiếu thu</strong>, chọn khách và phân bổ vào hóa đơn/công nợ phù hợp; kiểm tra tài khoản tiền, ngày và số tiền còn phải thu.</li>
+        <li>Hàng bán trả lại/giảm giá dùng mục tương ứng, liên kết chứng từ bán gốc và nhập đúng lượng/giá/thuế điều chỉnh. Không sửa trực tiếp chứng từ đã phát hành.</li>
     </ol>
 </div></section>
 
-<section class="card mb-3" id="kho-san-xuat"><div class="card-body">
-    <h2 class="h5"><i class="bi bi-box-seam me-2 text-info"></i>Kho</h2>
-    <ul>
-        <li>Vào <strong>Kho → Phiếu nhập / xuất kho</strong>, chọn loại nghiệp vụ, ngày, kho và các mặt hàng; ghi tham chiếu đơn mua, đơn bán hoặc lệnh sản xuất khi phù hợp.</li>
-        <li>Chuyển kho: chọn kho đi, kho đến và số lượng; xác nhận việc nhận tại kho đích nếu quy trình có bước này.</li>
-        <li>Kiểm kê: chọn kho/phạm vi, nhập số đếm thực tế, rà soát chênh lệch rồi trình duyệt hoặc ghi nhận điều chỉnh theo quyền.</li>
-        <li>Dùng màn hình tồn kho, thẻ kho, lô/serial, cảnh báo tồn và tuổi hàng để tra cứu.</li>
-    </ul>
-    <h2 class="h5 mt-4">Sản xuất và MES</h2>
-    <ol class="mb-0">
-        <li>Kiểm tra danh mục và định mức BOM của thành phẩm.</li>
-        <li>Dùng MPS/MRP và kế hoạch năng lực để xem nhu cầu, thiếu vật tư hoặc tải máy; chuyển nhu cầu mua sang đề nghị/đơn mua theo quy trình.</li>
-        <li>Lập lệnh sản xuất, phát hành khi đủ điều kiện; ghi nhận xuất vật tư, tiến độ/công đoạn và sản lượng thực tế tại phân hệ sản xuất hoặc màn hình xưởng.</li>
-        <li>Ghi nhận hoàn thành và nhập kho thành phẩm; kiểm tra phế liệu, sai lệch và thông tin lô để hỗ trợ truy xuất.</li>
-        <li>Phiếu kiểm tra chất lượng ghi kết quả theo tiêu chí; hàng không đạt được theo dõi qua hồ sơ NCR.</li>
+<section class="card mb-3 guide-section" id="kho" data-guide="kho nhập xuất chuyển kho điều chỉnh kiểm kê tồn thẻ kho lô serial hạn dùng pallet vị trí barcode mã vạch">
+<div class="card-body">
+    <h2 class="h5"><i class="bi bi-box-seam me-2 text-info"></i>4. Kho và truy xuất hàng</h2>
+    <h3 class="h6 mt-3">4.1. Lập phiếu nhập, xuất, chuyển</h3>
+    <ol>
+        <li>Mở <strong>Kho → Phiếu nhập / xuất kho → Lập phiếu</strong>, chọn đúng loại phiếu: Nhập kho, Xuất kho, Chuyển kho hoặc Kiểm kê điều chỉnh.</li>
+        <li>Chọn ngày, kho, dòng hàng và lý do. Với chuyển kho, chọn cả kho xuất và kho nhận. Với nhập/xuất thủ công, chọn tài khoản đối ứng và đối tượng nếu nghiệp vụ yêu cầu; không tự chọn tài khoản nếu chưa rõ hạch toán.</li>
+        <li>Thêm hàng, số lượng, đơn vị, lô/serial/hạn dùng nếu được bật. Có thể quét mã hàng hoặc mã hàng|số lô; mỗi lần quét cộng một đơn vị vào dòng phù hợp.</li>
+        <li><strong>Lưu nháp</strong> chưa cập nhật tồn. <strong>Lưu & ghi sổ</strong> ghi nhận ngay; kiểm tra kho, số lượng và lý do trước khi bấm. Phiếu xuất tính giá xuất theo giá vốn bình quân gia quyền tại thời điểm ghi sổ.</li>
+        <li>Chuyển kho làm giảm kho đi và tăng kho đến theo phiếu. Không dùng phiếu nhập/xuất rời thay cho chuyển kho nếu bản chất là di chuyển nội bộ.</li>
     </ol>
-</div></section>
-
-<section class="card mb-3" id="ke-toan"><div class="card-body">
-    <h2 class="h5"><i class="bi bi-journal-check me-2 text-warning"></i>Kế toán và tài chính</h2>
-    <ul>
-        <li><strong>Chứng từ kế toán:</strong> chọn ngày/kỳ, tài khoản chi tiết và đối tượng công nợ nếu cần. Tổng Nợ phải bằng tổng Có trước khi ghi sổ.</li>
-        <li><strong>Phải thu/phải trả:</strong> lọc theo khách hàng/nhà cung cấp, kiểm tra số dư và tuổi nợ, đối chiếu với hóa đơn và thu/chi.</li>
-        <li><strong>Quỹ & ngân hàng:</strong> chọn đúng tài khoản tiền; phân bổ khoản thu/chi vào đúng công nợ. Đối chiếu sao kê để tìm giao dịch chưa khớp.</li>
-        <li><strong>Tài sản cố định:</strong> khai báo tài sản, ghi tăng, theo dõi khấu hao và thanh lý theo quy trình kế toán.</li>
-        <li><strong>Cuối kỳ:</strong> hoàn tất chứng từ, chạy đối chiếu phân hệ – kế toán, xem cân đối phát sinh và báo cáo. Kết chuyển/khóa sổ chỉ dành cho người có quyền; kỳ đã khóa có thể chặn chứng từ mới.</li>
-    </ul>
-    <h2 class="h5 mt-4">Báo cáo</h2>
-    <p class="mb-0">Chọn đúng khoảng thời gian, chi nhánh, kho và bộ lọc trước khi xem hoặc xuất. Báo cáo phản ánh dữ liệu đã được ghi nhận và quyền hiện hành của tài khoản.</p>
-</div></section>
-
-<section class="card mb-3"><div class="card-body">
-    <h2 class="h5">Nhân sự, chất lượng và bảo trì</h2>
+    <h3 class="h6">4.2. Kiểm kê và chênh lệch</h3>
+    <ol>
+        <li>Mở <strong>Kho → Kiểm kê kho</strong>, chọn kho và phạm vi/mặt hàng; in hoặc ghi nhận danh sách đếm theo quy định.</li>
+        <li>Đếm hàng thực tế độc lập với số trên màn hình; nhập số đếm vào cột số lượng kiểm đếm, không nhập chênh lệch nếu biểu mẫu yêu cầu số thực tế.</li>
+        <li>So sánh chênh lệch, kiểm tra đơn vị, lô, phiếu chưa ghi sổ và hàng đang di chuyển. Chỉ ghi nhận điều chỉnh sau khi người phụ trách kiểm kê duyệt.</li>
+        <li>Khi điều chỉnh: hàng thừa được hạch toán theo cấu hình (thường Nợ hàng tồn/Có 3381); hàng thiếu thường Nợ 1381/Có hàng tồn. Giá trị dựa trên giá vốn bình quân.</li>
+    </ol>
+    <h3 class="h6">4.3. Tra cứu tồn và quản lý vị trí</h3>
     <ul class="mb-0">
-        <li><strong>Nhân sự · Tiền lương:</strong> nhân viên, ca/chấm công, nghỉ phép, thành phần lương, bảng lương và hồ sơ liên quan; kiểm tra kỳ và dữ liệu đầu vào trước khi chốt.</li>
-        <li><strong>Quản lý chất lượng:</strong> dùng kế hoạch/tiêu chí để lập phiếu kiểm tra, ghi kết quả và xử lý NCR theo phân công.</li>
-        <li><strong>Bảo dưỡng thiết bị:</strong> cập nhật thiết bị, lịch/kế hoạch và phiếu bảo dưỡng/sửa chữa; ghi nhận hoàn thành để tra cứu lịch sử và chi phí.</li>
+        <li><strong>Tồn kho:</strong> lọc theo kho/loại hàng; dùng cảnh báo tồn thấp để phát hiện thiếu hàng.</li>
+        <li><strong>Thẻ kho:</strong> chọn một mặt hàng, kho và khoảng ngày để xem phát sinh nhập/xuất theo thứ tự.</li>
+        <li><strong>Lô/serial & hạn dùng:</strong> tra lô, hạn, trạng thái giữ hàng và truy xuất nguồn gốc. Chọn đúng lô khi xuất theo quy định FIFO/hạn dùng nội bộ.</li>
+        <li><strong>Vị trí, pallet, in tem:</strong> cập nhật vị trí lưu trữ và mã tem đúng với hàng thực tế; kiểm tra mã trước khi in/quét hàng loạt.</li>
+        <li><strong>Tuổi hàng:</strong> xem hàng nằm kho lâu để phối hợp xử lý; báo cáo không thay thế xác nhận kiểm kê.</li>
     </ul>
 </div></section>
 
-<section class="card mb-3"><div class="card-body">
-    <h2 class="h5">Danh mục và vai trò</h2>
-    <p>Danh mục thường dùng gồm hàng hóa/vật tư, khách hàng, nhà cung cấp, kho, đơn vị tính, phòng ban và hệ thống tài khoản. Tạo hoặc kiểm tra danh mục trước khi lập giao dịch; dùng mã thống nhất và tránh bản ghi trùng.</p>
-    <p>Các vai trò trong hệ thống gồm Quản trị, Ban Giám đốc, Kế toán, Kinh doanh, Mua hàng, Thủ kho, Sản xuất, Chất lượng và Bảo trì. Đây là các nhóm quyền chính; quyền cụ thể còn tùy ma trận quyền, chi nhánh và thiết lập của công ty.</p>
-    <p class="mb-0">Tài khoản demo và mật khẩu mẫu chỉ dành cho môi trường demo cục bộ. Hãy dùng tài khoản riêng do quản trị viên cấp; không dùng mật khẩu demo trên hệ thống thật.</p>
+<section class="card mb-3 guide-section" id="san-xuat" data-guide="sản xuất bom định mức mps mrp năng lực lệnh sản xuất xuất vật tư ghi sản lượng hoàn thành đóng lệnh gia công ngoài mes điều độ máy ca downtime andon oee">
+<div class="card-body">
+    <h2 class="h5"><i class="bi bi-gear-wide-connected me-2 text-warning"></i>5. Kế hoạch sản xuất, lệnh sản xuất và MES</h2>
+    <h3 class="h6 mt-3">5.1. Chuẩn bị danh mục và kế hoạch</h3>
+    <ol>
+        <li>Kiểm tra vật tư/thành phẩm trong <strong>Danh mục → Hàng hóa, vật tư</strong>: loại hàng, đơn vị, trạng thái sử dụng, kho mặc định và thông tin theo dõi lô/serial.</li>
+        <li>Mở <strong>Sản xuất → Định mức (BOM)</strong>, tạo BOM cho thành phẩm: phiên bản, ngày hiệu lực, sản lượng cơ sở và từng nguyên liệu với lượng định mức/tỷ lệ hao hụt. Thêm công đoạn, trung tâm làm việc và thời gian chuẩn nếu quy trình sử dụng.</li>
+        <li>Đảm bảo BOM phù hợp với ngày lập lệnh và được kích hoạt. Tạo phiên bản mới khi thay đổi công thức; không sửa lịch sử như thể định mức mới đã áp dụng trước đó.</li>
+        <li>Trong <strong>MPS</strong>, chọn tháng bắt đầu và số tháng; nhập dự báo và số lượng kế hoạch theo mặt hàng/kỳ. MPS là kế hoạch, chưa phải phát sinh xuất/nhập thực tế.</li>
+        <li>Chạy <strong>MRP</strong> để so nhu cầu với tồn, hàng đang mua và lượng đã cam kết. Kiểm tra thiếu hụt, BOM và ngày cần vật tư; từ kết quả có thể tạo đề nghị mua/đơn mua nháp.</li>
+        <li>Dùng lịch năng lực để kiểm tra tải trung tâm làm việc theo ngày/ca. Nếu lịch quá tải, điều chỉnh ngày, ca, ưu tiên hoặc kế hoạch trước khi phát hành lệnh.</li>
+    </ol>
+    <h3 class="h6">5.2. Lập và thực hiện lệnh</h3>
+    <ol>
+        <li>Mở <strong>Sản xuất → Lệnh sản xuất → Lập lệnh</strong>. Chọn BOM/thành phẩm, số lượng, kho vật tư/kho thành phẩm, ngày dự kiến và hình thức MTS (sản xuất nhập kho) hoặc MTO (theo đơn bán) nếu có.</li>
+        <li>Kiểm tra vật tư yêu cầu, BOM/phiên bản, công đoạn và đơn bán liên kết. Lưu nháp để rà soát; gửi duyệt nếu quy trình yêu cầu; người có quyền phát hành lệnh.</li>
+        <li>Sau khi phát lệnh, dùng <strong>Xuất vật tư</strong> để ghi lượng cấp cho lệnh. Vật tư thiếu có thể chặn xuất; hàng thừa dùng xuất bổ sung có lý do. Vật tư chưa dùng có thể trả lại kho bằng chức năng trả vật tư.</li>
+        <li>Ghi sản lượng theo ngày, ca, trung tâm/công đoạn, số tốt, phế phẩm, phút thực tế, số công nhân và ghi chú. Có thể lấy dữ liệu từ phiếu cân nếu thao tác đó được tích hợp.</li>
+        <li>MES điều độ/queue và màn hình xưởng dùng để theo dõi công việc; công nhân ghi trạng thái bắt đầu/hoàn thành công đoạn, downtime và sự kiện theo hướng dẫn tại xưởng.</li>
+        <li>Khi đủ sản lượng, chọn <strong>Hoàn thành</strong>, nhập ngày, số hoàn thành, nhân công và chi phí sản xuất chung thực tế. Kiểm tra lượng tốt/phế phẩm và vật tư đã xuất/trả. Hệ thống nhập thành phẩm và tính giá thành thực tế theo dữ liệu khai báo.</li>
+        <li>Đóng lệnh khi đã hoàn tất đối chiếu vật tư, sản lượng và chi phí. Theo dõi thống kê sản lượng và báo cáo chênh lệch định mức để tìm nguyên nhân.</li>
+    </ol>
+    <h3 class="h6">5.3. Gia công ngoài</h3>
+    <ol class="mb-0">
+        <li>Tạo phiếu gia công: chọn nhà gia công, BOM, thành phẩm/bán thành phẩm, số lượng, phí/đơn vị, VAT, kho xuất NVL, kho nhận và hạn nhận.</li>
+        <li>Kiểm tra danh sách vật tư/chi phí dự kiến, sau đó giao NVL cho nhà gia công. Trạng thái chuyển từ Nháp sang Đã giao NVL.</li>
+        <li>Khi nhận, ghi số lượng thực nhận theo từng đợt và xác nhận hoàn tất khi nhận đủ. Theo dõi phần thiếu/hỏng và chi phí gia công trước khi đóng hồ sơ.</li>
+    </ol>
 </div></section>
 
-<section class="card border-warning"><div class="card-body">
-    <h2 class="h5"><i class="bi bi-life-preserver me-2 text-warning"></i>Khắc phục sự cố</h2>
-    <ul class="mb-0">
-        <li><strong>Không đăng nhập:</strong> kiểm tra thông tin và nhờ quản trị viên kiểm tra tài khoản có đang hoạt động.</li>
-        <li><strong>Không thấy menu/bị từ chối:</strong> nhờ quản trị viên kiểm tra vai trò và quyền chức năng.</li>
-        <li><strong>Không lưu được:</strong> đọc thông báo; kiểm tra trường bắt buộc, kỳ đã khóa, tồn kho, hạn mức, số dư và trạng thái duyệt.</li>
-        <li><strong>Số liệu không khớp:</strong> kiểm tra chứng từ nguồn và trạng thái ghi sổ; gửi mã chứng từ, tên màn hình và thời điểm cho bộ phận phụ trách.</li>
-        <li>Không gửi mật khẩu hoặc dữ liệu nhạy cảm qua kênh hỗ trợ không được phép.</li>
+<section class="card mb-3 guide-section" id="ke-toan" data-guide="kế toán chứng từ bút toán nợ có công nợ phải thu phải trả tuổi nợ sao kê thu chi chuyển tiền ngân hàng tài sản khấu hao thuế báo cáo kết chuyển khóa sổ">
+<div class="card-body">
+    <h2 class="h5"><i class="bi bi-journal-bookmark me-2 text-primary"></i>6. Kế toán, công nợ, tiền và kỳ kế toán</h2>
+    <h3 class="h6 mt-3">6.1. Chứng từ kế toán thủ công</h3>
+    <ol>
+        <li>Mở <strong>Kế toán tổng hợp → Chứng từ kế toán → Lập chứng từ</strong>. Chọn ngày và diễn giải đủ để người khác hiểu nghiệp vụ; không dùng chứng từ thủ công để ghi lại nghiệp vụ đã phát sinh tự động từ hóa đơn/kho/tiền.</li>
+        <li>Thêm tối thiểu hai dòng; chọn tài khoản chi tiết ở từng dòng, đối tượng khách hàng/nhà cung cấp khi dùng tài khoản công nợ, diễn giải, số Nợ hoặc số Có.</li>
+        <li>Kiểm tra tổng Nợ = tổng Có, đúng kỳ, tài khoản được phép hạch toán và đối tượng công nợ. Lưu nháp nếu cần rà soát; ghi sổ chỉ khi đủ chứng từ gốc.</li>
+        <li>Nếu cần sửa chứng từ đã ghi sổ, dùng <strong>Bút toán đảo</strong> hoặc nghiệp vụ điều chỉnh đúng kỳ, ghi rõ lý do và tham chiếu số chứng từ ban đầu.</li>
+    </ol>
+    <h3 class="h6">6.2. Công nợ phải thu/phải trả</h3>
+    <ol>
+        <li>Mở <strong>Phải thu · Phải trả</strong>, chọn loại phải thu hoặc phải trả, lọc đối tượng và khoảng ngày. Xem số dư, hóa đơn chưa thanh toán và tuổi nợ.</li>
+        <li>Mở sổ chi tiết đối tượng để so từng phát sinh với hóa đơn, phiếu thu/chi, bù trừ và số dư đầu kỳ. Báo cáo tuổi nợ là công cụ theo dõi đến hạn/quá hạn, không tự thay đổi hạn thanh toán.</li>
+        <li>Ghi lịch nhắc thu/hoạt động chăm sóc nếu có. Lịch thanh toán và bù trừ công nợ dùng để lên kế hoạch hoặc xử lý khoản phải thu/phải trả đối ứng; xác nhận đúng chứng từ và đối tượng trước khi thực hiện.</li>
+    </ol>
+    <h3 class="h6">6.3. Phiếu thu, chi và ngân hàng</h3>
+    <ol>
+        <li>Trong <strong>Quỹ & ngân hàng</strong>, chọn Phiếu thu, Phiếu chi hoặc Chuyển tiền nội bộ. Chọn tài khoản tiền nguồn; với chuyển nội bộ chọn thêm tài khoản nhận.</li>
+        <li>Chọn mục đích: thu khách, trả nhà cung cấp, khác hoặc chuyển nội bộ; nhập đối tượng, ngày, số tiền, nội dung và tham chiếu chứng từ.</li>
+        <li>Phân bổ vào các hóa đơn/công nợ liên quan. Đảm bảo số phân bổ không vượt số còn phải thu/trả; kiểm tra số dư quỹ/tài khoản trước khi ghi nhận.</li>
+        <li>Ghi sổ phiếu sau khi đối chiếu chứng từ chi tiền/biên nhận. In mẫu phiếu nếu cần. Hủy phiếu đã ghi sổ phải ghi lý do và có thể tạo bút toán đảo.</li>
+        <li>Đối chiếu sao kê ngân hàng: nhập/tải giao dịch theo giao diện, ghép dòng sao kê với phiếu ERP theo ngày/số tiền/nội dung; xem các dòng đã khớp và chưa khớp, xử lý phí/lãi hoặc giao dịch thiếu chứng từ theo quy trình kế toán.</li>
+    </ol>
+    <h3 class="h6">6.4. Hóa đơn, thuế và tài sản</h3>
+    <ul>
+        <li>Hóa đơn mua/bán: lọc theo chiều hóa đơn, trạng thái, ngày hoặc số; kiểm tra VAT đầu vào/đầu ra trong bảng kê và đối chiếu với dữ liệu hóa đơn thực tế.</li>
+        <li>Hóa đơn sai dùng quy trình thay thế/hủy được phép, nêu lý do và tham chiếu hóa đơn gốc; không phát hành lại tùy tiện để sửa số liệu.</li>
+        <li>Tờ khai VAT/thuế TNDN và đối chiếu cổng thuế cần được kế toán rà soát với chứng từ, kỳ thuế và quy định áp dụng trước khi dùng kết quả.</li>
+        <li>Tài sản cố định: khai báo nhóm, mã/tên, nguyên giá, ngày đưa vào sử dụng, thời gian khấu hao, tài khoản và bộ phận. Khi ghi tăng có thể hạch toán hoặc chỉ theo dõi tùy lựa chọn trên màn hình.</li>
+        <li>Chạy khấu hao theo tháng đúng một lần sau khi kiểm tra danh sách tài sản đủ điều kiện. Thanh lý nhập ngày, tiền thu và tài khoản nhận; soát giá trị còn lại và bút toán trước khi xác nhận.</li>
     </ul>
+    <h3 class="h6">6.5. Báo cáo và khóa sổ</h3>
+    <ol class="mb-0">
+        <li>Chọn đúng khoảng ngày trên cân đối phát sinh, sổ cái/sổ chi tiết, kết quả kinh doanh hoặc bảng cân đối kế toán. Mở tài khoản/dòng báo cáo để lần tới chứng từ chi tiết.</li>
+        <li>Trước khóa kỳ: hoàn thành nhập liệu, chạy đối chiếu phân hệ – kế toán, kiểm tra tài khoản treo, công nợ, tồn kho, tiền, khấu hao và cân đối phát sinh.</li>
+        <li>Xem bút toán kết chuyển dự kiến, xác nhận kỳ và kết chuyển theo quyền. Khóa sổ sẽ chặn chứng từ thuộc kỳ; mở khóa cần quyền quản lý và lý do. Lập báo cáo tài chính sau khi số liệu được chốt.</li>
+    </ol>
 </div></section>
+
+<section class="card mb-3 guide-section" id="nhan-su" data-guide="nhân sự nhân viên hợp đồng lao động ca chấm công nghỉ phép bảng lương tái tính gửi duyệt phiếu lương bảo hiểm thuế tnc">
+<div class="card-body">
+    <h2 class="h5"><i class="bi bi-people me-2 text-success"></i>7. Nhân sự, chấm công và tiền lương</h2>
+    <ol>
+        <li>Trong <strong>Nhân sự · Tiền lương → Nhân viên</strong>, tạo hồ sơ với mã, họ tên, phòng ban, chức danh, ngày làm việc và thông tin tính lương cần thiết. Kiểm tra trùng mã/hồ sơ trước khi lưu.</li>
+        <li>Khai báo hợp đồng lao động, loại hợp đồng, ngày hiệu lực và phụ lục theo hồ sơ đã ký. Dùng thành phần lương để cấu hình khoản thu nhập/khấu trừ; chỉ người phụ trách được phân quyền sửa cấu hình.</li>
+        <li>Thiết lập ca làm và lịch làm việc trước khi nhập công. Chấm công theo tháng bằng ngày công, tăng ca và nghỉ; soát người nghỉ dài hạn/chuyển phòng và tổng công trước khi lưu.</li>
+        <li>Ghi nhận đơn nghỉ phép, kiểm tra thời gian, loại phép, người duyệt và số dư theo chính sách. Chỉ tính lương sau khi các yêu cầu công tác/chấm công đã được chốt.</li>
+        <li>Mở <strong>Bảng lương</strong>, chọn năm/tháng/chi nhánh để tạo bảng. Rà soát nhân viên được tính và các thành phần đầu vào; chọn <strong>Tính lại</strong> sau khi sửa công hoặc thành phần lương.</li>
+        <li>Kiểm tra tổng thu nhập, khấu trừ, thực lĩnh và một số phiếu lương chi tiết trước khi gửi duyệt. Sau khi gửi, người có thẩm quyền phê duyệt; không sửa nguồn vào rồi giả định bảng lương tự đổi nếu chưa chạy tính lại.</li>
+        <li>Hồ sơ bảo hiểm, quyết toán thuế TNCN, tạm ứng và báo cáo tuân thủ nằm trong các mục Nhân sự/Thuế. Đối chiếu với hồ sơ và kỳ khai báo thực tế trước khi xuất/chốt.</li>
+    </ol>
+    <div class="alert alert-warning mb-0">Thông tin lương và hồ sơ cá nhân là dữ liệu hạn chế truy cập. Không tải/chia sẻ bảng lương ra ngoài người có trách nhiệm; báo quản trị viên nếu phát hiện sai quyền.</div>
+</div></section>
+
+<section class="card mb-3 guide-section" id="chat-luong" data-guide="chất lượng qc kcs kiểm tra đầu vào trong quá trình sản xuất cuối kỳ kế hoạch tiêu chí kết quả đạt không đạt ncr giữ lô ipqc spc ccp">
+<div class="card-body">
+    <h2 class="h5"><i class="bi bi-patch-check me-2 text-info"></i>8. Kiểm soát chất lượng</h2>
+    <ol>
+        <li>Người quản lý chất lượng tạo <strong>Kế hoạch & tiêu chí kiểm tra</strong>: mặt hàng/công đoạn, đặc tính cần kiểm, giới hạn/tiêu chí, phương pháp và tần suất theo quy trình đã duyệt.</li>
+        <li>Tạo <strong>Phiếu kiểm tra (KCS)</strong> theo giai đoạn: đầu vào khi nhận hàng, trong quá trình sản xuất, hoặc thành phẩm/cuối công đoạn. Có thể tạo liên kết từ đơn mua, lệnh sản xuất hoặc đơn bán.</li>
+        <li>Chọn đối tượng/lô, số lượng mẫu, người kiểm; nhập từng tiêu chí, kết quả đo và ghi chú. So sánh với giới hạn; không đánh dấu đạt nếu còn kết quả ngoài giới hạn chưa có quyết định xử lý.</li>
+        <li>Lưu nháp để bổ sung hoặc gửi/trình kết luận theo nút trên phiếu. Phiếu hoàn tất có thể phát hành chứng nhận chất lượng nếu quy trình yêu cầu.</li>
+        <li>Khi không đạt, tạo hồ sơ <strong>NCR</strong> liên kết sản phẩm/lô/phiếu; mô tả vấn đề, số lượng ảnh hưởng, nguyên nhân và hành động xử lý (cách ly, sửa, loại bỏ hoặc chấp nhận có phê duyệt).</li>
+        <li>Không xuất/dùng tiếp lô đang bị giữ. Chỉ giải phóng khi người có quyền cập nhật kết luận và hành động khắc phục/phòng ngừa.</li>
+        <li>Các màn hình IPQC, CCP và SPC hỗ trợ giám sát quá trình; chọn đúng công đoạn/điểm kiểm soát, thời gian và lô để dữ liệu biểu đồ có ý nghĩa. Báo cáo chất lượng dùng để xem xu hướng, không thay cho xử lý từng phiếu.</li>
+    </ol>
+</div></section>
+
+<section class="card mb-3 guide-section" id="bao-tri" data-guide="bảo trì thiết bị bảo dưỡng kế hoạch lịch phiếu sửa chữa sự cố phụ tùng linh kiện downtime mtbf mttr">
+<div class="card-body">
+    <h2 class="h5"><i class="bi bi-wrench-adjustable me-2 text-warning"></i>9. Bảo dưỡng và sửa chữa thiết bị</h2>
+    <ol>
+        <li>Trong <strong>Bảo dưỡng thiết bị → Danh mục thiết bị</strong>, khai báo mã, tên, vị trí/bộ phận, loại và thông tin nhận diện; giữ mã thống nhất với máy tại xưởng.</li>
+        <li>Tạo loại bảo dưỡng và kế hoạch định kỳ, chọn thiết bị, chu kỳ/ngày đến hạn, danh sách công việc kiểm tra và người phụ trách. Xem lịch để sắp xếp thời gian tránh ảnh hưởng kế hoạch sản xuất.</li>
+        <li>Với sự cố, lập phiếu bảo dưỡng/sửa chữa theo thiết bị, loại công việc (sự cố/định kỳ), mô tả hiện tượng, mức ưu tiên và thời gian dừng máy. Gửi phiếu để đưa vào xử lý.</li>
+        <li>Nhân viên được phân công bắt đầu xử lý, ghi nguyên nhân/kết quả từng hạng mục. Thêm phụ tùng với số lượng và kho; xuất phụ tùng khi thực sự sử dụng, trả phần chưa dùng và ghi nhận phần thu hồi nếu còn dùng được.</li>
+        <li>Khi hoàn tất, nhập nguyên nhân, biện pháp khắc phục, giờ công, đơn giá, chi phí thuê ngoài, thời gian downtime và kỹ thuật viên. Chuyển nghiệm thu/xác nhận bởi người phụ trách trước khi đóng phiếu.</li>
+        <li>Tra cứu lịch sử/chi phí và MTBF/MTTR để cải thiện kế hoạch. Kiểm tra thiết bị, khoảng ngày và trạng thái lọc để tránh kết luận từ dữ liệu thiếu.</li>
+    </ol>
+</div></section>
+
+<section class="card mb-3 guide-section" id="crm" data-guide="crm khách hàng cơ hội lead hoạt động tác vụ báo giá ticket hỗ trợ chiến dịch">
+<div class="card-body">
+    <h2 class="h5"><i class="bi bi-bullseye me-2 text-danger"></i>10. Chăm sóc khách hàng và hợp đồng</h2>
+    <ul>
+        <li><strong>Khách hàng/nhà cung cấp:</strong> trước khi tạo mới hãy tìm theo mã, tên và mã số thuế. Nhập thông tin liên hệ, địa chỉ, hạn mức/điều khoản thanh toán cần thiết; không dùng cùng một hồ sơ cho hai pháp nhân khác nhau.</li>
+        <li><strong>Hoạt động CRM:</strong> ghi cuộc gọi, cuộc họp, email hoặc tác vụ gắn với khách hàng/cơ hội; giao người phụ trách và ngày đến hạn. Đóng tác vụ sau khi ghi kết quả và bước tiếp theo.</li>
+        <li><strong>Cơ hội bán:</strong> cập nhật giai đoạn, doanh thu dự kiến, ngày dự kiến chốt, chủ sở hữu và lý do thắng/thua. Dùng pipeline để lọc cơ hội đang phụ trách.</li>
+        <li><strong>Ticket hỗ trợ/bảo hành:</strong> tạo ticket gắn khách hàng/sản phẩm, ghi mô tả và mức độ ưu tiên; giao người xử lý, cập nhật trao đổi và đóng khi đã ghi giải pháp/kết quả.</li>
+        <li><strong>Hợp đồng:</strong> ghi đối tác, thời hạn, giá trị, điều khoản và các mốc giao hàng/thanh toán. Cập nhật từng mốc hoàn thành cùng ngày thực tế; đơn hàng có thể liên kết hợp đồng.</li>
+        <li><strong>Bảng giá/khuyến mại:</strong> chọn nhóm hoặc khách hàng, ngày hiệu lực, tiền tệ, sản phẩm, số lượng tối thiểu, đơn giá và chiết khấu. Kiểm tra thời hạn và ưu tiên bảng giá; giá được gợi ý lên đơn nhưng cần rà soát trước xác nhận.</li>
+    </ul>
+    <p class="mb-0">Đánh giá nhà cung cấp nhập kỳ đánh giá và điểm chất lượng, giao hàng, giá, dịch vụ (0–10), ghi nhận xét và bằng chứng; điểm chỉ hữu ích khi tiêu chí áp dụng nhất quán.</p>
+</div></section>
+
+<section class="card mb-3 guide-section" id="bao-cao" data-guide="báo cáo dashboard trung tâm báo cáo báo cáo động export xuất excel bộ lọc schedule">
+<div class="card-body">
+    <h2 class="h5"><i class="bi bi-bar-chart-line me-2 text-primary"></i>11. Báo cáo và phân tích</h2>
+    <ol>
+        <li>Mở <strong>Báo cáo</strong> hoặc dashboard phù hợp với nhiệm vụ. Chọn kỳ ngày/tháng, chi nhánh, kho, mặt hàng, nhân viên hoặc bộ lọc được cung cấp.</li>
+        <li>Đối chiếu ngày bắt đầu/kết thúc: báo cáo phát sinh dùng khoảng ngày; báo cáo số dư thường dùng ngày chốt. Không so hai báo cáo có kỳ hoặc phạm vi khác nhau.</li>
+        <li>Dùng sổ cái/sổ chi tiết để lần số liệu từ tài khoản đến chứng từ; dùng báo cáo nhập–xuất–tồn và thẻ kho để phân tích hàng hóa; dùng báo cáo sản lượng/OEE/chất lượng cho hoạt động sản xuất.</li>
+        <li>Trung tâm/báo cáo động có thể cho phép chọn bộ dữ liệu, trường, điều kiện, nhóm và xuất file. Lưu tên dễ nhận biết; chia sẻ báo cáo chỉ khi dữ liệu và quyền cho phép.</li>
+        <li>Lịch gửi báo cáo/cảnh báo tự động cần kiểm tra người nhận, chu kỳ, bộ lọc và kênh gửi trước khi bật. Nếu không có dữ liệu, kiểm tra kỳ và quyền truy cập trước.</li>
+    </ol>
+</div></section>
+
+<section class="card mb-3 guide-section" id="danh-muc" data-guide="danh mục hàng hóa vật tư đơn vị tính kho tài khoản import excel nhập dữ liệu người dùng phân quyền công ty chi nhánh sao lưu nhật ký">
+<div class="card-body">
+    <h2 class="h5"><i class="bi bi-collection me-2 text-secondary"></i>12. Danh mục, người dùng và cấu hình</h2>
+    <ul>
+        <li><strong>Danh mục hàng:</strong> chọn đúng loại nguyên vật liệu, bán thành phẩm, thành phẩm, hàng hóa hay dịch vụ; khai báo mã không trùng, đơn vị, nhóm, giá/thuế và tham số tồn tối thiểu. Loại hàng quyết định nhiều quy trình kho/sản xuất.</li>
+        <li><strong>Kho, đơn vị, phòng ban, tài khoản:</strong> tạo danh mục trước khi dùng trong giao dịch. Tài khoản kế toán cần đúng cấp chi tiết; tài khoản công nợ phải theo dõi đối tượng.</li>
+        <li><strong>Nhập Excel:</strong> tải/đối chiếu mẫu cột trong màn hình nhập, chuẩn hóa mã và đơn vị, xem bước xem trước/lỗi trước khi xác nhận. Xử lý dòng lỗi rồi nhập lại; không tải cùng file nhiều lần nếu chưa kiểm tra trùng.</li>
+        <li><strong>Người dùng:</strong> quản trị viên tạo tài khoản cá nhân, gán vai trò, phòng ban, chi nhánh/phạm vi và trạng thái hoạt động. Thu hồi quyền khi người dùng chuyển nhiệm vụ/ngừng sử dụng.</li>
+        <li><strong>Ma trận quyền:</strong> kiểm tra quyền menu và quyền thao tác; thử bằng tài khoản vai trò phù hợp. Ẩn menu không đồng nghĩa đã hoàn thành phân quyền dữ liệu nếu chức năng cần giới hạn chi nhánh.</li>
+        <li><strong>Cấu hình công ty:</strong> kiểm tra tên/MST/địa chỉ, ký hiệu hóa đơn, ngưỡng duyệt, tiền tệ/tỷ giá và tài khoản định khoản trước khi vận hành.</li>
+        <li><strong>Sao lưu và nhật ký:</strong> quản trị viên chạy/kiểm tra sao lưu theo chính sách lưu trữ của tổ chức; dùng nhật ký để tra thời gian, người thao tác và chứng từ liên quan. Không coi thông báo hoàn tất là xác nhận bản sao lưu đã phục hồi được.</li>
+    </ul>
+    <div class="alert alert-warning mb-0">Tài khoản/mật khẩu demo trong source chỉ dành cho môi trường thử nghiệm. Hệ thống thật cần tài khoản riêng và mật khẩu đã thay đổi; không đưa thông tin đăng nhập vào hướng dẫn hoặc ảnh chụp màn hình.</div>
+</div></section>
+
+<section class="card mb-3 guide-section" id="loi-thuong-gap" data-guide="lỗi sự cố không đăng nhập không thấy menu lưu lỗi kỳ khóa tồn công nợ số dư help hỗ trợ">
+<div class="card-body">
+    <h2 class="h5"><i class="bi bi-life-preserver me-2 text-warning"></i>13. Xử lý lỗi thường gặp</h2>
+    <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+        <thead><tr><th>Thông báo/tình huống</th><th>Kiểm tra trước</th><th>Hướng xử lý tiếp</th></tr></thead>
+        <tbody>
+            <tr><td>Không đăng nhập được</td><td>Tên tài khoản, mật khẩu, Caps Lock</td><td>Nhờ quản trị viên kiểm tra tài khoản có hoạt động không; không gửi mật khẩu qua chat.</td></tr>
+            <tr><td>Không thấy menu hoặc bị từ chối</td><td>Vai trò, chi nhánh đang chọn</td><td>Gửi tên chức năng và tài khoản cho quản trị viên kiểm tra ma trận quyền.</td></tr>
+            <tr><td>Kỳ đã khóa</td><td>Ngày chứng từ và kỳ kế toán</td><td>Không đổi ngày tùy tiện; hỏi kế toán/quản lý để mở kỳ hoặc hướng dẫn điều chỉnh đúng kỳ.</td></tr>
+            <tr><td>Không đủ tồn / vượt số nhận</td><td>Kho, đơn vị, lô, phiếu chưa ghi sổ và lượng còn lại trên đơn</td><td>Đối chiếu thẻ kho/đơn nguồn; không tạo phiếu bù không có chứng từ gốc.</td></tr>
+            <tr><td>Vượt hạn mức hoặc chờ duyệt</td><td>Công nợ chưa thu, hạn mức, tổng đơn và người duyệt</td><td>Gửi cấp duyệt xử lý; không tách đơn để né hạn mức/quy trình.</td></tr>
+            <tr><td>Không cân Nợ/Có hoặc lệch báo cáo</td><td>Tài khoản chi tiết, đối tượng, ngày và chứng từ nguồn</td><td>Chạy đối chiếu phân hệ; gửi mã chứng từ, màn hình và kỳ cho kế toán.</td></tr>
+            <tr><td>Bấm lưu nhưng không rõ kết quả</td><td>Thông báo trên trang và trạng thái chứng từ</td><td>Tìm lại theo mã/trạng thái trước khi bấm lần nữa để tránh ghi trùng.</td></tr>
+        </tbody>
+    </table></div>
+</div></section>
+
+<script>
+(function () {
+    const input = document.getElementById('guideSearch');
+    const clear = document.getElementById('guideClear');
+    const sections = Array.from(document.querySelectorAll('.guide-section'));
+    const noResults = document.getElementById('guideNoResults');
+    function filter() {
+        const q = (input.value || '').trim().toLocaleLowerCase('vi');
+        let shown = 0;
+        sections.forEach(s => {
+            const text = ((s.dataset.guide || '') + ' ' + s.innerText).toLocaleLowerCase('vi');
+            const match = !q || text.includes(q);
+            s.classList.toggle('d-none', !match);
+            if (match) shown++;
+        });
+        noResults.classList.toggle('d-none', shown > 0);
+    }
+    input.addEventListener('input', filter);
+    clear.addEventListener('click', () => { input.value = ''; filter(); input.focus(); });
+})();
+</script>
+
