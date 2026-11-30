@@ -1,0 +1,19 @@
+@model Sop
+@{ ViewData["Title"] = ViewBag.Id == null ? "Thêm SOP" : "Sửa SOP"; var ops = (List<string>)ViewBag.Ops; }
+<partial name="_QcMesNav" model="@("sop")" />
+<form asp-action="Save" method="post" class="card"><div class="card-body row g-2">
+    <input type="hidden" name="id" value="@ViewBag.Id" />
+    <div class="col-md-3"><label class="form-label small mb-0">Mã SOP</label><input name="Code" value="@Model.Code" class="form-control form-control-sm" required /></div>
+    <div class="col-md-6"><label class="form-label small mb-0">Tiêu đề</label><input name="Title" value="@Model.Title" class="form-control form-control-sm" required /></div>
+    <div class="col-md-3"><label class="form-label small mb-0">Phiên bản</label><input name="Version" type="number" min="1" value="@Model.Version" class="form-control form-control-sm" /></div>
+    <div class="col-md-4"><label class="form-label small mb-0">Sản phẩm</label><select name="ItemId" asp-items="ViewBag.Items" class="form-select form-select-sm"><option value="">-- Mọi sản phẩm --</option></select></div>
+    <div class="col-md-4"><label class="form-label small mb-0">Chuyền / máy</label><select name="WorkCenterId" asp-items="ViewBag.Centers" class="form-select form-select-sm"><option value="">-- Mọi chuyền --</option></select></div>
+    <div class="col-md-4"><label class="form-label small mb-0">Công đoạn</label><input name="OperationName" value="@Model.OperationName" list="opList" class="form-control form-control-sm" placeholder="Mọi công đoạn" /><datalist id="opList">@foreach (var o in ops) { <option value="@o"></option> }</datalist></div>
+    <div class="col-md-3"><label class="form-label small mb-0">Hiệu lực từ</label><input name="EffectiveFrom" type="date" value="@Model.EffectiveFrom?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" /></div>
+    <div class="col-md-3"><label class="form-label small mb-0">Hiệu lực đến</label><input name="EffectiveTo" type="date" value="@Model.EffectiveTo?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" /></div>
+    <div class="col-md-3 pt-4"><label class="small"><input type="checkbox" name="RequireAck" value="true" checked="@Model.RequireAck" /> Bắt buộc xác nhận đã đọc trước khi bắt đầu</label><input type="hidden" name="RequireAck" value="false" /></div>
+    <div class="col-md-3 pt-4"><label class="small"><input type="checkbox" name="IsActive" value="true" checked="@Model.IsActive" /> Đang áp dụng</label><input type="hidden" name="IsActive" value="false" /></div>
+    <div class="col-12"><label class="form-label small mb-0">Các bước thao tác (mỗi dòng một bước; bắt đầu dòng bằng ! cho bước quan trọng về an toàn / chất lượng)</label><textarea name="stepsText" rows="10" class="form-control form-control-sm" required>@ViewBag.StepsText</textarea></div>
+    @if (ViewBag.Id == null) { <div class="col-12"><label class="small"><input type="checkbox" name="retireOld" value="true" /> Ngừng các phiên bản cũ của cùng mã SOP</label></div> }
+    <div class="col-12"><button class="btn btn-primary btn-sm">Lưu</button> <a asp-action="Index" class="btn btn-link btn-sm">Hủy</a></div>
+</div></form>

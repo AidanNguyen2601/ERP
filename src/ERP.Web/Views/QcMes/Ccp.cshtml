@@ -1,0 +1,44 @@
+@model List<CcpDeviation>
+@{
+    ViewData["Title"] = "Điểm kiểm soát tới hạn (CCP / HACCP)"; bool can = ViewBag.CanQc, manage = ViewBag.CanManage;
+    var specs = (List<ProcessSpec>)ViewBag.Specs; var mon = (List<CcpService.CcpMonitor>)ViewBag.Monitoring;
+}
+<partial name="_QcMesNav" model="@("ccp")" />
+<div class="row g-3">
+    <div class="col-lg-8">
+        <div class="card mb-3"><div class="card-header">Giám sát CCP đúng tần suất</div><div class="card-body p-0"><table class="table table-sm mb-0">
+            <thead><tr><th>CCP</th><th>Chuyền</th><th>Lần đo gần nhất</th><th class="num">Đã qua (phút)</th><th class="num">Chu kỳ (phút)</th><th></th></tr></thead><tbody>
+            @foreach (var m in mon)
+            { <tr class="@(m.Overdue ? "table-danger" : "")"><td>@m.Spec.Parameter</td><td>@m.Center.Code</td><td class="small">@(m.Last?.ToString("dd/MM HH:mm") ?? "chưa đo")</td><td class="num">@m.SinceMinutes</td><td class="num">@m.Spec.MonitorEveryMinutes</td><td>@if (m.Overdue) { <span class="badge bg-danger">Quá hạn giám sát</span> } else { <span class="badge bg-success">Đúng hạn</span> }</td></tr> }
+            @if (!mon.Any()) { <tr><td colspan="6" class="text-center text-muted py-3">Không có chuyền nào đang chạy cần giám sát CCP.</td></tr> }
+        </tbody></table></div></div>
+        <div class="card"><div class="card-header">Sai lệch tại điểm kiểm soát tới hạn</div><div class="card-body p-0"><table class="table table-sm mb-0 align-middle">
+            <thead><tr><th>Thời điểm</th><th>Chuyền</th><th>Lô</th><th>Thông số</th><th class="num">Giá trị</th><th>Giới hạn</th><th>Xử lý</th></tr></thead><tbody>
+            @foreach (var d in Model)
+            {
+                <tr class="@(d.Open ? "table-danger" : "")"><td class="small">@d.OpenedAt.ToString("dd/MM HH:mm")</td><td>@d.WorkCenter?.Code</td><td class="small">@d.LotNo</td><td>@d.Parameter<div class="small text-muted">@d.Hazard</div></td><td class="num">@d.Value.ToString("0.##")</td><td class="small">@d.Limit</td>
+                    <td>@if (d.Open) { if (manage) { <form asp-action="CloseCcp" asp-route-id="@d.Id" method="post" class="d-flex flex-wrap gap-1"><select name="decision" asp-items="Html.GetEnumSelectList<CcpDecision>()" class="form-select form-select-sm" style="width:150px"></select><input name="action" class="form-control form-control-sm" style="width:200px" placeholder="Hành động khắc phục đã làm" required /><button class="btn btn-sm btn-primary">Đóng</button></form> } else { <span class="badge bg-danger">Chờ xử lý</span> } }
+                        else { <span class="badge bg-secondary">@d.Decision?.GetDisplayName()</span><div class="small">@d.Action · @d.ClosedByName @d.ClosedAt?.ToString("dd/MM HH:mm")</div> }</td></tr>
+            }
+            @if (!Model.Any()) { <tr><td colspan="7" class="text-center text-muted py-3">Chưa có sai lệch CCP.</td></tr> }
+        </tbody></table></div><div class="card-footer small text-muted">Khi giá trị đo vượt giới hạn tới hạn, hệ thống mở sai lệch, giữ lô của lệnh việc đang chạy và báo cho chất lượng, sản xuất. Chọn "Giải phóng lô" khi đóng thì lô được thả; xử lý lại hoặc loại bỏ thì lô vẫn bị giữ.</div></div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card mb-3"><div class="card-header">Các điểm kiểm soát tới hạn</div><div class="card-body p-0"><table class="table table-sm mb-0"><tbody>
+            @foreach (var s in specs)
+            { <tr><td>@s.Parameter <div class="small text-muted">@(s.WorkCenter?.Code ?? "Mọi chuyền") · @s.Hazard</div><div class="small text-muted">@s.CorrectiveAction</div></td><td class="num small">@(s.MinValue?.ToString("0.##") ?? "–") … @(s.MaxValue?.ToString("0.##") ?? "–") @s.Unit<div>mỗi @s.MonitorEveryMinutes phút</div></td></tr> }
+            @if (!specs.Any()) { <tr><td class="text-center text-muted py-3">Chưa khai báo CCP.</td></tr> }
+        </tbody></table></div></div>
+        @if (manage)
+        {
+            <div class="card"><div class="card-header">Khai báo CCP</div><div class="card-body"><form asp-action="SaveCcp" method="post" class="row g-2">
+                <div class="col-8"><input name="parameter" class="form-control form-control-sm" placeholder="Thông số (VD: Nhiệt độ tâm)" required /></div><div class="col-4"><input name="unit" class="form-control form-control-sm" placeholder="Đơn vị" /></div>
+                <div class="col-12"><select name="workCenterId" asp-items="ViewBag.Centers" class="form-select form-select-sm"><option value="">-- Mọi chuyền / máy --</option></select></div>
+                <div class="col-4"><input name="minValue" type="number" step="any" class="form-control form-control-sm" placeholder="Giới hạn dưới" /></div><div class="col-4"><input name="maxValue" type="number" step="any" class="form-control form-control-sm" placeholder="Giới hạn trên" /></div><div class="col-4"><input name="target" type="number" step="any" class="form-control form-control-sm" placeholder="Mục tiêu" /></div>
+                <div class="col-12"><input name="hazard" class="form-control form-control-sm" placeholder="Mối nguy được kiểm soát" required /></div>
+                <div class="col-12"><input name="correctiveAction" class="form-control form-control-sm" placeholder="Hành động khắc phục chuẩn" /></div>
+                <div class="col-6"><input name="monitorEveryMinutes" type="number" min="0" value="30" class="form-control form-control-sm" title="Giám sát mỗi (phút)" /></div>
+                <div class="col-12"><button class="btn btn-sm btn-primary">Lưu</button></div></form></div></div>
+        }
+    </div>
+</div>

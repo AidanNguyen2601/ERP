@@ -16,8 +16,8 @@ public record AlertItem(string RuleKey, string Level, string Title, string Detai
 public class AlertService
 {
     private readonly ErpDbContext _db;
-    private readonly StockReportService _stock;
-    public AlertService(ErpDbContext db, StockReportService stock) { _db = db; _stock = stock; }
+    private readonly StockReportService _stock; private readonly IpqcService _ipqc; private readonly CcpService _ccp;
+    public AlertService(ErpDbContext db, StockReportService stock, IpqcService ipqc, CcpService ccp) { _db = db; _stock = stock; _ipqc = ipqc; _ccp = ccp; }
 
     public static readonly (string Key, string Name, string Desc, decimal Threshold, string Label)[] Defaults =
     {
@@ -31,6 +31,8 @@ public class AlertService
         ("crm-tasks", "Công việc CRM quá hạn", "Công việc chăm sóc khách hàng quá hạn chưa hoàn thành", 0, ""),
         ("quotes", "Báo giá sắp hết hiệu lực", "Báo giá hết hiệu lực trong N ngày tới", 3, "ngày"),
         ("mes-delay", "Lệnh sản xuất / lệnh việc trễ tiến độ", "Lệnh sản xuất thực tế thấp hơn kế hoạch quá N điểm %, dự kiến xong sau hạn, lệnh việc chưa bắt đầu hoặc quá giờ", 10, "điểm %"),
+        ("mes-quality", "Chất lượng tại xưởng: IPQC quá hạn, CCP sai lệch / quá hạn giám sát, lô đang giữ", "Phiếu kiểm trong quá trình quá hạn theo tần suất; sai lệch CCP chưa xử lý; CCP quá hạn giám sát; lô đang bị giữ quá N ngày (0 = không nhắc lô giữ)", 3, "ngày"),
+        ("skills", "Chứng chỉ kỹ năng sắp hết hạn", "Chứng chỉ tay nghề của nhân viên hết hạn trong N ngày tới hoặc đã hết hạn", 30, "ngày"),
     };
 
     public async Task EnsureRulesAsync()
@@ -115,6 +117,25 @@ public class AlertService
             var lim = today.AddDays((double)qd);
             foreach (var q in await _db.SalesQuotes.Include(q => q.Customer).Where(q => (q.Status == QuoteStatus.Sent || q.Status == QuoteStatus.Approved) && q.ValidUntil >= today && q.ValidUntil <= lim).Take(20).ToListAsync())
                 list.Add(new AlertItem("quotes", "info", $"Báo giá hết hiệu lực {q.ValidUntil:dd/MM}", $"{q.Number} · {q.Customer?.Name} · {q.Total.ToMoney()} đ", "Quotes", "Details", new { id = q.Id }));
+        }
+        if (on.TryGetValue("mes-quality", out var holdDays))
+        {
+            var nowQ = now ?? DateTime.Now;
+            foreach (var t in (await _ipqc.DueAsync(nowQ)).Where(t => t.State == "overdue").Take(30))
+                list.Add(new AlertItem("mes-quality", "warning", "Kiểm tra IPQC quá hạn", $"{t.Job.Number} · {t.Job.ProductionOrder?.Item?.Name} · {t.Plan.Code} · quá {t.LateMinutes} phút", "QcMes", "Ipqc"));
+            foreach (var d in await _db.CcpDeviations.AsNoTracking().Include(d => d.WorkCenter).Where(d => d.Open).OrderBy(d => d.OpenedAt).Take(30).ToListAsync())
+                list.Add(new AlertItem("mes-quality", "danger", "Sai lệch CCP chưa xử lý", $"{d.Parameter} = {d.Value:0.##} (giới hạn {d.Limit}) · {d.WorkCenter?.Code} · lô {d.LotNo}", "QcMes", "Ccp"));
+            foreach (var m in (await _ccp.MonitoringAsync(nowQ)).Where(m => m.Overdue).Take(20))
+                list.Add(new AlertItem("mes-quality", "warning", "CCP quá hạn giám sát", $"{m.Spec.Parameter} · {m.Center.Code} · {m.SinceMinutes} phút chưa đo (chu kỳ {m.Spec.MonitorEveryMinutes})", "QcMes", "Ccp"));
+            if (holdDays > 0)
+                foreach (var h in await _db.LotHolds.AsNoTracking().Where(h => h.Active && h.HeldAt < nowQ.AddDays(-(double)holdDays)).OrderBy(h => h.HeldAt).Take(20).ToListAsync())
+                    list.Add(new AlertItem("mes-quality", "warning", $"Lô bị giữ quá {(nowQ - h.HeldAt).Days} ngày", $"{h.LotNo} · {h.Reason}", "QcMes", "Holds"));
+        }
+        if (on.TryGetValue("skills", out var skillDays))
+        {
+            var lim = today.AddDays((double)skillDays);
+            foreach (var s in await _db.EmployeeSkills.AsNoTracking().Include(s => s.Employee).Include(s => s.Skill).Where(s => s.ExpiryDate != null && s.ExpiryDate <= lim && s.Employee!.IsActive).OrderBy(s => s.ExpiryDate).Take(30).ToListAsync())
+                list.Add(new AlertItem("skills", s.Expired ? "danger" : "warning", s.Expired ? "Chứng chỉ kỹ năng đã hết hạn" : $"Chứng chỉ kỹ năng hết hạn {s.ExpiryDate:dd/MM/yyyy}", $"{s.Employee?.Code} {s.Employee?.FullName} · {s.Skill?.Name}", "Labor", "Skills"));
         }
         if (on.TryGetValue("mes-delay", out var tol))
         {

@@ -1,0 +1,17 @@
+@model List<Sop>
+@{ ViewData["Title"] = "Hướng dẫn công việc (SOP)"; var can = (bool)ViewBag.CanEdit; }
+<partial name="_QcMesNav" model="@("sop")" />
+<div class="toolbar">@if (can) { <a asp-action="Edit" class="btn btn-sm btn-primary">Thêm SOP</a> } <a asp-action="Acks" class="btn btn-sm btn-outline-secondary">Nhật ký xác nhận đã đọc</a></div>
+<div class="card"><div class="card-body p-0"><table class="table table-sm mb-0 align-middle">
+    <thead><tr><th>Mã</th><th>Tiêu đề</th><th class="num">Phiên bản</th><th>Áp dụng cho</th><th>Hiệu lực</th><th class="num">Số bước</th><th>Bắt buộc đọc</th><th>Trạng thái</th><th></th></tr></thead><tbody>
+    @foreach (var s in Model)
+    {
+        <tr class="@(s.IsActive ? "" : "text-muted")"><td>@s.Code</td><td>@s.Title</td><td class="num">@s.Version</td>
+            <td class="small">@(s.Item?.Code ?? "Mọi sản phẩm") · @(s.WorkCenter?.Code ?? "Mọi chuyền") · @(string.IsNullOrEmpty(s.OperationName) ? "Mọi công đoạn" : s.OperationName)</td>
+            <td class="small">@(s.EffectiveFrom?.ToString("dd/MM/yyyy") ?? "–") → @(s.EffectiveTo?.ToString("dd/MM/yyyy") ?? "–")</td><td class="num">@s.Steps.Count</td><td>@(s.RequireAck ? "Có" : "")</td>
+            <td><span class="badge @(s.EffectiveOn(DateTime.Today) ? "bg-success" : "bg-secondary")">@(s.EffectiveOn(DateTime.Today) ? "Đang hiệu lực" : "Không hiệu lực")</span></td>
+            <td class="text-nowrap">@if (can) { <a asp-action="Edit" asp-route-id="@s.Id" class="btn btn-sm btn-link py-0">Sửa</a> <a asp-action="Edit" asp-route-copyFrom="@s.Id" class="btn btn-sm btn-link py-0">Phiên bản mới</a>
+                <form asp-action="Toggle" asp-route-id="@s.Id" method="post" class="d-inline"><button class="btn btn-sm btn-link py-0">@(s.IsActive ? "Ngừng" : "Bật lại")</button></form> }</td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="9" class="text-center text-muted py-3">Chưa có SOP.</td></tr> }
+</tbody></table></div><div class="card-footer small text-muted">Màn hình xưởng hiển thị SOP khớp cụ thể nhất với lệnh việc (sản phẩm, chuyền, công đoạn). SOP bắt buộc đọc phải được công nhân xác nhận trước khi bắt đầu lệnh việc.</div></div>

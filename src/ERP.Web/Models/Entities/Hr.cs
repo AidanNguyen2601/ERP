@@ -226,7 +226,7 @@ public class PayrollBonus
 }
 
 /// <summary>Lương sản phẩm: số lượng sản phẩm × đơn giá</summary>
-public class PieceRateEntry
+public partial class PieceRateEntry
 {
     public int Id { get; set; }
     public int EmployeeId { get; set; }

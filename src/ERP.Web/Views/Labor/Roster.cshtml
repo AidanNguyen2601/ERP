@@ -1,0 +1,49 @@
+@model List<ShiftAssignment>
+@{
+    ViewData["Title"] = "Phân công nhân sự theo chuyền, ca"; var can = (bool)ViewBag.CanEdit; DateTime start = ViewBag.Start;
+    var shifts = (List<string>)ViewBag.Shifts; var centers = (List<WorkCenter>)ViewBag.Centers; var std = (Dictionary<int, int>)ViewBag.Standard;
+    var days = Enumerable.Range(0, 7).Select(i => start.AddDays(i)).ToList();
+}
+<partial name="_LaborNav" model="@("roster")" />
+<div class="toolbar">
+    <a asp-action="Roster" asp-route-from="@start.AddDays(-7).Iso()" class="btn btn-sm btn-outline-secondary">&laquo; Tuần trước</a>
+    <form method="get" class="d-flex gap-1"><input name="from" type="date" value="@start.Iso()" class="form-control form-control-sm" style="width:auto" /><button class="btn btn-sm btn-outline-secondary">Xem</button></form>
+    <a asp-action="Roster" asp-route-from="@start.AddDays(7).Iso()" class="btn btn-sm btn-outline-secondary">Tuần sau &raquo;</a>
+    @if (can) { <form asp-action="CopyDay" method="post" class="d-flex gap-1 ms-auto align-items-center"><span class="small">Sao chép ngày</span><input name="fromDay" type="date" value="@start.Iso()" class="form-control form-control-sm" style="width:auto" /><span class="small">sang</span><input name="toDay" type="date" value="@start.AddDays(1).Iso()" class="form-control form-control-sm" style="width:auto" /><button class="btn btn-sm btn-outline-primary">Sao chép</button></form> }
+</div>
+@if (can)
+{
+    <div class="card mb-3"><div class="card-body"><form asp-action="Assign" method="post" class="row g-2 align-items-end">
+        <div class="col-md-3"><label class="form-label small mb-0">Nhân viên</label><select name="employeeId" asp-items="ViewBag.Employees" class="form-select form-select-sm"></select></div>
+        <div class="col-md-3"><label class="form-label small mb-0">Chuyền / máy</label><select name="workCenterId" asp-items="ViewBag.CenterList" class="form-select form-select-sm"></select></div>
+        <div class="col-md-2"><label class="form-label small mb-0">Ngày</label><input name="date" type="date" value="@start.Iso()" class="form-control form-control-sm" /></div>
+        <div class="col-md-1"><label class="form-label small mb-0">Ca</label><select name="shift" class="form-select form-select-sm">@foreach (var s in shifts) { <option>@s</option> }</select></div>
+        <div class="col-md-3"><label class="form-label small mb-0">Công đoạn (nếu có)</label><input name="operationName" class="form-control form-control-sm" /></div>
+        <div class="col-md-8"><input name="note" class="form-control form-control-sm" placeholder="Ghi chú" /></div>
+        <div class="col-md-2"><label class="small"><input type="checkbox" name="overrideSkill" value="true" /> Vẫn phân công dù thiếu tay nghề</label></div>
+        <div class="col-md-2"><button class="btn btn-sm btn-primary">Phân công</button></div></form></div></div>
+}
+<div class="card"><div class="card-body p-0 table-responsive"><table class="table table-sm mb-0 align-middle">
+    <thead><tr><th>Chuyền / máy</th><th>Ca</th>@foreach (var d in days) { <th class="@(d.Date == DateTime.Today ? "table-primary" : "")">@d.ToString("ddd dd/MM")</th> }</tr></thead><tbody>
+    @foreach (var wc in centers)
+    {
+        foreach (var sh in shifts)
+        {
+            var rowAny = Model.Any(a => a.WorkCenterId == wc.Id && a.ShiftName == sh);
+            if (!rowAny && sh != shifts[0]) { continue; }
+            <tr><td>@if (sh == shifts[0] || rowAny) { <b>@wc.Code</b> <span class="small text-muted">@wc.Name</span><div class="small text-muted">định biên @std.GetValueOrDefault(wc.Id)</div> }</td><td>@sh</td>
+            @foreach (var d in days)
+            {
+                var cell = Model.Where(a => a.WorkCenterId == wc.Id && a.ShiftName == sh && a.Date == d.Date).ToList();
+                var need = std.GetValueOrDefault(wc.Id);
+                <td class="@(cell.Count > 0 && cell.Count < need ? "table-warning" : "")" style="min-width:130px">
+                    @foreach (var a in cell)
+                    {
+                        <div class="small d-flex justify-content-between"><span>@a.Employee?.Code @(a.SkillOverride ? "⚠" : "")</span>@if (can) { <form asp-action="RemoveAssignment" asp-route-id="@a.Id" method="post"><input type="hidden" name="from" value="@start.Iso()" /><button class="btn btn-sm btn-link p-0 text-danger" title="Bỏ phân công">&times;</button></form> }</div>
+                    }
+                    @if (cell.Count > 0) { <div class="small text-muted">@cell.Count / @need</div> }
+                </td>
+            }</tr>
+        }
+    }
+</tbody></table></div><div class="card-footer small text-muted">Ô vàng = chưa đủ định biên của chuyền. Dấu ⚠ = phân công dù thiếu kỹ năng / chứng chỉ. Hệ thống không cho phân công trùng ca, người đang nghỉ phép đã duyệt, hoặc người chưa đủ điều kiện tay nghề (trừ khi chọn "vẫn phân công").</div></div>

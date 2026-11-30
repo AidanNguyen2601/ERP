@@ -6788,3 +6788,206 @@ Lệnh chưa có kho thành phẩm.	The order has no finished-goods warehouse.
 Đã xuất kho {0}. Xưởng xác nhận khi nhận được hàng.	Stock document {0} issued. The shop confirms when the goods arrive.
 Chọn nguyên nhân phế phẩm	Select a scrap reason
 Nguyên nhân lỗi	Defect reason
+MES – chất lượng & SOP	MES – quality & SOP
+MES – nhân công	MES – labor
+Chất lượng & SOP	Quality & SOP
+Kiểm tra trong quá trình (IPQC)	In-process inspection (IPQC)
+Giữ lô & biệt trữ	Lot hold & quarantine
+Điểm kiểm soát tới hạn (CCP)	Critical control points (CCP)
+Điểm kiểm soát tới hạn (CCP / HACCP)	Critical control points (CCP / HACCP)
+Kiểm soát thống kê (SPC)	Statistical process control (SPC)
+Kiểm soát quá trình bằng thống kê (SPC)	Statistical process control (SPC)
+Hướng dẫn công việc (SOP)	Standard operating procedures (SOP)
+Sản phẩm không đạt (NCR)	Nonconforming products (NCR)
+Phân công theo chuyền, ca	Roster by line & shift
+Phân công nhân sự theo chuyền, ca	Staff roster by line & shift
+Kỹ năng & chứng chỉ	Skills & certificates
+Thời gian & năng suất	Time & productivity
+Thời gian làm việc & năng suất	Work time & productivity
+Lương sản phẩm	Piece-rate pay
+Lượt kiểm đang theo dõi	Inspections being tracked
+Kế hoạch có tần suất	Plans with a frequency
+Kế hoạch kiểm	Inspection plan
+Tần suất (phút)	Frequency (min)
+Lần kiểm gần nhất	Last inspection
+Hạn kế tiếp	Next due
+chưa kiểm	not inspected yet
+Còn hạn	On time
+Mở phiếu nháp	Open draft
+Lập phiếu kiểm	Create inspection
+Không có lệnh việc nào cần kiểm. Đặt tần suất cho kế hoạch kiểm tra công đoạn "Trong quá trình sản xuất" để hệ thống nhắc lịch kiểm.	No work jobs need inspection. Set a frequency on an "In-process" inspection plan so the system reminds you when a check is due.
+Lịch kiểm tính từ lần lập phiếu gần nhất của cùng kế hoạch (hoặc từ lúc bắt đầu lệnh việc). Phiếu kiểm lập tại đây chép tiêu chí và cỡ mẫu từ kế hoạch; kế hoạch bật "Giữ lô" sẽ khóa lô cho tới khi kết luận Đạt.	The schedule counts from the latest inspection of the same plan (or from the start of the work job). Inspections created here copy criteria and sample size from the plan; a plan with "Hold lot" locks the lot until the result is Pass.
+Gồm cả lô đã giải phóng	Include released lots
+Giữ lúc	Held at
+Đang giữ	On hold
+Đã giải phóng	Released
+Giải phóng	Release
+Không có lô nào bị giữ.	No lots on hold.
+Lô bị giữ không được tự chọn khi xuất kho và bị chặn nếu chỉ định đúng lô đó (bán hàng, cấp NVL cho sản xuất). Chỉ người quản lý chất lượng được giải phóng.	A held lot is never auto-picked when issuing stock and is blocked if that exact lot is specified (sales, material issue to production). Only a quality manager can release it.
+Giữ lô thủ công	Manual lot hold
+-- Mọi mặt hàng --	-- All items --
+Giữ lô	Hold lot
+Lý do giải phóng	Release reason
+Lý do giữ	Hold reason
+Giám sát CCP đúng tần suất	CCP monitoring on schedule
+Lần đo gần nhất	Last reading
+Đã qua (phút)	Elapsed (min)
+Chu kỳ (phút)	Cycle (min)
+Quá hạn giám sát	Monitoring overdue
+Đúng hạn	On time
+Không có chuyền nào đang chạy cần giám sát CCP.	No running line needs CCP monitoring.
+Sai lệch tại điểm kiểm soát tới hạn	Critical control point deviations
+Giới hạn	Limit
+Chưa có sai lệch CCP.	No CCP deviations.
+Khi giá trị đo vượt giới hạn tới hạn, hệ thống mở sai lệch, giữ lô của lệnh việc đang chạy và báo cho chất lượng, sản xuất. Chọn "Giải phóng lô" khi đóng thì lô được thả; xử lý lại hoặc loại bỏ thì lô vẫn bị giữ.	When a reading exceeds the critical limit, the system opens a deviation, holds the lot of the running work job and alerts quality and production. Choosing "Release lot" when closing releases the lot; rework or reject keeps it on hold.
+Các điểm kiểm soát tới hạn	Critical control points
+mỗi	every
+Chưa khai báo CCP.	No CCPs defined.
+Khai báo CCP	Define CCP
+Hành động khắc phục đã làm	Corrective action taken
+Thông số (VD: Nhiệt độ tâm)	Parameter (e.g. Core temperature)
+Mục tiêu	Target
+Mối nguy được kiểm soát	Controlled hazard
+Hành động khắc phục chuẩn	Standard corrective action
+Giám sát mỗi (phút)	Monitor every (min)
+Giải phóng lô	Release lot
+Xử lý lại / tái chế	Rework / recycle
+Loại bỏ lô	Reject lot
+-- Chọn thông số / chỉ tiêu --	-- Select parameter / criterion --
+Số đo quy trình	Process readings
+Kết quả kiểm tra chất lượng	Quality inspection results
+Phân tích	Analyze
+Chọn thông số để xem biểu đồ kiểm soát, năng lực quá trình Cp / Cpk và các dấu hiệu bất thường.	Select a parameter to see the control chart, process capability Cp / Cpk and out-of-control signals.
+Số điểm	Points
+Trung bình	Mean
+Độ lệch chuẩn	Std. deviation
+Ngoài giới hạn kỹ thuật	Out of specification
+Biểu đồ kiểm soát (giá trị cá nhân) –	Control chart (individual values) –
+TB = trung bình · UCL / LCL = TB ± 2,66 × khoảng dịch chuyển trung bình · USL / LSL = giới hạn kỹ thuật · điểm đỏ là điểm bất thường. Cp / Cpk tính bằng độ lệch chuẩn mẫu của toàn bộ số liệu.	TB = mean · UCL / LCL = mean ± 2.66 × average moving range · USL / LSL = specification limits · red points are out-of-control. Cp / Cpk use the sample standard deviation of all data.
+Tín hiệu bất thường	Out-of-control signals
+Quá trình ổn định, không có tín hiệu bất thường.	The process is stable, no out-of-control signals.
+Hướng dẫn công việc	Work instruction
+Mã SOP	SOP code
+Số bước	Steps
+Bắt buộc đọc	Must read
+Không hiệu lực	Not in effect
+Phiên bản mới	New version
+Thêm SOP	Add SOP
+Sửa SOP	Edit SOP
+Nhật ký xác nhận đã đọc	Read-acknowledgement log
+Nhật ký xác nhận đã đọc SOP	SOP read-acknowledgement log
+Người xác nhận	Acknowledged by
+Chưa có xác nhận nào.	No acknowledgements yet.
+Mọi công đoạn	All operations
+-- Mọi chuyền --	-- All lines --
+Chưa có SOP.	No SOPs yet.
+Màn hình xưởng hiển thị SOP khớp cụ thể nhất với lệnh việc (sản phẩm, chuyền, công đoạn). SOP bắt buộc đọc phải được công nhân xác nhận trước khi bắt đầu lệnh việc.	The shop-floor screen shows the SOP that best matches the work job (product, line, operation). A must-read SOP has to be acknowledged by the worker before the work job starts.
+Bắt buộc xác nhận đã đọc trước khi bắt đầu	Must be acknowledged before starting
+Các bước thao tác (mỗi dòng một bước; bắt đầu dòng bằng ! cho bước quan trọng về an toàn / chất lượng)	Steps (one per line; start a line with ! for a safety / quality critical step)
+Ngừng các phiên bản cũ của cùng mã SOP	Retire older versions of the same SOP code
+Đơn giá lương sản phẩm	Piece-rate prices
+Chưa có đơn giá.	No rates yet.
+Đơn giá cụ thể hơn được ưu tiên (sản phẩm + công đoạn, rồi sản phẩm, rồi công đoạn); cùng mức thì lấy đơn giá có hiệu lực mới nhất.	The more specific rate wins (product + operation, then product, then operation); at equal specificity the most recent effective rate is used.
+Dòng lương sản phẩm sinh từ sản lượng –	Piece-rate lines generated from output –
+Chưa sinh dòng nào trong tháng.	Nothing generated this month.
+Sinh lương sản phẩm từ sản lượng	Generate piece-rate pay from output
+Xem tháng	View month
+Sinh dòng lương sản phẩm	Generate piece-rate lines
+Các dòng sinh ra nằm trong danh sách lương sản phẩm của nhân sự và được bảng lương tháng lấy vào như dòng nhập tay. Chạy lại không tạo trùng.	Generated lines appear in the HR piece-rate list and are picked up by the monthly payroll like manual entries. Running again creates no duplicates.
+Thêm đơn giá	Add rate
+Công đoạn (nếu có)	Operation (if any)
+Đơn giá (đ / SP)	Rate (VND / unit)
+« Tuần trước	« Previous week
+Tuần sau »	Next week »
+Sao chép ngày	Copy day
+sang	to
+Sao chép	Copy
+Vẫn phân công dù thiếu tay nghề	Assign even if skills are missing
+Phân công	Assign
+định biên	crew standard
+Ô vàng = chưa đủ định biên của chuyền. Dấu ⚠ = phân công dù thiếu kỹ năng / chứng chỉ. Hệ thống không cho phân công trùng ca, người đang nghỉ phép đã duyệt, hoặc người chưa đủ điều kiện tay nghề (trừ khi chọn "vẫn phân công").	Yellow cell = line crew standard not met. ⚠ = assigned despite missing skills / certificates. The system rejects double-booked shifts, staff on approved leave and staff lacking the required skills (unless "assign anyway" is ticked).
+Bỏ phân công	Remove assignment
+Ma trận kỹ năng	Skill matrix
+Chưa ghi nhận kỹ năng nhân viên nào.	No employee skills recorded yet.
+Số trong ô là cấp độ (1–5). Xanh: còn hiệu lực; vàng: chứng chỉ hết hạn trong 30 ngày; đỏ: đã hết hạn.	The number in a cell is the level (1–5). Green: valid; yellow: certificate expires within 30 days; red: expired.
+Điều kiện tay nghề cho chuyền / công đoạn	Skill requirements for lines / operations
+Kỹ năng	Skill
+Cấp tối thiểu	Minimum level
+Chưa khai báo điều kiện.	No requirements defined.
+Thêm kỹ năng / chứng chỉ	Add skill / certificate
+Ghi kỹ năng cho nhân viên	Record an employee skill
+Điều kiện tay nghề	Skill requirement
+Tên kỹ năng	Skill name
+Cấp độ	Level
+Năng suất cá nhân	Individual productivity
+Sản lượng được chia đều cho những người đang vào việc trên lệnh việc tại thời điểm ghi nhận; chỉ tính các lượt đã ra việc.	Output is shared equally among the people clocked in on the work job at the time of recording; only completed time entries are counted.
+Thời gian làm việc theo lệnh việc	Work time by work job
+Vào	In
+Ra	Out
+đang làm	working
+Chưa có lượt vào việc nào.	No clock-ins yet.
+Tần suất kiểm tra trong quá trình (phút)	In-process inspection frequency (min)
+Giữ lô chờ kết quả kiểm	Hold lot pending inspection result
+Chỉ cho kiểm tra trong quá trình: nhắc lịch kiểm cho lệnh việc đang chạy (0 = không nhắc).	In-process only: reminds you of due checks for running work jobs (0 = no reminders).
+Khóa lô (không xuất kho) từ lúc lập phiếu cho tới khi kết luận Đạt.	Locks the lot (no stock issue) from creating the inspection until the result is Pass.
+-- Mọi công thức (BOM) --	-- All recipes (BOM) --
+Giá trị mục tiêu	Target value
+Mối nguy	Hazard
+Quan trọng	Critical
+Lô đang bị giữ: {0}	Lot on hold: {0}
+Chưa có SOP khớp	No matching SOP
+Điểm kiểm soát tới hạn (CCP): {0}	Critical control point (CCP): {0}
+Cần xác nhận đã đọc hướng dẫn công việc {0} trước khi bắt đầu.	You must confirm reading work instruction {0} before starting.
+Nhập số lô cần giữ.	Enter the lot number to hold.
+Nhập lý do giữ lô.	Enter the reason for holding the lot.
+Không tìm thấy lệnh giữ lô.	Lot hold not found.
+Lô đã được giải phóng.	The lot has already been released.
+Nhập lý do giải phóng lô.	Enter the reason for releasing the lot.
+Không tìm thấy sai lệch CCP.	CCP deviation not found.
+Sai lệch đã được đóng.	The deviation is already closed.
+Ghi nhận hành động khắc phục đã thực hiện.	Record the corrective action taken.
+Không tìm thấy kế hoạch kiểm tra trong quá trình.	In-process inspection plan not found.
+Kế hoạch kiểm tra không áp dụng cho lệnh việc này.	The inspection plan does not apply to this work job.
+Nhập tên thông số của điểm kiểm soát.	Enter the parameter of the control point.
+Nhập giới hạn tới hạn (dưới và / hoặc trên).	Enter the critical limit (lower and / or upper).
+Ghi mối nguy mà điểm kiểm soát này ngăn ngừa.	State the hazard this control point prevents.
+Đã khai báo điểm kiểm soát tới hạn.	Critical control point defined.
+Đã đóng sai lệch CCP.	CCP deviation closed.
+Đã giải phóng lô.	Lot released.
+Đã lưu SOP {0} phiên bản {1}.	SOP {0} version {1} saved.
+Không tìm thấy SOP.	SOP not found.
+Nhập mã và tiêu đề SOP.	Enter the SOP code and title.
+Nhập ít nhất một bước thao tác.	Enter at least one step.
+Hiệu lực đến phải sau hiệu lực từ.	Effective-to must be after effective-from.
+Mã SOP và phiên bản đã tồn tại.	The SOP code and version already exist.
+Chọn ca.	Select a shift.
+Nhân viên đã nghỉ việc.	The employee has left.
+Đã phân công.	Assigned.
+Ngày nguồn chưa có phân công.	The source day has no assignments.
+Chọn ngày đích khác ngày nguồn.	Choose a target day different from the source day.
+Nhập mã và tên kỹ năng.	Enter the skill code and name.
+Mã kỹ năng đã tồn tại.	The skill code already exists.
+Đã lưu kỹ năng.	Skill saved.
+Đã lưu kỹ năng của nhân viên.	Employee skill saved.
+Cấp độ từ 1 đến 5.	Level must be 1 to 5.
+Ngày hết hạn phải sau ngày cấp.	Expiry must be after the issue date.
+Không tìm thấy nhân viên.	Employee not found.
+Không tìm thấy kỹ năng.	Skill not found.
+Chọn chuyền / máy hoặc nhập tên công đoạn áp dụng.	Select a line / machine or enter the operation it applies to.
+Cấp tối thiểu từ 1 đến 5.	Minimum level must be 1 to 5.
+Đã lưu điều kiện tay nghề.	Skill requirement saved.
+Đơn giá phải lớn hơn 0.	The rate must be greater than 0.
+Chọn sản phẩm hoặc nhập công đoạn áp dụng.	Select a product or enter the operation it applies to.
+Đã lưu đơn giá.	Rate saved.
+Không tìm thấy đơn giá.	Rate not found.
+Nhập mã nhân viên.	Enter the employee code.
+Lệnh việc chưa chạy hoặc đã kết thúc.	The work job is not running or has finished.
+Thiếu SOP.	SOP missing.
+Phiếu kiểm {0} không đạt	Inspection {0} failed
+Kiểm tra IPQC quá hạn	Overdue IPQC inspection
+Sai lệch CCP chưa xử lý	Unresolved CCP deviation
+CCP quá hạn giám sát	CCP monitoring overdue
+Chứng chỉ kỹ năng đã hết hạn	Skill certificate expired
+Chất lượng tại xưởng: IPQC quá hạn, CCP sai lệch / quá hạn giám sát, lô đang giữ	Shop-floor quality: overdue IPQC, CCP deviations / overdue monitoring, lots on hold
+Chứng chỉ kỹ năng sắp hết hạn	Skill certificates about to expire
+{0} lượt làm việc đã ra việc có sản lượng chưa tính lương.	{0} completed time entries with output not yet paid.

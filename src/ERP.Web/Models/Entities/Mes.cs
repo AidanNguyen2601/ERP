@@ -261,7 +261,7 @@ public class MesDevice
 }
 
 /// <summary>Giới hạn cho phép của một thông số quy trình (nhiệt độ, áp suất, tốc độ...) theo chuyền và / hoặc sản phẩm</summary>
-public class ProcessSpec
+public partial class ProcessSpec
 {
     public int Id { get; set; }
     public int? WorkCenterId { get; set; }

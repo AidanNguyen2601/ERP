@@ -69,6 +69,7 @@ public static class DbSeeder
         await MesDemoSeeder.SeedAsync(sp, db, lf.CreateLogger("MesDemoSeeder"));
         await MesDispatchDemoSeeder.SeedAsync(sp, db, lf.CreateLogger("MesDispatchDemoSeeder"));
         await MesCollectSeeder.SeedDemoAsync(sp, db, lf.CreateLogger("MesCollectSeeder"));
+        await MesQualitySeeder.SeedDemoAsync(sp, db, lf.CreateLogger("MesQualitySeeder"));
     }
 
     /// <summary>Giữ chỗ: TT99 không quy định TK cấp 2 cho 521 (giảm trừ doanh thu ghi trực tiếp TK 521) – xem Tt99Migration</summary>

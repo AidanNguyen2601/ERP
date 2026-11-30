@@ -98,6 +98,7 @@ public class CollectController : ErpControllerBase
     {
         ViewBag.CanEdit = CanEdit; ViewBag.Centers = await CentersAsync(workCenterId); ViewBag.WorkCenterId = workCenterId; ViewBag.Parameter = parameter; ViewBag.Oos = oos;
         ViewBag.Items = new SelectList(await Db.Items.Where(i => i.IsActive && i.Type == ItemType.FinishedGood).OrderBy(i => i.Code).Select(i => new { i.Id, N = i.Code + " – " + i.Name }).ToListAsync(), "Id", "N");
+        ViewBag.Boms = new SelectList(await Db.Boms.Where(b => b.IsActive).OrderBy(b => b.Code).Select(b => new { b.Id, N = b.Code + " (phiên bản " + b.VersionNo + ")" }).ToListAsync(), "Id", "N");
         ViewBag.Specs = await Db.ProcessSpecs.Include(s => s.WorkCenter).Include(s => s.Item).OrderBy(s => s.Parameter).ToListAsync();
         var q = Db.ProcessReadings.Include(r => r.WorkCenter).Include(r => r.ProductionOrder).AsQueryable();
         if (workCenterId != null) q = q.Where(r => r.WorkCenterId == workCenterId);
@@ -107,13 +108,13 @@ public class CollectController : ErpControllerBase
     }
 
     [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = AppRoles.ProductionTeam)]
-    public async Task<IActionResult> SaveSpec(string parameter, string? unit, int? workCenterId, int? itemId, decimal? minValue, decimal? maxValue)
+    public async Task<IActionResult> SaveSpec(string parameter, string? unit, int? workCenterId, int? itemId, decimal? minValue, decimal? maxValue, decimal? target, int? bomId)
     {
         parameter = (parameter ?? "").Trim();
         if (parameter.Length == 0) throw new BusinessException("Nhập tên thông số.");
         if (minValue == null && maxValue == null) throw new BusinessException("Nhập ít nhất một giới hạn.");
         if (minValue != null && maxValue != null && minValue > maxValue) throw new BusinessException("Giới hạn dưới phải nhỏ hơn giới hạn trên.");
-        Db.ProcessSpecs.Add(new ProcessSpec { Parameter = parameter, Unit = unit, WorkCenterId = workCenterId, ItemId = itemId, MinValue = minValue, MaxValue = maxValue });
+        Db.ProcessSpecs.Add(new ProcessSpec { Parameter = parameter, Unit = unit, WorkCenterId = workCenterId, ItemId = itemId, MinValue = minValue, MaxValue = maxValue, Target = target, BomId = bomId });
         await Db.SaveChangesAsync();
         Success("Đã lưu giới hạn thông số.");
         return RedirectToAction(nameof(Parameters));

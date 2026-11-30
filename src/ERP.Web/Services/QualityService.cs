@@ -20,9 +20,10 @@ public class QualityService
     private readonly CurrentUser _user;
 
     private readonly PurchaseReturnService _returns;
+    private readonly LotHoldService _holds;
 
-    public QualityService(ErpDbContext db, InventoryService inv, AccountingService acc, CurrentUser user, PurchaseReturnService returns)
-    { _db = db; _inv = inv; _acc = acc; _user = user; _returns = returns; }
+    public QualityService(ErpDbContext db, InventoryService inv, AccountingService acc, CurrentUser user, PurchaseReturnService returns, LotHoldService holds)
+    { _db = db; _inv = inv; _acc = acc; _user = user; _returns = returns; _holds = holds; }
 
     public Task<string> NextInspectionNumberAsync(DateTime date) => DocNumbers.NextAsync(_db.QcInspections.Select(x => x.Number), "KCS", date);
     public Task<string> NextNcrNumberAsync(DateTime date) => DocNumbers.NextAsync(_db.QcNonconformances.Select(x => x.Number), "NCR", date);
@@ -62,6 +63,14 @@ public class QualityService
         }
         insp.AcceptedQty = lotQty;
         return insp;
+    }
+
+    /// <summary>Kế hoạch bật "giữ lô chờ kết quả": khóa lô (không xuất kho) từ lúc lập phiếu cho tới khi kết luận Đạt</summary>
+    public async Task ApplyHoldAsync(QcInspection i)
+    {
+        if (i.Status != QcStatus.Draft || i.Id == 0 || i.QcPlanId == null || string.IsNullOrWhiteSpace(i.LotNo) || i.ItemId == null) return;
+        var plan = i.QcPlan ?? await _db.QcPlans.FindAsync(i.QcPlanId);
+        if (plan is { HoldLot: true }) await _holds.HoldAsync(i.ItemId, i.LotNo!, $"Chờ kết quả kiểm {i.Number}", LotHoldSource.Qc, "QcInspection", i.Id);
     }
 
     // ------------------------------------------------------------------ Lấy mẫu
@@ -152,6 +161,8 @@ public class QualityService
         if (i.Id == 0) _db.QcInspections.Add(i);
         await _db.SaveChangesAsync();
         await AfterReinspectionAsync(i);
+        if (i.Result is QcResult.Pass or QcResult.Conditional) await _holds.ReleaseByRefAsync("QcInspection", i.Id, $"Kết quả kiểm {i.Number}: {i.Result.GetDisplayName()}");
+        else if (i.Result == QcResult.Fail) await _holds.NotifyQcFailAsync(i, ThresholdBreach(i));   // lô giữ nguyên trạng thái bị giữ cho tới khi xử lý NCR
 
         if (i.RejectedQty <= 0) return null;
         var failed = i.Lines.Where(l => l.Passed == false)

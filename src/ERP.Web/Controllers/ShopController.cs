@@ -39,7 +39,9 @@ public class ShopController : ErpControllerBase
             {
                 id = j.Id, number = j.Number, status = (int)j.Status, statusName = T(j.Status.GetDisplayName()), order = j.ProductionOrder?.Number, item = j.ProductionOrder?.Item?.Name, unit = j.ProductionOrder?.Item?.Unit,
                 op = j.Operation == null ? "" : $"{j.Operation.Seq}. {j.Operation.Name}", lot = j.LotNo, shift = j.Shift, plan = j.PlannedQty, good = j.GoodQty, scrap = j.ScrapQty,
-                start = j.PlannedStart.ToString("dd/MM HH:mm"), end = j.PlannedEnd.ToString("HH:mm"), late = ProgressCore.IsLate(j, DateTime.Now) != null
+                start = j.PlannedStart.ToString("dd/MM HH:mm"), end = j.PlannedEnd.ToString("HH:mm"), late = ProgressCore.IsLate(j, DateTime.Now) != null,
+                sop = s.Sops.TryGetValue(j.Id, out var sv) ? new { id = sv.Id, code = sv.Code, title = sv.Title, version = sv.Version, requireAck = sv.RequireAck, acked = sv.Acked, steps = sv.Steps.Select(x => new { text = x.Text, critical = x.Critical }) } : null,
+                crew = s.Crew.TryGetValue(j.Id, out var cr) ? cr : new List<string>()
             }),
             reasons = s.Reasons.Select(r => new { id = r.Id, code = r.Code, name = T(r.Name), category = (int)r.Category, categoryName = T(r.Category.GetDisplayName()) }),
             specs = s.Specs.Select(p => new { id = p.Id, parameter = p.Parameter, unit = p.Unit, min = p.MinValue, max = p.MaxValue }),

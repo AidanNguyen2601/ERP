@@ -1,0 +1,17 @@
+@model List<WorkTimeEntry>
+@{ ViewData["Title"] = "Thời gian làm việc & năng suất"; DateTime f = ViewBag.From, t = ViewBag.To; var prod = (List<EmployeeProductivity>)ViewBag.Productivity; }
+<partial name="_LaborNav" model="@("times")" />
+<form method="get" class="toolbar"><input name="from" type="date" value="@f.Iso()" class="form-control form-control-sm" style="width:auto" /> – <input name="to" type="date" value="@t.Iso()" class="form-control form-control-sm" style="width:auto" />
+    <select name="workCenterId" asp-items="ViewBag.Centers" class="form-select form-select-sm" style="width:auto"><option value="">-- Mọi chuyền / máy --</option></select><button class="btn btn-sm btn-outline-secondary">Xem</button></form>
+<div class="row g-3">
+    <div class="col-lg-5"><div class="card"><div class="card-header">Năng suất cá nhân</div><div class="card-body p-0"><table class="table table-sm mb-0">
+        <thead><tr><th>Nhân viên</th><th class="num">Giờ làm</th><th class="num">Đạt</th><th class="num">Lỗi</th><th class="num">SP / giờ</th></tr></thead><tbody>
+        @foreach (var p in prod) { <tr><td>@p.Employee.Code <span class="small text-muted">@p.Employee.FullName</span></td><td class="num">@((p.Minutes / 60m).ToString("0.#"))</td><td class="num">@p.Good.ToQty()</td><td class="num">@p.Scrap.ToQty()</td><td class="num">@p.PerHour.ToString("0.##")</td></tr> }
+        @if (!prod.Any()) { <tr><td colspan="5" class="text-center text-muted py-3">Chưa có dữ liệu.</td></tr> }
+    </tbody></table></div><div class="card-footer small text-muted">Sản lượng được chia đều cho những người đang vào việc trên lệnh việc tại thời điểm ghi nhận; chỉ tính các lượt đã ra việc.</div></div></div>
+    <div class="col-lg-7"><div class="card"><div class="card-header">Thời gian làm việc theo lệnh việc</div><div class="card-body p-0"><table class="table table-sm mb-0 align-middle">
+        <thead><tr><th>Nhân viên</th><th>Lệnh việc</th><th>Công đoạn</th><th>Chuyền</th><th>Vào</th><th>Ra</th><th class="num">Phút</th><th class="num">Đạt</th></tr></thead><tbody>
+        @foreach (var w in Model) { <tr><td>@w.Employee?.Code</td><td>@w.WorkJob?.Number</td><td class="small">@w.OperationName</td><td>@w.WorkCenter?.Code</td><td class="small">@w.StartAt.ToString("dd/MM HH:mm")</td><td class="small">@(w.EndAt?.ToString("HH:mm") ?? "đang làm")</td><td class="num">@w.Minutes.ToString("0")</td><td class="num">@w.GoodQty.ToQty()</td></tr> }
+        @if (!Model.Any()) { <tr><td colspan="8" class="text-center text-muted py-3">Chưa có lượt vào việc nào.</td></tr> }
+    </tbody></table></div></div></div>
+</div>

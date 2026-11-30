@@ -128,6 +128,7 @@ public class QcInspectionsController : ErpControllerBase
         }).ToList();
         if (existing == null) Db.QcInspections.Add(i);
         await Db.SaveChangesAsync();
+        await _qc.ApplyHoldAsync(i);
 
         if (submit == "complete")
         {

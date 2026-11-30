@@ -1,0 +1,35 @@
+@model List<PieceRateRule>
+@{
+    ViewData["Title"] = "Lương sản phẩm"; var can = (bool)ViewBag.CanEdit; int year = ViewBag.Year, month = ViewBag.Month; int pending = ViewBag.Pending; var entries = (List<PieceRateEntry>)ViewBag.Entries;
+}
+<partial name="_LaborNav" model="@("piece")" />
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card mb-3"><div class="card-header">Đơn giá lương sản phẩm</div><div class="card-body p-0"><table class="table table-sm mb-0 align-middle">
+            <thead><tr><th>Sản phẩm</th><th>Công đoạn</th><th class="num">Đơn giá</th><th>Từ ngày</th><th></th></tr></thead><tbody>
+            @foreach (var r in Model) { <tr class="@(r.IsActive ? "" : "text-muted")"><td>@(r.Item != null ? r.Item.Code + " " + r.Item.Name : "Mọi sản phẩm")</td><td>@(r.OperationName ?? "Mọi công đoạn")</td><td class="num">@r.Rate.ToMoney()</td><td class="small">@r.EffectiveFrom.ToString("dd/MM/yyyy")</td><td>@if (can) { <form asp-action="ToggleRate" asp-route-id="@r.Id" method="post"><button class="btn btn-sm btn-link py-0">@(r.IsActive ? "Ngừng" : "Bật lại")</button></form> }</td></tr> }
+            @if (!Model.Any()) { <tr><td colspan="5" class="text-center text-muted py-3">Chưa có đơn giá.</td></tr> }
+        </tbody></table></div><div class="card-footer small text-muted">Đơn giá cụ thể hơn được ưu tiên (sản phẩm + công đoạn, rồi sản phẩm, rồi công đoạn); cùng mức thì lấy đơn giá có hiệu lực mới nhất.</div></div>
+        <div class="card"><div class="card-header">Dòng lương sản phẩm sinh từ sản lượng – @month.ToString("00")/@year</div><div class="card-body p-0"><table class="table table-sm mb-0">
+            <thead><tr><th>Nhân viên</th><th>Ngày</th><th>Nội dung</th><th class="num">SL</th><th class="num">Đơn giá</th><th class="num">Thành tiền</th></tr></thead><tbody>
+            @foreach (var e in entries) { <tr><td>@e.Employee?.Code @e.Employee?.FullName</td><td class="small">@e.Date.ToString("dd/MM")</td><td class="small">@e.Description</td><td class="num">@e.Quantity.ToQty()</td><td class="num">@e.Rate.ToMoney()</td><td class="num">@e.Amount.ToMoney()</td></tr> }
+            @if (entries.Any()) { <tr class="fw-bold"><td colspan="5">Tổng</td><td class="num">@entries.Sum(e => e.Amount).ToMoney()</td></tr> }
+            @if (!entries.Any()) { <tr><td colspan="6" class="text-center text-muted py-3">Chưa sinh dòng nào trong tháng.</td></tr> }
+        </tbody></table></div></div>
+    </div>
+    @if (can)
+    {
+        <div class="col-lg-5">
+            <div class="card mb-3"><div class="card-header">Sinh lương sản phẩm từ sản lượng</div><div class="card-body">
+                <form asp-action="PieceRates" method="get" class="d-flex gap-1 mb-2"><input name="month" type="number" min="1" max="12" value="@month" class="form-control form-control-sm" style="width:80px" /><input name="year" type="number" value="@year" class="form-control form-control-sm" style="width:100px" /><button class="btn btn-sm btn-outline-secondary">Xem tháng</button></form>
+                <div class="small mb-2">@pending lượt làm việc đã ra việc có sản lượng chưa tính lương.</div>
+                <form asp-action="GeneratePiece" method="post"><input type="hidden" name="year" value="@year" /><input type="hidden" name="month" value="@month" /><button class="btn btn-primary btn-sm">Sinh dòng lương sản phẩm</button></form>
+                <div class="small text-muted mt-2">Các dòng sinh ra nằm trong danh sách lương sản phẩm của nhân sự và được bảng lương tháng lấy vào như dòng nhập tay. Chạy lại không tạo trùng.</div></div></div>
+            <div class="card"><div class="card-header">Thêm đơn giá</div><div class="card-body"><form asp-action="SaveRate" method="post" class="row g-2">
+                <div class="col-12"><select name="itemId" asp-items="ViewBag.Items" class="form-select form-select-sm"><option value="">-- Mọi sản phẩm --</option></select></div>
+                <div class="col-12"><input name="operationName" class="form-control form-control-sm" placeholder="Công đoạn (nếu có)" list="rateOps" /><datalist id="rateOps">@foreach (var o in (List<string>)ViewBag.Ops) { <option value="@o"></option> }</datalist></div>
+                <div class="col-6"><input name="rate" type="number" step="any" min="0" class="form-control form-control-sm" placeholder="Đơn giá (đ / SP)" required /></div><div class="col-6"><input name="effectiveFrom" type="date" value="@DateTime.Today.Iso()" class="form-control form-control-sm" /></div>
+                <div class="col-12"><button class="btn btn-sm btn-primary">Lưu</button></div></form></div></div>
+        </div>
+    }
+</div>

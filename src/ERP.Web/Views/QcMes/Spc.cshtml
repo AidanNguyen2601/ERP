@@ -1,0 +1,32 @@
+@model SpcResult?
+@{
+    ViewData["Title"] = "Kiểm soát quá trình bằng thống kê (SPC)"; DateTime f = ViewBag.From, t = ViewBag.To; string src = ViewBag.Source; string? par = ViewBag.Parameter;
+    var pars = (List<string>)ViewBag.Parameters;
+    string D(decimal? v) => v?.ToString("0.###") ?? "–";
+}
+<partial name="_QcMesNav" model="@("spc")" />
+<form method="get" class="toolbar">
+    <select name="parameter" class="form-select form-select-sm" style="width:auto;min-width:200px"><option value="">-- Chọn thông số / chỉ tiêu --</option>@foreach (var p in pars) { <option value="@p" selected="@(p == par)">@p</option> }</select>
+    <select name="source" class="form-select form-select-sm" style="width:auto"><option value="process" selected="@(src == "process")">Số đo quy trình</option><option value="qc" selected="@(src == "qc")">Kết quả kiểm tra chất lượng</option></select>
+    <select name="workCenterId" asp-items="ViewBag.Centers" class="form-select form-select-sm" style="width:auto"><option value="">-- Mọi chuyền / máy --</option></select>
+    <input name="from" type="date" value="@f.Iso()" class="form-control form-control-sm" style="width:auto" /> – <input name="to" type="date" value="@t.Iso()" class="form-control form-control-sm" style="width:auto" />
+    <button class="btn btn-sm btn-primary">Phân tích</button>
+</form>
+@if (Model == null) { <div class="card"><div class="card-body text-muted">Chọn thông số để xem biểu đồ kiểm soát, năng lực quá trình Cp / Cpk và các dấu hiệu bất thường.</div></div> }
+else if (Model.N == 0) { <div class="alert alert-warning">Không có số liệu của "@Model.Parameter" trong khoảng thời gian đã chọn.</div> }
+else
+{
+    <div class="row g-2 mb-3">
+        <div class="col-6 col-md-2"><div class="card"><div class="card-body py-2"><div class="small text-muted">Số điểm</div><div class="fs-5">@Model.N</div></div></div></div>
+        <div class="col-6 col-md-2"><div class="card"><div class="card-body py-2"><div class="small text-muted">Trung bình</div><div class="fs-5">@D(Model.Mean)</div></div></div></div>
+        <div class="col-6 col-md-2"><div class="card"><div class="card-body py-2"><div class="small text-muted">Độ lệch chuẩn</div><div class="fs-5">@D(Model.Sd)</div></div></div></div>
+        <div class="col-6 col-md-2"><div class="card"><div class="card-body py-2"><div class="small text-muted">Cp</div><div class="fs-5">@D(Model.Cp)</div></div></div></div>
+        <div class="col-6 col-md-2"><div class="card"><div class="card-body py-2"><div class="small text-muted">Cpk</div><div class="fs-5 @(Model.Cpk != null && Model.Cpk < 1.33m ? "text-danger" : "")">@D(Model.Cpk)</div></div></div></div>
+        <div class="col-6 col-md-2"><div class="card"><div class="card-body py-2"><div class="small text-muted">Ngoài giới hạn kỹ thuật</div><div class="fs-5 @(Model.OutOfSpec > 0 ? "text-danger" : "")">@Model.OutOfSpec</div></div></div></div>
+    </div>
+    <div class="card mb-3"><div class="card-header">Biểu đồ kiểm soát (giá trị cá nhân) – @Model.Parameter @Model.Unit</div><div class="card-body">@Html.Raw(SpcService.Svg(Model))</div>
+        <div class="card-footer small text-muted">TB = trung bình · UCL / LCL = TB ± 2,66 × khoảng dịch chuyển trung bình · USL / LSL = giới hạn kỹ thuật · điểm đỏ là điểm bất thường. Cp / Cpk tính bằng độ lệch chuẩn mẫu của toàn bộ số liệu.</div></div>
+    <div class="card"><div class="card-header">Tín hiệu bất thường</div><div class="card-body">
+        @if (Model.Signals.Any()) { <ul class="mb-0">@foreach (var s in Model.Signals) { <li>@s</li> }</ul> } else { <span class="text-success">Quá trình ổn định, không có tín hiệu bất thường.</span> }
+    </div></div>
+}

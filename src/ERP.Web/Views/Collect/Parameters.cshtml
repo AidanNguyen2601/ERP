@@ -35,6 +35,8 @@
                 <div class="col-6"><input name="maxValue" type="number" step="any" class="form-control form-control-sm" placeholder="Giới hạn trên" /></div>
                 <div class="col-12"><select name="workCenterId" asp-items="ViewBag.Centers" class="form-select form-select-sm"><option value="">-- Mọi chuyền / máy --</option></select></div>
                 <div class="col-12"><select name="itemId" asp-items="ViewBag.Items" class="form-select form-select-sm"><option value="">-- Mọi sản phẩm --</option></select></div>
+                <div class="col-12"><select name="bomId" asp-items="ViewBag.Boms" class="form-select form-select-sm"><option value="">-- Mọi công thức (BOM) --</option></select></div>
+                <div class="col-6"><input name="target" type="number" step="any" class="form-control form-control-sm" placeholder="Giá trị mục tiêu" /></div>
                 <div class="col-12"><button class="btn btn-sm btn-primary">Lưu</button></div></form></div></div>
             <div class="card mt-3"><div class="card-header">Nhập giá trị đo</div><div class="card-body"><form asp-action="AddReading" method="post" class="row g-2">
                 <div class="col-12"><select name="workCenterId" asp-items="ViewBag.Centers" class="form-select form-select-sm" required></select></div>

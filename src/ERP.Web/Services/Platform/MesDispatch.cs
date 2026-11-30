@@ -21,8 +21,8 @@ public class DispatchService
     public const int StartGraceMinutes = 30;
     public const int MaxJobsPerOperation = 400;
     public static string Pct(decimal v) => ProgressCore.Pct(v);
-    private readonly ErpDbContext _db; private readonly CurrentUser _user; private readonly ManufacturingService _mfg; private readonly ResourceStateService _state; private readonly LotCodeService _codes;
-    public DispatchService(ErpDbContext db, CurrentUser user, ManufacturingService mfg, ResourceStateService state, LotCodeService codes) { _db = db; _user = user; _mfg = mfg; _state = state; _codes = codes; }
+    private readonly ErpDbContext _db; private readonly CurrentUser _user; private readonly ManufacturingService _mfg; private readonly ResourceStateService _state; private readonly LotCodeService _codes; private readonly SopService _sops;
+    public DispatchService(ErpDbContext db, CurrentUser user, ManufacturingService mfg, ResourceStateService state, LotCodeService codes, SopService sops) { _db = db; _user = user; _mfg = mfg; _state = state; _codes = codes; _sops = sops; }
 
     // ------------------------------------------------------------------ ca làm việc
     public record ShiftDef(string Name, int StartMinute, int EndMinute)
@@ -202,6 +202,9 @@ public class DispatchService
         if (j.ProductionOrder!.Status is not (ProductionStatus.Released or ProductionStatus.InProgress)) throw new BusinessException("Lệnh sản xuất chưa được phát hoặc đã kết thúc.");
         if (j.WorkCenterId != null && await _db.WorkJobs.AnyAsync(x => x.Id != j.Id && x.WorkCenterId == j.WorkCenterId && x.Status == WorkJobStatus.InProgress))
             throw new BusinessException("Chuyền / máy đang chạy một lệnh việc khác – hoàn thành lệnh đó trước.");
+        var opName = j.ProductionOperationId == null ? null : j.ProductionOrder.Operations.FirstOrDefault(o => o.Id == j.ProductionOperationId)?.Name;
+        var sop = await _sops.FindAsync(j.ProductionOrder.ItemId, j.WorkCenterId, opName);
+        if (sop is { RequireAck: true } && !await _sops.IsAckedAsync(j.Id, sop.Id)) throw new BusinessException($"Cần xác nhận đã đọc hướng dẫn công việc {sop.Code} trước khi bắt đầu.");
         if (j.ProductionOperationId != null)
         {
             var op = j.ProductionOrder.Operations.First(o => o.Id == j.ProductionOperationId);

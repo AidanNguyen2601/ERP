@@ -11,6 +11,7 @@
     function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
     var can = $('shop').getAttribute('data-can') === '1';
     var wc = C.wc || load(KW, null) || (C.centers[0] && C.centers[0].id);
+    var sopOpen = {};
     var server = null, queue = load(KQ, []), rejected = load(KR, []), busy = false, online = navigator.onLine, token = (document.querySelector('input[name=__RequestVerificationToken]') || {}).value;
 
     function pad(n) { return (n < 10 ? '0' : '') + n; }
@@ -32,6 +33,9 @@
             if (a.type === 'start' && j) { j.status = 2; j.statusName = t('Đang chạy'); s.state = 1; s.stateName = t('Chạy'); }
             else if (a.type === 'report' && j) { j.good += a.good || 0; j.scrap += a.scrap || 0; s.todayGood += a.good || 0; s.todayScrap += a.scrap || 0; if (a.finish) j.done = true; }
             else if (a.type === 'stop') { var r = s.reasons.filter(function (x) { return x.id === a.reasonId; })[0]; s.state = 2; s.stateName = t('Dừng'); s.detail = r ? r.name : ''; }
+            else if (a.type === 'sop' && j && j.sop) { j.sop.acked = true; }
+            else if (a.type === 'crewin' && j) { j.crew = (j.crew || []).concat([a.code]); }
+            else if (a.type === 'crewout') { s.jobs.forEach(function (x) { x.crew = (x.crew || []).filter(function (n) { return n.indexOf(a.code) !== 0; }); }); }
             else if (a.type === 'resume') { s.state = 1; s.stateName = t('Chạy'); s.detail = ''; }
         });
         s.jobs = s.jobs.filter(function (x) { return !x.done; });
@@ -58,8 +62,21 @@
                 + '<div class="d-flex justify-content-between flex-wrap"><div><b>' + esc(j.number) + '</b> · ' + esc(j.item) + '<div class="small text-muted">' + esc(j.order) + ' · ' + esc(j.op) + ' · ' + esc(t('Lô')) + ' ' + esc(j.lot) + ' · ' + esc(j.shift) + ' · ' + esc(j.start) + ' – ' + esc(j.end) + '</div></div>'
                 + '<div class="text-end"><span class="badge ' + (run ? 'bg-primary' : 'bg-warning text-dark') + '">' + esc(j.statusName) + '</span>' + (j.late ? ' <span class="badge bg-danger">' + esc(t('Trễ')) + '</span>' : '') + '</div></div>'
                 + '<div class="progress my-2" style="height:20px"><div class="progress-bar ' + (run ? '' : 'bg-secondary') + '" style="width:' + Math.min(100, j.plan > 0 ? j.good * 100 / j.plan : 0) + '%">' + j.good + ' / ' + j.plan + ' ' + esc(j.unit || '') + '</div></div>';
+            if (j.sop) {
+                h += '<div class="mb-2"><button class="btn btn-sm btn-outline-info" data-act="sop" data-id="' + j.id + '" type="button">' + esc(t('Hướng dẫn công việc')) + ': ' + esc(j.sop.code) + ' v' + j.sop.version + (j.sop.acked ? ' ✓' : (j.sop.requireAck ? ' – ' + esc(t('Cần xác nhận đã đọc')) : '')) + '</button>';
+                if (sopOpen[j.id]) {
+                    h += '<div class="mt-2 border rounded p-2"><div class="fw-bold">' + esc(j.sop.title) + '</div><ol class="mb-2">' + j.sop.steps.map(function (x) { return '<li' + (x.critical ? ' class="text-danger fw-bold"' : '') + '>' + esc(x.text) + (x.critical ? ' (' + esc(t('Quan trọng')) + ')' : '') + '</li>'; }).join('') + '</ol>';
+                    if (!j.sop.acked && can) h += '<button class="btn btn-sm btn-success" data-act="sopack" data-id="' + j.id + '" data-sop="' + j.sop.id + '" type="button">' + esc(t('Đã đọc và hiểu')) + '</button>';
+                    h += '</div>';
+                }
+                h += '</div>';
+            }
+            if (run) {
+                h += '<div class="small mb-1">' + esc(t('Nhân sự')) + ': ' + ((j.crew || []).map(esc).join(', ') || '–') + '</div>';
+                if (can) h += '<div class="row g-2 mb-2"><div class="col-auto"><input id="e' + j.id + '" class="form-control big" style="width:150px" placeholder="' + esc(t('Mã nhân viên')) + '" /></div><div class="col-auto"><button class="btn btn-outline-primary big" data-act="crewin" data-id="' + j.id + '" type="button">' + esc(t('Vào việc')) + '</button></div><div class="col-auto"><button class="btn btn-outline-secondary big" data-act="crewout" data-id="' + j.id + '" type="button">' + esc(t('Ra việc')) + '</button></div></div>';
+            }
             if (can) {
-                if (!run) h += '<button class="btn btn-primary big" data-act="start" data-id="' + j.id + '" type="button">' + esc(t('Bắt đầu')) + '</button>';
+                if (!run) h += '<button class="btn btn-primary big" data-act="start" data-id="' + j.id + '" type="button"' + (j.sop && j.sop.requireAck && !j.sop.acked ? ' disabled title="' + esc(t('Đọc hướng dẫn trước khi bắt đầu')) + '"' : '') + '>' + esc(t('Bắt đầu')) + '</button>';
                 else h += '<div class="row g-2 align-items-center"><div class="col-auto"><input type="number" min="0" step="any" value="1" class="form-control big" style="width:110px" id="q' + j.id + '" aria-label="' + esc(t('Số lượng')) + '" /></div>'
                     + '<div class="col-auto"><button class="btn btn-success big" data-act="good" data-id="' + j.id + '" type="button">+ ' + esc(t('Ghi đạt')) + '</button></div>'
                     '<div class="col-auto"><select id="s' + j.id + '" class="form-select big" style="width:190px"><option value="">' + esc(t('Nguyên nhân lỗi')) + '</option>' + (s.scrapReasons || []).map(function (r) { return '<option value="' + r.id + '">' + esc(r.name) + '</option>'; }).join('') + '</select></div>'
@@ -114,6 +131,10 @@
         if (act === 'start') enqueue({ type: 'start', jobId: id });
         else if (act === 'good' || act === 'scrap') { var q = parseFloat($('q' + id).value); if (!(q > 0)) return; var sr = act === 'scrap' ? parseInt($('s' + id).value, 10) : null; if (act === 'scrap' && !sr) { toast(t('Chọn nguyên nhân phế phẩm'), false); return; }
             enqueue({ type: 'report', jobId: id, good: act === 'good' ? q : 0, scrap: act === 'scrap' ? q : 0, workers: 1, scrapReasonId: sr || null }); }
+        else if (act === 'sop') { sopOpen[id] = !sopOpen[id]; render(); }
+        else if (act === 'sopack') { enqueue({ type: 'sop', jobId: id, sopId: parseInt(b.getAttribute('data-sop'), 10) }); }
+        else if (act === 'crewin') { var ec = $('e' + id).value.trim(); if (!ec) return; enqueue({ type: 'crewin', jobId: id, code: ec }); }
+        else if (act === 'crewout') { var eo = $('e' + id).value.trim(); if (!eo) return; enqueue({ type: 'crewout', code: eo }); }
         else if (act === 'finish') { if (confirm(t('Hoàn thành lệnh việc này?'))) enqueue({ type: 'report', jobId: id, good: 0, scrap: 0, finish: true, workers: 1 }); }
         else if (b.id === 'stopBtn') $('reasons').classList.remove('d-none');
         else if (b.id === 'reasonCancel') $('reasons').classList.add('d-none');
