@@ -38,10 +38,29 @@
                                 @foreach (var t in analysis)
                                 {
                                     var cls = t.State == "ok" ? "text-bg-success" : t.State == "custom" ? "text-bg-primary" : "text-bg-warning";
-                                    <span class="badge @cls" title="@(t.State == "unknown" ? "Chưa nhận diện – sẽ giữ nguyên khi tạo tài liệu" : t.Label)">{{@t.Token}}</span>
+                                    <span class="badge @cls" title="@(t.State == "unknown" && t.Label.Length == 0 ? "Chưa nhận diện – sẽ giữ nguyên khi tạo tài liệu" : t.Label)">{{@t.Token}}</span>
                                 }
                             </div>
                             <div class="small text-muted mt-2"><span class="badge text-bg-success">có sẵn</span> <span class="badge text-bg-primary">tùy chỉnh</span> <span class="badge text-bg-warning">chưa nhận diện</span> — mã chưa nhận diện có thể tạo ở <a asp-action="Fields" asp-route-sourceType="@Model.SourceType">Trường merge tùy chỉnh</a> với đúng tên đó.</div>
+                        }
+                    </div>
+                }
+                @if (ViewBag.Versions is List<ERP.Web.Controllers.DocTemplatesController.VersionRow> versions)
+                {
+                    <div class="rounded-3 border p-3 mb-4">
+                        <div class="fw-semibold mb-1"><i class="bi bi-clock-history me-1"></i>Lịch sử phiên bản <span class="badge text-bg-light border">@versions.Count</span></div>
+                        <div class="small text-muted mb-2">Mỗi lần thay mẫu, bản cũ được lưu lại. Có thể tải về xem hoặc khôi phục (bản hiện tại cũng được giữ lại trong lịch sử).</div>
+                        @if (versions.Count == 0) { <div class="small text-muted">Chưa có phiên bản cũ – mẫu hiện tại là bản đầu tiên.</div> }
+                        else
+                        {
+                            <table class="table table-sm align-middle mb-0"><thead><tr><th>Phiên bản</th><th>Lưu lúc</th><th>Ghi chú</th><th></th></tr></thead><tbody>
+                            @foreach (var v in versions)
+                            {
+                                <tr><td>v@v.Version<div class="small text-muted">@v.FileName</div></td><td class="small">@v.CreatedAt.ToString("dd/MM/yyyy HH:mm")</td><td class="small text-muted">@v.Note</td>
+                                    <td class="text-end text-nowrap"><a asp-action="DownloadVersion" asp-route-id="@Model.Id" asp-route-versionId="@v.Id" class="btn btn-sm btn-outline-secondary">Tải</a>
+                                        <form asp-action="Restore" asp-route-id="@Model.Id" asp-route-versionId="@v.Id" method="post" class="d-inline" onsubmit="return confirm('Khôi phục nội dung phiên bản này làm mẫu hiện tại?')"><button class="btn btn-sm btn-outline-primary">Khôi phục</button></form></td></tr>
+                            }
+                            </tbody></table>
                         }
                     </div>
                 }

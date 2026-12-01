@@ -6,13 +6,14 @@
 }
 <link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" />
 <div id="dash" data-layout='@JsonSerializer.Serialize(layout, json)' data-catalog='@JsonSerializer.Serialize((object)ViewBag.Catalog, json)' data-presets='@JsonSerializer.Serialize((object)ViewBag.Presets, json)'
-     data-widget-url="@Url.Action("Widget")" data-save-url="@Url.Action("Save")" data-preset-url="@Url.Action("Preset")" data-reset-url="@Url.Action("Reset")">
+     data-workshops='@JsonSerializer.Serialize((object)ViewBag.Workshops, json)' data-widget-url="@Url.Action("Widget")" data-role-url="@Url.Action("SetRoleDefault")" data-role-clear-url="@Url.Action("ClearRoleDefault")" data-save-url="@Url.Action("Save")" data-preset-url="@Url.Action("Preset")" data-reset-url="@Url.Action("Reset")">
     <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
         <h5 class="mb-0 me-auto"><i class="bi bi-columns-gap me-1"></i> Dashboard widget</h5>
         <span class="small text-muted" id="dash-updated"></span>
         <select id="dash-refresh" class="form-select form-select-sm w-auto" title="Tự làm mới">
             <option value="0">Không tự làm mới</option><option value="30">Làm mới 30 giây</option><option value="60">Làm mới 1 phút</option><option value="300">Làm mới 5 phút</option>
         </select>
+        <button class="btn btn-sm btn-outline-secondary" id="dash-print" title="In hoặc lưu thành PDF"><i class="bi bi-printer"></i> In / PDF</button>
         <button class="btn btn-sm btn-outline-secondary" id="dash-reload"><i class="bi bi-arrow-clockwise"></i> Làm mới</button>
         <button class="btn btn-sm btn-primary" id="dash-edit"><i class="bi bi-pencil-square"></i> Tùy chỉnh</button>
     </div>
@@ -20,6 +21,17 @@
         <button class="btn btn-sm btn-success" id="dash-add"><i class="bi bi-plus-lg"></i> Thêm widget</button>
         <select id="dash-preset" class="form-select form-select-sm w-auto"><option value="">Áp dụng mẫu bố cục…</option></select>
         <button class="btn btn-sm btn-outline-danger" id="dash-reset">Về mặc định theo vai trò</button>
+        @if ((bool)ViewBag.CanShare)
+        {
+            <span class="d-inline-flex align-items-center gap-1 border rounded px-2 py-1" id="dash-share">
+                <select id="dash-role" class="form-select form-select-sm w-auto">
+                    @foreach (var r in (IEnumerable<dynamic>)ViewBag.Roles) { <option value="@r.key">@r.name@((bool)r.hasDefault ? " ★" : "")</option> }
+                </select>
+                <label class="small mb-0"><input type="checkbox" id="dash-role-apply" /> áp ngay cho mọi người</label>
+                <button class="btn btn-sm btn-outline-primary" id="dash-role-set" title="Dùng bố cục hiện tại làm mặc định cho vai trò đã chọn">Đặt mặc định vai trò</button>
+                <button class="btn btn-sm btn-outline-secondary" id="dash-role-clear" title="Bỏ bố cục mặc định của vai trò đã chọn">Bỏ</button>
+            </span>
+        }
         <span class="small text-muted ms-auto">Kéo thả để sắp xếp · dùng nút trên từng widget để đổi kích thước, tùy chọn hoặc xóa. Bố cục lưu riêng cho bạn.</span>
         <button class="btn btn-sm btn-primary" id="dash-done">Xong</button>
     </div></div>
@@ -32,6 +44,13 @@
     <div class="modal-body"><input id="dash-q" class="form-control form-control-sm mb-3" placeholder="Tìm widget..." /><div id="dash-list"></div></div>
 </div></div></div>
 
+<div class="modal fade" id="dash-detail" tabindex="-1"><div class="modal-dialog modal-xl modal-dialog-scrollable"><div class="modal-content">
+    <div class="modal-header gap-2"><h6 class="modal-title me-auto" id="dd-title"></h6>
+        <select id="dd-days" class="form-select form-select-sm w-auto"><option value="1">1 ngày</option><option value="7">7 ngày</option><option value="14">14 ngày</option><option value="30">30 ngày</option><option value="90">90 ngày</option><option value="180">180 ngày</option><option value="365">365 ngày</option></select>
+        <a id="dd-open" class="btn btn-sm btn-outline-primary" href="#">Mở trang đầy đủ</a><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body" id="dd-body"></div>
+</div></div></div>
+
 <div class="modal fade" id="dash-opts" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
     <div class="modal-header"><h6 class="modal-title">Tùy chọn widget</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
     <div class="modal-body">
@@ -41,6 +60,11 @@
             <div class="col-6"><label class="form-label small">Chiều cao</label><select id="o-h" class="form-select form-select-sm"><option value="1">Thấp</option><option value="2">Vừa</option><option value="3">Cao</option></select></div>
             <div class="col-6 o-days"><label class="form-label small">Khoảng thời gian</label><select id="o-days" class="form-select form-select-sm"><option value="1">1 ngày</option><option value="7">7 ngày</option><option value="14">14 ngày</option><option value="30">30 ngày</option><option value="90">90 ngày</option><option value="180">180 ngày</option><option value="365">365 ngày</option></select></div>
             <div class="col-6 o-top"><label class="form-label small">Số dòng hiển thị</label><input id="o-top" type="number" min="3" max="20" class="form-control form-control-sm" /></div>
+            <div class="col-12 o-workshop"><label class="form-label small">Lọc theo xưởng / chuyền</label><select id="o-ws" class="form-select form-select-sm"><option value="0">Tất cả xưởng được phép</option></select></div>
+            <div class="col-12 o-target"><label class="form-label small">Ngưỡng màu (tùy chọn)</label>
+                <div class="d-flex flex-wrap gap-2 align-items-center"><select id="o-dir" class="form-select form-select-sm w-auto"><option value="high">Càng cao càng tốt</option><option value="low">Càng thấp càng tốt</option></select>
+                    <input id="o-warn" type="number" step="any" class="form-control form-control-sm" style="width:110px" placeholder="Vàng khi…" /><input id="o-bad" type="number" step="any" class="form-control form-control-sm" style="width:110px" placeholder="Đỏ khi…" /></div>
+                <div class="form-text">Càng cao càng tốt: dưới ngưỡng vàng → vàng, dưới ngưỡng đỏ → đỏ. Càng thấp càng tốt: vượt ngưỡng vàng → vàng, vượt ngưỡng đỏ → đỏ. Để trống để dùng màu tự động.</div></div>
             <div class="col-6 o-chart"><label class="form-label small">Kiểu hiển thị</label><select id="o-chart" class="form-select form-select-sm"><option value="auto">Tự động</option><option value="bar">Cột</option><option value="line">Đường</option><option value="table">Bảng</option></select></div>
         </div>
     </div>

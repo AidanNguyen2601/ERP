@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
 using ERP.Web.Data;
 using ERP.Web.Infrastructure;
@@ -19,6 +20,12 @@ public class DashWidget
     public int Days { get; set; } = 30;
     public int Top { get; set; } = 5;
     public string Chart { get; set; } = "auto";
+    /// <summary>Ngưỡng màu cho KPI / đồng hồ: Dir = high (càng cao càng tốt) hoặc low (càng thấp càng tốt); dưới Bad là đỏ, dưới Warn là vàng.</summary>
+    public decimal? Warn { get; set; }
+    public decimal? Bad { get; set; }
+    public string Dir { get; set; } = "high";
+    /// <summary>Lọc widget MES theo xưởng / chuyền (0 = tất cả xưởng được phép)</summary>
+    public int Workshop { get; set; }
 }
 
 public class DashLayout
@@ -39,10 +46,11 @@ public class DashboardService
     public static readonly string[] Charts = { "auto", "bar", "line", "table" };
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
+    private readonly WorkshopScope _scope;
     private readonly ErpDbContext _db; private readonly CurrentUser _user; private readonly AccountingService _acc; private readonly AlertService _alerts; private readonly AnalyticsService _an;
     private readonly AndonService _andon; private readonly IpqcService _ipqc; private readonly MesMaintenanceService _mm;
-    public DashboardService(ErpDbContext db, CurrentUser user, AccountingService acc, AlertService alerts, AnalyticsService an, AndonService andon, IpqcService ipqc, MesMaintenanceService mm)
-    { _db = db; _user = user; _acc = acc; _alerts = alerts; _an = an; _andon = andon; _ipqc = ipqc; _mm = mm; }
+    public DashboardService(ErpDbContext db, CurrentUser user, AccountingService acc, AlertService alerts, AnalyticsService an, AndonService andon, IpqcService ipqc, MesMaintenanceService mm, WorkshopScope scope)
+    { _db = db; _user = user; _acc = acc; _alerts = alerts; _an = an; _andon = andon; _ipqc = ipqc; _mm = mm; _scope = scope; }
 
     // ------------------------------------------------------------------ danh mục widget
     private static bool Fin(ClaimsPrincipal u) => u.InAny(AppRoles.FinanceView);
@@ -54,46 +62,46 @@ public class DashboardService
     public static readonly WidgetDef[] Catalog =
     {
         // Tài chính
-        new("fin.revenue", "Doanh thu tháng này", "Tài chính", "kpi", 3, Array.Empty<string>(), Fin, "/Executive"),
-        new("fin.gross", "Lãi gộp tháng này", "Tài chính", "kpi", 3, Array.Empty<string>(), Fin, "/Executive"),
-        new("fin.cash", "Tiền mặt & tiền gửi", "Tài chính", "kpi", 3, Array.Empty<string>(), Fin, "/Cash/Flow"),
-        new("fin.receivable", "Phải thu khách hàng", "Tài chính", "kpi", 3, Array.Empty<string>(), Fin, "/Debts"),
-        new("fin.payable", "Phải trả nhà cung cấp", "Tài chính", "kpi", 3, Array.Empty<string>(), Fin, "/Debts"),
+        new("fin.revenue", "Doanh thu tháng này", "Tài chính", "kpi", 3, new[] { "target" }, Fin, "/Executive"),
+        new("fin.gross", "Lãi gộp tháng này", "Tài chính", "kpi", 3, new[] { "target" }, Fin, "/Executive"),
+        new("fin.cash", "Tiền mặt & tiền gửi", "Tài chính", "kpi", 3, new[] { "target" }, Fin, "/Cash/Flow"),
+        new("fin.receivable", "Phải thu khách hàng", "Tài chính", "kpi", 3, new[] { "target" }, Fin, "/Debts"),
+        new("fin.payable", "Phải trả nhà cung cấp", "Tài chính", "kpi", 3, new[] { "target" }, Fin, "/Debts"),
         new("fin.revenue-trend", "Doanh thu & chi phí theo tháng", "Tài chính", "multi", 8, new[] { "days", "chart" }, Fin, "/Executive"),
         new("fin.aging", "Tuổi nợ phải thu", "Tài chính", "bars", 4, new[] { "chart" }, Fin, "/Debts"),
         new("fin.top-customers", "Khách hàng doanh thu cao nhất", "Tài chính", "table", 6, new[] { "days", "top", "chart" }, Fin, "/Partners"),
         new("fin.overdue-invoices", "Hóa đơn bán quá hạn", "Tài chính", "table", 6, new[] { "top" }, Fin, "/Invoices"),
         // Kho, bán, mua
-        new("inv.value", "Giá trị tồn kho", "Kho & thương mại", "kpi", 3, Array.Empty<string>(), Roles(AppRoles.FinanceView, AppRoles.Warehouse, AppRoles.Purchasing, AppRoles.Production), "/Stock"),
+        new("inv.value", "Giá trị tồn kho", "Kho & thương mại", "kpi", 3, new[] { "target" }, Roles(AppRoles.FinanceView, AppRoles.Warehouse, AppRoles.Purchasing, AppRoles.Production), "/Stock"),
         new("inv.lowstock", "Hàng dưới tồn tối thiểu", "Kho & thương mại", "list", 4, new[] { "top" }, Roles(AppRoles.FinanceView, AppRoles.Warehouse, AppRoles.Purchasing, AppRoles.Production), "/Stock/Alerts"),
-        new("sales.to-deliver", "Đơn bán chờ giao", "Kho & thương mại", "kpi", 3, Array.Empty<string>(), Roles(AppRoles.FinanceView, AppRoles.Sales, AppRoles.Warehouse), "/SalesOrders"),
-        new("sales.pipeline", "Cơ hội bán hàng đang mở", "Kho & thương mại", "kpi", 3, Array.Empty<string>(), Roles(AppRoles.FinanceView, AppRoles.Sales), "/Crm"),
-        new("po.pending", "Đơn mua chờ duyệt", "Kho & thương mại", "kpi", 3, Array.Empty<string>(), Roles(AppRoles.FinanceView, AppRoles.Purchasing), "/PurchaseOrders"),
-        new("approvals.pending", "Chứng từ chờ phê duyệt", "Kho & thương mại", "kpi", 3, Array.Empty<string>(), Roles(AppRoles.FinanceView), "/Approvals"),
+        new("sales.to-deliver", "Đơn bán chờ giao", "Kho & thương mại", "kpi", 3, new[] { "target" }, Roles(AppRoles.FinanceView, AppRoles.Sales, AppRoles.Warehouse), "/SalesOrders"),
+        new("sales.pipeline", "Cơ hội bán hàng đang mở", "Kho & thương mại", "kpi", 3, new[] { "target" }, Roles(AppRoles.FinanceView, AppRoles.Sales), "/Crm"),
+        new("po.pending", "Đơn mua chờ duyệt", "Kho & thương mại", "kpi", 3, new[] { "target" }, Roles(AppRoles.FinanceView, AppRoles.Purchasing), "/PurchaseOrders"),
+        new("approvals.pending", "Chứng từ chờ phê duyệt", "Kho & thương mại", "kpi", 3, new[] { "target" }, Roles(AppRoles.FinanceView), "/Approvals"),
         // Sản xuất
-        new("prod.open", "Lệnh sản xuất đang mở", "Sản xuất", "kpi", 3, Array.Empty<string>(), Mes, "/Production"),
+        new("prod.open", "Lệnh sản xuất đang mở", "Sản xuất", "kpi", 3, new[] { "target" }, Mes, "/Production"),
         new("prod.progress", "Lệnh trễ hoặc chậm tiến độ", "Sản xuất", "list", 4, new[] { "top" }, Mes, "/Dispatch/Progress"),
         new("prod.output-day", "Sản lượng đạt theo ngày", "Sản xuất", "multi", 6, new[] { "days", "chart" }, Mes, "/Production/Outputs"),
-        new("prod.scrap", "Tỷ lệ phế phẩm", "Sản xuất", "kpi", 3, new[] { "days" }, Mes, "/Material/Waste"),
+        new("prod.scrap", "Tỷ lệ phế phẩm", "Sản xuất", "kpi", 3, new[] { "days", "target" }, Mes, "/Material/Waste"),
         // MES
-        new("mes.lines", "Trạng thái chuyền", "MES", "tiles", 12, Array.Empty<string>(), Mes, "/Mes/Status"),
-        new("mes.oee", "OEE", "MES", "gauge", 4, new[] { "days" }, Mes, "/Analytics/Oee"),
-        new("mes.oee-trend", "Xu hướng OEE theo ngày", "MES", "multi", 8, new[] { "days", "chart" }, Mes, "/Analytics/Oee"),
+        new("mes.lines", "Trạng thái chuyền", "MES", "tiles", 12, new[] { "workshop" }, Mes, "/Mes/Status"),
+        new("mes.oee", "OEE", "MES", "gauge", 4, new[] { "days", "target", "workshop" }, Mes, "/Analytics/Oee"),
+        new("mes.oee-trend", "Xu hướng OEE theo ngày", "MES", "multi", 8, new[] { "days", "chart", "workshop" }, Mes, "/Analytics/Oee"),
         new("mes.pareto", "Pareto nguyên nhân dừng máy", "MES", "bars", 6, new[] { "days", "top", "chart" }, Mes, "/Analytics/Pareto"),
         new("mes.fpy", "Tỷ lệ đạt lần đầu theo công đoạn", "MES", "bars", 6, new[] { "days", "top", "chart" }, Mes, "/Analytics/Quality"),
-        new("mes.andon", "Cuộc gọi hỗ trợ Andon", "MES", "list", 4, new[] { "top" }, Mes, "/Andon"),
-        new("mes.ccp", "Sai lệch CCP chưa xử lý", "MES", "kpi", 3, Array.Empty<string>(), Mes, "/QcMes/Ccp"),
-        new("mes.ipqc", "Kiểm tra IPQC quá hạn", "MES", "kpi", 3, Array.Empty<string>(), Mes, "/QcMes/Ipqc"),
-        new("mes.material", "Yêu cầu NVL đang xử lý", "MES", "kpi", 3, Array.Empty<string>(), Mes, "/Material"),
+        new("mes.andon", "Cuộc gọi hỗ trợ Andon", "MES", "list", 4, new[] { "top", "workshop" }, Mes, "/Andon"),
+        new("mes.ccp", "Sai lệch CCP chưa xử lý", "MES", "kpi", 3, new[] { "target" }, Mes, "/QcMes/Ccp"),
+        new("mes.ipqc", "Kiểm tra IPQC quá hạn", "MES", "kpi", 3, new[] { "target" }, Mes, "/QcMes/Ipqc"),
+        new("mes.material", "Yêu cầu NVL đang xử lý", "MES", "kpi", 3, new[] { "target" }, Mes, "/Material"),
         new("mes.maint-hours", "Bảo dưỡng theo giờ chạy sắp đến hạn", "MES", "list", 4, new[] { "top" }, Mes, "/MesMaint/HourPlans"),
-        new("mes.devices", "Thiết bị kết nối", "MES", "kpi", 3, Array.Empty<string>(), Mes, "/Collect/Devices"),
+        new("mes.devices", "Thiết bị kết nối", "MES", "kpi", 3, new[] { "target" }, Mes, "/Collect/Devices"),
         // Nhân sự, bảo trì, cảnh báo
-        new("hr.headcount", "Nhân sự đang làm việc", "Nhân sự & bảo trì", "kpi", 3, Array.Empty<string>(), Roles(AppRoles.FinanceView), "/Hr"),
+        new("hr.headcount", "Nhân sự đang làm việc", "Nhân sự & bảo trì", "kpi", 3, new[] { "target" }, Roles(AppRoles.FinanceView), "/Hr"),
         new("hr.certs", "Chứng chỉ kỹ năng sắp hết hạn", "Nhân sự & bảo trì", "list", 4, new[] { "top" }, Mes, "/Labor/Skills"),
-        new("mt.down", "Thiết bị đang dừng", "Nhân sự & bảo trì", "kpi", 3, Array.Empty<string>(), Mes, "/Equipment"),
-        new("mt.overdue", "Kế hoạch bảo dưỡng quá hạn", "Nhân sự & bảo trì", "kpi", 3, Array.Empty<string>(), Mes, "/MaintenancePlans"),
+        new("mt.down", "Thiết bị đang dừng", "Nhân sự & bảo trì", "kpi", 3, new[] { "target" }, Mes, "/Equipment"),
+        new("mt.overdue", "Kế hoạch bảo dưỡng quá hạn", "Nhân sự & bảo trì", "kpi", 3, new[] { "target" }, Mes, "/MaintenancePlans"),
         new("alerts.list", "Cảnh báo tự động", "Cảnh báo", "list", 4, new[] { "top" }, Any, "/Alerts"),
-        new("alerts.count", "Số cảnh báo cần xử lý", "Cảnh báo", "kpi", 3, Array.Empty<string>(), Any, "/Alerts"),
+        new("alerts.count", "Số cảnh báo cần xử lý", "Cảnh báo", "kpi", 3, new[] { "target" }, Any, "/Alerts"),
     };
 
     public static WidgetDef? Find(string key) => Catalog.FirstOrDefault(d => d.Key == key);
@@ -138,6 +146,8 @@ public class DashboardService
 
     // ------------------------------------------------------------------ lưu và đọc bố cục
     /// <summary>Chuẩn hóa bố cục do người dùng gửi lên: bỏ widget không có hoặc không đủ quyền, ép các giá trị về tập hợp cho phép</summary>
+    private static decimal? Limit(decimal? v) => v is { } x && Math.Abs(x) <= 1_000_000_000_000_000m ? x : null;
+
     public static DashLayout Normalize(DashLayout? input, ClaimsPrincipal u)
     {
         var res = new DashLayout { Refresh = input != null && RefreshOptions.Contains(input.Refresh) ? input.Refresh : 60 };
@@ -152,7 +162,8 @@ public class DashboardService
             res.Widgets.Add(new DashWidget
             {
                 Id = id, Key = def.Key, W = Widths.Contains(w.W) ? w.W : def.DefaultW, H = Math.Clamp(w.H, 1, 3), Title = title != null && title.Length > 60 ? title[..60] : title,
-                Days = DaysOptions.Contains(w.Days) ? w.Days : 30, Top = Math.Clamp(w.Top, 3, 20), Chart = Charts.Contains(w.Chart ?? "") ? w.Chart! : "auto"
+                Days = DaysOptions.Contains(w.Days) ? w.Days : 30, Top = Math.Clamp(w.Top, 3, 20), Chart = Charts.Contains(w.Chart ?? "") ? w.Chart! : "auto",
+                Warn = Limit(w.Warn), Bad = Limit(w.Bad), Dir = w.Dir == "low" ? "low" : "high", Workshop = Math.Max(0, w.Workshop)
             });
         }
         return res;
@@ -168,8 +179,40 @@ public class DashboardService
                 try { var l = JsonSerializer.Deserialize<DashLayout>(p.Value, Json); if (l != null) return Normalize(l, u); } catch { }
             }
         }
+        var role = u.FindFirst(ClaimTypes.Role)?.Value;
+        if (!string.IsNullOrEmpty(role))
+        {
+            var rl = await _db.DashboardRoleLayouts.AsNoTracking().FirstOrDefaultAsync(x => x.Role == role);
+            if (rl != null)
+            {
+                try { var l = JsonSerializer.Deserialize<DashLayout>(rl.LayoutJson, Json); if (l != null) return Normalize(l, u); } catch { }
+            }
+        }
         return DefaultFor(u);
     }
+
+    // ------------------------------------------------------------------ bố cục mặc định theo vai trò
+    public static readonly string[] RoleList = { AppRoles.Admin, AppRoles.Director, AppRoles.Accountant, AppRoles.Sales, AppRoles.Purchasing, AppRoles.Warehouse, AppRoles.Production, AppRoles.Quality, AppRoles.Maintenance };
+
+    public async Task<HashSet<string>> RolesWithDefaultAsync() => (await _db.DashboardRoleLayouts.AsNoTracking().Select(x => x.Role).ToListAsync()).ToHashSet();
+
+    /// <summary>Đặt bố cục làm mặc định cho một vai trò; applyNow = true thì xóa bố cục cá nhân của mọi người dùng vai trò đó để họ dùng ngay bố cục này. Trả về số người bị ghi đè.</summary>
+    public async Task<int> SetRoleDefaultAsync(string role, DashLayout layout, bool applyNow, ClaimsPrincipal by)
+    {
+        if (!RoleList.Contains(role)) throw new BusinessException("Vai trò không hợp lệ.");
+        var norm = Normalize(layout, by);
+        if (norm.Widgets.Count == 0) throw new BusinessException("Bố cục đang trống – hãy thêm widget trước khi đặt làm mặc định.");
+        var row = await _db.DashboardRoleLayouts.FirstOrDefaultAsync(x => x.Role == role);
+        if (row == null) _db.DashboardRoleLayouts.Add(row = new DashboardRoleLayout { Role = role });
+        row.LayoutJson = JsonSerializer.Serialize(norm, Json); row.UpdatedAt = DateTime.Now; row.UpdatedById = _user.Id;
+        await _db.SaveChangesAsync();
+        return applyNow ? await ResetRoleUsersAsync(role) : 0;
+    }
+
+    public async Task ClearRoleDefaultAsync(string role) => await _db.DashboardRoleLayouts.Where(x => x.Role == role).ExecuteDeleteAsync();
+
+    private async Task<int> ResetRoleUsersAsync(string role) =>
+        await _db.UserPreferences.Where(p => p.Key == PrefKey && _db.Users.Any(u => u.Id == p.UserId && u.Role == role)).ExecuteDeleteAsync();
 
     public async Task SaveAsync(DashLayout layout, ClaimsPrincipal u)
     {
@@ -188,7 +231,7 @@ public class DashboardService
     }
 
     // ------------------------------------------------------------------ dữ liệu widget
-    private static object Kpi(string value, string? sub = null, string tone = "", string? url = null, decimal? delta = null) => new { kind = "kpi", value, sub, tone, url, delta };
+    private static object Kpi(string value, string? sub = null, string tone = "", string? url = null, decimal? delta = null, decimal? raw = null) => new { kind = "kpi", value, sub, tone, url, delta, raw = raw ?? (MergeFieldEngine.TryNumber(value, out var n) ? n : (decimal?)null) };
     private static object Bars(IEnumerable<(string Label, decimal Value, string Text)> items, string? url = null, string tone = "") => new { kind = "bars", items = items.Select(i => new { label = i.Label, value = i.Value, text = i.Text }), url, tone };
     private static object Multi(IEnumerable<string> labels, IEnumerable<(string Name, IEnumerable<decimal> Values, IEnumerable<string> Text)> series, string? url = null) =>
         new { kind = "multi", labels, series = series.Select(s => new { name = s.Name, values = s.Values, text = s.Text }), url };
@@ -197,12 +240,44 @@ public class DashboardService
 
     private static int Months(int days) => days >= 365 ? 12 : days >= 180 ? 6 : days >= 90 ? 3 : 6;
 
-    public async Task<object> DataAsync(string key, DashWidget cfg, Func<string, string> T)
+    /// <summary>Dữ liệu một widget; áp ngưỡng màu của người dùng cho KPI / đồng hồ. expand = true khi xem chi tiết (nhiều dòng hơn).</summary>
+    public async Task<object> DataAsync(string key, DashWidget cfg, Func<string, string> T, bool expand = false)
+    {
+        var obj = await BuildAsync(key, cfg, T, expand);
+        if (cfg.Warn == null && cfg.Bad == null) return obj;
+        var node = JsonSerializer.SerializeToNode(obj, Json) as JsonObject;
+        if (node == null) return obj;
+        decimal? raw = null;
+        try { if (node["raw"] is JsonNode rn) raw = rn.GetValue<decimal>(); } catch { }
+        if (raw == null) return obj;
+        node["tone"] = Tone(raw.Value, cfg);
+        return node;
+    }
+
+    /// <summary>Màu theo ngưỡng: high = càng cao càng tốt (dưới Bad đỏ, dưới Warn vàng); low = càng thấp càng tốt (trên Bad đỏ, trên Warn vàng).</summary>
+    public static string Tone(decimal value, DashWidget cfg)
+    {
+        if (cfg.Dir == "low") return cfg.Bad is { } b && value > b ? "bad" : cfg.Warn is { } w && value > w ? "warn" : "good";
+        return cfg.Bad is { } b2 && value < b2 ? "bad" : cfg.Warn is { } w2 && value < w2 ? "warn" : "good";
+    }
+
+    /// <summary>Các chuyền / máy được xem: giao của quyền theo xưởng của người dùng và xưởng đang lọc trên widget (null = không giới hạn).</summary>
+    private async Task<HashSet<int>?> CentersAsync(int workshop)
+    {
+        var allowed = await _scope.AllowedCentersAsync();
+        if (workshop <= 0) return allowed;
+        var level1 = await _db.WorkCenters.AsNoTracking().Where(w => w.ParentId == workshop).Select(w => w.Id).ToListAsync();
+        var level2 = await _db.WorkCenters.AsNoTracking().Where(w => w.ParentId != null && level1.Contains(w.ParentId.Value)).Select(w => w.Id).ToListAsync();
+        var ids = new HashSet<int>(level1.Concat(level2)) { workshop };
+        return allowed == null ? ids : ids.Where(allowed.Contains).ToHashSet();
+    }
+
+    private async Task<object> BuildAsync(string key, DashWidget cfg, Func<string, string> T, bool expand)
     {
         var u = _user.Principal ?? throw new BusinessException("Cần đăng nhập.");
         var def = Find(key) ?? throw new BusinessException("Widget không tồn tại.");
         if (!def.Allow(u)) throw new BusinessException("Bạn không có quyền xem widget này.");
-        var today = DateTime.Today; var m0 = new DateTime(today.Year, today.Month, 1); var days = DaysOptions.Contains(cfg.Days) ? cfg.Days : 30; var top = Math.Clamp(cfg.Top, 3, 20);
+        var today = DateTime.Today; var m0 = new DateTime(today.Year, today.Month, 1); var days = DaysOptions.Contains(cfg.Days) ? cfg.Days : 30; var top = Math.Clamp(cfg.Top, 3, expand ? 100 : 20);
         var from = today.AddDays(-(days - 1));
         switch (key)
         {
@@ -210,20 +285,20 @@ public class DashboardService
                 {
                     var rev = -await _acc.MovementAsync("511", m0, today); var prev = -await _acc.MovementAsync("511", m0.AddMonths(-1), m0.AddDays(-1));
                     var delta = prev == 0 ? (decimal?)null : Math.Round((rev - prev) / prev * 100, 1);
-                    return Kpi(rev.ToShortMoney(), prev == 0 ? T("Tháng trước chưa có doanh thu") : $"{T("Tháng trước")} {prev.ToShortMoney()}", delta >= 0 ? "good" : "bad", def.Url, delta);
+                    return Kpi(rev.ToShortMoney(), prev == 0 ? T("Tháng trước chưa có doanh thu") : $"{T("Tháng trước")} {prev.ToShortMoney()}", delta >= 0 ? "good" : "bad", def.Url, delta, rev);
                 }
             case "fin.gross":
                 {
                     var rev = -await _acc.MovementAsync("511", m0, today); var gp = rev - await _acc.MovementAsync("632", m0, today);
-                    return Kpi(gp.ToShortMoney(), rev == 0 ? null : $"{T("Biên lãi gộp")} {Math.Round(gp / rev * 100, 1)}%", gp >= 0 ? "good" : "bad", def.Url);
+                    return Kpi(gp.ToShortMoney(), rev == 0 ? null : $"{T("Biên lãi gộp")} {Math.Round(gp / rev * 100, 1)}%", gp >= 0 ? "good" : "bad", def.Url, null, gp);
                 }
-            case "fin.cash": return Kpi((await _acc.BalanceAsync("111") + await _acc.BalanceAsync("112")).ToShortMoney(), T("Quỹ tiền mặt và tài khoản ngân hàng"), "", def.Url);
+            case "fin.cash": { var cash = await _acc.BalanceAsync("111") + await _acc.BalanceAsync("112"); return Kpi(cash.ToShortMoney(), T("Quỹ tiền mặt và tài khoản ngân hàng"), "", def.Url, null, cash); }
             case "fin.receivable":
                 {
                     var open = await _db.Invoices.Where(i => i.Direction == InvoiceDirection.Sales && i.Status == InvoiceStatus.Issued && i.PaidAmount < i.Total && i.DueDate < today).Select(i => i.Total - i.PaidAmount).ToListAsync();
-                    return Kpi((await _acc.BalanceAsync("131")).ToShortMoney(), $"{T("Quá hạn")} {open.Sum().ToShortMoney()}", open.Sum() > 0 ? "bad" : "", def.Url);
+                    var ar = await _acc.BalanceAsync("131"); return Kpi(ar.ToShortMoney(), $"{T("Quá hạn")} {open.Sum().ToShortMoney()}", open.Sum() > 0 ? "bad" : "", def.Url, null, ar);
                 }
-            case "fin.payable": return Kpi((-await _acc.BalanceAsync("331")).ToShortMoney(), null, "", def.Url);
+            case "fin.payable": { var ap = -await _acc.BalanceAsync("331"); return Kpi(ap.ToShortMoney(), null, "", def.Url, null, ap); }
             case "fin.revenue-trend":
                 {
                     var n = Months(days); var labels = new List<string>(); var rv = new List<decimal>(); var cs = new List<decimal>();
@@ -251,12 +326,12 @@ public class DashboardService
             case "fin.overdue-invoices":
                 {
                     var inv = await _db.Invoices.Include(i => i.Partner).Where(i => i.Direction == InvoiceDirection.Sales && i.Status == InvoiceStatus.Issued && i.PaidAmount < i.Total && i.DueDate < today).OrderBy(i => i.DueDate).Take(top).ToListAsync();
-                    return Table(new[] { T("Hóa đơn"), T("Khách hàng"), T("Còn nợ"), T("Quá hạn") }, inv.Select(i => new[] { i.InvoiceNo ?? i.Number, i.Partner?.Name ?? "", (i.Total - i.PaidAmount).ToShortMoney(), $"{(today - i.DueDate).Days} {T("ngày")}" }), def.Url);
+                    return new { kind = "table", cols = new[] { T("Hóa đơn"), T("Khách hàng"), T("Còn nợ"), T("Quá hạn") }, rows = inv.Select(i => new[] { i.InvoiceNo ?? i.Number, i.Partner?.Name ?? "", (i.Total - i.PaidAmount).ToShortMoney(), $"{(today - i.DueDate).Days} {T("ngày")}" }), links = inv.Select(i => "/Invoices/Details/" + i.Id), url = def.Url };
                 }
             case "inv.value":
                 {
                     var v = await _db.StockLevels.Where(s => s.Item!.Type != ItemType.Service).SumAsync(s => (decimal?)(s.Quantity * s.Item!.AvgCost)) ?? 0;
-                    return Kpi(v.ToShortMoney(), null, "", def.Url);
+                    return Kpi(v.ToShortMoney(), null, "", def.Url, null, v);
                 }
             case "inv.lowstock":
                 {
@@ -268,7 +343,7 @@ public class DashboardService
             case "sales.pipeline":
                 {
                     var o = await _db.Opportunities.Where(x => x.Stage != OppStage.Won && x.Stage != OppStage.Lost).Select(x => new { x.Amount, x.Probability }).ToListAsync();
-                    return Kpi(o.Sum(x => x.Amount).ToShortMoney(), $"{o.Count} {T("cơ hội")} · {T("quy đổi")} {o.Sum(x => x.Amount * x.Probability / 100m).ToShortMoney()}", "", def.Url);
+                    return Kpi(o.Sum(x => x.Amount).ToShortMoney(), $"{o.Count} {T("cơ hội")} · {T("quy đổi")} {o.Sum(x => x.Amount * x.Probability / 100m).ToShortMoney()}", "", def.Url, null, o.Sum(x => x.Amount));
                 }
             case "po.pending": return Kpi((await _db.PurchaseOrders.CountAsync(p => p.Status == PoStatus.PendingApproval)).ToString(), null, "", def.Url);
             case "approvals.pending": { var n = await _db.ApprovalRequests.CountAsync(a => a.Status == ApprovalStatus.Pending); return Kpi(n.ToString(), null, n > 0 ? "warn" : "", def.Url); }
@@ -298,23 +373,23 @@ public class DashboardService
                 }
             case "mes.lines":
                 {
-                    var b = await _andon.BoardAsync();
+                    var b = await _andon.BoardAsync(await CentersAsync(cfg.Workshop));
                     return new { kind = "tiles", url = def.Url, summary = new { running = b.Running, down = b.Down, waiting = b.Waiting, maintenance = b.Maintenance }, items = b.Lines.Select(l => new { code = l.Center.Code, name = l.Center.Name, state = (int)l.State, stateName = T(l.State.GetDisplayName()), job = l.Job, item = l.Item, pct = l.Plan > 0 ? Math.Min(100, (int)(l.Good * 100 / l.Plan)) : 0, calls = l.Calls.Count }) };
                 }
             case "mes.oee":
                 {
-                    var rows = await _an.OeeAsync(from, today, "active"); var plan = rows.Sum(r => r.PlannedMinutes);
+                    var cs = await CentersAsync(cfg.Workshop); var rows = (await _an.OeeAsync(from, today, "active")).Where(r => cs == null || cs.Contains(r.Center.Id)).ToList(); var plan = rows.Sum(r => r.PlannedMinutes);
                     decimal W(Func<OeeRow, decimal> g) => plan <= 0 ? 0 : rows.Sum(r => g(r) * r.PlannedMinutes) / plan;
                     var oee = W(r => r.Oee);
-                    return new { kind = "gauge", value = oee, text = $"{oee * 100:0.#}%", sub = rows.Count == 0 ? T("Chưa có dữ liệu") : $"{rows.Count} {T("chuyền")}", tone = oee >= 0.85m ? "good" : oee >= 0.6m ? "warn" : "bad", url = def.Url,
+                    return new { kind = "gauge", raw = Math.Round(oee * 100, 1), value = oee, text = $"{oee * 100:0.#}%", sub = rows.Count == 0 ? T("Chưa có dữ liệu") : $"{rows.Count} {T("chuyền")}", tone = oee >= 0.85m ? "good" : oee >= 0.6m ? "warn" : "bad", url = def.Url,
                         parts = new[] { new { label = T("Sẵn sàng"), text = $"{W(r => r.Availability) * 100:0.#}%" }, new { label = T("Hiệu suất"), text = $"{W(r => r.Performance) * 100:0.#}%" }, new { label = T("Chất lượng"), text = $"{W(r => r.Quality) * 100:0.#}%" } } };
                 }
             case "mes.oee-trend":
                 {
-                    var span = Math.Min(days, 30); var labels = new List<string>(); var vals = new List<decimal>();
+                    var span = Math.Min(days, 30); var labels = new List<string>(); var vals = new List<decimal>(); var cs2 = await CentersAsync(cfg.Workshop);
                     for (var i = span - 1; i >= 0; i--)
                     {
-                        var d = today.AddDays(-i); var rows = await _an.OeeAsync(d, d, "active"); var pl = rows.Sum(r => r.PlannedMinutes);
+                        var d = today.AddDays(-i); var rows = (await _an.OeeAsync(d, d, "active")).Where(r => cs2 == null || cs2.Contains(r.Center.Id)).ToList(); var pl = rows.Sum(r => r.PlannedMinutes);
                         labels.Add(d.ToString("dd/MM")); vals.Add(pl <= 0 ? 0 : Math.Round(rows.Sum(r => r.Oee * r.PlannedMinutes) / pl * 100, 1));
                     }
                     return Multi(labels, new[] { ("OEE %", (IEnumerable<decimal>)vals, vals.Select(x => x + "%")) }, def.Url);
@@ -331,7 +406,7 @@ public class DashboardService
                 }
             case "mes.andon":
                 {
-                    var calls = await _db.AndonCalls.AsNoTracking().Include(c => c.WorkCenter).Where(c => c.ResolvedAt == null).OrderBy(c => c.RaisedAt).Take(top).ToListAsync();
+                    var cs3 = await CentersAsync(cfg.Workshop); var calls = await _db.AndonCalls.AsNoTracking().Include(c => c.WorkCenter).Where(c => c.ResolvedAt == null && (cs3 == null || cs3.Contains(c.WorkCenterId))).OrderBy(c => c.RaisedAt).Take(top).ToListAsync();
                     return ListOf(calls.Select(c => ($"{c.WorkCenter?.Code} · {T(c.Kind.GetDisplayName())}", $"{c.Message} · {(int)(DateTime.Now - c.RaisedAt).TotalMinutes} {T("phút")}{(c.AckedAt != null ? " · " + T("Đã nhận") : "")}", "bad", (string?)null)), def.Url);
                 }
             case "mes.ccp":
@@ -354,7 +429,7 @@ public class DashboardService
                 {
                     var d = await _db.MesDevices.AsNoTracking().Where(x => x.IsActive).ToListAsync();
                     var on = d.Count(x => x.Online);
-                    return Kpi($"{on}/{d.Count}", $"{d.Count - on} {T("mất kết nối")}", d.Count - on > 0 ? "warn" : "good", def.Url);
+                    return Kpi($"{on}/{d.Count}", $"{d.Count - on} {T("mất kết nối")}", d.Count - on > 0 ? "warn" : "good", def.Url, null, d.Count - on);
                 }
             case "hr.headcount": return Kpi((await _db.Employees.CountAsync(e => e.IsActive)).ToString(), null, "", def.Url);
             case "hr.certs":

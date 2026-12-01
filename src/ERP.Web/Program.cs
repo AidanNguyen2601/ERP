@@ -111,6 +111,7 @@ builder.Services.AddHostedService<ERP.Web.Services.BiBackgroundService>();
 builder.Services.AddScoped<ERP.Web.Services.PeriodService>();
 builder.Services.AddScoped<ERP.Web.Services.ReportService>();
 builder.Services.AddScoped<ERP.Web.Services.WordMergeService>();
+builder.Services.AddSingleton<ERP.Web.Services.IDocxPdfConverter, ERP.Web.Services.LibreOfficeConverter>();
 builder.Services.AddScoped<ERP.Web.Services.PreferenceService>();
 builder.Services.AddScoped<ERP.Web.Services.CatalogService>();
 builder.Services.AddScoped<ERP.Web.Services.PurchaseReturnService>();

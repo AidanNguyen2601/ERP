@@ -91,6 +91,10 @@ public class ErpDbContext : DbContext
     public DbSet<AppUser> Users => Set<AppUser>();
     public DbSet<WordDocumentTemplate> WordDocumentTemplates => Set<WordDocumentTemplate>();
     public DbSet<WordMergeField> WordMergeFields => Set<WordMergeField>();
+    public DbSet<DashboardRoleLayout> DashboardRoleLayouts => Set<DashboardRoleLayout>();
+    public DbSet<WordIssuedDocument> WordIssuedDocuments => Set<WordIssuedDocument>();
+    public DbSet<WordTemplateVersion> WordTemplateVersions => Set<WordTemplateVersion>();
+    public DbSet<WordAsset> WordAssets => Set<WordAsset>();
     // Kế toán tổng hợp
     public DbSet<Account> Accounts => Set<Account>();
     public DbSet<FiscalPeriod> FiscalPeriods => Set<FiscalPeriod>();
@@ -459,6 +463,10 @@ public class ErpDbContext : DbContext
         modelBuilder.Entity<CatalogItem>().HasIndex(x => new { x.Type, x.Code }).IsUnique();
         modelBuilder.Entity<UserPreference>().HasIndex(x => new { x.UserId, x.Key }).IsUnique();
         modelBuilder.Entity<WordMergeField>().HasIndex(x => new { x.SourceType, x.Name }).IsUnique();
+        modelBuilder.Entity<WordIssuedDocument>().HasIndex(x => new { x.SourceType, x.RecordId });
+        modelBuilder.Entity<WordTemplateVersion>().HasIndex(x => new { x.TemplateId, x.Version });
+        modelBuilder.Entity<WordAsset>().HasIndex(x => x.Name).IsUnique();
+        modelBuilder.Entity<DashboardRoleLayout>().HasIndex(x => x.Role).IsUnique();
         modelBuilder.Entity<PostingRule>().HasIndex(x => x.Key).IsUnique();
         modelBuilder.Entity<QcPlan>().HasIndex(x => x.Code).IsUnique();
         modelBuilder.Entity<QcInspection>().HasIndex(x => x.Number).IsUnique();

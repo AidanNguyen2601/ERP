@@ -23,10 +23,14 @@ public sealed partial class DocTemplatesController
         var custom = await CustomFieldsAsync(sourceType);
         var catalog = FieldCatalog(sourceType, custom).ToDictionary(c => c.Token.Trim('{', '}'), c => c.Description, StringComparer.OrdinalIgnoreCase);
         var customNames = custom.ToDictionary(c => c.Name, c => c.Label, StringComparer.OrdinalIgnoreCase);
-        return WordMergeService.ExtractTokens(content).Select(t =>
+        var list = WordMergeService.ExtractTokens(content).Select(t =>
             customNames.TryGetValue(t, out var cl) ? new TokenStatus(t, "custom", cl)
             : catalog.TryGetValue(t, out var d) ? new TokenStatus(t, "ok", d)
             : new TokenStatus(t, "unknown", "")).ToList();
+        var assetNames = (await Db.WordAssets.AsNoTracking().Select(a => a.Name).ToListAsync()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var r in WordMergeService.ExtractImageTokens(content))
+            list.Add(r.Kind == "QR" ? new TokenStatus("QR:" + r.Name, "ok", "Mã QR") : assetNames.Contains(r.Name) ? new TokenStatus("Image:" + r.Name, "ok", "Ảnh trong thư viện") : new TokenStatus("Image:" + r.Name, "unknown", "Chưa có ảnh này trong Thư viện ảnh"));
+        return list;
     }
 
     private async Task<string> UnknownNoteAsync(string sourceType, byte[] content)
@@ -46,9 +50,9 @@ public sealed partial class DocTemplatesController
         var catalog = FieldCatalog(sourceType, await CustomFieldsAsync(sourceType));
         bool IsMarker(string t) => t.StartsWith("{{#", StringComparison.Ordinal) || t.StartsWith("{{/", StringComparison.Ordinal);
         bool IsLine(string d) => d.StartsWith("Dòng ·", StringComparison.Ordinal);
-        var header = catalog.Where(c => !IsMarker(c.Token) && !c.Token.Contains('.') && !IsLine(c.Description) && !c.Description.Contains("từng dòng")
+        var header = catalog.Where(c => !IsMarker(c.Token) && !c.Token.StartsWith("{{QR:") && !c.Token.StartsWith("{{Image:") && !c.Token.Contains('.') && !IsLine(c.Description) && !c.Description.Contains("từng dòng")
             && c.Token is not ("{{ItemCode}}" or "{{ItemName}}" or "{{Unit}}" or "{{Quantity}}" or "{{UnitPrice}}" or "{{LineAmount}}")).Select(c => (c.Token, c.Description)).Take(40).ToList();
-        var lineFields = catalog.Where(c => !IsMarker(c.Token) && (IsLine(c.Description) || c.Token is "{{ItemCode}}" or "{{ItemName}}" or "{{Unit}}" or "{{Quantity}}" or "{{UnitPrice}}" or "{{LineAmount}}"
+        var lineFields = catalog.Where(c => !IsMarker(c.Token) && !c.Token.StartsWith("{{QR:") && !c.Token.StartsWith("{{Image:") && (IsLine(c.Description) || c.Token is "{{ItemCode}}" or "{{ItemName}}" or "{{Unit}}" or "{{Quantity}}" or "{{UnitPrice}}" or "{{LineAmount}}"
             || c.Description.Contains("từng dòng"))).ToList();
         var preferred = new[] { "{{ItemCode}}", "{{ItemName}}", "{{Unit}}", "{{Quantity}}", "{{UnitPrice}}", "{{LineAmount}}" };
         var blocks = new List<WordStarter.Block>();
@@ -60,7 +64,7 @@ public sealed partial class DocTemplatesController
             foreach (var extra in lineFields.Where(l => l.Description.Contains("từng dòng " + name) && cols.All(c => c.Token != l.Token))) cols.Add(extra);
             blocks.Add(new WordStarter.Block(name, cols.Select(c => new WordStarter.Column(c.Token, c.Description.Replace("Dòng · ", "").Replace("Tùy chỉnh · ", ""))).ToList()));
         }
-        var reference = appendix ? catalog.Where(c => !IsMarker(c.Token)).Select(c => (c.Token, c.Description)).ToList() : new List<(string, string)>();
+        var reference = appendix ? catalog.Where(c => !IsMarker(c.Token) && !c.Token.StartsWith("{{QR:") && !c.Token.StartsWith("{{Image:")).Select(c => (c.Token, c.Description)).ToList() : new List<(string, string)>();
         return WordStarter.Build(source.Label, $"Mẫu khởi tạo từ ERP · tạo ngày {DateTime.Today:dd/MM/yyyy}", header, blocks, reference);
     }
 
@@ -100,7 +104,7 @@ public sealed partial class DocTemplatesController
         ViewBag.SourceLabels = Sources.ToDictionary(s => s.Key, s => s.Label);
         var sample = ((WordMergeField?)ViewBag.Edit)?.SourceType is { Length: > 0 } es ? es : sourceType;
         ViewBag.Records = string.IsNullOrEmpty(sample) || Sources.All(s => s.Key != sample) || !CanAccessSource(sample) ? new List<SelectListItem>() : await RecordsAsync(sample);
-        ViewBag.Catalog = string.IsNullOrEmpty(sample) || Sources.All(s => s.Key != sample) ? new List<(string, string)>() : FieldCatalog(sample, await CustomFieldsAsync(sample)).Where(c => !c.Token.StartsWith("{{#") && !c.Token.StartsWith("{{/")).ToList();
+        ViewBag.Catalog = string.IsNullOrEmpty(sample) || Sources.All(s => s.Key != sample) ? new List<(string, string)>() : FieldCatalog(sample, await CustomFieldsAsync(sample)).Where(c => !c.Token.StartsWith("{{#") && !c.Token.StartsWith("{{/") && !c.Token.StartsWith("{{QR:") && !c.Token.StartsWith("{{Image:")).ToList();
         ViewBag.SampleSource = sample ?? "";
         ViewBag.Formats = MergeFieldEngine.Formats.Select(f => new SelectListItem(MergeFieldEngine.FormatLabel(f), f)).ToList();
         return View();

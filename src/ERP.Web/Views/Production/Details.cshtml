@@ -32,6 +32,7 @@
                 · <a asp-controller="Mes" asp-action="Allocation" asp-route-orderId="@Model.Id">Phân bổ nguồn lực</a></div>
             @if (!string.IsNullOrWhiteSpace(Model.Note)) { <div>@Model.Note</div> }</div>
         <div class="actions">
+    @await Component.InvokeAsync("WordPrint", new { sourceType = "ProductionOrder", recordId = Model.Id })
             @if (Model.Status is ProductionStatus.Released or ProductionStatus.InProgress) { <a asp-controller="Dispatch" asp-action="Index" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-secondary">Điều độ xuống xưởng</a> }
             @if (Model.Status is ProductionStatus.Released or ProductionStatus.InProgress)
             {

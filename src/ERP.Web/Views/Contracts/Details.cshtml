@@ -8,6 +8,7 @@
     decimal Bucket(int from, int to) => issued.Where(i => i.Outstanding > 0 && (DateTime.Today - i.DueDate).Days is var d && d >= from && d <= to).Sum(i => i.Outstanding);
 }
 <div class="toolbar">
+    @await Component.InvokeAsync("WordPrint", new { sourceType = "Contract", recordId = Model.Id })
     <span class="badge bg-light text-dark border">@Model.Type.GetDisplayName()</span> <b>@Model.Partner?.Name</b> <span class="text-muted small">@Model.Title</span>
     <a class="btn btn-sm btn-light ms-auto" asp-action="Edit" asp-route-id="@Model.Id"><i class="bi bi-pencil"></i> Sửa</a>
     @if (Model.Type == ContractType.Sale) { <a class="btn btn-sm btn-primary" asp-controller="SalesOrders" asp-action="Create"><i class="bi bi-bag-plus"></i> Đơn bán</a> }

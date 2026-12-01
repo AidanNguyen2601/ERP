@@ -8,6 +8,10 @@ RUN dotnet publish src/ERP.Web/ERP.Web.csproj -c Release -o /app/publish /p:UseA
 
 # ===== Runtime stage =====
 FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS final
+# LibreOffice (chỉ phần Writer) để chuyển mẫu Word sang PDF + phông chữ tương thích Times New Roman / Arial và có tiếng Việt
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libreoffice-writer-nogui fonts-liberation fonts-dejavu-core fonts-noto-core \
+    && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 ENV ASPNETCORE_HTTP_PORTS=8080 \
     TZ=Asia/Ho_Chi_Minh

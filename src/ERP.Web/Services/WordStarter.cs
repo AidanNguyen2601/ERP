@@ -30,7 +30,7 @@ public static class WordStarter
             body.Add(Table(Enumerable.Repeat(9400 / Math.Max(1, cols.Count), cols.Count).ToArray(), new List<string[]> { data }, header, boldFirst: false));
         }
         body.Add(Para(""));
-        body.Add(Para("Ghi chú: dòng bảng chứa {{#Tên}} … {{/Tên}} sẽ lặp theo từng dòng chi tiết. Bạn có thể đổi bố cục, thêm logo, chữ ký… tự do trong Word; chỉ cần giữ nguyên các mã {{…}}.", size: 18, italic: true));
+        body.Add(Para("Ghi chú: dòng bảng chứa {{#Tên}} … {{/Tên}} sẽ lặp theo từng dòng chi tiết. Bạn có thể đổi bố cục, thêm logo, chữ ký… tự do trong Word; chỉ cần giữ nguyên các mã {{…}}. Chèn ảnh: {{Image:TenAnh}} (Thư viện ảnh), mã QR: {{QR:TenTruong}}.", size: 18, italic: true));
         if (reference.Count > 0)
         {
             body.Add(new XElement(W + "p", new XElement(W + "r", new XElement(W + "br", new XAttribute(W + "type", "page")))));

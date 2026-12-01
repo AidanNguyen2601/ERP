@@ -19,8 +19,11 @@ public sealed partial class DocTemplatesController : ErpControllerBase
     private readonly ILogger<DocTemplatesController> _logger;
     private static readonly string[] MergeRoles = { AppRoles.Admin, AppRoles.Director, AppRoles.Accountant };
 
-    public DocTemplatesController(ErpDbContext db, WordMergeService merge, ILogger<DocTemplatesController> logger) : base(db)
-    { _merge = merge; _logger = logger; }
+    private readonly IDocxPdfConverter _pdf;
+    private readonly MailService _mail;
+
+    public DocTemplatesController(ErpDbContext db, WordMergeService merge, ILogger<DocTemplatesController> logger, IDocxPdfConverter pdf, MailService mail) : base(db)
+    { _merge = merge; _logger = logger; _pdf = pdf; _mail = mail; }
 
     private sealed record MergeSource(string Key, string Label, Type EntityType);
     private static readonly MergeSource[] Sources =
@@ -60,7 +63,7 @@ public sealed partial class DocTemplatesController : ErpControllerBase
     {
         var allowedSources = Sources.Where(s => CanAccessSource(s.Key)).Select(s => s.Key).ToArray();
         ViewBag.Templates = await Db.WordDocumentTemplates.AsNoTracking().Where(t => allowedSources.Contains(t.SourceType)).OrderByDescending(t => t.CreatedAt)
-            .Select(t => new WordTemplateListItem(t.Id, t.Name, t.SourceType, t.OriginalFileName, t.IsActive, t.CreatedAt)).ToListAsync();
+            .Select(t => new WordTemplateListItem(t.Id, t.Name, t.SourceType, t.OriginalFileName, t.IsActive, t.CreatedAt, t.IsDefault, t.Version)).ToListAsync();
         var sources = Sources.Where(s => CanAccessSource(s.Key)).ToList();
         ViewBag.Sources = new SelectList(sources.Select(s => new { s.Key, s.Label }), "Key", "Label", sourceType);
         ViewBag.PreviewSourceType = sourceType;
@@ -81,7 +84,7 @@ public sealed partial class DocTemplatesController : ErpControllerBase
                 {
                     ViewBag.PreviewFields = FieldCatalog(sourceType, await CustomFieldsAsync(sourceType)).Select(field => new MergeFieldPreview(
                         field.Token, field.Description,
-                        data.Value.Values.GetValueOrDefault(field.Token.Trim('{', '}')) ?? "",
+                        field.Token.StartsWith("{{QR:") || field.Token.StartsWith("{{Image:") ? "(ảnh được chèn khi tạo tài liệu)" : data.Value.Values.GetValueOrDefault(field.Token.Trim('{', '}')) ?? "",
                         field.Token.StartsWith("{{#", StringComparison.Ordinal) || field.Token.StartsWith("{{/", StringComparison.Ordinal))).ToList();
                     ViewBag.PreviewCollections = data.Value.Collections.Select(pair => new MergeCollectionPreview(pair.Key, pair.Value)).ToList();
                 }
@@ -143,6 +146,7 @@ public sealed partial class DocTemplatesController : ErpControllerBase
         if (!CanAccessSource(template.SourceType)) return Forbid();
         ViewBag.SourceLabel = Sources.FirstOrDefault(s => s.Key == template.SourceType)?.Label ?? template.SourceType;
         ViewBag.Analysis = await AnalyzeAsync(template.SourceType, template.Content);
+        ViewBag.Versions = await Db.WordTemplateVersions.AsNoTracking().Where(v => v.TemplateId == id).OrderByDescending(v => v.Version).ThenByDescending(v => v.Id).Select(v => new VersionRow(v.Id, v.Version, v.FileName, v.Note, v.CreatedAt, v.Content.Length)).ToListAsync();
         return View(template);
     }
 
@@ -166,6 +170,7 @@ public sealed partial class DocTemplatesController : ErpControllerBase
             var content = ms.ToArray();
             WordMergeService.Validate(content);
             var previousFileName = template.OriginalFileName;
+            Db.WordTemplateVersions.Add(new WordTemplateVersion { TemplateId = template.Id, Version = Math.Max(1, template.Version), FileName = template.OriginalFileName, Content = template.Content, CreatedById = Me, Note = "Trước khi thay bằng " + Path.GetFileName(file.FileName) });
             template.Content = content;
             template.OriginalFileName = Path.GetFileName(file.FileName);
             template.Version = Math.Max(1, template.Version) + 1; template.UpdatedAt = DateTime.Now;
@@ -195,32 +200,17 @@ public sealed partial class DocTemplatesController : ErpControllerBase
         ViewBag.Template = template;
         ViewBag.SourceLabel = Sources.FirstOrDefault(s => s.Key == template.SourceType)?.Label ?? template.SourceType;
         ViewBag.Fields = FieldCatalog(template.SourceType, await CustomFieldsAsync(template.SourceType));
+        ViewBag.PdfAvailable = _pdf.IsAvailable;
         ViewBag.Records = await RecordsAsync(template.SourceType);
         return View();
     }
 
-    [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> CreateDocument(int templateId, int recordId)
-    {
-        var template = await Db.WordDocumentTemplates.FirstOrDefaultAsync(t => t.Id == templateId && t.IsActive);
-        if (template == null) return NotFound();
-        if (!CanAccessSource(template.SourceType)) return Forbid();
-        try
-        {
-            var data = await DocumentDataAsync(template.SourceType, recordId);
-            if (data == null) return NotFound();
-            var output = _merge.Merge(template.Content, data.Value.Values, data.Value.Collections);
-            var fileName = SafeName($"{template.Name}_{data.Value.Number}") + ".docx";
-            await Db.LogAsync("Tạo tài liệu từ mẫu Word", nameof(WordDocumentTemplate), template.Name, template.Id, data.Value.Number);
-            return File(output, "application/vnd.openxmlformats-officedocument.wordprocessingml.document", fileName);
-        }
-        catch (InvalidDataException ex) { TempData["Error"] = ex.Message; return RedirectToAction(nameof(Generate), new { templateId }); }
-        catch (Exception ex) { _logger.LogError(ex, "Không ghép được mẫu Word {TemplateId} cho bản ghi {RecordId}", templateId, recordId); TempData["Error"] = "Không thể tạo tài liệu từ hồ sơ đã chọn. Hãy kiểm tra lại mẫu và dữ liệu."; return RedirectToAction(nameof(Generate), new { templateId }); }
-    }
-
     private bool CanManage => MergeRoles.Any(User.IsInRole);
 
-    private bool CanAccessSource(string sourceType)
+    private bool CanAccessSource(string sourceType) => CanAccessSource(User, sourceType);
+
+    /// <summary>Quyền dùng mẫu Word theo loại hồ sơ / chứng từ (dùng chung cho controller và nút In / Xuất Word trên các trang chi tiết).</summary>
+    public static bool CanAccessSource(System.Security.Claims.ClaimsPrincipal User, string sourceType)
     {
         if (User.InAny(AppRoles.FinanceView)) return true;
         bool Has(params string[] roles) => roles.Any(User.IsInRole);
@@ -270,7 +260,7 @@ public sealed partial class DocTemplatesController : ErpControllerBase
 
     private static IReadOnlyList<(string Token, string Description)> FieldCatalog(string sourceType, IEnumerable<WordMergeField>? custom = null)
     {
-        var baseFields = new List<(string Token, string Description)> { ("{{CurrentDate}}", "Ngày tạo bản Word"), ("{{CurrentUser}}", "Người tạo bản Word") };
+        var baseFields = new List<(string Token, string Description)> { ("{{CurrentDate}}", "Ngày tạo bản Word"), ("{{CurrentUser}}", "Người tạo bản Word"), ("{{QR:Number}}", "Mã QR chứa nội dung của một trường (đổi Number thành trường khác) hoặc văn bản tự do; thêm |w=90 để chỉnh rộng"), ("{{Image:Logo}}", "Ảnh trong Thư viện ảnh (logo, chữ ký, con dấu): thay Logo bằng tên ảnh; thêm |w=120 để chỉnh rộng") };
         var source = Sources.FirstOrDefault(x => x.Key == sourceType);
         if (source == null) return baseFields;
         AddCatalogFields(baseFields, source.EntityType, "", "");
@@ -445,6 +435,6 @@ public sealed partial class DocTemplatesController : ErpControllerBase
         var safe = new string(name.Select(c => invalid.Contains(c) ? '_' : c).ToArray()).Trim().Trim('.', '_');
         return string.IsNullOrWhiteSpace(safe) ? "TaiLieu" : safe[..Math.Min(safe.Length, 140)];
     }
-    public sealed record WordTemplateListItem(int Id, string Name, string SourceType, string OriginalFileName, bool IsActive, DateTime CreatedAt)
+    public sealed record WordTemplateListItem(int Id, string Name, string SourceType, string OriginalFileName, bool IsActive, DateTime CreatedAt, bool IsDefault = false, int Version = 1)
     { public string SourceLabel => Sources.FirstOrDefault(x => x.Key == SourceType)?.Label ?? SourceType; }
 }
