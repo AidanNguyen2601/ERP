@@ -1,0 +1,37 @@
+@using ERP.Web.Controllers
+@{
+    ViewData["Title"] = "Thư viện ảnh mẫu Word";
+    var assets = (List<DocTemplatesController.AssetRow>)ViewBag.Assets;
+}
+<div class="mb-3"><a asp-action="Index" class="text-decoration-none"><i class="bi bi-arrow-left me-1"></i>Quay lại Mẫu Word</a></div>
+@if (TempData["Success"] is string ok) { <div class="alert alert-success">@ok</div> }
+@if (TempData["Error"] is string err) { <div class="alert alert-danger">@err</div> }
+<div class="mb-4"><div class="text-uppercase small fw-semibold text-primary mb-1">Logo · chữ ký · con dấu</div><h1 class="h3 mb-1">Thư viện ảnh mẫu Word</h1>
+    <div class="text-muted">Tải ảnh lên một lần, dùng trong mọi mẫu bằng mã <code>{{Image:Tên}}</code>. Mã QR không cần tải ảnh: dùng <code>{{QR:Number}}</code> (nội dung lấy từ trường) hoặc <code>{{QR:https://...}}</code>.</div></div>
+<div class="row g-4">
+    <div class="col-xl-4"><div class="card border-0 shadow-sm"><div class="card-body p-4">
+        <h2 class="h5 mb-3">Thêm / thay ảnh</h2>
+        <form asp-action="UploadImage" method="post" enctype="multipart/form-data" class="vstack gap-3">
+            <div><label class="form-label">Tên ảnh (dùng trong Word)</label><input name="name" class="form-control" maxlength="60" placeholder="Logo, ChuKyGiamDoc, ConDau" required /><div class="form-text">Chữ không dấu, số, dấu gạch dưới. Trùng tên sẽ thay ảnh cũ.</div></div>
+            <div><label class="form-label">Ghi chú</label><input name="description" class="form-control" maxlength="100" /></div>
+            <div><label class="form-label">Tệp ảnh</label><input type="file" name="file" class="form-control" accept="image/png,image/jpeg" required /><div class="form-text">PNG hoặc JPEG, tối đa 1 MB. Nên dùng nền trong suốt (PNG) cho chữ ký và con dấu.</div></div>
+            <button class="btn btn-primary"><i class="bi bi-cloud-arrow-up me-1"></i>Lưu ảnh</button>
+        </form>
+        <hr />
+        <div class="small text-muted">Chỉnh kích thước trong Word bằng <code>{{Image:Logo|w=120}}</code> (rộng 120 px, giữ tỉ lệ). Không ghi <code>|w</code> thì ảnh dùng kích thước gốc, tối đa 180 px.</div>
+    </div></div></div>
+    <div class="col-xl-8"><div class="card border-0 shadow-sm"><div class="card-body p-4">
+        <h2 class="h5 mb-3">Ảnh đã tải lên</h2>
+        <div class="row g-3">
+        @foreach (var a in assets)
+        {
+            <div class="col-md-6"><div class="border rounded-3 p-3 h-100 d-flex gap-3">
+                <div class="bg-light rounded d-flex align-items-center justify-content-center" style="width:96px;height:96px;flex:none"><img src="@Url.Action("ImageFile", new { id = a.Id })" alt="@a.Name" style="max-width:90px;max-height:90px" /></div>
+                <div class="flex-grow-1"><div class="fw-semibold"><code>{{Image:@a.Name}}</code></div><div class="small text-muted">@a.Description</div><div class="small text-muted">@a.Width×@a.Height px · @((a.Size / 1024.0).ToString("0.#")) KB</div>
+                    <form asp-action="DeleteImage" asp-route-id="@a.Id" method="post" class="mt-2" onsubmit="return confirm('Xóa ảnh này? Mẫu Word còn dùng mã này sẽ giữ nguyên mã chưa thay.')"><button class="btn btn-sm btn-outline-danger">Xóa</button></form></div>
+            </div></div>
+        }
+        @if (!assets.Any()) { <div class="col-12 text-center text-muted py-5"><i class="bi bi-images fs-2 d-block mb-2"></i>Chưa có ảnh nào.</div> }
+        </div>
+    </div></div></div>
+</div>

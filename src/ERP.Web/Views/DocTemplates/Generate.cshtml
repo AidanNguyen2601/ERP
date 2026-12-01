@@ -1,0 +1,84 @@
+@{
+    ViewData["Title"] = "Tạo tài liệu Word";
+    var template = ViewBag.Template;
+    var fields = (IReadOnlyList<(string Token, string Description)>)ViewBag.Fields;
+    var records = (IEnumerable<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)ViewBag.Records;
+}
+
+<div class="mb-3"><a asp-action="Index" class="text-decoration-none"><i class="bi bi-arrow-left me-1"></i>Quay lại mẫu Word</a></div>
+@if (TempData["Error"] is string error) { <div class="alert alert-danger">@error</div> }
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+    <div><div class="text-uppercase small fw-semibold text-primary mb-1">Sinh tài liệu theo biểu mẫu</div><h1 class="h3 mb-1">@template.Name</h1><div class="text-muted">@ViewBag.SourceLabel · Tệp gốc: @template.OriginalFileName</div></div>
+</div>
+<div class="card border-0 shadow-sm mb-4"><div class="card-body p-4">
+    @if (TempData["Success"] is string okMsg) { <div class="alert alert-success">@okMsg</div> }
+    <form asp-action="CreateDocument" method="post" id="genForm" class="vstack gap-3" data-recipient-url="@Url.Action("Recipient")">
+        <input type="hidden" name="templateId" value="@template.Id" />
+        <div class="d-flex flex-wrap align-items-end gap-2">
+            <div><label class="form-label small mb-1">Chọn hồ sơ / chứng từ</label><select name="recordId" id="genRecord" asp-items="ViewBag.Records" class="form-select" style="min-width:340px" required><option value="">-- Chọn bản ghi --</option></select></div>
+            <button name="format" value="docx" class="btn btn-primary"><i class="bi bi-file-earmark-word me-1"></i>Tạo và tải Word</button>
+            <button name="format" value="pdf" class="btn btn-danger" disabled="@(!(bool)ViewBag.PdfAvailable)" title="@((bool)ViewBag.PdfAvailable ? "" : "Máy chủ chưa cài LibreOffice")"><i class="bi bi-file-earmark-pdf me-1"></i>Tạo và tải PDF</button>
+            <a asp-action="Issued" asp-route-templateId="@template.Id" class="btn btn-outline-secondary"><i class="bi bi-archive me-1"></i>Tài liệu đã phát hành</a>
+        </div>
+        @if (!(bool)ViewBag.PdfAvailable) { <div class="small text-warning"><i class="bi bi-exclamation-triangle me-1"></i>Máy chủ chưa cài LibreOffice nên chưa xuất được PDF; vẫn gửi email được bản Word.</div> }
+        <details id="mailBox"><summary class="fw-semibold"><i class="bi bi-envelope me-1"></i>Gửi tài liệu qua email</summary>
+            <div class="row g-2 mt-1">
+                <div class="col-md-6"><label class="form-label small mb-1">Người nhận (nhiều địa chỉ cách nhau bằng dấu phẩy)</label><input name="to" id="mailTo" class="form-control" placeholder="khachhang@congty.vn" /><div class="form-text" id="mailHint"></div></div>
+                <div class="col-md-4"><label class="form-label small mb-1">Tiêu đề</label><input name="subject" class="form-control" maxlength="300" placeholder="Để trống: tự lấy theo tên mẫu và số chứng từ" /></div>
+                <div class="col-md-2"><label class="form-label small mb-1">Định dạng đính kèm</label><select name="attach" class="form-select"><option value="pdf">PDF</option><option value="docx">Word</option></select></div>
+                <div class="col-12"><label class="form-label small mb-1">Nội dung</label><textarea name="body" class="form-control" rows="3" placeholder="Để trống: dùng nội dung mặc định"></textarea></div>
+                <div class="col-12"><button formaction="@Url.Action("SendEmail")" class="btn btn-success"><i class="bi bi-send me-1"></i>Gửi email</button> <span class="small text-muted">Bản gửi được lưu ở “Tài liệu đã phát hành”, trạng thái gửi xem ở hộp thư đi.</span></div>
+            </div>
+        </details>
+    </form>
+</div></div>
+
+<div class="row g-4">
+    <div class="col-xl-8">
+        <div class="card border-0 shadow-sm"><div class="card-body p-4">
+            <h2 class="h5 mb-3">Trường dữ liệu dùng trong mẫu này</h2>
+            <p class="text-muted small">Chọn mã trường bên dưới rồi dán vào đúng vị trí trong tài liệu Word. Hệ thống nhận cả placeholder <code>{{...}}</code> và trường Word <b>MERGEFIELD</b>. Tên trường không phân biệt chữ hoa/thường.</p>
+            <div class="table-responsive"><table class="table table-sm table-hover align-middle mb-0"><thead><tr><th style="width:250px">Mã trường</th><th>Ý nghĩa</th><th class="text-end">Sao chép</th></tr></thead><tbody>
+                @foreach (var field in fields)
+                {
+                    <tr><td><code class="merge-token">@field.Token</code></td><td>@field.Description</td><td class="text-end"><button type="button" class="btn btn-sm btn-outline-secondary copy-token" data-token="@field.Token" title="Sao chép"><i class="bi bi-copy"></i></button></td></tr>
+                }
+            </tbody></table></div>
+        </div></div>
+    </div>
+    <div class="col-xl-4">
+        <div class="card border-0 shadow-sm mb-3"><div class="card-body p-4">
+            <div class="d-flex gap-2 align-items-center mb-3"><i class="bi bi-table text-primary fs-5"></i><h2 class="h6 mb-0">Lặp các dòng chi tiết</h2></div>
+            <ol class="small text-muted ps-3 mb-3"><li>Tạo bảng Word với một dòng mẫu cho chi tiết.</li><li>Trong cùng dòng bảng, dùng cặp field bắt đầu/kết thúc phần lặp được liệt kê bên trái, ví dụ <code>{{#Lines}}</code> và <code>{{/Lines}}</code>.</li><li>Chèn field của dòng chi tiết vào các ô tương ứng. ERP nhân bản dòng bảng cho từng dòng dữ liệu.</li></ol>
+            <div class="rounded-3 bg-light p-3 small"><div><code>{{ItemCode}}</code> · <code>{{ItemName}}</code></div><div><code>{{Unit}}</code> · <code>{{Quantity}}</code></div><div><code>{{UnitPrice}}</code> · <code>{{VatRate}}</code> · <code>{{LineAmount}}</code></div></div>
+            <div class="form-text mt-2">Tên collection lặp thay đổi theo hồ sơ, ví dụ Lines, Steps, Parts hoặc Tasks. Chỉ dùng cặp field xuất hiện trong danh sách bên trái.</div>
+        </div></div>
+        <div class="card border-0 shadow-sm"><div class="card-body p-4">
+            <h2 class="h6"><i class="bi bi-info-circle text-info me-1"></i>Lưu ý</h2>
+            <ul class="small text-muted ps-3 mb-0"><li>Giữ nguyên phần định dạng và bố cục của tệp mẫu.</li><li>Trường chưa có dữ liệu sẽ giữ nguyên mã để dễ phát hiện.</li><li>Tệp tạo ra là bản nháp. Mở Word kiểm tra trước khi gửi hoặc ký.</li></ul>
+        </div></div>
+    </div>
+</div>
+
+<script>
+document.querySelectorAll('.copy-token').forEach(button => button.addEventListener('click', async () => {
+    const token = button.dataset.token;
+    try { await navigator.clipboard.writeText(token); button.innerHTML = '<i class="bi bi-check2 text-success"></i>'; setTimeout(() => button.innerHTML = '<i class="bi bi-copy"></i>', 1200); }
+    catch { window.prompt('Sao chép mã trường:', token); }
+}));
+</script>
+
+@section Scripts {
+<script>
+(function () {
+  var sel = document.getElementById('genRecord'), to = document.getElementById('mailTo'), hint = document.getElementById('mailHint'), form = document.getElementById('genForm');
+  if (!sel) return;
+  sel.addEventListener('change', function () {
+    hint.textContent = ''; if (!sel.value) return;
+    fetch(form.dataset.recipientUrl + '?templateId=' + form.templateId.value + '&recordId=' + sel.value, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) {
+      if (j.email && !to.value) { to.value = j.email; hint.textContent = 'Gợi ý từ hồ sơ: ' + j.email; }
+    }).catch(function () { });
+  });
+})();
+</script>
+}

@@ -1,0 +1,109 @@
+# Hướng dẫn sử dụng ERP Suite
+
+> Tài liệu dành cho người dùng ứng dụng web ERP trong source này. Tên menu có thể thay đổi theo quyền tài khoản và cấu hình công ty. Hướng dẫn tập trung vào thao tác nghiệp vụ; người dùng chỉ nên ghi nhận nghiệp vụ đã được xác nhận theo quy trình nội bộ.
+
+## 1. Đăng nhập và làm quen
+
+1. Mở địa chỉ ERP do quản trị viên cung cấp. Môi trường Docker mặc định trong README dùng `http://localhost:8130`.
+2. Đăng nhập bằng tên tài khoản và mật khẩu được cấp. Bấm **Ghi nhớ đăng nhập** chỉ trên thiết bị cá nhân đáng tin cậy.
+3. Sau khi đăng nhập, dùng menu bên trái để vào phân hệ. Trang chủ/dashboard có thể hiển thị số liệu và lối tắt tùy theo quyền.
+4. Mở chức năng **Đổi mật khẩu** trên giao diện để thay mật khẩu. Đăng xuất khi dùng xong.
+
+Các trang yêu cầu đăng nhập. Nếu thiếu menu hoặc nhận thông báo không đủ quyền, liên hệ quản trị viên để kiểm tra vai trò; không dùng chung tài khoản của người khác.
+
+## 2. Nguyên tắc thao tác
+
+- Tìm và mở đúng chứng từ trước khi sửa; dùng bộ lọc ngày, trạng thái, mã hoặc đối tượng nếu có.
+- Khi tạo chứng từ, điền thông tin chung, chọn đối tượng/kho/kỳ phù hợp, thêm các dòng hàng hoặc bút toán, rồi kiểm tra số lượng, đơn giá, thuế, tài khoản và tổng tiền.
+- Lưu nháp để tiếp tục hoàn thiện. Chỉ **Gửi duyệt**, **Xác nhận**, **Ghi sổ**, **Phát hành** hoặc thao tác tương tự khi dữ liệu đã được kiểm tra và người dùng có thẩm quyền.
+- Mã chứng từ thường do hệ thống cấp. Ghi lại mã để tra cứu, đối chiếu và trao đổi với đồng nghiệp.
+- Chứng từ đã ghi sổ có thể bị giới hạn chỉnh sửa; dùng chức năng hủy/đảo hoặc chứng từ điều chỉnh theo quy trình và quyền được cấp. Không tạo chứng từ thứ hai để “sửa nhanh” khi chưa kiểm tra ảnh hưởng tồn kho/công nợ/kế toán.
+- Lỗi nghiệp vụ thường hiện thành thông báo trên trang. Đọc nội dung, sửa dữ liệu hoặc nhờ người có quyền xử lý; không gửi lặp thao tác nếu chưa biết lần trước đã thành công chưa.
+
+## 3. Các quy trình thường dùng
+
+### Mua hàng và thanh toán nhà cung cấp
+
+1. Trong **Mua hàng**, lập đề nghị mua hoặc đơn mua; chọn nhà cung cấp, mặt hàng, số lượng, giá, thuế, kho nhận và ngày dự kiến.
+2. Gửi duyệt nếu hệ thống yêu cầu. Người có quyền duyệt xử lý tại **Duyệt chứng từ** hoặc trên đơn.
+3. Khi hàng đến, thủ kho ghi nhận phiếu nhận/nhập theo số lượng thực nhận. Nếu giao nhiều đợt, ghi từng đợt theo chức năng đơn mua.
+4. Kế toán đối chiếu đơn mua, phiếu nhận và hóa đơn tại **Đối chiếu 3 bên**/hóa đơn mua vào; chỉ ghi nhận phần khớp hoặc xử lý chênh lệch theo quy trình.
+5. Lập phiếu chi hoặc giao dịch ngân hàng để thanh toán; kiểm tra nhà cung cấp, tài khoản tiền, số tiền và hóa đơn được cấn trừ.
+
+### Bán hàng, giao hàng và thu tiền
+
+1. Trong **Bán hàng**, tạo báo giá (nếu dùng) rồi lập đơn bán; chọn khách hàng, bảng giá/mặt hàng, số lượng, chiết khấu, thuế, kho và điều khoản thanh toán.
+2. Xác nhận đơn sau khi kiểm tra tồn khả dụng và hạn mức công nợ. Đơn vượt điều kiện có thể cần cấp quản lý duyệt.
+3. Thủ kho/nhân viên giao nhận lập giao hàng, xác nhận số lượng thực xuất và kho. Việc xuất có thể làm thay đổi tồn và giá vốn.
+4. Kế toán lập hóa đơn bán ra từ đơn/giao hàng khi đủ căn cứ, rà soát thông tin khách hàng, mã số thuế, thuế suất và ngày hóa đơn.
+5. Khi nhận tiền, lập phiếu thu hoặc ghi nhận giao dịch ngân hàng, chọn khách hàng và phân bổ/cấn trừ đúng hóa đơn.
+
+### Kho: nhập, xuất, chuyển và kiểm kê
+
+- Vào **Kho → Phiếu nhập/xuất kho** để lập chứng từ, chọn loại nghiệp vụ, kho, ngày và dòng hàng. Nêu tham chiếu đơn mua, đơn bán hoặc lệnh sản xuất nếu có.
+- Chuyển kho cần chọn kho đi/kho đến và xác nhận số lượng. Kiểm tra trạng thái nhận tại kho đích nếu quy trình có bước nhận.
+- Kiểm kê: mở **Kiểm kê kho**, chọn kho/phạm vi, nhập số đếm thực tế, rà soát chênh lệch rồi trình duyệt/ghi nhận điều chỉnh theo quyền.
+- Tra cứu **Tồn kho**, **Thẻ kho**, **Lô/serial & hạn dùng**, cảnh báo tồn và tuổi hàng để kiểm tra trước khi xuất hoặc đặt hàng.
+
+### Sản xuất và MES
+
+1. Kiểm tra danh mục thành phẩm/NVL và **Định mức (BOM)** trước khi lập kế hoạch.
+2. Dùng **MPS/MRP** và kế hoạch năng lực để xem nhu cầu, thiếu hụt vật tư hoặc tải nguồn lực; chuyển nhu cầu mua thành đề nghị/đơn mua theo quy trình.
+3. Lập lệnh sản xuất, phát hành lệnh khi sẵn sàng. Ghi nhận xuất NVL, công đoạn/tiến độ và sản lượng thực tế tại phân hệ sản xuất hoặc màn hình xưởng MES.
+4. Ghi nhận hoàn thành/nhập thành phẩm và kiểm tra phế liệu, sai lệch định mức, truy xuất lô. Các bước ghi nhận thực tế có thể ảnh hưởng kho và giá thành.
+5. QC sử dụng kế hoạch/phiếu kiểm tra, ghi kết quả; hàng không đạt xử lý bằng hồ sơ NCR. SOP, hồ sơ lô điện tử, Andon và OEE nằm trong nhóm MES/chất lượng nếu tài khoản có quyền.
+
+### Kế toán, công nợ và kỳ kế toán
+
+- **Chứng từ kế toán**: tạo bút toán, chọn ngày/kỳ, tài khoản chi tiết, đối tượng công nợ nếu cần; tổng Nợ phải bằng tổng Có trước khi ghi sổ.
+- **Phải thu/phải trả**: lọc theo khách hàng/nhà cung cấp, xem số dư và tuổi nợ; đối chiếu với hóa đơn, phiếu thu/chi và lịch thanh toán.
+- **Quỹ & ngân hàng**: ghi phiếu thu, chi, chuyển tiền; chọn đúng tài khoản tiền và phân bổ công nợ. Đối chiếu sao kê để tìm giao dịch chưa khớp.
+- **Tài sản cố định**: khai báo nhóm/tài sản, ghi tăng, theo dõi khấu hao và thanh lý theo quy trình kế toán.
+- Trước khóa sổ, hoàn thành chứng từ trong kỳ, kiểm tra **Đối chiếu phân hệ – kế toán**, cân đối phát sinh và báo cáo liên quan. Chỉ người có quyền mới thực hiện kết chuyển/khóa sổ; kỳ đã khóa có thể chặn chứng từ mới và thao tác mở khóa cần quyền quản lý.
+
+### Nhân sự, chất lượng, bảo trì và báo cáo
+
+- **Nhân sự · Tiền lương**: các màn hình nhân viên, ca/chấm công, nghỉ phép, thành phần lương, bảng lương, bảo hiểm và thuế chỉ hiện cho người được phân quyền. Kiểm tra kỳ, nhân viên và dữ liệu đầu vào trước khi chốt.
+- **Quản lý chất lượng**: lập phiếu kiểm tra theo kế hoạch/tiêu chí; ghi kết quả và xử lý NCR theo phân công.
+- **Bảo dưỡng thiết bị**: quản lý thiết bị, kế hoạch/lịch, phiếu bảo dưỡng sửa chữa; cập nhật hoàn thành và chi phí để tra cứu lịch sử/KPI.
+- **Báo cáo**: chọn đúng kỳ, đơn vị/chi nhánh, kho hoặc bộ lọc trước khi xem/xuất. Dashboard và báo cáo động phụ thuộc dữ liệu đã nhập và quyền tài khoản.
+
+## 4. Danh mục và quản trị
+
+Danh mục nền thường gồm hàng hóa/vật tư, nhóm hàng, khách hàng, nhà cung cấp, kho, đơn vị tính, phòng ban và hệ thống tài khoản. Hãy tạo/kiểm tra danh mục trước khi lập chứng từ; dùng mã nhất quán và tránh tạo bản ghi trùng. Chức năng nhập Excel cần kiểm tra mẫu cột và xem kết quả nhập trước khi dùng dữ liệu cho giao dịch.
+
+Quản trị viên có thể quản lý người dùng/vai trò, cấu hình, sao lưu, tích hợp và nhật ký. Chỉ giao quyền tối thiểu cần thiết. Nhật ký thao tác giúp tra cứu ai thực hiện và thời điểm; sao lưu nên được quản trị viên kiểm tra theo lịch của tổ chức.
+
+## 5. Vai trò và quyền truy cập
+
+Ứng dụng khai báo các vai trò: **Quản trị hệ thống**, **Ban Giám đốc**, **Kế toán**, **Kinh doanh**, **Mua hàng**, **Thủ kho**, **Sản xuất**, **Chất lượng** và **Bảo trì**. Menu và quyền thao tác được lọc theo vai trò; một số nghiệp vụ cần người duyệt. Bảng này là định hướng sử dụng, còn ma trận quyền trong ứng dụng là nguồn xác định quyền thực tế.
+
+| Vai trò | Công việc thường gặp |
+|---|---|
+| Quản trị hệ thống | Tài khoản, vai trò, cấu hình, sao lưu, nhật ký và kết nối hệ thống |
+| Ban Giám đốc | Xem báo cáo/điều hành và duyệt nghiệp vụ được phân công |
+| Kế toán | Chứng từ, hóa đơn, công nợ, tiền, tài sản, báo cáo và khóa kỳ theo quyền |
+| Kinh doanh | CRM, báo giá, đơn bán, giao hàng và chăm sóc khách hàng |
+| Mua hàng | Đề nghị mua, báo giá nhà cung cấp, đơn mua và theo dõi nhận hàng |
+| Thủ kho | Nhập/xuất/chuyển, nhận/giao hàng, kiểm kê, lô và tồn kho |
+| Sản xuất | BOM, kế hoạch, lệnh sản xuất, MES và ghi nhận sản lượng |
+| Chất lượng | Kế hoạch/phiếu kiểm tra, NCR và báo cáo chất lượng |
+| Bảo trì | Thiết bị, kế hoạch và phiếu bảo dưỡng/sửa chữa |
+
+## 6. Tài khoản dữ liệu mẫu
+
+Khi khởi tạo dữ liệu mẫu (`Database:SeedOnStartup` mặc định bật), source tạo các tài khoản demo như `admin`, `director`, `ketoan`, `kinhdoanh`, `muahang`, `thukho`, `sanxuat`, `qc`; mật khẩu khởi tạo trong seeder là `Abc@123`. Chỉ dùng các tài khoản này trong môi trường demo cục bộ được kiểm soát. Đổi mật khẩu ngay sau lần đăng nhập đầu; không dùng thông tin demo trên hệ thống thật. Quản trị viên cần tạo tài khoản riêng cho người dùng thực tế.
+
+## 7. Khi gặp sự cố
+
+- **Không đăng nhập được**: kiểm tra tên/mật khẩu, trạng thái tài khoản và hỏi quản trị viên nếu tài khoản bị khóa/vô hiệu hóa.
+- **Không thấy menu hoặc bị từ chối**: nhờ quản trị viên kiểm tra vai trò và ma trận quyền.
+- **Không lưu được**: đọc thông báo xác thực; kiểm tra trường bắt buộc, ngày/kỳ đã khóa, tồn kho, hạn mức, số dư và trạng thái duyệt.
+- **Số liệu giữa phân hệ không khớp**: chạy đối chiếu phân hệ, kiểm tra chứng từ nguồn và trạng thái ghi sổ; chuyển mã chứng từ cùng mô tả cho kế toán/quản trị viên.
+- **Cần hỗ trợ**: cung cấp tên màn hình, mã chứng từ, thời điểm và nội dung lỗi; tránh gửi mật khẩu hoặc dữ liệu nhạy cảm qua kênh không được phép.
+
+## 8. Tài liệu liên quan
+
+- Hướng dẫn chạy và cấu hình môi trường: [README.md](../README.md).
+- Ghi chú phạm vi giai đoạn mua hàng/phải thu/phải trả: [AP-AR-SCM-phase-0-1.md](AP-AR-SCM-phase-0-1.md).
+

@@ -1,0 +1,24 @@
+@using ERP.Web.Controllers
+@{
+    ViewData["Title"] = "Tài liệu đã phát hành";
+    var rows = (List<DocTemplatesController.IssuedRow>)ViewBag.Rows;
+}
+<div class="mb-3"><a asp-action="Index" class="text-decoration-none"><i class="bi bi-arrow-left me-1"></i>Quay lại Mẫu Word</a></div>
+<div class="mb-4"><div class="text-uppercase small fw-semibold text-primary mb-1">Lưu trữ</div><h1 class="h3 mb-1">Tài liệu đã phát hành</h1>
+    <div class="text-muted">Mỗi lần tạo PDF / gửi email từ mẫu Word, hệ thống lưu lại bản đã phát hành để tải lại và biết đã gửi cho ai.</div></div>
+<div class="card border-0 shadow-sm"><div class="card-body p-0"><div class="table-responsive"><table class="table table-sm align-middle mb-0">
+    <thead><tr><th>Ngày</th><th>Mẫu</th><th>Chứng từ</th><th>Định dạng</th><th>Người tạo</th><th>Đã gửi email</th><th></th></tr></thead><tbody>
+    @foreach (var r in rows)
+    {
+        <tr>
+            <td class="text-nowrap">@r.CreatedAt.ToString("dd/MM/yyyy HH:mm")</td>
+            <td>@r.TemplateName<div class="small text-muted">@r.SourceLabel</div></td>
+            <td>@r.RecordNumber</td>
+            <td><span class="badge @(r.Format == "pdf" ? "text-bg-danger" : "text-bg-primary")">@r.Format.ToUpperInvariant()</span> <span class="small text-muted">@((r.Size / 1024.0).ToString("0.#")) KB</span></td>
+            <td>@r.By</td>
+            <td class="small">@if (r.EmailedTo != null) { <span>@r.EmailedTo</span><div class="text-muted">@r.EmailedAt?.ToString("dd/MM/yyyy HH:mm") · @r.EmailStatus</div> } else { <span class="text-muted">—</span> }</td>
+            <td class="text-end"><a asp-action="DownloadIssued" asp-route-id="@r.Id" class="btn btn-sm btn-outline-primary"><i class="bi bi-download"></i> Tải</a></td>
+        </tr>
+    }
+    @if (!rows.Any()) { <tr><td colspan="7" class="text-center text-muted py-5">Chưa có tài liệu nào được phát hành.</td></tr> }
+</tbody></table></div></div></div>

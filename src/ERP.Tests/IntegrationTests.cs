@@ -53,6 +53,7 @@ public class ErpFixture : IAsyncLifetime
             b.UseSetting("ConnectionStrings:ErpConnection", cs);
             b.UseSetting("Database:SeedOnStartup", "true");
             b.UseSetting("Database:SeedMesScenario", "false");
+            b.ConfigureServices(s => s.AddSingleton<ERP.Web.Services.IDocxPdfConverter, FakePdfConverter>());
         });
         _ = Factory.Server;   // khởi động ứng dụng → tạo database và nạp dữ liệu mẫu
     }
@@ -383,4 +384,12 @@ public class PlatformTests
         await c.GetStringAsync("/Executive/Data"); await c.GetStringAsync("/"); await c.GetStringAsync("/Alerts");
         Assert.True(sw.ElapsedMilliseconds < 8000, $"Dashboard + trang chủ + cảnh báo mất {sw.ElapsedMilliseconds} ms");
     }
+}
+
+/// <summary>Bộ chuyển PDF giả cho kiểm thử (máy chạy test không cài LibreOffice): trả về PDF tối giản chứa nguyên tệp Word.</summary>
+public sealed class FakePdfConverter : ERP.Web.Services.IDocxPdfConverter
+{
+    public bool IsAvailable => true;
+    public Task<byte[]> ConvertAsync(byte[] docx, CancellationToken ct = default) =>
+        Task.FromResult(System.Text.Encoding.ASCII.GetBytes("%PDF-1.4\n% fake\n").Concat(docx).ToArray());
 }

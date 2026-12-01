@@ -682,3 +682,13 @@ public class ScaleTicket
     [StringLength(300)] public string? Note { get; set; }
     public DateTime ReceivedAt { get; set; } = DateTime.Now;
 }
+
+/// <summary>Bố cục dashboard mặc định cho một vai trò (do Admin / Giám đốc đặt); người dùng chưa tự chỉnh sẽ thấy bố cục này.</summary>
+public class DashboardRoleLayout
+{
+    public int Id { get; set; }
+    [Required, StringLength(30)] public string Role { get; set; } = string.Empty;
+    [Required] public string LayoutJson { get; set; } = "{}";
+    public DateTime UpdatedAt { get; set; } = DateTime.Now;
+    public int? UpdatedById { get; set; }
+}

@@ -24,3 +24,12 @@
 .dw-table { font-size: .8rem; } .dw-table td, .dw-table th { padding: .25rem .4rem; }
 @media (max-width: 992px) { .dash-grid > .dash-w { grid-column: span 12 !important; } .dash-grid > .dash-w[data-w="3"], .dash-grid > .dash-w[data-w="4"] { grid-column: span 6 !important; } }
 @media (max-width: 576px) { .dash-grid > .dash-w { grid-column: span 12 !important; } }
+.dw-exp { border: 0; background: transparent; padding: 0 4px; color: inherit; opacity: .55; margin-left: auto; font-size: .9rem; } .dw-exp:hover { opacity: 1; color: #2563eb; }
+.dw-head .dw-exp + .dw-tools { margin-left: 0; }
+.dw-kpi a { color: inherit; text-decoration: none; } .dw-kpi a:hover { text-decoration: underline; }
+@media print {
+  .no-print, .dash-edit .dw-tools, #dash-bar, #dash .btn, #dash select, .dw-exp { display: none !important; }
+  #dash > .d-flex { display: none !important; }
+  .dash-grid { gap: 6px; } .dash-w { break-inside: avoid; outline: none !important; border: 1px solid #cbd5e1; }
+  .dw-body { overflow: visible; }
+}

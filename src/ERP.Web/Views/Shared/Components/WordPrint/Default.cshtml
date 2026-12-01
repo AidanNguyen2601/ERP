@@ -1,0 +1,18 @@
+@model ERP.Web.ViewComponents.WordPrintViewComponent.Vm
+<div class="dropdown d-inline-block no-print">
+    <button type="button" class="btn btn-sm btn-light border dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-file-earmark-word"></i> In / Xuất Word</button>
+    <div class="dropdown-menu p-2" style="min-width:280px">
+        @foreach (var t in Model.Templates)
+        {
+            <div class="px-2 small fw-semibold">@t.Name @if (t.IsDefault) { <span class="badge text-bg-primary">Mặc định</span> }</div>
+            <form asp-controller="DocTemplates" asp-action="CreateDocument" method="post" class="d-flex gap-1 px-2 pb-2">
+                <input type="hidden" name="templateId" value="@t.Id" /><input type="hidden" name="recordId" value="@Model.RecordId" />
+                <button name="format" value="docx" class="btn btn-sm btn-primary"><i class="bi bi-file-earmark-word"></i> Word</button>
+                <button name="format" value="pdf" class="btn btn-sm btn-danger" disabled="@(!Model.PdfAvailable)" title="@(Model.PdfAvailable ? "" : "Máy chủ chưa cài LibreOffice")"><i class="bi bi-file-earmark-pdf"></i> PDF</button>
+                <a asp-controller="DocTemplates" asp-action="Generate" asp-route-templateId="@t.Id" class="btn btn-sm btn-outline-secondary" title="Gửi email, xem tài liệu đã phát hành"><i class="bi bi-envelope"></i></a>
+            </form>
+        }
+        @if (!Model.Templates.Any()) { <div class="px-2 small text-muted">Chưa có mẫu Word cho loại chứng từ này.</div> }
+        @if (Model.CanManage) { <div class="dropdown-divider"></div><a class="dropdown-item small" asp-controller="DocTemplates" asp-action="Index" asp-route-sourceType="@Model.SourceType"><i class="bi bi-gear me-1"></i>Quản lý mẫu Word</a> }
+    </div>
+</div>

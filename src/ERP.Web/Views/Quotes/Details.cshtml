@@ -6,6 +6,7 @@
     <span class="badge @(Model.Status is QuoteStatus.Approved or QuoteStatus.Sent ? "bg-success" : Model.Status == QuoteStatus.PendingApproval ? "bg-warning text-dark" : "bg-secondary")">@Model.Status.GetDisplayName()</span>
     <span class="small text-muted">@Model.Customer?.Name · NVKD @Model.Salesperson?.FullName · hiệu lực đến @Model.ValidUntil.ToDate()</span>
     <span class="ms-auto"></span>
+    @await Component.InvokeAsync("WordPrint", new { sourceType = "SalesQuote", recordId = Model.Id })
     <a class="btn btn-sm btn-light" asp-action="Print" asp-route-id="@Model.Id" target="_blank"><i class="bi bi-printer"></i> In báo giá</a>
     @if (so != null) { <a class="btn btn-sm btn-light" asp-controller="SalesOrders" asp-action="Details" asp-route-id="@so.Id">Đơn bán @so.Number</a> }
     @if (can && Model.Status == QuoteStatus.Draft) { <a class="btn btn-sm btn-light" asp-action="Edit" asp-route-id="@Model.Id">Sửa</a> <form asp-action="Submit" asp-route-id="@Model.Id" method="post" class="d-inline"><button class="btn btn-sm btn-primary">Gửi duyệt</button></form> }

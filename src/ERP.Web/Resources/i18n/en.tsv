@@ -7306,3 +7306,155 @@ chờ xuất kho	awaiting issue
 Còn	Remaining
 mất kết nối	disconnected
 nghiêm trọng	critical
+Quay lại Mẫu Word	Back to Word templates
+Cấu hình động	Dynamic configuration
+Trường merge tùy chỉnh	Custom merge fields
+Tự định nghĩa thêm mã trường (ghép văn bản, công thức, tổng / đếm dòng chi tiết). Lưu xong là dùng ngay	Define your own fields (text concatenation, formulas, totals / row counts). Once saved, use right away
+trong mọi mẫu Word, không cần sửa code.	in any Word template, no code changes needed.
+Mọi loại chứng từ	All document types
+Tên mã (trong Word)	Code name (in Word)
+Chữ không dấu, số, _ hoặc . — dùng là	Letters without accents, digits, _ or . — used as
+Tên hiển thị	Display name
+Loại trường	Field type
+Văn bản / ghép trường	Text / field concatenation
+Công thức số học	Arithmetic formula
+Tổng một cột của bảng chi tiết	Sum of a detail-table column
+Đếm số dòng của bảng chi tiết	Count of detail-table rows
+Định dạng kết quả	Result format
+Biểu thức / nội dung	Expression / content
+Tính cho từng dòng của bảng (tùy chọn)	Compute per row of table (optional)
+Giá trị khi trống	Value when empty
+Thứ tự tính	Calculation order
+Thử trên bản ghi có sẵn	Try on an existing record
+Nạp bản ghi theo loại đã chọn	Load records for the selected type
+Lưu trường	Save field
+Hủy sửa	Cancel edit
+Trường đã cấu hình	Configured fields
+Tên / áp dụng	Name / applies to
+Biểu thức	Expression
+Cách viết biểu thức	How to write expressions
+Thêm trường mới	Add new field
+Sửa trường	Edit field
+Chọn loại chứng từ ở trên rồi bấm Lưu loại	Select a document type above first
+-- Chọn bản ghi --	-- Select a record --
+Chọn loại chứng từ (bấm “Nạp bản ghi…”) và một bản ghi để thử.	Select a document type (click “Load records…”) and a record to try.
+Xóa trường này? Mẫu Word đang dùng mã này sẽ giữ nguyên mã chưa thay.	Delete this field? Word templates using this code will keep the unreplaced code.
+Giữ nguyên	Keep as is
+Số nguyên (1.234)	Integer (1,234)
+Số 2 số lẻ (1.234,50)	2 decimals (1,234.50)
+Tiền (1.234 đ)	Money (1,234 đ)
+Ngày dd/MM/yyyy	Date dd/MM/yyyy
+CHỮ HOA	UPPERCASE
+chữ thường	lowercase
+Bằng chữ (tiếng Việt)	In words (Vietnamese)
+Cập nhật biểu mẫu khách hàng	Update customer template
+Bước 1 · Tải mẫu hiện tại về máy	Step 1 · Download the current template
+Mở tệp trong Microsoft Word, thêm các mã merge field vào đúng vị trí rồi lưu dưới định dạng DOCX.	Open the file in Microsoft Word, add merge field codes where needed and save as DOCX.
+Tải mẫu hiện tại (.docx)	Download current template (.docx)
+Tệp đang lưu:	Stored file:
+Bước 2 · Tra cứu mã merge field	Step 2 · Look up merge field codes
+Quay về trang Mẫu Word, chọn loại chứng từ và bản ghi để xem danh sách mã cùng dữ liệu mẫu trước khi chèn vào Word.	Go back to the Word templates page, choose a document type and record to see the codes with sample data before inserting them in Word.
+Xem merge field và dữ liệu	View merge fields and data
+Các mã merge field trong mẫu hiện tại	Merge field codes in the current template
+Chưa tìm thấy mã nào dạng	No codes found in the form
+hoặc MERGEFIELD. Hãy thêm mã vào Word rồi tải lên lại.	or MERGEFIELD. Add codes in Word and upload again.
+có sẵn	built-in
+tùy chỉnh	custom
+chưa nhận diện	unrecognised
+— mã chưa nhận diện có thể tạo ở	— unrecognised codes can be created under
+với đúng tên đó.	with that exact name.
+Chưa nhận diện – sẽ giữ nguyên khi tạo tài liệu	Unrecognised – kept as-is when generating
+Bước 3 · Tải bản DOCX đã chỉnh sửa lên	Step 3 · Upload the edited DOCX
+Chọn tệp DOCX đã sửa. Tệp mới sẽ thay nội dung mẫu hiện tại; tên mẫu và loại chứng từ được giữ nguyên. Tối đa 10 MB.	Choose the edited DOCX. The new file replaces the current template; name and document type stay the same. Max 10 MB.
+Lưu bản mẫu đã chỉnh sửa	Save edited template
+Chỉnh sửa mẫu Word	Edit Word template
+Tài liệu theo biểu mẫu khách hàng	Documents based on customer templates
+Mẫu Word & Merge Field	Word Templates & Merge Fields
+Tải mẫu DOCX lên, gắn trường dữ liệu ERP và tạo bản Word theo đúng bố cục khách hàng cung cấp.	Upload a DOCX template, attach ERP data fields and generate Word files in the customer's layout.
+Tra cứu merge field và dữ liệu chứng từ	Look up merge fields and document data
+Loại chứng từ / hồ sơ	Document / record type
+Bản ghi hiện có	Existing record
+Xem dữ liệu	View data
+Mã merge field	Merge field code
+Giá trị từ bản ghi đã chọn	Value from selected record
+Thêm mẫu khách hàng	Add customer template
+Loại hồ sơ / chứng từ	Record / document type
+Tệp biểu mẫu	Template file
+Lưu mẫu DOCX	Save DOCX template
+Chưa có tệp Word? Bắt đầu từ mẫu khởi tạo	No Word file yet? Start from a starter template
+Hệ thống sinh sẵn tệp Word chứa đầy đủ merge field của loại chứng từ. Tải về, chỉnh bố cục trong Word rồi tải lên lại.	The system generates a Word file containing all merge fields of the document type. Download it, adjust the layout in Word and upload it again.
+Tạo mẫu khởi tạo trong hệ thống	Create starter template in the system
+Tải tệp Word khởi tạo	Download starter Word file
+Chọn loại chứng từ trước.	Select a document type first.
+Biểu mẫu đã cấu hình	Configured templates
+Tải mẫu về sửa	Download to edit
+Thay mẫu đã sửa	Upload edited template
+Tạo Word	Generate Word
+Tệp hiện tại	Current file
+Hướng dẫn sử dụng	User guide
+Tài liệu đã phát hành	Issued documents
+Lưu trữ	Archive
+Mỗi lần tạo PDF / gửi email từ mẫu Word, hệ thống lưu lại bản đã phát hành để tải lại và biết đã gửi cho ai.	Each time a PDF is created or emailed from a Word template, the system keeps the issued copy so you can download it again and see who it was sent to.
+Mẫu	Template
+Người tạo	Created by
+Đã gửi email	Emailed
+Chưa có tài liệu nào được phát hành.	No documents have been issued yet.
+Tạo và tải Word	Generate and download Word
+Tạo và tải PDF	Generate and download PDF
+Máy chủ chưa cài LibreOffice	LibreOffice is not installed on the server
+Máy chủ chưa cài LibreOffice nên chưa xuất được PDF; vẫn gửi email được bản Word.	LibreOffice is not installed on the server so PDF export is unavailable; you can still email the Word version.
+Gửi tài liệu qua email	Send the document by email
+Người nhận (nhiều địa chỉ cách nhau bằng dấu phẩy)	Recipients (separate multiple addresses with commas)
+Để trống: tự lấy theo tên mẫu và số chứng từ	Leave blank to use the template name and document number
+Định dạng đính kèm	Attachment format
+Để trống: dùng nội dung mặc định	Leave blank to use the default message
+Gửi email	Send email
+Bản gửi được lưu ở “Tài liệu đã phát hành”, trạng thái gửi xem ở hộp thư đi.	The sent copy is kept under “Issued documents”; delivery status is in the outbox.
+Sinh tài liệu theo biểu mẫu	Generate documents from a template
+Chọn hồ sơ / chứng từ	Select record / document
+Chậm so với kế hoạch: thực tế {0}, kế hoạch {1}	Behind plan: actual {0}, planned {1}
+Quá hạn hoàn thành {0}, mới đạt {1}	Past due date {0}, only {1} done
+Quá kế hoạch {0}, mới đạt {1}	Past planned end {0}, only {1} done
+Dự kiến xong {0}, trễ hạn {1}	Expected finish {0}, later than due date {1}
+In / Xuất Word	Print / Export Word
+Chưa có mẫu Word cho loại chứng từ này.	No Word template for this document type yet.
+Quản lý mẫu Word	Manage Word templates
+Gửi email, xem tài liệu đã phát hành	Email, view issued documents
+Thư viện ảnh	Image library
+Thư viện ảnh mẫu Word	Word template image library
+Logo · chữ ký · con dấu	Logo · signature · stamp
+Thêm / thay ảnh	Add / replace image
+Tên ảnh (dùng trong Word)	Image name (used in Word)
+Trùng tên sẽ thay ảnh cũ.	A duplicate name replaces the old image.
+Tệp ảnh	Image file
+Lưu ảnh	Save image
+Ảnh đã tải lên	Uploaded images
+Xóa ảnh này? Mẫu Word còn dùng mã này sẽ giữ nguyên mã chưa thay.	Delete this image? Word templates still using this code will keep the unreplaced code.
+Chưa có ảnh nào.	No images yet.
+Lịch sử phiên bản	Version history
+Mỗi lần thay mẫu, bản cũ được lưu lại. Có thể tải về xem hoặc khôi phục (bản hiện tại cũng được giữ lại trong lịch sử).	Each time the template is replaced the old copy is kept. You can download or restore it (the current copy is also kept in the history).
+Chưa có phiên bản cũ – mẫu hiện tại là bản đầu tiên.	No earlier versions – the current template is the first.
+Lưu lúc	Saved at
+Khôi phục	Restore
+Khôi phục nội dung phiên bản này làm mẫu hiện tại?	Restore this version as the current template?
+Mẫu mặc định được dùng cho nút In / Xuất Word trên trang chi tiết	The default template is used by the Print / Export Word button on detail pages
+Ảnh trong thư viện	Image from the library
+Mã QR	QR code
+Chưa có ảnh này trong Thư viện ảnh	This image is not in the image library yet
+In / PDF	Print / PDF
+In hoặc lưu thành PDF	Print or save as PDF
+áp ngay cho mọi người	apply to everyone now
+Đặt mặc định vai trò	Set as role default
+Dùng bố cục hiện tại làm mặc định cho vai trò đã chọn	Use the current layout as the default for the selected role
+Bỏ	Remove
+Bỏ bố cục mặc định của vai trò đã chọn	Remove the default layout of the selected role
+Lọc theo xưởng / chuyền	Filter by workshop / line
+Tất cả xưởng được phép	All permitted workshops
+Ngưỡng màu (tùy chọn)	Colour thresholds (optional)
+Càng cao càng tốt	Higher is better
+Càng thấp càng tốt	Lower is better
+Vàng khi…	Amber at…
+Đỏ khi…	Red at…
+Càng cao càng tốt: dưới ngưỡng vàng → vàng, dưới ngưỡng đỏ → đỏ. Càng thấp càng tốt: vượt ngưỡng vàng → vàng, vượt ngưỡng đỏ → đỏ. Để trống để dùng màu tự động.	Higher is better: below the amber threshold → amber, below the red threshold → red. Lower is better: above the amber threshold → amber, above the red threshold → red. Leave blank for automatic colours.
+Mở trang đầy đủ	Open full page
+Xem chi tiết	View details

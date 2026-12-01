@@ -1,7 +1,7 @@
 (function () {
     'use strict';
     var root = document.getElementById('dash'); if (!root) return;
-    var layout = JSON.parse(root.dataset.layout), catalog = JSON.parse(root.dataset.catalog), presets = JSON.parse(root.dataset.presets);
+    var layout = JSON.parse(root.dataset.layout), catalog = JSON.parse(root.dataset.catalog), presets = JSON.parse(root.dataset.presets), workshops = JSON.parse(root.dataset.workshops || '[]');
     var grid = document.getElementById('dash-grid'), empty = document.getElementById('dash-empty'), editing = false, timer = null, dragId = null, editId = null;
     var token = (document.querySelector('meta[name=csrf-token]') || {}).content || '';
     var byKey = {}; catalog.forEach(function (c) { byKey[c.key] = c; });
@@ -49,9 +49,9 @@
         var legend = '<div class="dw-legend">' + d.series.map(function (s, i) { return '<span><i style="background:' + COLORS[i % 5] + '"></i>' + esc(s.name) + '</span>'; }).join('') + '</div>';
         return legend + '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;max-height:100%">' + svg + '</svg>';
     }
-    function tableHtml(cols, rows) {
+    function tableHtml(cols, rows, links) {
         return '<table class="table table-sm dw-table mb-0"><thead><tr>' + cols.map(function (c) { return '<th>' + esc(c) + '</th>'; }).join('') + '</tr></thead><tbody>' +
-            rows.map(function (r) { return '<tr>' + r.map(function (c, i) { return '<td' + (i === r.length - 1 && r.length > 1 && /^[\d.,\-–]/.test(c) ? ' class="text-end"' : '') + '>' + esc(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>';
+            rows.map(function (r, ri) { return '<tr>' + r.map(function (c, i) { return '<td' + (i === r.length - 1 && r.length > 1 && /^[\d.,\-–]/.test(c) ? ' class="text-end"' : '') + '>' + (i === 0 && links && links[ri] ? '<a href="' + esc(links[ri]) + '">' + esc(c) + '</a>' : esc(c)) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>';
     }
     function gaugeHtml(d) {
         var pct = Math.max(0, Math.min(1, d.value)), r = 52, c = Math.PI * r, off = c * (1 - pct);
@@ -64,10 +64,10 @@
     function render(w, d) {
         var mode = w.chart && w.chart !== 'auto' ? w.chart : null;
         switch (d.kind) {
-            case 'kpi': return '<div class="dw-kpi tone-' + esc(d.tone || '') + '">' + esc(d.value) + (d.delta != null ? ' <small>' + (d.delta >= 0 ? '▲' : '▼') + Math.abs(d.delta) + '%</small>' : '') + '</div>' + (d.sub ? '<div class="dw-sub">' + esc(d.sub) + '</div>' : '');
+            case 'kpi': return '<div class="dw-kpi tone-' + esc(d.tone || '') + '">' + link(d.url, esc(d.value)) + (d.delta != null ? ' <small>' + (d.delta >= 0 ? '▲' : '▼') + Math.abs(d.delta) + '%</small>' : '') + '</div>' + (d.sub ? '<div class="dw-sub">' + esc(d.sub) + '</div>' : '');
             case 'bars': return mode === 'table' ? tableHtml(['', ''], d.items.map(function (i) { return [i.label, i.text]; })) : barsHtml(d.items, d.tone);
             case 'multi': return mode === 'table' ? tableHtml([''].concat(d.series.map(function (s) { return s.name; })), d.labels.map(function (l, i) { return [l].concat(d.series.map(function (s) { return s.text[i]; })); })) : chartSvg(d, mode === 'bar' ? 'bar' : mode === 'line' ? 'line' : (d.labels.length > 14 ? 'line' : 'bar'));
-            case 'table': return mode === 'bar' && d.bars ? barsHtml(d.bars) : tableHtml(d.cols, d.rows);
+            case 'table': return mode === 'bar' && d.bars ? barsHtml(d.bars) : tableHtml(d.cols, d.rows, d.links);
             case 'list': return d.items.length ? '<ul class="dw-list">' + d.items.map(function (i) { return '<li class="' + esc(i.tone) + '">' + link(i.url, esc(i.text)) + (i.sub ? '<span class="sub">' + esc(i.sub) + '</span>' : '') + '</li>'; }).join('') + '</ul>' : '<div class="dw-sub">✓</div>';
             case 'gauge': return gaugeHtml(d);
             case 'tiles': return '<div class="dw-sub mb-2">' + [['running', 's1'], ['down', 's2'], ['waiting', 's3'], ['maintenance', 's4']].map(function (p) { return '<span class="me-3"><b>' + (d.summary[p[0]] || 0) + '</b> ' + p[0] + '</span>'; }).join('') + '</div>' +
@@ -75,10 +75,16 @@
         }
         return '';
     }
+    function qs(w, extra) {
+        var s = 'key=' + encodeURIComponent(w.key) + '&days=' + w.days + '&top=' + w.top + '&dir=' + (w.dir || 'high') + '&workshop=' + (w.workshop || 0);
+        if (w.warn != null) s += '&warn=' + w.warn;
+        if (w.bad != null) s += '&bad=' + w.bad;
+        return s + (extra || '');
+    }
     function load(w, el) {
         var body = el.querySelector('.dw-body'); var first = !body.dataset.ok;
         if (first) body.innerHTML = '<div class="dw-load">…</div>';
-        fetch(root.dataset.widgetUrl + '?key=' + encodeURIComponent(w.key) + '&days=' + w.days + '&top=' + w.top, { credentials: 'same-origin' })
+        fetch(root.dataset.widgetUrl + '?' + qs(w), { credentials: 'same-origin' })
             .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || r.statusText); return j; }); })
             .then(function (d) { body.innerHTML = render(w, d); body.dataset.ok = '1'; var h = el.querySelector('.dw-head a'); if (d.url && h) h.href = d.url; })
             .catch(function (e) { body.innerHTML = '<div class="dw-err">' + esc(e.message) + '</div>'; });
@@ -90,7 +96,7 @@
         layout.widgets.forEach(function (w) {
             var def = byKey[w.key]; if (!def) return;
             var el = document.createElement('div'); el.className = 'dash-w h' + w.h; el.style.gridColumn = 'span ' + w.w; el.dataset.id = w.id; el.dataset.w = w.w; el.draggable = editing;
-            el.innerHTML = '<div class="dw-head"><a href="' + esc(def.url || '#') + '">' + esc(w.title || def.title) + '</a><span class="dw-tools"><button data-a="narrow" title="Hẹp hơn">◀</button><button data-a="wide" title="Rộng hơn">▶</button><button data-a="opts" title="Tùy chọn">⚙</button><button data-a="del" title="Xóa">✕</button></span></div><div class="dw-body"></div>';
+            el.innerHTML = '<div class="dw-head"><a href="' + esc(def.url || '#') + '">' + esc(w.title || def.title) + '</a><button class="dw-exp" data-a="expand" title="Xem chi tiết">⤢</button><span class="dw-tools"><button data-a="narrow" title="Hẹp hơn">◀</button><button data-a="wide" title="Rộng hơn">▶</button><button data-a="opts" title="Tùy chọn">⚙</button><button data-a="del" title="Xóa">✕</button></span></div><div class="dw-body"></div>';
             grid.appendChild(el); load(w, el);
         });
     }
@@ -104,6 +110,7 @@
     grid.addEventListener('click', function (e) {
         var b = e.target.closest('button[data-a]'); if (!b) return; var el = b.closest('.dash-w'), w = find(el.dataset.id); if (!w) return;
         var a = b.dataset.a, i = WIDTHS.indexOf(w.w);
+        if (a === 'expand') { openDetail(w); return; }
         if (a === 'del') { layout.widgets = layout.widgets.filter(function (x) { return x !== w; }); save(); draw(); }
         else if (a === 'wide' && i < WIDTHS.length - 1) { w.w = WIDTHS[i + 1]; el.style.gridColumn = 'span ' + w.w; el.dataset.w = w.w; save(); }
         else if (a === 'narrow' && i > 0) { w.w = WIDTHS[i - 1]; el.style.gridColumn = 'span ' + w.w; el.dataset.w = w.w; save(); }
@@ -125,11 +132,15 @@
         editId = w.id; var def = byKey[w.key], o = def.opts || [];
         $('o-title').value = w.title || ''; $('o-title').placeholder = def.title; $('o-w').value = w.w; $('o-h').value = w.h; $('o-days').value = w.days; $('o-top').value = w.top; $('o-chart').value = w.chart;
         document.querySelector('.o-days').style.display = o.indexOf('days') >= 0 ? '' : 'none'; document.querySelector('.o-top').style.display = o.indexOf('top') >= 0 ? '' : 'none'; document.querySelector('.o-chart').style.display = o.indexOf('chart') >= 0 ? '' : 'none';
+        document.querySelector('.o-workshop').style.display = o.indexOf('workshop') >= 0 ? '' : 'none'; document.querySelector('.o-target').style.display = o.indexOf('target') >= 0 ? '' : 'none';
+        var ws = $('o-ws'); ws.innerHTML = '<option value="0">Tất cả xưởng được phép</option>' + workshops.map(function (x) { return '<option value="' + x.id + '">' + esc(x.label) + '</option>'; }).join(''); ws.value = String(w.workshop || 0);
+        $('o-dir').value = w.dir || 'high'; $('o-warn').value = w.warn != null ? w.warn : ''; $('o-bad').value = w.bad != null ? w.bad : '';
         modal('dash-opts').show();
     }
     $('o-ok').onclick = function () {
         var w = find(editId); if (!w) return;
-        w.title = $('o-title').value.trim() || null; w.w = +$('o-w').value; w.h = +$('o-h').value; w.days = +$('o-days').value; w.top = Math.max(3, Math.min(20, +$('o-top').value || 5)); w.chart = $('o-chart').value;
+        w.title = $('o-title').value.trim() || null; w.w = +$('o-w').value; w.h = +$('o-h').value; w.days = +$('o-days').value; w.top = Math.max(3, Math.min(20, +$('o-top').value || 5)); w.chart = $('o-chart').value; w.workshop = +$('o-ws').value || 0; w.dir = $('o-dir').value;
+        w.warn = $('o-warn').value === '' ? null : +$('o-warn').value; w.bad = $('o-bad').value === '' ? null : +$('o-bad').value;
         modal('dash-opts').hide(); save(); draw();
     };
 
@@ -148,7 +159,7 @@
     $('dash-list').addEventListener('click', function (e) {
         var b = e.target.closest('[data-add]'); if (!b) return; var c = byKey[b.dataset.add];
         if (layout.widgets.length >= 40) { alert('Tối đa 40 widget'); return; }
-        layout.widgets.push({ id: uid(), key: c.key, w: c.w, h: 1, title: null, days: 30, top: 5, chart: 'auto' }); save(); draw(); renderCatalog();
+        layout.widgets.push({ id: uid(), key: c.key, w: c.w, h: 1, title: null, days: 30, top: 5, chart: 'auto', dir: 'high', workshop: 0 }); save(); draw(); renderCatalog();
     });
     $('dash-q').oninput = renderCatalog;
     $('dash-add').onclick = function () { $('dash-q').value = ''; renderCatalog(); modal('dash-catalog').show(); };
@@ -162,6 +173,43 @@
     $('dash-done').onclick = function () { setEdit(false); };
     $('dash-reload').onclick = reload;
     $('dash-refresh').onchange = function () { layout.refresh = +this.value; save(); schedule(); };
+
+    // ---------- xem chi tiết (drill-down)
+    var ddW = null;
+    function detailHtml(w, d) {
+        if (d.kind === 'kpi' || d.kind === 'gauge' || d.kind === 'tiles') return render(w, d);
+        if (d.kind === 'bars') return '<div class="row g-3"><div class="col-lg-6">' + barsHtml(d.items, d.tone) + '</div><div class="col-lg-6">' + tableHtml(['', ''], d.items.map(function (i) { return [i.label, i.text]; })) + '</div></div>';
+        if (d.kind === 'multi') return '<div class="row g-3"><div class="col-lg-6">' + chartSvg(d, d.labels.length > 14 ? 'line' : 'bar') + '</div><div class="col-lg-6">' + tableHtml([''].concat(d.series.map(function (s) { return s.name; })), d.labels.map(function (l, i) { return [l].concat(d.series.map(function (s) { return s.text[i]; })); })) + '</div></div>';
+        if (d.kind === 'list') return d.items.length ? '<table class="table table-sm dw-table mb-0"><tbody>' + d.items.map(function (i) { return '<tr class="tone-' + esc(i.tone) + '"><td>' + link(i.url, esc(i.text)) + '</td><td class="text-muted">' + esc(i.sub || '') + '</td></tr>'; }).join('') + '</tbody></table>' : '<div class="dw-sub">✓</div>';
+        return render(w, d);
+    }
+    function loadDetail() {
+        var w = ddW, body = $('dd-body'); body.innerHTML = '<div class="dw-load">…</div>';
+        var ex = JSON.parse(JSON.stringify(w)); ex.days = +$('dd-days').value; ex.top = 100;
+        fetch(root.dataset.widgetUrl + '?' + qs(ex, '&expand=true'), { credentials: 'same-origin' })
+            .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || r.statusText); return j; }); })
+            .then(function (d) { body.innerHTML = detailHtml(ex, d); if (d.url) $('dd-open').href = d.url; })
+            .catch(function (e) { body.innerHTML = '<div class="dw-err">' + esc(e.message) + '</div>'; });
+    }
+    function openDetail(w) {
+        ddW = w; var def = byKey[w.key]; $('dd-title').textContent = w.title || def.title; $('dd-open').href = def.url || '#'; $('dd-days').value = String(w.days);
+        $('dd-days').style.display = (def.opts || []).indexOf('days') >= 0 ? '' : 'none'; loadDetail(); modal('dash-detail').show();
+    }
+    $('dd-days').onchange = loadDetail;
+
+    // ---------- bố cục mặc định theo vai trò (Admin / Giám đốc) và in
+    if ($('dash-share')) {
+        $('dash-role-set').onclick = function () {
+            var role = $('dash-role').value, apply = $('dash-role-apply').checked;
+            if (!confirm(apply ? 'Đặt bố cục hiện tại làm mặc định và GHI ĐÈ bố cục cá nhân của mọi người dùng vai trò này?' : 'Đặt bố cục hiện tại làm mặc định cho vai trò này (người đã tự chỉnh vẫn giữ bố cục riêng)?')) return;
+            post(root.dataset.roleUrl + '?role=' + encodeURIComponent(role) + '&apply=' + apply).then(function (j) { alert('Đã đặt mặc định cho vai trò.' + (j.affected ? ' Đã áp cho ' + j.affected + ' người dùng.' : '')); var o = $('dash-role').selectedOptions[0]; if (o.text.indexOf('★') < 0) o.text += ' ★'; }).catch(function (e) { alert(e.message); });
+        };
+        $('dash-role-clear').onclick = function () {
+            var role = $('dash-role').value; if (!confirm('Bỏ bố cục mặc định của vai trò này?')) return;
+            post(root.dataset.roleClearUrl + '?role=' + encodeURIComponent(role)).then(function () { var o = $('dash-role').selectedOptions[0]; o.text = o.text.replace(' ★', ''); }).catch(function (e) { alert(e.message); });
+        };
+    }
+    $('dash-print').onclick = function () { setEdit(false); window.print(); };
 
     draw(); schedule(); $('dash-updated').textContent = new Date().toLocaleTimeString();
 })();

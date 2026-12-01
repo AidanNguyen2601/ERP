@@ -2,6 +2,8 @@
 
 Hệ thống quản lý nguồn lực doanh nghiệp (ERP) cơ bản cho doanh nghiệp vừa và nhỏ **sản xuất + thương mại**, hạch toán theo Thông tư 200/2014/TT-BTC (rút gọn). Gồm 10 phân hệ, mọi nghiệp vụ tự sinh bút toán vào sổ cái nên kho, công nợ và báo cáo tài chính luôn khớp nhau.
 
+> **Hướng dẫn người dùng:** [docs/HUONG_DAN_SU_DUNG.md](docs/HUONG_DAN_SU_DUNG.md) — đăng nhập, quy trình nghiệp vụ và phân hệ theo vai trò.
+
 ```
 Mua hàng ──► Nhận hàng (Kho: Nợ 15x / Có 331) ──► Hóa đơn mua (Nợ 1331 / Có 331) ──► Phiếu chi (Nợ 331 / Có 112)
 Sản xuất ──► Xuất NVL (Nợ 154 / Có 152) ──► Kết chuyển NC, SXC (Nợ 154 / Có 622, 627) ──► Nhập thành phẩm (Nợ 155 / Có 154)
