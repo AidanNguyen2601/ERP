@@ -1,0 +1,14 @@
+@{ var c = ViewContext.RouteData.Values["controller"]?.ToString(); var a = ViewContext.RouteData.Values["action"]?.ToString(); string On(params string[] acts) => c == "Receivables" && acts.Contains(a) ? "active" : ""; }
+<div class="subnav">
+    <a asp-controller="Debts" asp-action="Index" asp-route-kind="ar">Công nợ phải thu</a>
+    <a class="@On("Transactions")" asp-controller="Receivables" asp-action="Transactions">Quản lý giao dịch</a>
+    <a class="@On("Adjustments", "AdjustCreate")" asp-controller="Receivables" asp-action="Adjustments">Tăng / giảm công nợ</a>
+    <a class="@On("Advances", "Apply")" asp-controller="Receivables" asp-action="Advances">Khách hàng trả trước & cấn trừ</a>
+    <a asp-controller="Cash" asp-action="Create" asp-route-type="Receipt">Thu tiền</a>
+    <a asp-controller="Offsets" asp-action="Index">Bù trừ phải thu – phải trả</a>
+    <a class="@On("Summary")" asp-controller="Receivables" asp-action="Summary">Tổng hợp công nợ</a>
+    <a class="@On("Ledger")" asp-controller="Receivables" asp-action="Ledger">Sổ chi tiết khách hàng</a>
+    <a class="@On("ByAccount")" asp-controller="Receivables" asp-action="ByAccount">Theo tài khoản</a>
+    <a class="@On("AgingDetail")" asp-controller="Receivables" asp-action="AgingDetail">Theo tuổi nợ</a>
+    <a class="@On("SalesInvoiceList")" asp-controller="Receivables" asp-action="SalesInvoiceList">Bảng kê hóa đơn bán ra</a>
+</div>

@@ -36,11 +36,12 @@ public class CashController : ErpControllerBase
     }
 
     [Authorize(Roles = AppRoles.Accounting)]
-    public async Task<IActionResult> Create(CashVoucherType type = CashVoucherType.Receipt, int? partnerId = null, int? invoiceId = null)
+    public async Task<IActionResult> Create(CashVoucherType type = CashVoucherType.Receipt, int? partnerId = null, int? invoiceId = null, bool advance = false, int? salesOrderId = null)
     {
         var f = new CashVoucherForm
         {
-            Type = type, PartnerId = partnerId, InvoiceId = invoiceId,
+            Type = type, PartnerId = partnerId, InvoiceId = invoiceId, Advance = (advance || salesOrderId != null) && type == CashVoucherType.Receipt, Description = advance && type == CashVoucherType.Receipt ? "Khách hàng trả trước" : "",
+            SalesOrderId = type == CashVoucherType.Receipt ? salesOrderId : null,
             Purpose = type == CashVoucherType.Receipt ? CashPurpose.CustomerReceipt : type == CashVoucherType.Payment ? CashPurpose.VendorPayment : CashPurpose.Internal,
             CashAccountId = (await Db.CashAccounts.Where(c => c.Type == CashAccountType.Bank).OrderBy(c => c.Id).FirstOrDefaultAsync())?.Id
         };
@@ -48,6 +49,10 @@ public class CashController : ErpControllerBase
         {
             f.PartnerId = inv.PartnerId; f.Amount = inv.Outstanding;
             f.Description = (type == CashVoucherType.Receipt ? "Thu tiền" : "Thanh toán") + $" HĐ {inv.Series} {inv.InvoiceNo} – {inv.Partner?.Name}";
+        }
+        if (f.SalesOrderId != null && await Db.SalesOrders.FindAsync(f.SalesOrderId) is { } so)
+        {
+            f.PartnerId = so.CustomerId; f.Description = $"Khách hàng đặt cọc đơn bán {so.Number}";
         }
         await LoadAsync(f);
         return View("Form", f);
@@ -165,6 +170,10 @@ public class CashController : ErpControllerBase
         var dir = f.Type == CashVoucherType.Receipt ? InvoiceDirection.Sales : InvoiceDirection.Purchase;
         ViewBag.OpenInvoices = await Db.Invoices.Include(i => i.Partner)
             .Where(i => i.Direction == dir && i.Status == InvoiceStatus.Issued && i.PaidAmount < i.Total).OrderBy(i => i.DueDate).ToListAsync();
+        ViewBag.OpenOrders = f.Type == CashVoucherType.Receipt
+            ? (await Db.SalesOrders.Where(o => o.Status != SoStatus.Cancelled && o.Status != SoStatus.Completed && o.Status != SoStatus.Draft || o.Id == f.SalesOrderId).OrderByDescending(o => o.Date).Take(300).Select(o => new { o.Id, o.Number, o.CustomerId, o.Total }).ToListAsync())
+                .Select(o => (o.Id, o.Number, o.CustomerId, o.Total)).ToList()
+            : new List<(int Id, string Number, int? CustomerId, decimal Total)>();
         var bal = new Dictionary<int, decimal>();
         foreach (var a in await Db.CashAccounts.Include(c => c.Account).ToListAsync()) bal[a.Id] = await _cash.BalanceAsync(a);
         ViewBag.Balances = bal;

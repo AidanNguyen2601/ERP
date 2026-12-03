@@ -1,0 +1,38 @@
+@model List<ERP.Web.Services.UnappliedReceipt>
+@{
+    ViewData["Title"] = "Khách hàng trả trước & cấn trừ";
+    var customers = (List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)ViewBag.Customers; bool canEdit = ViewBag.CanEdit;
+    var credit = (List<(string Name, int PartnerId, decimal Amount)>)ViewBag.CreditBalances;
+    var deposits = (List<ERP.Web.Services.OrderDeposit>)ViewBag.Deposits;
+    string Money(ERP.Web.Models.Entities.CashVoucher v, decimal x) => v.IsForeign ? x.ToString("N2") + " " + v.CurrencyCode : x.ToMoney();
+}
+<partial name="_ArNav" />
+<div class="alert alert-info small">Tiền khách hàng trả trước (hoặc thu thừa) là số dư Có trên TK 131. Khi có hóa đơn mới, dùng <b>Cấn trừ</b> để ghép số tiền này vào hóa đơn — công nợ từng hóa đơn giảm tương ứng. Tiền VND không phát sinh bút toán mới; tiền ngoại tệ cấn trừ vào hóa đơn cùng loại tiền, chênh lệch tỷ giá ghi vào 515 / 635. Ghi nhận tiền trả trước bằng phiếu thu với tùy chọn “Khách hàng trả trước”, hoặc gắn với một đơn bán để đặt cọc theo đơn.</div>
+<form method="get" class="d-flex gap-2 align-items-end mb-3"><select name="partnerId" class="form-select form-select-sm w-auto"><option value="">Tất cả khách hàng</option>@foreach (var c in customers) { <option value="@c.Value" selected="@c.Selected">@c.Text</option> }</select><button class="btn btn-sm btn-primary">Lọc</button>
+    @if (canEdit) { <a class="btn btn-sm btn-outline-primary ms-auto" asp-controller="Cash" asp-action="Create" asp-route-type="Receipt" asp-route-advance="true"><i class="bi bi-plus-lg"></i> Ghi nhận khách hàng trả trước</a> }</form>
+<div class="row g-3">
+    <div class="col-lg-8"><div class="card"><div class="card-header">Phiếu thu chưa cấn trừ hết</div><div class="card-body p-0"><table class="table table-sm align-middle mb-0">
+        <thead><tr><th>Ngày</th><th>Số phiếu</th><th>Khách hàng</th><th>Đơn bán đặt cọc</th><th>Diễn giải</th><th class="num">Số tiền thu</th><th class="num">Đã cấn trừ</th><th class="num">Còn trả trước</th><th></th></tr></thead><tbody>
+        @foreach (var r in Model)
+        {
+            <tr><td>@r.Voucher.Date.ToString("dd/MM/yyyy")</td><td><a asp-controller="Cash" asp-action="Details" asp-route-id="@r.Voucher.Id">@r.Voucher.Number</a></td><td class="small">@r.Voucher.Partner?.Name</td>
+                <td class="small">@if (r.Order != null) { <a asp-controller="SalesOrders" asp-action="Details" asp-route-id="@r.Order.Id">@r.Order.Number</a> }</td><td class="small">@r.Voucher.Description</td>
+                <td class="num">@Money(r.Voucher, r.Total)</td><td class="num">@Money(r.Voucher, r.Applied)</td><td class="num fw-semibold">@Money(r.Voucher, r.Unapplied)</td><td class="text-end">@if (canEdit) { <a class="btn btn-sm btn-primary" asp-action="Apply" asp-route-id="@r.Voucher.Id">Cấn trừ</a> }</td></tr>
+        }
+        @if (!Model.Any()) { <tr><td colspan="9" class="text-center text-muted py-4">Không có khoản khách hàng trả trước nào chưa cấn trừ.</td></tr> }
+        </tbody>
+        <tfoot>
+            @foreach (var g in Model.GroupBy(r => r.Voucher.CurrencyCode).OrderBy(g => g.Key != "VND").ThenBy(g => g.Key))
+            { <tr class="fw-bold"><td colspan="7">Cộng @g.Key</td><td class="num">@(g.Key == "VND" ? g.Sum(r => r.Unapplied).ToMoney() : g.Sum(r => r.Unapplied).ToString("N2") + " " + g.Key)</td><td></td></tr> }
+        </tfoot></table></div></div>
+        <div class="card mt-3"><div class="card-header">Đặt cọc theo đơn bán</div><div class="card-body p-0"><table class="table table-sm align-middle mb-0">
+            <thead><tr><th>Đơn bán</th><th>Khách hàng</th><th>Trạng thái</th><th class="num">Giá trị đơn</th><th class="num">Đã nhận cọc</th><th class="num">Đã cấn trừ</th><th class="num">Còn cọc</th></tr></thead><tbody>
+            @foreach (var d in deposits)
+            { <tr><td><a asp-controller="SalesOrders" asp-action="Details" asp-route-id="@d.Order.Id">@d.Order.Number</a></td><td class="small">@d.Order.Customer?.Name</td><td class="small">@d.Order.Status.GetDisplayName()</td><td class="num">@d.Order.Total.ToMoney()</td><td class="num">@d.Received.ToMoney()</td><td class="num">@d.Applied.ToMoney()</td><td class="num fw-semibold">@d.Remaining.ToMoney()</td></tr> }
+            @if (!deposits.Any()) { <tr><td colspan="7" class="text-center text-muted py-3">Chưa có khoản đặt cọc nào theo đơn bán. Mở đơn bán và chọn “Nhận tiền đặt cọc”.</td></tr> }
+            </tbody></table></div></div></div>
+    <div class="col-lg-4"><div class="card"><div class="card-header">Số dư Có trên TK 131 theo khách hàng</div><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off"><tbody>
+        @foreach (var c in credit) { <tr><td class="small"><a asp-controller="Debts" asp-action="Statement" asp-route-id="@c.PartnerId" asp-route-kind="ar">@c.Name</a></td><td class="num">@c.Amount.ToMoney()</td></tr> }
+        @if (!credit.Any()) { <tr><td class="text-muted small p-3">Không có khách hàng nào dư Có.</td></tr> }
+        </tbody></table></div></div></div>
+</div>

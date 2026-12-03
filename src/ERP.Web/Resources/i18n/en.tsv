@@ -7594,3 +7594,108 @@ Tách đối ứng cho	Counter-account split for
 Chi phí trả trước / phân bổ khác	Prepaid expenses / other allocations
 Doanh thu chưa thực hiện	Unearned revenue
 Khấu trừ thuế	Tax offset
+Danh sách khách hàng	Customer list
+Quản lý giao dịch phải thu	Receivable transaction management
+Tăng / giảm công nợ phải thu	Receivable increase / decrease
+Khách hàng trả trước & cấn trừ	Customer prepayment & offset
+Báo cáo tổng hợp công nợ phải thu	Receivables summary report
+Sổ chi tiết công nợ phải thu khách hàng	Customer receivable ledger
+Sổ chi tiết công nợ khách hàng nhóm theo tài khoản	Customer receivable ledger grouped by account
+Sổ chi tiết công nợ phải thu theo tuổi nợ	Receivable ledger by aging
+Bảng kê hóa đơn, chứng từ hàng hóa, dịch vụ bán ra	Sales invoice and document listing
+Lập chứng từ tăng / giảm công nợ phải thu	Create receivable increase / decrease voucher
+Giảm công nợ phải thu	Decrease receivable
+Tăng công nợ phải thu	Increase receivable
+-- Chọn khách hàng --	-- Select a customer --
+-- Chọn tài khoản --	-- Select an account --
+Giảm: thường dùng 5211/5213 (giảm giá, chiết khấu), 6428 (xóa nợ), 2293 (dự phòng nợ phải thu khó đòi). Tăng: 5113, 711, 338…	Decrease: usually 5211/5213 (discounts), 6428 (write-off), 2293 (bad-debt allowance). Increase: 5113, 711, 338…
+-- Không gắn hóa đơn (giảm chung công nợ) --	-- Not linked to an invoice (general decrease) --
+Chỉ khi giảm công nợ: số tiền được trừ vào số còn nợ của hóa đơn đã chọn.	Decrease only: the amount is deducted from the outstanding balance of the selected invoice.
+Ghi nhận thay đổi công nợ khách hàng không qua hóa đơn:	Records changes to customer receivables without an invoice:
+tăng	increase
+(Nợ 131 / Có TK đối ứng) khi ghi nhận thêm khoản phải thu;	(Dr 131 / Cr counter account) when an extra receivable is recognised;
+giảm	decrease
+(Nợ TK đối ứng / Có 131) khi chiết khấu thanh toán, xóa nợ, xử lý dự phòng, điều chỉnh số dư. Giảm có thể gắn với một hóa đơn để trừ số còn nợ của hóa đơn đó.	(Dr counter account / Cr 131) for settlement discounts, write-offs, allowance handling or balance adjustments. A decrease can be linked to an invoice to reduce that invoice's outstanding amount.
+Tất cả khách hàng	All customers
++ Tăng công nợ	+ Increase receivable
++ Giảm công nợ	+ Decrease receivable
+Chưa có giao dịch tăng / giảm công nợ trong khoảng ngày này.	No receivable increase / decrease in this date range.
+Hủy chứng từ và đảo bút toán?	Cancel the voucher and reverse the entry?
+Tiền khách hàng trả trước (hoặc thu thừa) là số dư Có trên TK 131. Khi có hóa đơn mới, dùng	Customer prepayments (or overpayments) are credit balances on A/C 131. When a new invoice is issued, use
+Cấn trừ	Offset
+để ghép số tiền này vào hóa đơn — công nợ từng hóa đơn giảm tương ứng, không phát sinh bút toán mới. Ghi nhận tiền trả trước bằng phiếu thu với tùy chọn “Khách hàng trả trước”.	to match this amount to the invoice — each invoice's receivable decreases accordingly and no new entry is posted. Record prepayments with a receipt using the “Customer prepayment” option.
+Ghi nhận khách hàng trả trước	Record customer prepayment
+Phiếu thu chưa cấn trừ hết	Receipts not fully offset
+Số tiền thu	Amount received
+Đã cấn trừ	Offset
+Còn trả trước	Prepaid balance
+Không có khoản khách hàng trả trước nào chưa cấn trừ.	No customer prepayment is waiting to be offset.
+Số dư Có trên TK 131 theo khách hàng	Credit balance on A/C 131 by customer
+Không có khách hàng nào dư Có.	No customer has a credit balance.
+Tổng hợp theo khách hàng	Summary by customer
+SỔ CHI TIẾT CÔNG NỢ PHẢI THU THEO TUỔI NỢ	RECEIVABLE LEDGER BY AGING
+Không có hóa đơn còn nợ.	No outstanding invoices.
+Cấn trừ phiếu thu	Offset receipt
+Khách hàng không có hóa đơn nào còn nợ.	The customer has no outstanding invoices.
+Tự điền theo hạn thanh toán	Auto-fill by due date
+Tổng cấn trừ:	Total offset:
+Cấn trừ tiền trả trước	Offset prepayment
+SỔ CHI TIẾT CÔNG NỢ KHÁCH HÀNG NHÓM THEO TÀI KHOẢN	CUSTOMER RECEIVABLE LEDGER GROUPED BY ACCOUNT
+Mã KH	Cust. code
+Tên khách hàng	Customer name
+Cộng tài khoản	Total for account
+Không có phát sinh hoặc số dư công nợ phải thu trong kỳ.	No movement or receivable balance in the period.
+Tổng cộng dư cuối kỳ:	Total closing balance:
+Xem sổ chi tiết	View ledger
+Khách hàng có số dư công nợ	Customers with a receivable balance
+Số dư hiện tại (131)	Current balance (131)
+Chưa có khách hàng nào có số dư công nợ.	No customer has a receivable balance yet.
+Bảng kê thuế GTGT tháng	Monthly VAT listing
+BẢNG KÊ HÓA ĐƠN, CHỨNG TỪ HÀNG HÓA, DỊCH VỤ BÁN RA	SALES INVOICE AND DOCUMENT LISTING
+(Mẫu 01-1/GTGT) · Từ ngày	(Form 01-1/GTGT) · From
+Hàng hóa, dịch vụ chịu thuế suất	Goods and services at tax rate
+Cộng thuế suất	Total tax rate
+Không có hóa đơn bán ra đã phát hành trong kỳ.	No sales invoices issued in the period.
+Tổng doanh thu hàng hóa, dịch vụ bán ra	Total sales revenue of goods and services
+BÁO CÁO TỔNG HỢP CÔNG NỢ PHẢI THU	RECEIVABLES SUMMARY REPORT
+Giao dịch	Transactions
+Loại giao dịch	Transaction type
++ Tăng / giảm công nợ	+ Increase / decrease receivable
++ Khách hàng trả trước	+ Customer prepayment
+Giảm / đã thu (Có)	Decrease / collected (Cr)
+Không có giao dịch phải thu trong điều kiện lọc.	No receivable transactions match the filter.
+Chỉ hiển thị 1.500 dòng mới nhất – thu hẹp khoảng ngày hoặc chọn khách hàng.	Only the latest 1,500 lines are shown – narrow the date range or choose a customer.
+Quản lý giao dịch	Transaction management
+Tăng / giảm công nợ	Increase / decrease receivable
+Bù trừ phải thu – phải trả	Receivable–payable offset
+Sổ chi tiết khách hàng	Customer ledger
+Theo tài khoản	By account
+Theo tuổi nợ	By aging
+Bảng kê hóa đơn bán ra	Sales invoice listing
+Ghi nhận tiền khách hàng trả trước: giữ thành số dư Có của TK 131, cấn trừ vào hóa đơn sau ở Phải thu → Khách hàng trả trước.	Records a customer prepayment: kept as a credit balance on A/C 131, offset against later invoices under Receivables → Customer prepayment.
+Trả trước & cấn trừ	Prepayment & offset
+Báo cáo phải thu	Receivables reports
+Khách hàng trả trước (không cấn trừ hóa đơn)	Customer prepayment (no invoice offset)
+Hóa đơn bán hàng	Sales invoice
+Khách hàng trả trước	Customer prepayment
+Điều chỉnh giảm / hàng bán trả lại	Credit note / sales return
+Cấn trừ / bù trừ công nợ	Offset / netting
+Đánh giá lại tỷ giá	FX revaluation
+Khác (số dư đầu kỳ, đánh giá tỷ giá, chứng từ kế toán)	Other (opening balances, FX revaluation, journal vouchers)
+Đơn bán đặt cọc	Deposit sales order
+Đặt cọc theo đơn bán	Sales order deposits
+Giá trị đơn	Order value
+Đã nhận cọc	Deposit received
+Còn cọc	Deposit left
+Chưa có khoản đặt cọc nào theo đơn bán. Mở đơn bán và chọn “Nhận tiền đặt cọc”.	No sales-order deposits yet. Open a sales order and choose “Receive deposit”.
+Cộng VND	Total VND
+để ghép số tiền này vào hóa đơn — công nợ từng hóa đơn giảm tương ứng. Tiền VND không phát sinh bút toán mới; tiền ngoại tệ cấn trừ vào hóa đơn cùng loại tiền, chênh lệch tỷ giá ghi vào 515 / 635. Ghi nhận tiền trả trước bằng phiếu thu với tùy chọn “Khách hàng trả trước”, hoặc gắn với một đơn bán để đặt cọc theo đơn.	to match this amount to the invoice — each invoice's receivable decreases accordingly. VND receipts post no new entry; foreign-currency receipts are applied to invoices of the same currency and the exchange difference is posted to 515 / 635. Record prepayments with a receipt using the “Customer prepayment” option, or link it to a sales order to take a deposit per order.
+Tự điền (đơn đặt cọc trước, rồi theo hạn thanh toán)	Auto-fill (deposit order first, then by due date)
+Đặt cọc cho đơn bán	Deposit for sales order
+-- Không gắn đơn bán --	-- Not linked to a sales order --
+Đặt cọc theo đơn bán: tiền giữ thành số dư Có TK 131, cấn trừ vào hóa đơn của đơn khi xuất hóa đơn.	Sales order deposit: kept as a credit balance on A/C 131 and applied to the order's invoices when they are issued.
+Nhận tiền đặt cọc	Receive deposit
+Đặt cọc của đơn bán	Sales order deposits received
+Cấn trừ vào hóa đơn	Apply to invoices
+Đặt cọc đơn bán:	Order deposit:
+Xem đơn bán	View sales order

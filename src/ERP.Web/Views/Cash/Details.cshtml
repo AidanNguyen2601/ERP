@@ -28,6 +28,7 @@ else if (Model.Status == DocStatus.Cancelled && Model.Type == CashVoucherType.Pa
     <table class="table table-borderless table-sm">
         <tr><td style="width:220px">Họ tên người @(Model.Type == CashVoucherType.Receipt ? "nộp" : "nhận") tiền:</td><td>@Model.PayerPayee</td></tr>
         <tr><td>Đơn vị:</td><td>@Model.Partner?.Name</td></tr>
+        @if (Model.SalesOrderId != null) { <tr><td>Đặt cọc đơn bán:</td><td><a asp-controller="SalesOrders" asp-action="Details" asp-route-id="@Model.SalesOrderId">Xem đơn bán</a></td></tr> }
         <tr><td>Lý do:</td><td>@Model.Description</td></tr>
         <tr><td>Quỹ / tài khoản:</td><td>@Model.CashAccount?.Name (TK @Model.CashAccount?.Account?.Code)@(Model.ToCashAccount != null ? " → " + Model.ToCashAccount.Name : "")</td></tr>
         <tr><td>Số tiền:</td><td class="fw-bold fs-5">@Model.Amount.ToMoney() đồng</td></tr>

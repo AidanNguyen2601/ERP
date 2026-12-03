@@ -94,6 +94,7 @@ public class ErpDbContext : DbContext
     public DbSet<PostingRuleCondition> PostingRuleConditions => Set<PostingRuleCondition>();
     public DbSet<PostingRuleHistory> PostingRuleHistories => Set<PostingRuleHistory>();
     public DbSet<JournalLineCounter> JournalLineCounters => Set<JournalLineCounter>();
+    public DbSet<ReceivableAdjustment> ReceivableAdjustments => Set<ReceivableAdjustment>();
     public DbSet<DashboardRoleLayout> DashboardRoleLayouts => Set<DashboardRoleLayout>();
     public DbSet<WordIssuedDocument> WordIssuedDocuments => Set<WordIssuedDocument>();
     public DbSet<WordTemplateVersion> WordTemplateVersions => Set<WordTemplateVersion>();
@@ -473,6 +474,8 @@ public class ErpDbContext : DbContext
         modelBuilder.Entity<PostingRuleHistory>().HasIndex(x => x.At);
         modelBuilder.Entity<JournalLineCounter>().HasIndex(x => x.JournalLineId);
         modelBuilder.Entity<JournalLineCounter>().HasIndex(x => x.JournalEntryId);
+        modelBuilder.Entity<ReceivableAdjustment>().HasIndex(x => x.Number).IsUnique();
+        modelBuilder.Entity<ReceivableAdjustment>().HasIndex(x => new { x.PartnerId, x.Date });
         modelBuilder.Entity<DashboardRoleLayout>().HasIndex(x => x.Role).IsUnique();
         modelBuilder.Entity<PostingRule>().HasIndex(x => x.Key).IsUnique();
         modelBuilder.Entity<QcPlan>().HasIndex(x => x.Code).IsUnique();

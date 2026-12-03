@@ -1,0 +1,16 @@
+@model List<(ERP.Web.Models.Entities.Partner Partner, decimal Balance)>
+@{
+    ViewData["Title"] = "Sổ chi tiết công nợ phải thu khách hàng";
+    DateTime f = ViewBag.From, t = ViewBag.To; var customers = (List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)ViewBag.Customers;
+}
+<partial name="_ArNav" />
+<form method="get" class="row g-2 align-items-end mb-3">
+    <div class="col-md-5"><label class="form-label small mb-0">Khách hàng</label><select name="partnerId" class="form-select form-select-sm"><option value="">-- Chọn khách hàng --</option>@foreach (var c in customers) { <option value="@c.Value">@c.Text</option> }</select></div>
+    <div class="col-md-2"><label class="form-label small mb-0">Từ ngày</label><input type="date" name="from" value="@f.Iso()" class="form-control form-control-sm" /></div>
+    <div class="col-md-2"><label class="form-label small mb-0">Đến ngày</label><input type="date" name="to" value="@t.Iso()" class="form-control form-control-sm" /></div>
+    <div class="col-md-2 d-grid"><button class="btn btn-sm btn-primary"><i class="bi bi-journal-text"></i> Xem sổ chi tiết</button></div>
+</form>
+<div class="card"><div class="card-header">Khách hàng có số dư công nợ</div><div class="card-body p-0"><table class="table table-sm table-hover mb-0 align-middle"><thead><tr><th>Mã</th><th>Khách hàng</th><th class="num">Số dư hiện tại (131)</th><th></th></tr></thead><tbody>
+    @foreach (var r in Model) { <tr><td>@r.Partner.Code</td><td>@r.Partner.Name</td><td class="num @(r.Balance < 0 ? "text-success" : "")">@r.Balance.ToMoney()</td><td class="text-end"><a asp-controller="Debts" asp-action="Statement" asp-route-id="@r.Partner.Id" asp-route-kind="ar" asp-route-from="@f.Iso()" asp-route-to="@t.Iso()">Sổ chi tiết</a></td></tr> }
+    @if (!Model.Any()) { <tr><td colspan="4" class="text-center text-muted py-4">Chưa có khách hàng nào có số dư công nợ.</td></tr> }
+</tbody></table></div></div>

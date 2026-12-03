@@ -1,0 +1,33 @@
+@model List<ERP.Web.Models.Entities.Invoice>
+@{
+    ViewData["Title"] = "Cấn trừ tiền trả trước";
+    var v = (ERP.Web.Models.Entities.CashVoucher)ViewBag.Voucher; decimal avail = ViewBag.Avail; var order = ViewBag.Order as ERP.Web.Models.Entities.SalesOrder;
+    var fx = v.IsForeign; string cur = v.CurrencyCode; string step = fx ? "0.01" : "1";
+    string Money(decimal x) => fx ? x.ToString("N2") + " " + cur : x.ToMoney();
+}
+<partial name="_ArNav" />
+<div class="card"><div class="card-header">Cấn trừ phiếu thu <b>@v.Number</b> – @v.Partner?.Name</div><div class="card-body">
+    <div class="mb-3">Số tiền thu @Money(fx ? v.FcAmount : v.Amount) · còn trả trước <b class="text-success" id="avail" data-v="@avail.Raw()">@Money(avail)</b>@if (order != null) { <span> · đặt cọc đơn bán <a asp-controller="SalesOrders" asp-action="Details" asp-route-id="@order.Id">@order.Number</a> (hóa đơn của đơn này xếp trước)</span> }</div>
+    @if (fx) { <div class="alert alert-warning py-2 small">Tiền ngoại tệ: hóa đơn giảm theo tỷ giá của hóa đơn; chênh lệch với tỷ giá phiếu thu (@v.ExchangeRate.ToString("N2")) ghi nhận thành lãi / lỗ tỷ giá đã thực hiện (Nợ 131 / Có 515 hoặc Nợ 635 / Có 131).</div> }
+    <form asp-action="ApplySave" asp-route-id="@v.Id" method="post">
+        <table class="table table-sm align-middle" data-grid="off"><thead><tr><th>Hóa đơn</th><th>Đơn bán</th><th>Ngày</th><th>Hạn thanh toán</th><th class="num">Tổng tiền</th><th class="num">Còn nợ @(fx ? cur : "")</th><th style="width:170px" class="num">Cấn trừ @(fx ? cur : "")</th></tr></thead><tbody>
+        @foreach (var i in Model)
+        {
+            var open = fx ? i.FcTotal - i.FcPaid : i.Total - i.PaidAmount;
+            <tr class="@(order != null && i.SalesOrderId == order.Id ? "table-success" : "")"><td><a asp-controller="Invoices" asp-action="Details" asp-route-id="@i.Id">@i.Series @(i.InvoiceNo ?? i.Number)</a></td><td class="small">@(order != null && i.SalesOrderId == order.Id ? order.Number : "")</td><td>@i.Date.ToString("dd/MM/yyyy")</td><td class="@(i.DueDate < DateTime.Today ? "text-danger" : "")">@i.DueDate.ToString("dd/MM/yyyy")</td><td class="num">@(fx ? i.FcTotal.ToString("N2") : i.Total.ToMoney())</td><td class="num">@(fx ? open.ToString("N2") : open.ToMoney())</td>
+                <td><input name="amounts[@i.Id]" type="number" min="0" max="@open.Raw()" step="@step" class="form-control form-control-sm text-end ap-amt" data-open="@open.Raw()" /></td></tr>
+        }
+        @if (!Model.Any()) { <tr><td colspan="7" class="text-center text-muted py-3">Khách hàng không có hóa đơn @cur nào còn nợ.</td></tr> }
+        </tbody></table>
+        <div class="d-flex align-items-center gap-2"><button class="btn btn-primary" @(Model.Any() ? "" : "disabled")>Cấn trừ</button><button type="button" class="btn btn-outline-secondary" id="autoFill">Tự điền (đơn đặt cọc trước, rồi theo hạn thanh toán)</button><a class="btn btn-light" asp-action="Advances">Quay lại</a><span class="ms-auto small">Tổng cấn trừ: <b id="sum">0</b> / @Money(avail)</span></div>
+    </form></div></div>
+@section Scripts {
+<script>
+(function () {
+    var avail = +document.getElementById('avail').dataset.v, inputs = Array.from(document.querySelectorAll('.ap-amt')), sum = document.getElementById('sum'), dec = @(fx ? 2 : 0);
+    function calc() { var s = inputs.reduce(function (a, i) { return a + (+i.value || 0); }, 0); sum.textContent = s.toLocaleString('vi-VN', { maximumFractionDigits: dec }); sum.className = s > avail + 0.0001 ? 'text-danger' : ''; }
+    inputs.forEach(function (i) { i.addEventListener('input', calc); });
+    document.getElementById('autoFill').addEventListener('click', function () { var left = avail; inputs.forEach(function (i) { var a = Math.min(left, +i.dataset.open); a = Math.round(a * Math.pow(10, dec)) / Math.pow(10, dec); i.value = a > 0 ? a : ''; left -= a > 0 ? a : 0; }); calc(); });
+})();
+</script>
+}

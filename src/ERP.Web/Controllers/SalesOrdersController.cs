@@ -42,6 +42,7 @@ public class SalesOrdersController : ErpControllerBase
         if (so == null) return NotFound();
         ViewBag.Deliveries = await Db.InventoryDocs.Include(d => d.Lines).Where(d => d.Origin == DocOrigin.Sales && d.OriginId == id).OrderBy(d => d.Date).ToListAsync();
         ViewBag.Invoices = await Db.Invoices.Where(i => i.SalesOrderId == id).OrderBy(i => i.Date).ToListAsync();
+        ViewBag.Deposits = User.SeesFinance() ? await Db.CashVouchers.Include(v => v.Allocations).Where(v => v.SalesOrderId == id && v.Status == DocStatus.Posted).OrderBy(v => v.Date).ToListAsync() : new List<CashVoucher>();
         ViewBag.Mos = await Db.ProductionOrders.Include(p => p.Item).Where(p => p.SalesOrderId == id && p.Status != ProductionStatus.Cancelled).OrderBy(p => p.Number).ToListAsync();
         var madeByItem = ((List<ProductionOrder>)ViewBag.Mos).GroupBy(p => p.ItemId).ToDictionary(g => g.Key, g => g.Sum(p => p.Quantity));
         var boms = await Db.Boms.Where(b => b.IsActive).Select(b => new { b.FinishedItemId, b.Id, b.VersionNo }).ToListAsync();

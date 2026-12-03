@@ -81,6 +81,16 @@ public class CashService
                     var dir = receipt ? InvoiceDirection.Sales : InvoiceDirection.Purchase;
                     var open = (await _db.Invoices.Where(i => i.PartnerId == partner.Id && i.Direction == dir && i.Status == InvoiceStatus.Issued && i.PaidAmount < i.Total && i.CurrencyCode == v.CurrencyCode).ToListAsync())
                         .OrderByDescending(i => i.Id == f.InvoiceId).ThenBy(i => i.DueDate).ThenBy(i => i.Id).ToList();
+                    if (f.SalesOrderId != null)
+                    {
+                        // đặt cọc theo đơn bán: phiếu thu gắn đơn của chính khách hàng này, giữ thành số dư Có để cấn trừ vào hóa đơn của đơn
+                        if (!receipt) throw new BusinessException("Chỉ phiếu thu khách hàng mới gắn với đơn bán.");
+                        var so = await _db.SalesOrders.FirstOrDefaultAsync(o => o.Id == f.SalesOrderId) ?? throw new BusinessException("Không tìm thấy đơn bán.");
+                        if (so.CustomerId != partner.Id) throw new BusinessException($"Đơn bán {so.Number} không phải của khách hàng {partner.Name}.");
+                        if (so.Status is SoStatus.Cancelled) throw new BusinessException($"Đơn bán {so.Number} đã hủy.");
+                        v.SalesOrderId = so.Id; f.Advance = true;
+                    }
+                    if (f.Advance && receipt) open.Clear();   // khách hàng trả trước: giữ nguyên thành số dư Có, cấn trừ sau
                     decimal book = 0, pay = 0;
                     var leftFc = v.IsForeign ? v.FcAmount : v.Amount;
                     foreach (var inv in open)
@@ -217,6 +227,9 @@ public class CashService
     {
         if (v.Status != DocStatus.Posted) throw new BusinessException("Phiếu đã hủy.");
         await _acc.ReverseAsync(v.JournalEntryId, DateTime.Today, reason);
+        // bút toán chênh lệch tỷ giá phát sinh khi cấn trừ tiền trả trước ngoại tệ vào hóa đơn sau khi lập phiếu
+        foreach (var fxId in v.Allocations.Where(a => a.FxJournalEntryId != null).Select(a => a.FxJournalEntryId).Distinct().ToList())
+            await _acc.ReverseAsync(fxId, DateTime.Today, reason);
         var ids = v.Allocations.Select(a => a.InvoiceId).ToList();
         var invs = await _db.Invoices.Where(i => ids.Contains(i.Id)).ToListAsync();
         foreach (var a in v.Allocations) { var inv = invs.First(i => i.Id == a.InvoiceId); inv.PaidAmount -= a.Amount; inv.FcPaid -= a.FcAmount; }

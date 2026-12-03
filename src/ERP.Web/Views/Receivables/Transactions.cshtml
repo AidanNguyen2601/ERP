@@ -1,0 +1,26 @@
+@model List<ERP.Web.Controllers.ReceivablesController.TxRow>
+@{
+    ViewData["Title"] = "Quản lý giao dịch phải thu";
+    DateTime f = ViewBag.From, t = ViewBag.To; var customers = (List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)ViewBag.Customers; string? type = ViewBag.Type;
+}
+<partial name="_ArNav" />
+<form method="get" class="row g-2 align-items-end mb-3">
+    <div class="col-md-3"><label class="form-label small mb-0">Khách hàng</label><select name="partnerId" class="form-select form-select-sm"><option value="">Tất cả khách hàng</option>@foreach (var c in customers) { <option value="@c.Value" selected="@c.Selected">@c.Text</option> }</select></div>
+    <div class="col-md-3"><label class="form-label small mb-0">Loại giao dịch</label><select name="type" class="form-select form-select-sm"><option value="">Tất cả</option>@foreach (var x in ERP.Web.Controllers.ReceivablesController.TxTypes) { <option value="@x.Key" selected="@(type == x.Key)">@x.Label</option> }</select></div>
+    <div class="col-md-2"><label class="form-label small mb-0">Từ ngày</label><input type="date" name="from" value="@f.Iso()" class="form-control form-control-sm" /></div>
+    <div class="col-md-2"><label class="form-label small mb-0">Đến ngày</label><input type="date" name="to" value="@t.Iso()" class="form-control form-control-sm" /></div>
+    <div class="col-md-2"><label class="form-label small mb-0">Tìm</label><input name="q" value="@ViewBag.Q" class="form-control form-control-sm" placeholder="Số CT, diễn giải" /></div>
+    <div class="col-12"><button class="btn btn-sm btn-primary"><i class="bi bi-funnel"></i> Lọc</button>
+        <a class="btn btn-sm btn-outline-secondary" asp-action="AdjustCreate">+ Tăng / giảm công nợ</a> <a class="btn btn-sm btn-outline-secondary" asp-controller="Cash" asp-action="Create" asp-route-type="Receipt">+ Thu tiền</a> <a class="btn btn-sm btn-outline-secondary" asp-controller="Cash" asp-action="Create" asp-route-type="Receipt" asp-route-advance="true">+ Khách hàng trả trước</a></div>
+</form>
+<div class="card"><div class="card-body p-0"><table class="table table-sm table-hover align-middle mb-0">
+    <thead><tr><th>Ngày</th><th>Số chứng từ</th><th>Loại giao dịch</th><th>Khách hàng</th><th>Diễn giải</th><th class="num">Phát sinh tăng (Nợ)</th><th class="num">Giảm / đã thu (Có)</th></tr></thead><tbody>
+    @foreach (var r in Model)
+    {
+        <tr><td>@r.Date.ToString("dd/MM/yyyy")</td><td>@if (r.Url != null) { <a href="@r.Url">@r.Number</a> } else { @r.Number }</td><td><span class="badge bg-light text-dark border">@r.Type</span></td><td class="small">@r.Customer</td><td class="small">@r.Description</td>
+            <td class="num">@(r.Debit != 0 ? r.Debit.ToMoney() : "")</td><td class="num">@(r.Credit != 0 ? r.Credit.ToMoney() : "")</td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="7" class="text-center text-muted py-4">Không có giao dịch phải thu trong điều kiện lọc.</td></tr> }
+    </tbody>
+    <tfoot><tr class="fw-bold"><td colspan="5">Cộng (@Model.Count giao dịch)</td><td class="num">@Model.Sum(r => r.Debit).ToMoney()</td><td class="num">@Model.Sum(r => r.Credit).ToMoney()</td></tr></tfoot>
+</table></div>@if ((bool)ViewBag.Truncated) { <div class="card-footer small text-warning">Chỉ hiển thị 1.500 dòng mới nhất – thu hẹp khoảng ngày hoặc chọn khách hàng.</div> }</div>

@@ -73,6 +73,15 @@ public static class Menu
         new() { Key = "debts", Title = "Phải thu · Phải trả", Icon = "bi-arrow-down-up", Tint = "#ecfdf5", Items = new MenuItem[]
         {
             new() { Key = "ar", Title = "Công nợ phải thu", Icon = "bi-box-arrow-in-down-left", Controller = "Debts", Route = new { kind = "ar" }, Visible = Fin, Active = m => m.Is("Debts") && (m.QIs("kind", "ar") || m.Q("kind") == "") },
+            new() { Key = "ar-customers", Title = "Danh sách khách hàng", Icon = "bi-people", Controller = "Partners", Route = new { type = "customer" }, Visible = Fin, Active = m => false },
+            new() { Key = "ar-transactions", Title = "Quản lý giao dịch phải thu", Icon = "bi-list-check", Controller = "Receivables", Action = "Transactions", Visible = Fin, Active = m => m.Is("Receivables", "Transactions") },
+            new() { Key = "ar-adjust", Title = "Tăng / giảm công nợ phải thu", Icon = "bi-plus-slash-minus", Controller = "Receivables", Action = "Adjustments", Visible = Fin, Active = m => m.Is("Receivables", "Adjustments") || m.Is("Receivables", "AdjustCreate") },
+            new() { Key = "ar-advances", Title = "Khách hàng trả trước & cấn trừ", Icon = "bi-piggy-bank", Controller = "Receivables", Action = "Advances", Visible = Fin, Active = m => m.Is("Receivables", "Advances") || m.Is("Receivables", "Apply") },
+            new() { Key = "ar-summary", Title = "Báo cáo tổng hợp công nợ phải thu", Icon = "bi-table", Controller = "Receivables", Action = "Summary", Visible = Fin, Active = m => m.Is("Receivables", "Summary") },
+            new() { Key = "ar-ledger", Title = "Sổ chi tiết công nợ phải thu khách hàng", Icon = "bi-journal-text", Controller = "Receivables", Action = "Ledger", Visible = Fin, Active = m => m.Is("Receivables", "Ledger") },
+            new() { Key = "ar-byaccount", Title = "Sổ chi tiết công nợ khách hàng nhóm theo tài khoản", Icon = "bi-collection", Controller = "Receivables", Action = "ByAccount", Visible = Fin, Active = m => m.Is("Receivables", "ByAccount") },
+            new() { Key = "ar-aging", Title = "Sổ chi tiết công nợ phải thu theo tuổi nợ", Icon = "bi-hourglass-split", Controller = "Receivables", Action = "AgingDetail", Visible = Fin, Active = m => m.Is("Receivables", "AgingDetail") },
+            new() { Key = "ar-salesinv", Title = "Bảng kê hóa đơn, chứng từ hàng hóa, dịch vụ bán ra", Icon = "bi-receipt", Controller = "Receivables", Action = "SalesInvoiceList", Visible = Fin, Active = m => m.Is("Receivables", "SalesInvoiceList") },
             new() { Key = "ap", Title = "Công nợ phải trả", Icon = "bi-box-arrow-up-right", Controller = "Debts", Route = new { kind = "ap" }, Visible = Fin, Active = m => m.Is("Debts") && m.QIs("kind", "ap") },
             new() { Key = "contracts", Title = "Hợp đồng", Icon = "bi-file-earmark-ruled", Controller = "Contracts", Visible = u => u.InAny(AppRoles.FinanceView + "," + AppRoles.Sales + "," + AppRoles.Purchasing), Active = m => m.Is("Contracts") },
             new() { Key = "offsets", Title = "Bù trừ công nợ", Icon = "bi-arrow-left-right", Controller = "Offsets", Visible = Fin, Active = m => m.Is("Offsets", "Index") },

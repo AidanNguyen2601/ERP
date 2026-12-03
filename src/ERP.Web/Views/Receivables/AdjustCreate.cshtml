@@ -1,0 +1,37 @@
+@model ERP.Web.Models.Entities.AdjustmentForm
+@{
+    ViewData["Title"] = "Tăng / giảm công nợ phải thu";
+    var customers = (List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)ViewBag.Customers; var accounts = (List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)ViewBag.Accounts;
+    var invoices = (List<(int Id, int? PartnerId, string Label, decimal Outstanding, string Currency)>)ViewBag.Invoices;
+}
+<partial name="_ArNav" />
+<div class="row justify-content-center"><div class="col-xl-7"><div class="card"><div class="card-header">Lập chứng từ tăng / giảm công nợ phải thu</div><div class="card-body">
+    <form asp-action="AdjustSave" method="post" class="row g-3">
+        <div asp-validation-summary="All" class="text-danger small col-12"></div>
+        <div class="col-md-6"><label asp-for="Kind" class="form-label"></label><select asp-for="Kind" class="form-select" id="adjKind"><option value="Decrease">Giảm công nợ phải thu</option><option value="Increase">Tăng công nợ phải thu</option></select></div>
+        <div class="col-md-6"><label asp-for="Date" class="form-label"></label><input asp-for="Date" type="date" class="form-control" /></div>
+        <div class="col-md-12"><label asp-for="PartnerId" class="form-label"></label><select asp-for="PartnerId" class="form-select" id="adjPartner"><option value="">-- Chọn khách hàng --</option>@foreach (var c in customers) { <option value="@c.Value" selected="@c.Selected">@c.Text</option> }</select></div>
+        <div class="col-md-6"><label asp-for="CounterAccountId" class="form-label"></label><select asp-for="CounterAccountId" class="form-select"><option value="">-- Chọn tài khoản --</option>@foreach (var a in accounts) { <option value="@a.Value" selected="@a.Selected">@a.Text</option> }</select>
+            <div class="form-text" id="adjHint">Giảm: thường dùng 5211/5213 (giảm giá, chiết khấu), 6428 (xóa nợ), 2293 (dự phòng nợ phải thu khó đòi). Tăng: 5113, 711, 338…</div></div>
+        <div class="col-md-6"><label asp-for="Amount" class="form-label"></label><input asp-for="Amount" type="number" step="any" min="0" class="form-control" /><div class="form-text" id="amtHint" style="display:none"></div></div>
+        <div class="col-md-12" id="adjInvoiceBox"><label asp-for="InvoiceId" class="form-label"></label><select asp-for="InvoiceId" class="form-select" id="adjInvoice"><option value="">-- Không gắn hóa đơn (giảm chung công nợ) --</option>
+            @foreach (var i in invoices) { <option value="@i.Id" data-partner="@i.PartnerId" data-amount="@i.Outstanding.Raw()" data-cur="@i.Currency" selected="@(Model.InvoiceId == i.Id)">@i.Label</option> }</select><div class="form-text">Chỉ khi giảm công nợ: số tiền được trừ vào số còn nợ của hóa đơn đã chọn.</div></div>
+        <div class="col-12"><label asp-for="Reason" class="form-label"></label><textarea asp-for="Reason" rows="2" class="form-control"></textarea></div>
+        <div class="col-12 d-flex gap-2"><button class="btn btn-primary">Ghi sổ</button><a class="btn btn-light" asp-action="Adjustments">Hủy</a></div>
+    </form></div></div></div></div>
+@section Scripts {
+<script>
+(function () {
+    var kind = document.getElementById('adjKind'), partner = document.getElementById('adjPartner'), inv = document.getElementById('adjInvoice'), box = document.getElementById('adjInvoiceBox');
+    function sync() {
+        box.style.display = kind.value === 'Decrease' ? '' : 'none'; if (kind.value !== 'Decrease') inv.value = '';
+        Array.from(inv.options).forEach(function (o) { if (!o.value) return; var ok = !partner.value || o.dataset.partner === partner.value; o.hidden = !ok; o.disabled = !ok; });
+        if (inv.selectedOptions[0] && inv.selectedOptions[0].disabled) inv.value = '';
+    }
+    kind.addEventListener('change', sync); partner.addEventListener('change', sync); sync();
+    function cur() { var o = inv.selectedOptions[0]; var c = o && o.value ? o.dataset.cur : 'VND'; var h = document.getElementById('amtHint'); h.style.display = c && c !== 'VND' ? '' : 'none'; h.textContent = c && c !== 'VND' ? 'Hóa đơn ngoại tệ: nhập số tiền theo ' + c + ', quy đổi theo tỷ giá của hóa đơn (không phát sinh chênh lệch tỷ giá).' : ''; }
+    inv.addEventListener('change', cur); cur();
+    inv.addEventListener('change', function () { var o = inv.selectedOptions[0]; var amt = document.getElementById('Amount'); if (o && o.dataset.amount && !amt.value) amt.value = o.dataset.amount; if (o && o.dataset.partner) partner.value = o.dataset.partner; });
+})();
+</script>
+}
