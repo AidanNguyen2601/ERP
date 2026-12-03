@@ -26,6 +26,7 @@ public class OrgController : ErpControllerBase
     [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = AppRoles.Admin)]
     public async Task<IActionResult> SaveCompany(Company m)
     {
+        if (string.IsNullOrWhiteSpace(m.Code) || string.IsNullOrWhiteSpace(m.Name)) { Error("Nhập mã và tên công ty."); return RedirectToAction(nameof(Index)); }
         var c = m.Id == 0 ? new Company() : await Db.Companies.FindAsync(m.Id);
         if (c == null) return NotFound();
         if (await Db.Companies.AnyAsync(x => x.Code == m.Code && x.Id != m.Id)) { Error("Mã công ty đã tồn tại."); return RedirectToAction(nameof(Index)); }
@@ -40,6 +41,8 @@ public class OrgController : ErpControllerBase
     [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = AppRoles.Admin)]
     public async Task<IActionResult> SaveBranch(Branch m)
     {
+        if (string.IsNullOrWhiteSpace(m.Code) || string.IsNullOrWhiteSpace(m.Name)) { Error("Nhập mã và tên chi nhánh."); return RedirectToAction(nameof(Index)); }
+        if (!await Db.Companies.AnyAsync(x => x.Id == m.CompanyId)) { Error("Chọn công ty cho chi nhánh."); return RedirectToAction(nameof(Index)); }
         var b = m.Id == 0 ? new Branch() : await Db.Branches.FindAsync(m.Id);
         if (b == null) return NotFound();
         if (await Db.Branches.AnyAsync(x => x.Code == m.Code && x.Id != m.Id)) { Error("Mã chi nhánh đã tồn tại."); return RedirectToAction(nameof(Index)); }
