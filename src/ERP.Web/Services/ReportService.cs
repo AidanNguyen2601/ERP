@@ -1,3 +1,4 @@
+using ERP.Web.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using ERP.Web.Data;
 using ERP.Web.Models.Entities;
@@ -70,20 +71,29 @@ public class ReportService
         if (partnerId.HasValue) q = q.Where(l => l.PartnerId == partnerId);
         var lines = await q.ToListAsync();
         var entryIds = lines.Select(l => l.JournalEntryId).Distinct().ToList();
-        // TK đối ứng: các TK phía ngược lại trong cùng bút toán
-        var siblings = (await _db.JournalLines.Include(l => l.Account).Where(l => entryIds.Contains(l.JournalEntryId)).ToListAsync())
+        // TK đối ứng đã tách (lưu khi ghi sổ): mỗi dòng kèm các TK đối ứng và số tiền; chưa có thì lấy các TK phía ngược lại trong cùng bút toán
+        var lineIds = lines.Select(l => l.Id).ToList();
+        var stored = (await _db.JournalLineCounters.AsNoTracking().Where(x => lineIds.Contains(x.JournalLineId)).ToListAsync()).GroupBy(x => x.JournalLineId).ToDictionary(g => g.Key, g => g.ToList());
+        var codeById = await _db.Accounts.AsNoTracking().ToDictionaryAsync(a => a.Id, a => a.Code);
+        var missing = lines.Where(l => !stored.ContainsKey(l.Id)).Select(l => l.JournalEntryId).Distinct().ToList();
+        var siblings = (await _db.JournalLines.Include(l => l.Account).Where(l => missing.Contains(l.JournalEntryId)).ToListAsync())
             .GroupBy(l => l.JournalEntryId).ToDictionary(g => g.Key, g => g.ToList());
         var rows = new List<LedgerRow>();
         var bal = opening;
         foreach (var l in lines.OrderBy(l => l.JournalEntry!.Date).ThenBy(l => l.JournalEntryId).ThenBy(l => l.Id))
         {
             bal += l.Debit - l.Credit;
-            var counter = siblings[l.JournalEntryId].Where(s => !s.Account!.Code.StartsWith(accountPrefix) && (l.Debit > 0 ? s.Credit > 0 : s.Debit > 0))
-                .Select(s => s.Account!.Code).Distinct();
+            string counterText;
+            if (stored.TryGetValue(l.Id, out var parts))
+            {
+                var shown = parts.Select(p => (Code: codeById.GetValueOrDefault(p.CounterAccountId) ?? "?", p.Amount)).Where(p => !p.Code.StartsWith(accountPrefix)).GroupBy(p => p.Code).Select(g => (Code: g.Key, Amount: g.Sum(x => x.Amount))).OrderByDescending(p => p.Amount).ToList();
+                counterText = shown.Count > 1 ? string.Join(", ", shown.Select(p => $"{p.Code} ({p.Amount.ToMoney()})")) : string.Join(", ", shown.Select(p => p.Code));
+            }
+            else counterText = string.Join(", ", siblings.GetValueOrDefault(l.JournalEntryId, new()).Where(s => !s.Account!.Code.StartsWith(accountPrefix) && (l.Debit > 0 ? s.Credit > 0 : s.Debit > 0)).Select(s => s.Account!.Code).Distinct());
             rows.Add(new LedgerRow
             {
                 Date = l.JournalEntry!.Date, Number = l.JournalEntry.Number, EntryId = l.JournalEntryId, Description = l.Description ?? l.JournalEntry.Description,
-                AccountCode = l.Account!.Code, CounterAccounts = string.Join(", ", counter), PartnerName = l.Partner?.Name,
+                AccountCode = l.Account!.Code, CounterAccounts = counterText, PartnerName = l.Partner?.Name,
                 Debit = l.Debit, Credit = l.Credit, Balance = bal
             });
         }

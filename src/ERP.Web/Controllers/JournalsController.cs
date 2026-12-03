@@ -46,6 +46,9 @@ public class JournalsController : ErpControllerBase
         var j = await Db.JournalEntries.Include(x => x.Lines).ThenInclude(l => l.Account).Include(x => x.Lines).ThenInclude(l => l.Partner)
             .Include(x => x.CreatedBy).FirstOrDefaultAsync(x => x.Id == id);
         if (j == null) return NotFound();
+        var counters = await Db.JournalLineCounters.AsNoTracking().Where(x => x.JournalEntryId == id).ToListAsync();
+        var codes = await Db.Accounts.AsNoTracking().ToDictionaryAsync(a => a.Id, a => a.Code);
+        ViewBag.Counters = counters.GroupBy(x => x.JournalLineId).ToDictionary(g => g.Key, g => string.Join(", ", g.OrderByDescending(x => x.Amount).Select(x => g.Count() > 1 ? $"{codes.GetValueOrDefault(x.CounterAccountId)} ({x.Amount.ToMoney()})" : codes.GetValueOrDefault(x.CounterAccountId))));
         ViewBag.Reversal = await Db.JournalEntries.FirstOrDefaultAsync(x => x.ReversalOfId == id);
         ViewBag.Origin = j.ReversalOfId.HasValue ? await Db.JournalEntries.FindAsync(j.ReversalOfId) : null;
         return View(j);

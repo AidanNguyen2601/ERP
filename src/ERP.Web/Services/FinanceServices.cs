@@ -29,6 +29,7 @@ public class CashService
 
     public async Task<CashVoucher> CreateAsync(CashVoucherForm f, bool routeVendorPaymentForApproval = false)
     {
+        using var _ctx = _acc.Context(null, null, f.PartnerId);
         var ca = await _db.CashAccounts.Include(c => c.Account).FirstOrDefaultAsync(c => c.Id == f.CashAccountId) ?? throw new BusinessException("Chọn quỹ / tài khoản tiền.");
         if (f.Amount <= 0) throw new BusinessException("Số tiền phải lớn hơn 0.");
         await _acc.EnsurePeriodOpenAsync(f.Date);
@@ -104,8 +105,8 @@ public class CashService
                     if (receipt) { lines.Add(new JLine(ca.AccountId, v.Amount, 0)); lines.Add(new JLine(arap, 0, partnerSide, partner.Id)); }
                     else { lines.Add(new JLine(arap, partnerSide, 0, partner.Id)); lines.Add(new JLine(ca.AccountId, 0, v.Amount)); }
                     var gain = receipt ? v.FxDifference : -v.FxDifference;
-                    if (gain > 0) lines.Add(new JLine(await _acc.IdAsync("515"), 0, gain, null, "Lãi chênh lệch tỷ giá đã thực hiện"));
-                    else if (gain < 0) lines.Add(new JLine(await _acc.IdAsync("635"), -gain, 0, null, "Lỗ chênh lệch tỷ giá đã thực hiện"));
+                    if (gain > 0) lines.Add(new JLine(await _acc.RuleAsync(PostingCatalog.FxGain), 0, gain, null, "Lãi chênh lệch tỷ giá đã thực hiện"));
+                    else if (gain < 0) lines.Add(new JLine(await _acc.RuleAsync(PostingCatalog.FxLoss), -gain, 0, null, "Lỗ chênh lệch tỷ giá đã thực hiện"));
                     break;
                 default:
                     var counter = await _db.Accounts.FindAsync(f.CounterAccountId) ?? throw new BusinessException("Chọn tài khoản đối ứng.");
@@ -177,8 +178,8 @@ public class CashService
         var ap = await _acc.RuleAsync(PostingCatalog.CpPayable);
         var lines = new List<JLine> { new(ap, apAmount, 0, v.PartnerId), new(ca.AccountId, 0, v.Amount) };
         var gain = -fx;
-        if (gain > 0) lines.Add(new JLine(await _acc.IdAsync("515"), 0, gain, null, "Lãi chênh lệch tỷ giá đã thực hiện"));
-        else if (gain < 0) lines.Add(new JLine(await _acc.IdAsync("635"), -gain, 0, null, "Lỗ chênh lệch tỷ giá đã thực hiện"));
+        if (gain > 0) lines.Add(new JLine(await _acc.RuleAsync(PostingCatalog.FxGain), 0, gain, null, "Lãi chênh lệch tỷ giá đã thực hiện"));
+        else if (gain < 0) lines.Add(new JLine(await _acc.RuleAsync(PostingCatalog.FxLoss), -gain, 0, null, "Lỗ chênh lệch tỷ giá đã thực hiện"));
         v.Status = DocStatus.Posted;
         var je = await _acc.PostAsync(v.Date, $"Phiếu chi {v.Number}: {v.Description}", JournalSource.Cash, v.Number, v.Id, lines);
         v.JournalEntryId = je.Id;
@@ -260,8 +261,13 @@ public class AssetService
             run.Lines.Add(new DepreciationLine { FixedAssetId = a.Id, Amount = amt });
             a.AccumulatedDepreciation += amt;
             if (a.AccumulatedDepreciation >= a.OriginalCost) a.Status = AssetStatus.FullyDepreciated;
-            lines.Add(new JLine(a.Category!.ExpenseAccountId, amt, 0, null, a.Code));
-            lines.Add(new JLine(a.Category!.DepreciationAccountId, 0, amt, null, a.Code));
+            using (_acc.Context(a.BranchId, null, null, a.Department))   // điều kiện theo bộ phận / chi nhánh của tài sản ghi đè tài khoản của nhóm
+            {
+                var exp = (await _acc.ConditionAccountAsync(PostingCatalog.DepExpense))?.Id ?? a.Category!.ExpenseAccountId;
+                var acm = (await _acc.ConditionAccountAsync(PostingCatalog.DepAccum))?.Id ?? a.Category!.DepreciationAccountId;
+                lines.Add(new JLine(exp, amt, 0, null, a.Code));
+                lines.Add(new JLine(acm, 0, amt, null, a.Code));
+            }
         }
         if (!run.Lines.Any()) throw new BusinessException("Không có tài sản nào cần trích khấu hao trong tháng.");
         run.Total = run.Lines.Sum(l => l.Amount);

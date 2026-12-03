@@ -1,0 +1,17 @@
+@model ERP.Web.ViewComponents.DocJournalsViewComponent.Vm
+<div class="card mt-3 no-print"><div class="card-header d-flex align-items-center"><span><i class="bi bi-journal-text me-1"></i>Bút toán của giao dịch này</span>
+    <a class="ms-auto small" asp-controller="Posting" asp-action="Journals" asp-route-kind="@Model.Kind" asp-route-id="@Model.Id">Xem chi tiết các dòng định khoản</a></div>
+    <div class="card-body p-0">
+    @if (Model.Groups.Count == 0) { <div class="p-3 small text-muted">Chưa có bút toán (chứng từ chưa ghi sổ hoặc không phát sinh hạch toán).</div> }
+    else
+    {
+        <table class="table table-sm align-middle mb-0" data-grid="off"><thead><tr><th>Chứng từ</th><th>Số bút toán</th><th>Ngày</th><th>Diễn giải</th><th class="text-end">Số tiền</th><th></th></tr></thead><tbody>
+        @foreach (var g in Model.Groups) { foreach (var e in g.Entries)
+        {
+            <tr><td class="small">@if (g.Url != null) { <a href="@g.Url">@g.Label</a> } else { @g.Label }</td><td><a asp-controller="Journals" asp-action="Details" asp-route-id="@e.Id">@e.Number</a></td><td class="small">@e.Date.ToString("dd/MM/yyyy")</td>
+                <td class="small">@e.Description</td><td class="text-end">@e.TotalDebit.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))</td>
+                <td>@if (e.ReversalOfId != null) { <span class="badge bg-secondary">Bút toán đảo</span> }</td></tr>
+        } }
+        </tbody></table>
+    }
+    </div></div>

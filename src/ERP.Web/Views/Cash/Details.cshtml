@@ -44,3 +44,4 @@ else if (Model.Status == DocStatus.Cancelled && Model.Type == CashVoucherType.Pa
     }
     <div class="row text-center small mt-4"><div class="col">Giám đốc</div><div class="col">Kế toán trưởng</div><div class="col">Người lập phiếu<br /><br /><br />@Model.CreatedBy?.FullName</div><div class="col">Thủ quỹ</div><div class="col">Người @(Model.Type == CashVoucherType.Receipt ? "nộp" : "nhận") tiền</div></div>
 </div>
+@await Component.InvokeAsync("DocJournals", new { kind = "cash", id = Model.Id })

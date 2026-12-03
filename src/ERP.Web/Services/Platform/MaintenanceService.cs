@@ -150,6 +150,7 @@ public class MaintenanceService
     private async Task<InventoryDoc> PostPartDocAsync(MaintenanceOrder o, InvDocType type, DateTime date, int itemId, decimal qty, decimal unitCost, string reason)
     {
         var eq = await _db.Equipments.FindAsync(o.EquipmentId);
+        using var _ctx = _acc.Context(null, null, null, eq?.Department);   // điều kiện theo bộ phận sử dụng thiết bị
         var acc = eq?.ExpenseAccountId ?? await _acc.RuleAsync(PostingCatalog.MtExpense);
         var doc = new InventoryDoc
         {

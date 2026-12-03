@@ -101,7 +101,10 @@ public class StandardReportService
         var entryIds = await cashLines.Where(l => l.JournalEntry!.Date >= f && l.JournalEntry.Date <= t && l.JournalEntry.Source != JournalSource.Opening && l.JournalEntry.Source != JournalSource.Closing)
             .Select(l => l.JournalEntryId).Distinct().ToListAsync();
         var lines = await _db.JournalLines.AsNoTracking().Where(l => entryIds.Contains(l.JournalEntryId))
-            .Select(l => new { l.JournalEntryId, l.JournalEntry!.Source, Code = l.Account!.Code, l.Debit, l.Credit }).ToListAsync();
+            .Select(l => new { l.Id, l.JournalEntryId, l.JournalEntry!.Source, Code = l.Account!.Code, l.Debit, l.Credit }).ToListAsync();
+        // Tài khoản đối ứng đã tách của các dòng tiền: mỗi dòng tiền gắn đúng với các TK đối ứng và số tiền tương ứng
+        var counters = (await _db.JournalLineCounters.AsNoTracking().Where(x => entryIds.Contains(x.JournalEntryId)).ToListAsync()).GroupBy(x => x.JournalLineId).ToDictionary(g => g.Key, g => g.ToList());
+        var codeById = await _db.Accounts.AsNoTracking().ToDictionaryAsync(a => a.Id, a => a.Code);
 
         var totals = CfDefs.ToDictionary(d => d.Key, _ => 0m); var used = CfDefs.ToDictionary(d => d.Key, _ => new SortedSet<string>());
         static bool IsCash(string code) => code.StartsWith("111") || code.StartsWith("112");
@@ -114,6 +117,21 @@ public class StandardReportService
                 var cash = e.Where(l => IsCash(l.Code)).Sum(l => l.Debit - l.Credit);
                 var key = cash >= 0 ? "inv_sell" : "inv_buy"; totals[key] += cash;
                 foreach (var c in e.Where(l => !IsCash(l.Code))) used[key].Add(c.Code.Length > 3 ? c.Code[..3] : c.Code);
+                continue;
+            }
+            var entryCash = e.Where(l => IsCash(l.Code)).ToList();
+            if (entryCash.Count > 0 && entryCash.All(l => counters.ContainsKey(l.Id)))
+            {
+                // dòng tiền × TK đối ứng đã tách: tiền vào (Nợ) dương, tiền ra (Có) âm; bỏ chuyển tiền giữa các TK tiền
+                foreach (var cl in entryCash)
+                    foreach (var p in counters[cl.Id])
+                    {
+                        var ccode = codeById.GetValueOrDefault(p.CounterAccountId) ?? "";
+                        if (IsCash(ccode)) continue;
+                        var amount = cl.Debit > 0 ? p.Amount : -p.Amount;
+                        var key = Classify(ccode, amount, e.First().Source);
+                        totals[key] += amount; used[key].Add(ccode.Length > 3 ? ccode[..3] : ccode);
+                    }
                 continue;
             }
             foreach (var l in e.Where(l => !IsCash(l.Code)))

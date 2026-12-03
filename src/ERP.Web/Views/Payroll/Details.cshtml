@@ -6,6 +6,7 @@
     decimal S(Func<PayrollLine, decimal> f) => Model.Lines.Sum(f);
 }
 <div class="toolbar">
+    @await Component.InvokeAsync("PostingPreview", new { type = "payroll", id = Model.Id })
     <span class="badge @(Model.Status == DocStatus.Posted ? "bg-success" : Model.Status == DocStatus.Cancelled ? "bg-secondary" : "bg-warning text-dark")">@Model.Status.GetDisplayName()</span>
     <span class="small text-muted">@(Model.Branch?.Name ?? "Toàn công ty") · ngày công chuẩn @Model.StandardDays</span>
     @if (ap != null) { <a class="small" asp-controller="Approvals" asp-action="Index">Phê duyệt: @ap.Status.GetDisplayName() – @WorkflowService.Describe(ap)</a> }
@@ -49,3 +50,4 @@
     </tbody></table></div></div></div>
     @if (!string.IsNullOrEmpty(Model.Note)) { <div class="col-md-6"><div class="alert alert-secondary small">@Model.Note</div></div> }
 </div>
+@await Component.InvokeAsync("DocJournals", new { kind = "payroll", id = Model.Id })

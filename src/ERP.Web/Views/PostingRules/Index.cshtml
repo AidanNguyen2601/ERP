@@ -4,6 +4,13 @@
     var canEdit = (bool)ViewBag.CanEdit;
     var modules = (List<string>)ViewBag.Modules;
     var module = ViewBag.Module as string;
+    var conds = (Dictionary<string, List<ERP.Web.Models.Entities.PostingRuleCondition>>)ViewBag.Conditions;
+    var scopeNames = (Dictionary<(ERP.Web.Models.Entities.PostingScope, int), string>)ViewBag.ScopeNames;
+    var branches = (List<ERP.Web.Controllers.PostingRulesController.ScopeOption>)ViewBag.Branches;
+    var warehouses = (List<ERP.Web.Controllers.PostingRulesController.ScopeOption>)ViewBag.Warehouses;
+    var partners = (List<ERP.Web.Controllers.PostingRulesController.ScopeOption>)ViewBag.Partners;
+    var departments = (List<ERP.Web.Controllers.PostingRulesController.ScopeOption>)ViewBag.Departments;
+    var allAccounts = (List<ERP.Web.Models.Entities.Account>)ViewBag.AllAccounts;
     string SideClass(string s) => s == "Nợ" ? "side-dr" : s == "Có" ? "side-cr" : "side-both";
     string Summary(ERP.Web.Controllers.PostingRulesController.TxRow t, string side) =>
         string.Join(", ", t.Lines.Where(l => l.Def.Side.Contains(side)).Select(l => l.Rule?.Effective.Code ?? (l.Def.Title.StartsWith("TK tiền") ? "TK tiền" : "TK kho")).Distinct());
@@ -17,6 +24,7 @@
 <div class="subnav">
     <a class="@(string.IsNullOrEmpty(module) ? "active" : "")" asp-action="Index">Tất cả</a>
     @foreach (var m in modules) { <a class="@(m == module ? "active" : "")" asp-action="Index" asp-route-module="@m">@m</a> }
+    <a class="ms-auto" asp-controller="Posting" asp-action="Period" asp-route-run="false"><i class="bi bi-journal-check"></i> Xem trước bút toán cuối kỳ</a><a asp-action="History"><i class="bi bi-clock-history"></i> Lịch sử thay đổi</a>
 </div>
 
 @foreach (var t in Model)
@@ -45,6 +53,7 @@
                             <td>@if (r?.Default != null) { <span title="@r.Default.Name">@r.Default.Code</span> } else if (r == null) { <span class="small">—</span> }</td>
                             <td>
                                 @if (r == null) { <span class="small fst-italic">Cố định – theo chứng từ</span> }
+                                else if (def.ConditionOnly) { <span class="small fst-italic">Theo nhóm tài sản – chỉ cấu hình theo điều kiện bên dưới</span> }
                                 else if (canEdit)
                                 {
                                     <select name="accounts[@def.Key]" class="form-select form-select-sm @(r.Default != null && r.Effective.Id != r.Default.Id ? "border-warning" : "")">
@@ -72,11 +81,66 @@
                     </div>
                 }
             </form>
+            @{
+                var txKeys = t.Lines.Where(l => l.Rule != null).Select(l => l.Def.Key!).ToList();
+                var txConds = txKeys.SelectMany(k => conds.GetValueOrDefault(k) ?? new List<ERP.Web.Models.Entities.PostingRuleCondition>()).ToList();
+            }
+            @if (txKeys.Count > 0)
+            {
+                <details class="mt-2 mb-1 posting-cond" @(txConds.Count > 0 ? "open" : "")>
+                    <summary class="small fw-semibold"><i class="bi bi-diagram-3"></i> Cấu hình theo điều kiện (chi nhánh / bộ phận / kho / đối tượng) @if (txConds.Count > 0) { <span class="badge bg-info text-dark">@txConds.Count</span> }</summary>
+                    <div class="small text-muted my-1">Khi giao dịch thuộc một chi nhánh, kho hoặc khách hàng / nhà cung cấp cụ thể, dùng tài khoản riêng thay cho cấu hình chung. Thứ tự ưu tiên: <b>đối tượng → kho → bộ phận → chi nhánh → cấu hình chung → mặc định</b>.</div>
+                    @if (txConds.Count > 0)
+                    {
+                        <table class="table table-sm align-middle mb-2" data-grid="off"><thead><tr><th>Dòng định khoản</th><th>Điều kiện</th><th>Tài khoản</th><th>Cập nhật</th><th></th></tr></thead><tbody>
+                        @foreach (var cd in txConds)
+                        {
+                            <tr><td>@PostingCatalog.Find(cd.Key)?.Title</td><td>@cd.Scope.GetDisplayName(): <b>@scopeNames.GetValueOrDefault((cd.Scope, cd.ScopeId))</b></td><td><b>@cd.Account?.Code</b> <span class="small">– @cd.Account?.Name</span></td>
+                                <td class="small text-muted">@cd.UpdatedBy<br />@cd.UpdatedAt.ToDateTime()</td>
+                                <td class="text-end">@if (canEdit) { <form asp-action="DeleteCondition" method="post" class="d-inline"><input type="hidden" name="id" value="@cd.Id" /><input type="hidden" name="module" value="@module" /><button class="btn btn-sm btn-outline-danger py-0" data-confirm-click="Xóa điều kiện này?">Xóa</button></form> }</td></tr>
+                        }
+                        </tbody></table>
+                    }
+                    @if (canEdit)
+                    {
+                        <form asp-action="AddCondition" method="post" class="row g-2 align-items-end cond-form">
+                            <input type="hidden" name="tx" value="@t.Tx.Code" /><input type="hidden" name="module" value="@module" />
+                            <div class="col-md-3"><label class="form-label small mb-0">Dòng định khoản</label>
+                                <select name="key" class="form-select form-select-sm cond-line">@foreach (var (def, r) in t.Lines.Where(x => x.Rule != null)) { <option value="@def.Key" data-prefixes="@string.Join(",", def.Prefixes ?? Array.Empty<string>())">@def.Title</option> }</select></div>
+                            <div class="col-md-2"><label class="form-label small mb-0">Áp dụng khi</label>
+                                <select name="scope" class="form-select form-select-sm cond-scope"><option value="Branch">Chi nhánh</option><option value="Warehouse">Kho</option><option value="Department">Bộ phận</option><option value="Partner">Đối tượng</option></select></div>
+                            <div class="col-md-3"><label class="form-label small mb-0">Là</label>
+                                <select name="scopeId" class="form-select form-select-sm cond-target">
+                                    @foreach (var o in branches) { <option value="@o.Id" data-scope="Branch">@o.Label</option> }
+                                    @foreach (var o in warehouses) { <option value="@o.Id" data-scope="Warehouse">@o.Label</option> }
+                                    @foreach (var o in departments) { <option value="@o.Id" data-scope="Department">@o.Label</option> }
+                                    @foreach (var o in partners) { <option value="@o.Id" data-scope="Partner">@o.Label</option> }
+                                </select></div>
+                            <div class="col-md-3"><label class="form-label small mb-0">Dùng tài khoản</label>
+                                <select name="accountId" class="form-select form-select-sm cond-account">@foreach (var a in allAccounts) { <option value="@a.Id" data-code="@a.Code">@a.Code – @a.Name</option> }</select></div>
+                            <div class="col-md-1 d-grid"><button class="btn btn-sm btn-primary">Thêm</button></div>
+                        </form>
+                    }
+                </details>
+            }
         </div>
     </div>
 }
 @section Scripts {
 <script>
+    // Form điều kiện: chỉ hiện đối tượng đúng loại phạm vi và tài khoản đúng đầu số của dòng định khoản
+    document.querySelectorAll('.cond-form').forEach(f => {
+        const line = f.querySelector('.cond-line'), scope = f.querySelector('.cond-scope'), target = f.querySelector('.cond-target'), acc = f.querySelector('.cond-account');
+        const sync = () => {
+            const s = scope.value; let firstT = null;
+            Array.from(target.options).forEach(o => { const ok = o.dataset.scope === s; o.hidden = !ok; o.disabled = !ok; if (ok && !firstT) firstT = o; });
+            if (target.selectedOptions[0]?.dataset.scope !== s && firstT) target.value = firstT.value;
+            const prefixes = (line.selectedOptions[0]?.dataset.prefixes || '').split(',').filter(Boolean); let firstA = null;
+            Array.from(acc.options).forEach(o => { const ok = prefixes.length === 0 || prefixes.some(p => o.dataset.code.startsWith(p)); o.hidden = !ok; o.disabled = !ok; if (ok && !firstA) firstA = o; });
+            if (acc.selectedOptions[0]?.disabled && firstA) acc.value = firstA.value;
+        };
+        line.addEventListener('change', sync); scope.addEventListener('change', sync); sync();
+    });
     // Nút phụ trong form cần hỏi xác nhận riêng (data-confirm của form áp cho mọi nút)
     document.querySelectorAll('[data-confirm-click]').forEach(b => b.addEventListener('click', e => {
         if (!confirm(b.getAttribute('data-confirm-click'))) e.preventDefault();

@@ -38,6 +38,42 @@ public class AccountingService
 
     // ------------------------------------------------------------------ Cấu hình bút toán theo giao dịch
     private Dictionary<string, Account>? _rules;
+    private List<PostingRuleCondition>? _conds;
+    private (int? BranchId, int? WarehouseId, int? PartnerId, string? Department)? _ctx;
+    private Dictionary<string, int>? _deptIds;
+
+    /// <summary>Ngữ cảnh hạch toán (chi nhánh / kho / đối tượng) để áp cấu hình tài khoản theo điều kiện; trả về đối tượng để khôi phục ngữ cảnh cũ khi xong.</summary>
+    public IDisposable Context(int? branchId = null, int? warehouseId = null, int? partnerId = null, string? department = null)
+    {
+        var prev = _ctx;
+        _ctx = (branchId ?? prev?.BranchId, warehouseId ?? prev?.WarehouseId, partnerId ?? prev?.PartnerId, string.IsNullOrWhiteSpace(department) ? prev?.Department : department.Trim());
+        return new ContextScope(() => _ctx = prev);
+    }
+    private sealed class ContextScope : IDisposable { private readonly Action _undo; public ContextScope(Action undo) { _undo = undo; } public void Dispose() => _undo(); }
+
+    /// <summary>Danh sách bút toán đã ghi trong chế độ xem trước (null = chế độ thường)</summary>
+    public List<JournalEntry>? Capture { get; set; }
+
+    /// <summary>Điều kiện phù hợp nhất theo thứ tự đối tượng → kho → bộ phận → chi nhánh (tài khoản phải còn hạch toán được và đúng đầu số)</summary>
+    private async Task<Account?> MatchConditionAsync(string key, PostingLineDef def)
+    {
+        _conds ??= await _db.PostingRuleConditions.Include(r => r.Account).Where(r => r.Account != null).ToListAsync();
+        if (_conds.Count == 0) return null;
+        int? deptId = null;
+        if (!string.IsNullOrEmpty(_ctx?.Department))
+        {
+            _deptIds ??= (await _db.CatalogItems.AsNoTracking().Where(x => x.Type == CatalogType.Department).ToListAsync()).GroupBy(x => x.Name.Trim().ToLower()).ToDictionary(g => g.Key, g => g.First().Id);
+            if (_deptIds.TryGetValue(_ctx!.Value.Department!.Trim().ToLower(), out var did)) deptId = did;
+        }
+        var branch = _ctx?.BranchId ?? _db.DefaultBranchId;
+        foreach (var scope in new[] { (PostingScope.Partner, _ctx?.PartnerId), (PostingScope.Warehouse, _ctx?.WarehouseId), (PostingScope.Department, deptId), (PostingScope.Branch, branch) })
+        {
+            if (scope.Item2 == null) continue;
+            var cond = _conds.FirstOrDefault(c => c.Key == key && c.Scope == scope.Item1 && c.ScopeId == scope.Item2);
+            if (cond?.Account is { } ca && ca.IsPostable && ca.IsActive && PostingCatalog.Allows(def, ca.Code)) return ca;
+        }
+        return null;
+    }
 
     /// <summary>
     /// Tài khoản hạch toán cho một dòng định khoản đã khai báo trong PostingCatalog:
@@ -46,6 +82,7 @@ public class AccountingService
     public async Task<Account> RuleAccountAsync(string key)
     {
         var def = PostingCatalog.Find(key) ?? throw new InvalidOperationException($"Chưa khai báo cấu hình bút toán '{key}'.");
+        if (await MatchConditionAsync(key, def) is { } matched) return matched;
         _rules ??= await _db.PostingRules.Include(r => r.Account).Where(r => r.Account != null)
             .ToDictionaryAsync(r => r.Key, r => r.Account!);
         if (_rules.TryGetValue(key, out var acc) && acc.IsPostable && acc.IsActive && PostingCatalog.Allows(def, acc.Code)) return acc;
@@ -70,11 +107,18 @@ public class AccountingService
         return res;
     }
 
+    /// <summary>Tài khoản theo điều kiện (đối tượng → kho → chi nhánh) nếu có cấu hình phù hợp; không có thì null để nơi gọi dùng tài khoản riêng của chứng từ (ví dụ nhóm tài sản)</summary>
+    public async Task<Account?> ConditionAccountAsync(string key)
+    {
+        var def = PostingCatalog.Find(key) ?? throw new InvalidOperationException($"Chưa khai báo cấu hình bút toán \x27{key}\x27.");
+        return await MatchConditionAsync(key, def);
+    }
+
     public async Task<int> RuleAsync(string key) => (await RuleAccountAsync(key)).Id;
     public Task<int> InventoryRuleAsync(ItemType t) => RuleAsync(PostingCatalog.InventoryKey(t));
     public Task<int> RevenueRuleAsync(ItemType? t) => RuleAsync(PostingCatalog.RevenueKey(t));
     /// <summary>Bỏ bộ nhớ đệm sau khi đổi cấu hình trong cùng request</summary>
-    public void ResetRuleCache() => _rules = null;
+    public void ResetRuleCache() { _rules = null; _conds = null; _deptIds = null; }
 
     public static string InventoryAccount(ItemType t) => t switch
     {
@@ -142,6 +186,11 @@ public class AccountingService
         entry.PostedAt = DateTime.Now;
         if (entry.Id == 0) _db.JournalEntries.Add(entry);
         await _db.SaveChangesAsync();
+        // Tách tài khoản đối ứng của từng dòng và lưu cùng bút toán
+        _db.JournalLineCounters.AddRange(CounterSplit.Compute(entry.Lines.Select(l => (l.Id, l.AccountId, l.Debit, l.Credit)))
+            .Select(p => new JournalLineCounter { JournalEntryId = entry.Id, JournalLineId = p.JournalLineId, AccountId = p.AccountId, CounterAccountId = p.CounterAccountId, Amount = p.Amount }));
+        await _db.SaveChangesAsync();
+        Capture?.Add(entry);
     }
 
     /// <summary>Bút toán đảo (dùng khi hủy chứng từ đã ghi sổ)</summary>

@@ -1,0 +1,18 @@
+@model ERP.Web.ViewComponents.PostingPreviewViewComponent.PostingPreviewVm
+<button type="button" class="btn btn-sm btn-light border no-print" data-posting-preview data-url="@Url.Action("Preview", "Posting", new { type = Model.Type, id = Model.Id })"><i class="bi bi-journal-check"></i> Bút toán dự kiến</button>
+<div class="modal fade" id="postingPreviewModal" tabindex="-1" data-once><div class="modal-dialog modal-xl modal-dialog-scrollable"><div class="modal-content">
+    <div class="modal-header"><h6 class="modal-title"><i class="bi bi-journal-check me-1"></i>Bút toán theo giao dịch</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body" id="postingPreviewBody"></div>
+    <div class="modal-footer small text-muted justify-content-start">Xem trước không lưu dữ liệu và không gửi email / hóa đơn điện tử. Số liệu lấy từ đúng nghiệp vụ ghi sổ thật.</div>
+</div></div></div>
+<script>
+(function () {
+    var btn = document.currentScript.previousElementSibling.previousElementSibling; if (!btn || btn.dataset.bound) return; btn.dataset.bound = '1';
+    btn.addEventListener('click', function () {
+        var body = document.getElementById('postingPreviewBody'); body.innerHTML = '<div class="text-muted">Đang tính bút toán…</div>';
+        if (window.bootstrap) window.bootstrap.Modal.getOrCreateInstance(document.getElementById('postingPreviewModal')).show();
+        fetch(btn.dataset.url, { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.text() : Promise.reject(r.status); })
+            .then(function (h) { body.innerHTML = h; }).catch(function (e) { body.innerHTML = '<div class="text-danger">Không xem trước được (' + e + ').</div>'; });
+    });
+})();
+</script>

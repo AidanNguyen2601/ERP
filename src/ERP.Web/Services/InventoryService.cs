@@ -34,6 +34,7 @@ public class InventoryService
     /// <summary>Ghi sổ phiếu kho. Phiếu phải đã có Lines và đang ở trạng thái Nháp.</summary>
     public async Task PostAsync(InventoryDoc doc)
     {
+        using var _ctx = _acc.Context(doc.BranchId, doc.WarehouseId, doc.PartnerId);
         if (doc.Status != DocStatus.Draft) throw new BusinessException("Phiếu đã được ghi sổ hoặc đã hủy.");
         await _acc.EnsurePeriodOpenAsync(doc.Date);
         if (!doc.Lines.Any()) throw new BusinessException("Phiếu chưa có dòng hàng.");

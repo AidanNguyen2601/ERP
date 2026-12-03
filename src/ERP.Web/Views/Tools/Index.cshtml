@@ -8,7 +8,7 @@
         <form asp-action="Run" method="post" class="d-flex gap-1 ms-auto" data-confirm="Phân bổ chi phí CCDC cho tháng đã chọn?">
             <select name="month" class="form-select form-select-sm">@for (var i = 1; i <= 12; i++) { <option value="@i" selected="@(i == t.Month)">Tháng @i</option> }</select>
             <input name="year" type="number" value="@t.Year" class="form-control form-control-sm" style="width:90px" />
-            <button class="btn btn-sm btn-outline-primary text-nowrap"><i class="bi bi-calculator"></i> Phân bổ tháng</button></form>
+            <button class="btn btn-sm btn-outline-primary text-nowrap"><i class="bi bi-calculator"></i> Phân bổ tháng</button></form> <a class="btn btn-sm btn-outline-secondary" asp-controller="Posting" asp-action="Period" asp-route-run="true" asp-route-type="tools" asp-route-year="@t.Year" asp-route-month="@t.Month"><i class="bi bi-journal-check"></i> Xem trước bút toán</a>
         <a class="btn btn-sm btn-primary" asp-action="Create"><i class="bi bi-plus-lg"></i> Ghi tăng CCDC</a>
     }
 </div>

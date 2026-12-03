@@ -179,6 +179,7 @@ public class MailService
 
     public async Task SendAsync(EmailOutbox m)
     {
+        if (PreviewScope.Active) return;
         var host = await _set.GetAsync("Smtp.Host");
         if (string.IsNullOrWhiteSpace(host)) { m.Status = MailStatus.NotConfigured; m.Error = "Chưa cấu hình máy chủ SMTP (Cài đặt hệ thống → Smtp.Host)."; await _db.SaveChangesAsync(); return; }
         try

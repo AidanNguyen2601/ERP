@@ -1,0 +1,26 @@
+@model List<ERP.Web.Models.Entities.PostingRuleHistory>
+@{
+    ViewData["Title"] = "Lịch sử thay đổi cấu hình bút toán";
+    var txs = (List<(string Code, string Title)>)ViewBag.Txs;
+    var page = (int)ViewBag.Page; var total = (int)ViewBag.Total; var pages = Math.Max(1, (int)Math.Ceiling(total / 50.0));
+}
+<div class="subnav"><a asp-action="Index">Cấu hình bút toán</a><a class="active" asp-action="History">Lịch sử thay đổi</a></div>
+<form method="get" class="row g-2 align-items-end mb-3">
+    <div class="col-md-4"><label class="form-label small mb-0">Giao dịch</label><select name="tx" class="form-select form-select-sm"><option value="">Tất cả</option>@foreach (var t in txs) { <option value="@t.Code" selected="@(t.Code == (string?)ViewBag.Tx)">@t.Title</option> }</select></div>
+    <div class="col-md-2"><label class="form-label small mb-0">Từ ngày</label><input type="date" name="from" value="@(((DateTime?)ViewBag.From)?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
+    <div class="col-md-2"><label class="form-label small mb-0">Đến ngày</label><input type="date" name="to" value="@(((DateTime?)ViewBag.To)?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
+    <div class="col-md-2 d-grid"><button class="btn btn-sm btn-primary">Lọc</button></div>
+</form>
+<div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0">
+    <thead><tr><th>Thời điểm</th><th>Người sửa</th><th>Giao dịch / dòng định khoản</th><th>Phạm vi</th><th>Thay đổi</th><th>Từ TK</th><th>Sang TK</th></tr></thead><tbody>
+    @foreach (var h in Model)
+    {
+        <tr><td class="text-nowrap">@h.At.ToString("dd/MM/yyyy HH:mm")</td><td>@h.UserName</td><td>@h.Title<div class="small text-muted">@h.Key</div></td><td class="small">@h.ScopeText</td>
+            <td><span class="badge @(h.Action.StartsWith("Xóa") ? "bg-danger" : h.Action.StartsWith("Thêm") ? "bg-info text-dark" : h.Action == "Đổi" ? "bg-warning text-dark" : "bg-secondary")">@h.Action</span></td><td>@h.OldAccount</td><td><b>@h.NewAccount</b></td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="7" class="text-center text-muted py-4">Chưa có thay đổi nào được ghi nhận.</td></tr> }
+</tbody></table></div>
+@if (pages > 1) { <div class="card-footer small d-flex gap-2 align-items-center">Trang @(page) / @(pages) ·
+    @if (page > 1) { <a asp-action="History" asp-route-tx="@ViewBag.Tx" asp-route-page="@(page - 1)">‹ Trước</a> }
+    @if (page < pages) { <a asp-action="History" asp-route-tx="@ViewBag.Tx" asp-route-page="@(page + 1)">Sau ›</a> }</div> }
+</div>

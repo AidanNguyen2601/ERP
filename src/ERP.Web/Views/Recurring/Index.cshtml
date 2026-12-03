@@ -4,7 +4,7 @@
     <span class="small text-muted">Kết chuyển cuối kỳ thực hiện tại <a asp-controller="Reports" asp-action="Periods">Khóa sổ & kết chuyển</a>; khấu hao TSCĐ tại <a asp-controller="Assets" asp-action="Index">Tài sản cố định</a>; phân bổ CCDC tại <a asp-controller="Tools" asp-action="Index">Công cụ dụng cụ</a>.</span>
     @if (canPost)
     {
-        <form asp-action="Generate" method="post" class="d-flex gap-1 ms-auto"><input type="date" name="asOf" value="@DateTime.Today.Iso()" class="form-control form-control-sm" /><button class="btn btn-sm btn-outline-primary text-nowrap"><i class="bi bi-play"></i> Sinh bút toán đến hạn</button></form>
+        <form asp-action="Generate" method="post" class="d-flex gap-1 ms-auto"><input type="date" name="asOf" value="@DateTime.Today.Iso()" class="form-control form-control-sm" /><button class="btn btn-sm btn-outline-primary text-nowrap"><i class="bi bi-play"></i> Sinh bút toán đến hạn</button></form> <a class="btn btn-sm btn-outline-secondary" asp-controller="Posting" asp-action="Period" asp-route-run="true" asp-route-type="recurring" asp-route-date="@DateTime.Today.ToString("yyyy-MM-dd")"><i class="bi bi-journal-check"></i> Xem trước bút toán</a>
         <a class="btn btn-sm btn-primary" asp-action="Edit"><i class="bi bi-plus-lg"></i> Định kỳ</a>
         <a class="btn btn-sm btn-outline-primary" asp-action="Edit" asp-route-allocation="true"><i class="bi bi-diagram-2"></i> Phân bổ</a>
     }

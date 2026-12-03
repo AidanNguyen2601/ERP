@@ -11,7 +11,7 @@
     <div class="col-md-3"><div class="card kpi"><div class="label">Khấu hao kỳ tới (@next.ToString("MM/yyyy"))</div><div class="value">@(((decimal)ViewBag.Preview).ToShortMoney())</div>
         @if (canAcc && next <= DateTime.Today.AddMonths(1))
         {
-            <form asp-action="RunDepreciation" method="post" class="mt-1" data-confirm="Trích khấu hao tháng @next.ToString("MM/yyyy")?"><input type="hidden" name="year" value="@next.Year" /><input type="hidden" name="month" value="@next.Month" /><button class="btn btn-sm btn-primary">Trích khấu hao @next.ToString("MM/yyyy")</button></form>
+            <form asp-action="RunDepreciation" method="post" class="mt-1" data-confirm="Trích khấu hao tháng @next.ToString("MM/yyyy")?"><input type="hidden" name="year" value="@next.Year" /><input type="hidden" name="month" value="@next.Month" /><button class="btn btn-sm btn-primary">Trích khấu hao @next.ToString("MM/yyyy")</button></form> <a class="btn btn-sm btn-outline-secondary" asp-controller="Posting" asp-action="Period" asp-route-run="true" asp-route-type="depreciation" asp-route-year="@next.Year" asp-route-month="@next.Month"><i class="bi bi-journal-check"></i> Xem trước bút toán</a>
         }</div></div>
 </div>
 <form class="toolbar" method="get">

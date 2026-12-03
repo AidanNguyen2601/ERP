@@ -138,6 +138,7 @@ public class EInvoiceService
     /// <summary>Gửi phát hành; lỗi thì ném BusinessException để hủy cả nghiệp vụ phát hành (không có hóa đơn đã ghi sổ mà chưa có mã)</summary>
     public async Task IssueAsync(Invoice inv)
     {
+        if (PreviewScope.Active) return;
         if (inv.Direction != InvoiceDirection.Sales || !await EnabledAsync()) return;
         if (inv.ReplacesInvoiceId != null && inv.ReplacesInvoice == null) await _db.Entry(inv).Reference(i => i.ReplacesInvoice).LoadAsync();
         if (inv.Partner == null) await _db.Entry(inv).Reference(i => i.Partner).LoadAsync();
@@ -152,6 +153,7 @@ public class EInvoiceService
 
     public async Task CancelAsync(Invoice inv, string reason)
     {
+        if (PreviewScope.Active) return;
         if (inv.EInvoiceStatus != EInvoiceStatus.Issued) return;
         inv.ErrorNoticeXml = ErrorNoticeXml(inv, reason, 1);
         var p = await ProviderAsync();

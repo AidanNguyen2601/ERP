@@ -129,16 +129,18 @@ public class PayrollService
 
     public async Task PostAsync(PayrollRun run)
     {
+        using var _ctx = _acc.Context(run.BranchId, null, null);
         if (run.Status != DocStatus.Draft) throw new BusinessException("Bảng lương đã hạch toán hoặc đã hủy.");
         if (run.Lines.Count == 0) await _db.Entry(run).Collection(r => r.Lines).LoadAsync();
         var date = new DateTime(run.Year, run.Month, 1).AddMonths(1).AddDays(-1);
+        async Task<int> R(string key) => (await _acc.RuleAccountAsync(key)).Id;
         async Task<int> A(string code)
         {
             var a = await _acc.AccAsync(code);
             if (!a.IsPostable) throw new BusinessException($"TK {code} là tài khoản tổng hợp – chọn TK chi tiết cho nhân viên / cài đặt lương.");
             return a.Id;
         }
-        int a3388 = await A("3388"), a334 = await A("3341"), a3383 = await A("3383"), a3384 = await A("3384"), a3386 = await A("3386"), a3382 = await A("3382"), a3335 = await A("3335");
+        int a3388 = await R(PostingCatalog.PayOther), a334 = await R(PostingCatalog.PayPayable), a3383 = await R(PostingCatalog.PayBhxh), a3384 = await R(PostingCatalog.PayBhyt), a3386 = await R(PostingCatalog.PayBhtn), a3382 = await R(PostingCatalog.PayKpcd), a3335 = await R(PostingCatalog.PayPit);
         var lines = new List<JLine>();
         foreach (var g in run.Lines.GroupBy(l => (l.ExpenseAccount, l.Department)))
         {

@@ -45,3 +45,4 @@
         </tbody></table></div></div>
     </div>
 </div>
+@await Component.InvokeAsync("DocJournals", new { kind = "asset", id = Model.Id })
