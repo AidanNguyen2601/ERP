@@ -53,6 +53,7 @@ public class ErpFixture : IAsyncLifetime
             b.UseSetting("ConnectionStrings:ErpConnection", cs);
             b.UseSetting("Database:SeedOnStartup", "true");
             b.UseSetting("Database:SeedMesScenario", "false");
+            b.UseSetting("Database:SeedUserData", "false");
             b.ConfigureServices(s => s.AddSingleton<ERP.Web.Services.IDocxPdfConverter, FakePdfConverter>());
         });
         _ = Factory.Server;   // khởi động ứng dụng → tạo database và nạp dữ liệu mẫu
