@@ -49,3 +49,48 @@ public class CurrentUser
     public string Name => _http.HttpContext?.User.GetFullName() ?? "Hệ thống";
     public System.Security.Claims.ClaimsPrincipal? Principal => _http.HttpContext?.User.Identity?.IsAuthenticated == true ? _http.HttpContext.User : null;
 }
+
+/// <summary>
+/// Thông tin công ty dùng trên mọi màn hình, chứng từ in, báo cáo, tờ khai và hóa đơn điện tử: lấy từ công ty mẹ khai báo ở “Công ty &amp; chi nhánh”
+/// (đổi tên / MST / địa chỉ ở đó là có hiệu lực ngay, không phải sửa cấu hình). Chưa có công ty nào thì dùng giá trị trong appsettings.json → "Erp".
+/// </summary>
+public sealed class CompanyAwareOptions : Microsoft.Extensions.Options.IOptions<ErpSettings>
+{
+    private static (string Name, string Tax, string Address)? _cache; private static DateTime _at;
+    private static readonly object Lock = new();
+    private readonly Microsoft.Extensions.Options.IOptionsMonitor<ErpSettings> _base; private readonly IServiceScopeFactory _scopes;
+    public CompanyAwareOptions(Microsoft.Extensions.Options.IOptionsMonitor<ErpSettings> baseCfg, IServiceScopeFactory scopes) { _base = baseCfg; _scopes = scopes; }
+
+    /// <summary>Gọi sau khi sửa công ty để các màn hình lấy thông tin mới ngay</summary>
+    public static void Invalidate() { lock (Lock) _cache = null; }
+
+    public ErpSettings Value
+    {
+        get
+        {
+            var b = _base.CurrentValue; var p = Profile();
+            return new ErpSettings
+            {
+                CompanyName = p?.Name ?? b.CompanyName, CompanyTaxCode = p?.Tax ?? b.CompanyTaxCode, CompanyAddress = p?.Address ?? b.CompanyAddress,
+                InvoiceSeries = b.InvoiceSeries, PoApprovalThreshold = b.PoApprovalThreshold
+            };
+        }
+    }
+
+    private (string Name, string Tax, string Address)? Profile()
+    {
+        lock (Lock)
+        {
+            if (_cache != null && (DateTime.UtcNow - _at).TotalSeconds < 30) return _cache;
+            try
+            {
+                using var scope = _scopes.CreateScope();
+                var db = scope.ServiceProvider.GetRequiredService<ERP.Web.Data.ErpDbContext>();
+                var c = db.Companies.AsNoTracking().Where(x => x.IsActive).OrderByDescending(x => x.IsParent).ThenBy(x => x.Id).FirstOrDefault();
+                if (c != null) { _cache = (c.Name, c.TaxCode ?? "", c.Address ?? ""); _at = DateTime.UtcNow; return _cache; }
+            }
+            catch { /* chưa có bảng / lỗi kết nối: dùng cấu hình */ }
+            return null;
+        }
+    }
+}
