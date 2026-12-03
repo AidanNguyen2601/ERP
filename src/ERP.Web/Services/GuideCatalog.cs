@@ -1,0 +1,807 @@
+namespace ERP.Web.Services;
+
+/// <summary>Mức độ ưu tiên của một nghiệp vụ trong hướng dẫn: Quan trọng (cốt lõi), Thường dùng, Nâng cao / tùy chọn</summary>
+public enum GuideLevel { Critical = 1, Common = 2, Advanced = 3 }
+
+/// <summary>Một nghiệp vụ: tóm tắt, các bước làm và chức năng (mục menu) để mở. MenuKey trùng Key trong Menu.cs; Path ghi đè đường dẫn khi cần mở đúng màn hình con.</summary>
+public sealed record GuideTopic(string Id, string Title, GuideLevel Level, string Summary, string? MenuKey, string[] Steps, string? Tip = null, string? Path = null);
+
+public sealed record GuideModule(string Key, string Title, string Icon, string Summary, GuideTopic[] Topics)
+{
+    public int Count(GuideLevel l) => Topics.Count(t => t.Level == l);
+}
+
+public sealed record GuideScenarioRef(string Key, string Title, string Icon);
+
+/// <summary>Nội dung hướng dẫn theo phân hệ (tab “Theo phân hệ”) và danh sách kịch bản nghiệp vụ (tab “Kịch bản nghiệp vụ”)</summary>
+public static class GuideCatalog
+{
+    private const GuideLevel Q = GuideLevel.Critical, C = GuideLevel.Common, A = GuideLevel.Advanced;
+    private static GuideTopic T(string id, string title, GuideLevel level, string summary, string? menuKey, string[] steps, string? tip = null, string? path = null) => new(id, title, level, summary, menuKey, steps, tip, path);
+
+    public static readonly GuideModule[] Modules =
+    {
+        new("tong-quan", "Tổng quan & báo cáo", "bi-grid-1x2", "Nơi bắt đầu mỗi ngày: xem tình hình, việc cần làm, cảnh báo và báo cáo.", new[]
+        {
+            T("home", "Trang chủ và tìm chức năng", Q, "Vào đúng phân hệ nhanh, ghim chức năng hay dùng.", "home", new[]
+            {
+                "Trang chủ hiển thị các phân hệ bạn được phép dùng; bấm tên phân hệ để mở chức năng bên trong.",
+                "Gõ vào ô “Tìm chức năng” ở đầu menu trái để tìm theo tên; bấm dấu sao cạnh tên để thêm vào mục Yêu thích.",
+                "Nếu công ty có nhiều chi nhánh, chọn chi nhánh ở thanh trên trước khi tạo chứng từ — danh sách và số liệu chỉ thuộc chi nhánh đang chọn."
+            }, "Chuông thông báo ở góc phải cho biết việc chờ duyệt và cảnh báo mới."),
+            T("dashboard", "Dashboard widget tự chỉnh", C, "Màn hình tổng hợp gồm các ô (widget) bạn tự thêm, bớt và sắp xếp.", "report-dashboard", new[]
+            {
+                "Bấm “Tùy chỉnh”, rồi “Thêm widget” để chọn từ danh mục theo quyền của bạn; kéo thả để đổi thứ tự.",
+                "Bấm ⚙ trên một widget để đổi tiêu đề, độ rộng, khoảng thời gian, số dòng, kiểu hiển thị, lọc theo xưởng và đặt ngưỡng màu (đỏ/vàng).",
+                "Bấm ⤢ để xem chi tiết; bấm “In / PDF” để in hoặc lưu thành PDF; “Về mặc định theo vai trò” để quay lại bố cục chuẩn.",
+                "Admin / Giám đốc có thể đặt bố cục hiện tại làm mặc định cho một vai trò (tùy chọn áp ngay cho mọi người)."
+            }, "Bố cục được lưu riêng cho từng người dùng."),
+            T("exec", "Dashboard điều hành", C, "Doanh thu, tiền, công nợ, tồn kho, sản xuất và cảnh báo trên một trang.", "report-exec", new[]
+            {
+                "Chỉ người có quyền xem tài chính mới mở được; số liệu tự làm mới mỗi 60 giây.",
+                "Đối chiếu doanh thu tháng với tháng trước, tuổi nợ phải thu và khách hàng lớn nhất để phát hiện bất thường.",
+                "Bấm vào cảnh báo hoặc chỉ số để lần xuống chứng từ chi tiết."
+            }),
+            T("alerts", "Cảnh báo tự động", C, "Hệ thống tự nhắc nợ quá hạn, tồn thấp, hợp đồng sắp hết hạn, việc chờ duyệt…", "report-alerts", new[]
+            {
+                "Mở Báo cáo → Cảnh báo tự động để xem danh sách đang hiệu lực, mức Khẩn / Lưu ý / Tin.",
+                "Mỗi người chỉ thấy nhóm cảnh báo liên quan đến quyền của mình; con số trên biểu tượng chuông cập nhật theo danh sách này.",
+                "Admin bật/tắt từng quy tắc và chỉnh ngưỡng ở cùng màn hình."
+            }),
+            T("report-center", "Trung tâm báo cáo và báo cáo động", C, "Chọn báo cáo có sẵn hoặc tự dựng báo cáo theo trường, điều kiện, nhóm.", "report-center", new[]
+            {
+                "Mở Trung tâm báo cáo để chọn báo cáo theo phân hệ; chọn đúng kỳ, chi nhánh và bộ lọc trước khi xem.",
+                "Dùng Báo cáo động để chọn bộ dữ liệu, trường, điều kiện lọc, nhóm và sắp xếp; lưu lại với tên dễ nhận biết.",
+                "Xuất Excel/CSV khi cần; chia sẻ báo cáo chỉ khi dữ liệu và quyền cho phép."
+            }, "Không so sánh hai báo cáo khác kỳ hoặc khác phạm vi."),
+            T("report-sched", "Lịch gửi báo cáo qua email", A, "Tự gửi báo cáo đã lưu cho người nhận theo ngày/tuần/tháng.", "report-sched", new[]
+            {
+                "Lưu báo cáo trước, sau đó tạo lịch: chọn báo cáo, tần suất, định dạng (Excel/CSV) và danh sách email nhận.",
+                "Kiểm tra máy chủ SMTP đã cấu hình ở Tham số hệ thống; nếu chưa, email nằm trong hộp thư đi.",
+                "Dùng “Chạy ngay” để thử trước khi bật lịch."
+            }),
+            T("report-stock", "Sổ nhật ký, lưu chuyển tiền, nhập – xuất – tồn", A, "Các báo cáo chuẩn thường dùng cuối kỳ.", "report-nxt", new[]
+            {
+                "Chọn khoảng ngày đúng với kỳ cần báo cáo; báo cáo phát sinh dùng khoảng ngày, báo cáo số dư dùng ngày chốt.",
+                "Từ dòng tổng hợp bấm xuống để lần tới chứng từ gốc.",
+                "Xuất file để lưu trữ hoặc gửi cho kế toán trưởng."
+            })
+        }),
+
+        new("mua-hang", "Mua hàng", "bi-cart3", "Từ nhu cầu mua, hỏi giá, đặt hàng, nhận hàng đến đối chiếu hóa đơn.", new[]
+        {
+            T("pr", "Đề nghị mua hàng", C, "Người cần hàng lập nhu cầu để duyệt và chuyển thành đơn mua.", "pr", new[]
+            {
+                "Mua hàng → Đề nghị mua hàng → Thêm: nhập ngày cần hàng, bộ phận, mục đích và từng dòng vật tư với số lượng, đơn giá dự kiến.",
+                "Lưu nháp hoặc gửi duyệt; trạng thái đi từ Nháp → Chờ duyệt → Đã duyệt → Đã lập đơn mua / báo giá.",
+                "Khi đã duyệt, chọn các dòng cần mua để tạo đơn mua, hoặc tạo RFQ nếu cần so sánh báo giá."
+            }, "Có thể tạo đề nghị từ cảnh báo tồn thấp hoặc kết quả MRP để khỏi nhập lại."),
+            T("rfq", "Yêu cầu báo giá (RFQ)", A, "Hỏi giá nhiều nhà cung cấp rồi chọn nhà trúng thầu.", "rfq", new[]
+            {
+                "Tạo RFQ: hạn nhận báo giá, điều kiện, mặt hàng, số lượng và các nhà cung cấp được mời.",
+                "Khi nhận báo giá, nhập đơn giá từng mặt hàng cho từng nhà cung cấp.",
+                "So sánh giá, thời gian giao, điều kiện; chọn nhà trúng rồi tạo đơn mua từ RFQ."
+            }),
+            T("po", "Đơn mua hàng và nhận hàng", Q, "Lập đơn, duyệt theo ngưỡng, nhận hàng nhiều lần, theo dõi còn lại.", "po", new[]
+            {
+                "Lập đơn: chọn nhà cung cấp, kho nhận, ngày đặt/giao, thêm dòng hàng (số lượng, đơn giá, thuế). Lưu nháp hoặc Lưu & gửi duyệt.",
+                "Đơn dưới ngưỡng cấu hình tự duyệt; từ ngưỡng trở lên chuyển Ban Giám đốc.",
+                "Khi hàng về, mở đơn → Nhận hàng, nhập số lượng thực nhận (không nhập số đặt nếu thực tế khác) và lô/hạn dùng nếu có.",
+                "Nhận nhiều đợt: trạng thái chuyển Nhận một phần → Đã nhận đủ."
+            }, "Hàng tồn kho phải đi qua đơn mua + nhận hàng, không nhập bằng hóa đơn mua trực tiếp."),
+            T("match3", "Đối chiếu 3 bên", C, "So đơn mua ↔ số đã nhận ↔ hóa đơn nhà cung cấp.", "match3", new[]
+            {
+                "Mở Đối chiếu 3 bên, chọn nhà cung cấp hoặc đơn mua cần kiểm tra.",
+                "Xem chênh lệch số lượng và đơn giá giữa ba chứng từ; làm rõ trước khi ghi nhận thanh toán.",
+                "Thay đổi đơn giá vượt ngưỡng có thể cần cấp duyệt."
+            }),
+            T("landed", "Chi phí mua hàng (vận chuyển, bảo hiểm, thuế nhập khẩu)", A, "Phân bổ chi phí phát sinh vào giá trị hàng nhập.", "landed", new[]
+            {
+                "Tạo chi phí, liên kết đơn mua, chọn loại chi phí, nhà cung cấp dịch vụ, số tiền trước thuế, VAT và tài khoản đối ứng.",
+                "Chọn cách phân bổ theo số lượng hoặc giá trị.",
+                "Phần phân bổ được cộng vào giá trị hàng còn trong kho; phần đã xuất đi vào giá vốn."
+            }),
+            T("suppliers", "Đánh giá nhà cung cấp", A, "Chấm điểm chất lượng, giao hàng, giá, dịch vụ theo kỳ.", "suppliers", new[]
+            {
+                "Chọn nhà cung cấp và kỳ đánh giá; nhập điểm 0–10 cho từng tiêu chí.",
+                "Ghi nhận xét và bằng chứng (ví dụ số phiếu kiểm tra, số lần giao trễ).",
+                "Dùng điểm để chọn nhà cung cấp khi làm RFQ — chỉ hữu ích khi tiêu chí áp dụng nhất quán."
+            })
+        }),
+
+        new("ban-hang", "Bán hàng", "bi-bag-check", "Từ khách tiềm năng, báo giá, đơn bán, giao hàng đến thu tiền.", new[]
+        {
+            T("crm", "CRM: khách tiềm năng và cơ hội", C, "Theo dõi khách tiềm năng, hoạt động chăm sóc và pipeline cơ hội.", "crm", new[]
+            {
+                "Tạo khách tiềm năng với nguồn, người phụ trách, liên hệ, nhu cầu; ghi cuộc gọi/lịch hẹn ở mục hoạt động.",
+                "Đủ điều kiện thì chuyển thành cơ hội (liên kết khách hàng có sẵn hoặc tạo mới).",
+                "Cập nhật giá trị dự kiến, ngày chốt, xác suất; kéo cơ hội qua các giai đoạn và ghi lý do thắng/thua."
+            }),
+            T("quotes", "Báo giá bán hàng", Q, "Lập báo giá cho khách, gửi duyệt nếu biên lợi nhuận thấp, chuyển thành đơn bán.", "quotes", new[]
+            {
+                "Tạo báo giá: chọn khách, thêm mặt hàng, số lượng, giá, chiết khấu, điều kiện hiệu lực và giao hàng.",
+                "Bấm In báo giá để xem bản gửi khách; hoặc dùng nút In / Xuất Word nếu công ty có mẫu Word riêng.",
+                "Báo giá có biên lợi nhuận dưới mức cho phép phải gửi duyệt; khách đồng ý thì chuyển thành đơn bán."
+            }),
+            T("so", "Đơn bán hàng", Q, "Xác nhận đơn, kiểm tra hạn mức công nợ và tồn khả dụng.", "so", new[]
+            {
+                "Bán hàng → Đơn bán hàng → Lập đơn: chọn khách, kho xuất, nhân viên bán, ngày giao; thêm dòng hàng và kiểm tra giá, chiết khấu, VAT.",
+                "Lưu nháp khi còn thương lượng; chọn Lưu & xác nhận khi đã chốt. Hệ thống kiểm tra hạn mức công nợ và tồn — đơn vượt điều kiện cần cấp quản lý duyệt.",
+                "Trạng thái: Nháp → Đã xác nhận → Giao một phần → Đã giao đủ → Hoàn tất. Giao thiếu thì tiếp tục giao trên đơn cũ, không lập đơn mới."
+            }, "Không tách đơn để né hạn mức công nợ."),
+            T("shipments", "Giao hàng và vận chuyển", Q, "Xuất kho theo đơn bán, theo dõi giao từng đợt.", "shipments", new[]
+            {
+                "Ở đơn đã xác nhận chọn Giao hàng, nhập ngày và số lượng giao từng dòng; chọn đúng kho.",
+                "Giao hàng làm giảm tồn và ghi nhận giá vốn; không giao quá số còn phải giao.",
+                "Sau khi giao, lập hóa đơn từ đơn để lấy đúng số lượng đã giao."
+            }),
+            T("pricing", "Bảng giá và khuyến mại", C, "Giá theo nhóm khách, số lượng, thời gian hiệu lực.", "pricing", new[]
+            {
+                "Tạo bảng giá: chọn nhóm hoặc khách hàng, ngày hiệu lực, tiền tệ.",
+                "Nhập sản phẩm, số lượng tối thiểu, đơn giá và chiết khấu.",
+                "Giá được gợi ý lên đơn bán/báo giá nhưng người lập vẫn phải rà soát trước khi xác nhận."
+            }),
+            T("credit-notes", "Hàng bán trả lại / giảm giá", C, "Điều chỉnh khi khách trả hàng hoặc được giảm giá sau khi đã xuất hóa đơn.", "credit-notes", new[]
+            {
+                "Tạo phiếu và liên kết với chứng từ bán gốc.",
+                "Nhập đúng số lượng, giá và thuế điều chỉnh.",
+                "Không sửa trực tiếp hóa đơn đã phát hành — luôn dùng phiếu điều chỉnh."
+            }),
+            T("service", "Hỗ trợ khách hàng và bảo hành", A, "Ticket hỗ trợ, theo dõi SLA, kết quả xử lý.", "crm-service", new[]
+            {
+                "Tạo ticket gắn khách hàng/sản phẩm, ghi mô tả và mức ưu tiên.",
+                "Giao người xử lý, cập nhật trao đổi và thời gian phản hồi.",
+                "Đóng ticket khi đã ghi giải pháp và kết quả."
+            }),
+            T("campaign", "Chiến dịch marketing", A, "Lập chiến dịch, theo dõi khách tiềm năng sinh ra.", "crm-campaign", new[]
+            {
+                "Tạo chiến dịch với thời gian, ngân sách và mục tiêu.",
+                "Gắn khách tiềm năng vào chiến dịch để đo hiệu quả.",
+                "Xem kết quả và chuyển khách tiềm năng đủ điều kiện sang CRM."
+            }),
+            T("commission", "Hoa hồng và KPI bán hàng", A, "Tính hoa hồng theo doanh số và mục tiêu của nhân viên bán hàng.", "commission", new[]
+            {
+                "Khai báo quy tắc hoa hồng và mục tiêu KPI.",
+                "Chọn kỳ và xem doanh số, hoa hồng của từng nhân viên.",
+                "Đối chiếu trước khi chuyển sang tính lương."
+            })
+        }),
+
+        new("kho", "Kho", "bi-box-seam", "Tồn kho, phiếu nhập/xuất/chuyển, kiểm kê, lô, vị trí và cảnh báo.", new[]
+        {
+            T("stock-levels", "Tra cứu tồn kho", Q, "Xem tồn theo kho, loại hàng; mở thẻ kho của từng mặt hàng.", "stock-levels", new[]
+            {
+                "Lọc theo kho và loại hàng; so sánh tồn với mức tối thiểu.",
+                "Mở thẻ kho: chọn mặt hàng, kho, khoảng ngày để xem phát sinh nhập/xuất theo thứ tự.",
+                "Tồn trên màn hình chưa trừ phiếu đang ở trạng thái nháp."
+            }),
+            T("stock-docs", "Phiếu nhập / xuất / chuyển kho", Q, "Ghi nhận mọi biến động kho thủ công.", "stock-docs", new[]
+            {
+                "Kho → Phiếu nhập / xuất kho → Lập phiếu: chọn loại (Nhập, Xuất, Chuyển kho, Kiểm kê điều chỉnh), ngày, kho và lý do. Chuyển kho cần cả kho xuất và kho nhận.",
+                "Thêm hàng, số lượng, lô/serial/hạn dùng nếu được bật; có thể quét mã hàng hoặc mã hàng|số lô.",
+                "Lưu nháp chưa làm đổi tồn; Lưu & ghi sổ mới ghi nhận. Phiếu xuất tính giá theo bình quân gia quyền tại thời điểm ghi sổ."
+            }, "Di chuyển nội bộ dùng phiếu chuyển kho, không dùng phiếu nhập + xuất rời."),
+            T("stocktake", "Kiểm kê kho", Q, "Đếm thực tế, so chênh lệch và điều chỉnh có duyệt.", "stocktake", new[]
+            {
+                "Chọn kho và phạm vi, in hoặc ghi nhận danh sách cần đếm.",
+                "Nhập số đếm thực tế (không nhập chênh lệch); kiểm tra đơn vị, lô và phiếu chưa ghi sổ.",
+                "Chỉ điều chỉnh sau khi người phụ trách duyệt: hàng thừa/thiếu được hạch toán theo cấu hình và giá vốn bình quân."
+            }),
+            T("stock-lots", "Lô, serial và hạn dùng", C, "Truy xuất lô, hạn dùng và trạng thái giữ hàng.", "stock-lots", new[]
+            {
+                "Tra lô theo mặt hàng, hạn dùng và trạng thái.",
+                "Lô đang bị giữ (do kiểm tra chất lượng) không xuất được cho đến khi giải phóng.",
+                "Chọn đúng lô khi xuất theo quy tắc FIFO / hạn dùng của công ty."
+            }),
+            T("stock-alerts", "Cảnh báo tồn kho và đặt hàng", C, "Phát hiện hàng dưới mức tối thiểu và đề xuất mua.", "stock-alerts", new[]
+            {
+                "Xem danh sách hàng dưới tồn tối thiểu; đặt mức tối thiểu ở danh mục hàng hóa.",
+                "Dùng Tồn kho an toàn & đặt hàng để xem số lượng đề xuất.",
+                "Tạo đề nghị mua trực tiếp từ danh sách để khỏi nhập lại."
+            }),
+            T("stock-bins", "Vị trí lưu kho và pallet", A, "Quản lý vị trí kệ, pallet.", "stock-bins", new[]
+            {
+                "Khai báo vị trí lưu kho và gán hàng vào vị trí khi nhập.",
+                "Quản lý pallet để theo dõi hàng gộp.",
+                "Kiểm tra mã vị trí trước khi quét hàng loạt."
+            }),
+            T("stock-labels", "In tem mã vạch", A, "In tem hàng, lô, pallet.", "stock-labels", new[]
+            {
+                "Chọn mặt hàng/lô cần in và số lượng tem.",
+                "Xem trước khổ giấy rồi in.",
+                "Kiểm tra mã trên tem khớp với hàng thực tế trước khi dán."
+            }),
+            T("scale", "Phiếu cân điện tử", A, "Ghi khối lượng cân xe/hàng, liên kết phiếu kho.", "scale", new[]
+            {
+                "Tạo phiếu cân: chọn đối tượng, biển số xe, ghi trọng lượng lần cân vào/ra.",
+                "Hệ thống tính khối lượng hàng thực.",
+                "Liên kết phiếu cân với phiếu nhập/xuất để đối chiếu."
+            }),
+            T("stock-aging", "Tuổi hàng tồn", A, "Phát hiện hàng nằm kho lâu.", "stock-aging", new[]
+            {
+                "Chọn kho và ngày chốt.",
+                "Xem tồn chia theo nhóm tuổi.",
+                "Dùng kết quả để đề xuất xử lý; báo cáo này không thay thế kiểm kê."
+            })
+        }),
+
+        new("san-xuat", "Sản xuất", "bi-gear-wide-connected", "Định mức, kế hoạch, lệnh sản xuất, gia công ngoài và giá thành.", new[]
+        {
+            T("bom", "Định mức nguyên vật liệu (BOM)", Q, "Công thức: thành phẩm cần những nguyên liệu nào, bao nhiêu.", "bom", new[]
+            {
+                "Sản xuất → Định mức (BOM) → tạo BOM cho thành phẩm: phiên bản, ngày hiệu lực, sản lượng cơ sở.",
+                "Thêm từng nguyên liệu với lượng định mức và tỷ lệ hao hụt; thêm công đoạn, trung tâm làm việc, thời gian chuẩn nếu có.",
+                "Kích hoạt BOM; khi đổi công thức hãy tạo phiên bản mới, không sửa lịch sử."
+            }),
+            T("mo", "Lệnh sản xuất", Q, "Lập, phát hành, cấp vật tư, ghi sản lượng, hoàn thành.", "mo", new[]
+            {
+                "Lập lệnh: chọn BOM/thành phẩm, số lượng, kho vật tư và kho thành phẩm, ngày dự kiến; MTS (nhập kho) hoặc MTO (theo đơn bán).",
+                "Phát hành lệnh, sau đó Xuất vật tư cho lệnh; vật tư thừa có thể trả kho.",
+                "Ghi sản lượng theo ngày/ca/công đoạn: số tốt, phế phẩm, phút thực tế, số công nhân.",
+                "Hoàn thành: nhập số lượng, nhân công và chi phí chung thực tế; hệ thống nhập thành phẩm và tính giá thành."
+            }, "Đóng lệnh sau khi đã đối chiếu vật tư, sản lượng và chi phí."),
+            T("mrp", "Hoạch định vật tư (MRP)", C, "So nhu cầu với tồn, hàng đang mua để biết thiếu gì.", "mrp", new[]
+            {
+                "Chọn các lệnh/kế hoạch cần tính và ngày cần vật tư.",
+                "Xem thiếu hụt theo từng vật tư.",
+                "Tạo đề nghị mua hoặc đơn mua nháp từ kết quả."
+            }),
+            T("mps", "Kế hoạch tổng thể (MPS)", A, "Dự báo và kế hoạch sản xuất theo tháng.", "mps", new[]
+            {
+                "Chọn tháng bắt đầu và số tháng; nhập dự báo và số lượng kế hoạch theo mặt hàng/kỳ.",
+                "Kế hoạch chưa phát sinh xuất nhập thực tế.",
+                "Chạy MRP để chuyển kế hoạch thành nhu cầu vật tư."
+            }),
+            T("schedule", "Lập lịch theo năng lực", A, "Kiểm tra tải trung tâm làm việc theo ngày, ca.", "mfg-schedule", new[]
+            {
+                "Chọn khoảng ngày để xem tải từng trung tâm làm việc.",
+                "Nếu quá tải, điều chỉnh ngày, ca hoặc ưu tiên lệnh.",
+                "Phát hành lệnh sau khi lịch đã hợp lý."
+            }),
+            T("outputs", "Thống kê sản lượng và chênh lệch định mức", C, "Sản lượng theo ngày/lệnh; so lượng dùng thực tế với định mức.", "mfgout", new[]
+            {
+                "Chọn khoảng ngày và lọc theo thành phẩm/lệnh.",
+                "Mở Định mức vs thực tế để xem vật tư dùng vượt định mức.",
+                "Tìm nguyên nhân (hao hụt, phế phẩm, nhập sai) rồi điều chỉnh BOM nếu cần."
+            }),
+            T("outsource", "Gia công ngoài", A, "Giao nguyên vật liệu cho nhà gia công và nhận lại thành phẩm.", "outsource", new[]
+            {
+                "Tạo phiếu gia công: nhà gia công, BOM, số lượng, phí gia công, kho xuất NVL, kho nhận, hạn nhận.",
+                "Giao nguyên vật liệu — trạng thái chuyển sang Đã giao NVL.",
+                "Ghi nhận số lượng nhận theo từng đợt; xác nhận hoàn tất khi nhận đủ, theo dõi phần thiếu/hỏng."
+            }),
+            T("costing", "Giá thành sản phẩm", C, "Xem giá thành thực tế theo lệnh và thành phẩm.", "costing", new[]
+            {
+                "Chọn kỳ và thành phẩm/lệnh cần xem.",
+                "Đối chiếu nguyên vật liệu, nhân công và chi phí chung.",
+                "Khi có dữ liệu MES, giá thành dùng chi phí thực tế từ giờ chạy máy và nhân công."
+            })
+        }),
+
+        new("mes", "MES – điều hành sản xuất", "bi-cpu", "Điều độ, màn hình xưởng, thu thập dữ liệu, truy xuất, OEE và Andon.", new[]
+        {
+            T("mes-dispatch", "Điều độ sản xuất", Q, "Chia lệnh thành các việc theo công đoạn và chuyền, theo dõi tiến độ.", "mes-dispatch", new[]
+            {
+                "Mở lệnh sản xuất đã phát hành, chọn Điều độ để sinh các việc theo công đoạn.",
+                "Gán chuyền/máy, ngày và số lượng; xem hàng đợi của từng chuyền.",
+                "Theo dõi tiến độ: lệnh được đánh dấu Chậm hoặc Trễ so với kế hoạch kèm lý do."
+            }),
+            T("mes-shop", "Màn hình xưởng", Q, "Công nhân bắt đầu, báo sản lượng, báo dừng máy trên một màn hình đơn giản.", "mes-shop", new[]
+            {
+                "Chọn chuyền; chọn việc đang chạy rồi Bắt đầu.",
+                "Báo số tốt, số lỗi (kèm lý do) và dừng máy (kèm nguyên nhân); mở SOP của công đoạn nếu có.",
+                "Mất mạng vẫn thao tác được: dữ liệu được lưu tạm trên máy và gửi lại khi có mạng."
+            }, "Cài như ứng dụng trên điện thoại/máy tính bảng để dùng tại xưởng."),
+            T("mes-status", "Trạng thái nguồn lực", C, "Xem chuyền/máy nào đang chạy, dừng, chờ hay bảo trì.", "mes-status", new[]
+            {
+                "Mở trang để xem tình trạng từng chuyền và máy theo thời gian thực (làm mới định kỳ).",
+                "Bấm vào chuyền để xem việc đang chạy và lịch sử trạng thái.",
+                "Người được gán xưởng chỉ thấy các chuyền thuộc xưởng của mình."
+            }),
+            T("mes-andon", "Bảng Andon", C, "Gọi hỗ trợ và theo dõi cảnh báo tại xưởng.", "mes-andon", new[]
+            {
+                "Công nhân gọi hỗ trợ (bảo trì, vật tư, chất lượng…) từ màn hình xưởng.",
+                "Bảng Andon hiện các cuộc gọi chưa xử lý và thời gian chờ.",
+                "Người xử lý bấm nhận và đóng cuộc gọi sau khi giải quyết."
+            }),
+            T("mes-analytics", "Phân tích hiệu suất (OEE)", C, "OEE, sản lượng, Pareto nguyên nhân dừng máy, tỷ lệ đạt lần đầu.", "mes-analytics", new[]
+            {
+                "Chọn khoảng ngày; xem OEE chia theo Sẵn sàng × Hiệu suất × Chất lượng của từng chuyền.",
+                "Dùng Pareto để tìm nguyên nhân dừng máy hoặc lỗi lớn nhất.",
+                "Có thể thêm các biểu đồ này vào Dashboard widget với ngưỡng màu mục tiêu."
+            }),
+            T("mes-material", "Vật tư tại xưởng", C, "Yêu cầu, cấp phát và xuất bù trừ theo sản lượng.", "mes-material", new[]
+            {
+                "Từ lệnh sản xuất tạo Yêu cầu NVL; thủ kho duyệt rồi cấp phát.",
+                "Hệ thống có thể tự trừ vật tư theo sản lượng đã báo (backflush).",
+                "Theo dõi hao hụt và vật tư dư để trả kho."
+            }),
+            T("mes-trace", "Truy xuất nguồn gốc", C, "Từ một lô thành phẩm lần ngược về nguyên liệu và xuôi tới khách hàng.", "mes-trace", new[]
+            {
+                "Nhập số lô hoặc mã pallet cần truy xuất.",
+                "Xem cây liên kết: lô nguyên liệu → công đoạn → thành phẩm → giao hàng.",
+                "Khi có lô lỗi, giữ lô để chặn xuất và thông báo phạm vi ảnh hưởng."
+            }),
+            T("mes-quality", "Chất lượng tại xưởng và SOP", C, "Kiểm tra trong quá trình (IPQC), điểm kiểm soát (CCP), SPC và SOP.", "mes-quality", new[]
+            {
+                "IPQC: kiểm tra định kỳ theo kế hoạch; quá hạn sẽ được cảnh báo.",
+                "CCP: ghi giá trị tại điểm kiểm soát; sai lệch tạo bản ghi và có thể giữ lô.",
+                "SOP: tài liệu thao tác chuẩn hiển thị trên màn hình xưởng; công nhân xác nhận đã đọc."
+            }),
+            T("mes-collect", "Thu thập dữ liệu thiết bị", A, "Nhận số liệu từ máy qua API.", "mes-collect", new[]
+            {
+                "Khai báo thiết bị và gắn với chuyền/máy.",
+                "Thiết bị gửi số liệu về API với khóa truy cập có phạm vi mes.write.",
+                "Theo dõi thiết bị mất kết nối ở danh sách thiết bị."
+            }, "Hệ thống nhận dữ liệu qua API; kết nối trực tiếp Modbus/OPC UA cần dịch vụ cầu nối riêng."),
+            T("mes-labor", "Nhân công", A, "Phân ca, kỹ năng, chấm công theo việc và lương sản phẩm.", "mes-labor", new[]
+            {
+                "Lập phân công ca cho chuyền.",
+                "Quản lý kỹ năng và chứng chỉ (cảnh báo sắp hết hạn).",
+                "Cấu hình đơn giá khoán nếu tính lương theo sản phẩm."
+            }),
+            T("mes-docs", "Tài liệu và hồ sơ lô điện tử", A, "Kiểm soát tài liệu, phiên bản, hồ sơ lô (eBR).", "mes-docs", new[]
+            {
+                "Tạo tài liệu kiểm soát với phiên bản và người duyệt.",
+                "Hồ sơ lô tập hợp dữ liệu sản xuất, kiểm tra, vật tư của một lô.",
+                "Duyệt hồ sơ lô trước khi xuất hàng."
+            }),
+            T("mes-maint", "Bảo trì theo giờ chạy", A, "Tự nhắc bảo dưỡng khi máy chạy đủ số giờ.", "mes-maint", new[]
+            {
+                "Đặt kế hoạch theo giờ chạy cho từng máy.",
+                "Giờ chạy tích lũy từ dữ liệu sản xuất; sắp đến hạn hoặc quá hạn sẽ được cảnh báo.",
+                "Tạo phiếu bảo dưỡng từ kế hoạch."
+            }),
+            T("mes-integration", "Tích hợp với ERP", A, "Đồng bộ chi phí thực tế, nhập kho thành phẩm và phân quyền theo xưởng.", "mes-integration", new[]
+            {
+                "Xem trạng thái tích hợp giữa MES và các phân hệ ERP.",
+                "Phân quyền theo xưởng ở mục Quyền theo xưởng: người dùng chỉ thấy chuyền thuộc xưởng được gán.",
+                "Người dùng không được gán xưởng nào (và quản trị) thấy tất cả."
+            })
+        }),
+
+        new("chat-luong", "Chất lượng", "bi-patch-check", "Kế hoạch kiểm tra, phiếu KCS, xử lý hàng không đạt (NCR) và báo cáo.", new[]
+        {
+            T("qc-plans", "Kế hoạch và tiêu chí kiểm tra", Q, "Khai báo đặc tính cần kiểm, giới hạn và tần suất.", "qc-plans", new[]
+            {
+                "Chọn mặt hàng/công đoạn cần kiểm.",
+                "Khai báo từng tiêu chí với giới hạn dưới/trên, phương pháp và tần suất.",
+                "Kích hoạt kế hoạch để phiếu kiểm tra tự lấy tiêu chí."
+            }),
+            T("qc-inspections", "Phiếu kiểm tra (KCS)", Q, "Kiểm tra đầu vào, trong quá trình và thành phẩm.", "qc-inspections", new[]
+            {
+                "Tạo phiếu theo giai đoạn; có thể tạo liên kết từ đơn mua, lệnh sản xuất hoặc đơn bán.",
+                "Chọn lô, số lượng mẫu, người kiểm; nhập kết quả từng tiêu chí.",
+                "Không đánh dấu Đạt khi còn kết quả ngoài giới hạn chưa có quyết định xử lý.",
+                "Hoàn tất phiếu để cập nhật trạng thái lô và (nếu cần) phát hành chứng nhận chất lượng."
+            }),
+            T("qc-ncrs", "Xử lý hàng không đạt (NCR)", Q, "Ghi nhận, cách ly và xử lý hàng lỗi.", "qc-ncrs", new[]
+            {
+                "Tạo NCR liên kết sản phẩm/lô/phiếu; mô tả vấn đề, số lượng ảnh hưởng và nguyên nhân.",
+                "Chọn hành động: cách ly, sửa, loại bỏ hoặc chấp nhận có phê duyệt.",
+                "Lô đang giữ không được xuất/dùng; chỉ giải phóng khi có kết luận và hành động khắc phục."
+            }),
+            T("qc-reports", "Báo cáo chất lượng", C, "Xu hướng lỗi, tỷ lệ đạt, nhà cung cấp.", "qc-reports", new[]
+            {
+                "Chọn khoảng ngày và nhóm theo mặt hàng/nhà cung cấp/công đoạn.",
+                "Xem tỷ lệ đạt và lỗi thường gặp.",
+                "Báo cáo dùng để xem xu hướng, không thay cho xử lý từng phiếu."
+            })
+        }),
+
+        new("bao-tri", "Bảo dưỡng thiết bị", "bi-tools", "Danh mục thiết bị, kế hoạch định kỳ, phiếu sửa chữa và chỉ số MTBF/MTTR.", new[]
+        {
+            T("mt-eq", "Danh mục thiết bị", Q, "Hồ sơ từng máy: mã, vị trí, loại, giấy tờ.", "mt-eq", new[]
+            {
+                "Khai báo mã, tên, vị trí/bộ phận, loại và thông tin nhận diện; giữ mã thống nhất với nhãn máy tại xưởng.",
+                "Đính kèm giấy tờ, hạn đăng kiểm/kiểm định nếu có.",
+                "Cập nhật trạng thái khi máy dừng hoặc sửa chữa."
+            }),
+            T("mt-plans", "Kế hoạch bảo dưỡng định kỳ", C, "Lập chu kỳ, danh sách công việc, người phụ trách.", "mt-plans", new[]
+            {
+                "Tạo loại bảo dưỡng, rồi kế hoạch: chọn thiết bị, chu kỳ, ngày đến hạn.",
+                "Nhập danh sách công việc kiểm tra và người phụ trách.",
+                "Kế hoạch đến hạn sẽ nhắc và có thể tạo phiếu bảo dưỡng."
+            }),
+            T("mt-orders", "Phiếu bảo dưỡng và sửa chữa", Q, "Xử lý sự cố và bảo dưỡng: phụ tùng, giờ công, downtime.", "mt-orders", new[]
+            {
+                "Lập phiếu: chọn thiết bị, loại (sự cố/định kỳ), mô tả hiện tượng, ưu tiên và thời gian dừng máy.",
+                "Nhân viên được giao bắt đầu xử lý, ghi nguyên nhân, kết quả; thêm phụ tùng và xuất kho khi thật sự dùng.",
+                "Hoàn tất: nhập giờ công, chi phí thuê ngoài, thời gian downtime; người phụ trách nghiệm thu rồi đóng phiếu."
+            }),
+            T("mt-cal", "Lịch bảo dưỡng", A, "Nhìn lịch để tránh trùng kế hoạch sản xuất.", "mt-cal", new[]
+            {
+                "Chọn tháng để xem các kế hoạch đến hạn.",
+                "Điều chỉnh ngày nếu trùng với lệnh sản xuất quan trọng.",
+                "Mở kế hoạch từ lịch để xem chi tiết."
+            }),
+            T("mt-history", "Lịch sử và chi phí bảo dưỡng", A, "Tra lịch sử sửa chữa, chi phí theo thiết bị.", "mt-history", new[]
+            {
+                "Chọn thiết bị và khoảng ngày.",
+                "Xem phiếu đã làm, phụ tùng, giờ công, chi phí.",
+                "Dùng để quyết định sửa hay thay thế."
+            }),
+            T("mt-kpi", "Chỉ số MTBF / MTTR", A, "Thời gian trung bình giữa các lần hỏng và thời gian sửa.", "mt-kpi", new[]
+            {
+                "Chọn thiết bị và kỳ.",
+                "Đọc MTBF (càng cao càng tốt) và MTTR (càng thấp càng tốt).",
+                "Kiểm tra thiết bị, khoảng ngày và bộ lọc trước khi kết luận từ dữ liệu thiếu."
+            })
+        }),
+
+        new("ke-toan", "Kế toán & hóa đơn", "bi-journal-bookmark", "Chứng từ, hóa đơn, thuế, báo cáo tài chính và khóa sổ.", new[]
+        {
+            T("journals", "Chứng từ kế toán", Q, "Lập bút toán thủ công khi nghiệp vụ không tự sinh.", "journals", new[]
+            {
+                "Kế toán tổng hợp → Chứng từ kế toán → Lập chứng từ: chọn ngày và diễn giải đủ để người khác hiểu.",
+                "Thêm tối thiểu hai dòng với tài khoản chi tiết; chọn đối tượng khi dùng tài khoản công nợ. Tổng Nợ phải bằng tổng Có.",
+                "Ghi sổ chỉ khi đủ chứng từ gốc. Sửa chứng từ đã ghi sổ bằng bút toán đảo, ghi rõ lý do."
+            }, "Nghiệp vụ đã tự sinh từ hóa đơn/kho/tiền thì không lập thủ công lần nữa."),
+            T("inv-sales", "Hóa đơn bán ra", Q, "Lập và phát hành hóa đơn bán hàng và dịch vụ.", "inv-sales", new[]
+            {
+                "Hàng có tồn kho: lập hóa đơn từ đơn bán/giao hàng để lấy đúng số lượng đã giao. Dịch vụ: lập hóa đơn trực tiếp.",
+                "Rà soát khách hàng, MST, ký hiệu, ngày, hạn thanh toán, thuế, tiền tệ.",
+                "Lưu nháp hoặc phát hành; số hóa đơn được cấp khi phát hành. Hóa đơn sai dùng quy trình thay thế/hủy, không phát hành lại tùy tiện."
+            }),
+            T("inv-purchase", "Hóa đơn mua vào", Q, "Ghi nhận hóa đơn nhà cung cấp.", "inv-purchase", new[]
+            {
+                "Hàng tồn kho: tạo từ đơn mua đã nhận hàng. Hóa đơn mua trực tiếp chỉ dành cho dịch vụ và chi phí.",
+                "Nhập đúng số hóa đơn, ký hiệu, ngày, hạn thanh toán, thuế suất và đơn giá theo hóa đơn gốc.",
+                "Ghi sổ sau khi đối chiếu 3 bên."
+            }),
+            T("reports", "Báo cáo tài chính", Q, "Cân đối phát sinh, sổ cái, kết quả kinh doanh, bảng cân đối.", "reports", new[]
+            {
+                "Chọn đúng khoảng ngày và chi nhánh.",
+                "Mở tài khoản hoặc dòng báo cáo để lần tới chứng từ chi tiết.",
+                "Chỉ lập báo cáo chính thức sau khi số liệu kỳ đã được chốt."
+            }),
+            T("periods", "Khóa sổ và kết chuyển", Q, "Chốt kỳ kế toán, chặn sửa chứng từ.", "periods", new[]
+            {
+                "Trước khi khóa: hoàn tất nhập liệu, chạy đối chiếu phân hệ – kế toán, kiểm tra tài khoản treo, công nợ, tồn kho, tiền, khấu hao.",
+                "Xem bút toán kết chuyển dự kiến, xác nhận rồi khóa kỳ.",
+                "Mở khóa cần quyền quản lý và ghi lý do."
+            }),
+            T("reconcile", "Đối chiếu phân hệ – kế toán", C, "Kiểm tra số liệu kho, công nợ, tiền khớp với sổ kế toán.", "reconcile", new[]
+            {
+                "Chọn kỳ và phân hệ cần đối chiếu.",
+                "Xem các dòng lệch và mở chứng từ nguồn.",
+                "Xử lý hết chênh lệch trước khi khóa sổ."
+            }),
+            T("vat", "Bảng kê và tờ khai thuế GTGT", C, "Tổng hợp thuế đầu vào, đầu ra theo kỳ.", "vat", new[]
+            {
+                "Chọn kỳ thuế; xem bảng kê hóa đơn bán ra và mua vào.",
+                "Mở Tờ khai thuế GTGT để xem số liệu tổng hợp.",
+                "Kế toán rà soát với chứng từ và quy định áp dụng trước khi nộp."
+            }),
+            T("tax-match", "Đối chiếu hóa đơn với cổng thuế", A, "So hóa đơn trong ERP với dữ liệu cổng thuế.", "tax-match", new[]
+            {
+                "Nhập hoặc tải dữ liệu hóa đơn từ cổng thuế.",
+                "Hệ thống ghép theo số, ký hiệu và số tiền; xem dòng khớp và chưa khớp.",
+                "Xử lý hóa đơn thiếu hoặc sai theo quy trình kế toán."
+            }),
+            T("cit", "Thuế thu nhập doanh nghiệp", A, "Tạm tính và theo dõi thuế TNDN.", "cit", new[]
+            {
+                "Chọn kỳ và xem lợi nhuận tính thuế.",
+                "Kiểm tra các khoản điều chỉnh tăng/giảm.",
+                "Kế toán rà soát trước khi dùng kết quả."
+            }),
+            T("recurring", "Bút toán định kỳ và phân bổ", A, "Tự sinh các bút toán lặp lại hằng kỳ.", "recurring", new[]
+            {
+                "Tạo mẫu bút toán: tài khoản, số tiền, chu kỳ.",
+                "Chạy sinh bút toán cho kỳ cần ghi nhận.",
+                "Kiểm tra bút toán sinh ra trước khi ghi sổ."
+            }),
+            T("budgets", "Ngân sách", A, "Lập ngân sách và so sánh thực tế.", "budgets", new[]
+            {
+                "Chọn năm và phòng ban/tài khoản.",
+                "Nhập số ngân sách theo tháng.",
+                "Xem chênh lệch thực tế so với ngân sách; chứng từ vượt ngân sách có thể bị cảnh báo."
+            }),
+            T("posting-rules", "Cấu hình bút toán", A, "Tài khoản hạch toán tự động cho từng nghiệp vụ.", "posting-rules", new[]
+            {
+                "Chọn nghiệp vụ (bán hàng, mua hàng, giá vốn…).",
+                "Gán tài khoản Nợ/Có tương ứng.",
+                "Chỉ người quản lý kế toán được sửa; thay đổi chỉ ảnh hưởng chứng từ phát sinh sau đó."
+            }),
+            T("fx", "Tiền tệ và tỷ giá", A, "Khai báo ngoại tệ và tỷ giá theo ngày.", "fx", new[]
+            {
+                "Thêm loại tiền tệ cần dùng.",
+                "Cập nhật tỷ giá theo ngày.",
+                "Chứng từ ngoại tệ tự quy đổi; chênh lệch tỷ giá được ghi nhận khi thanh toán."
+            })
+        }),
+
+        new("tai-chinh", "Công nợ, tiền & tài sản", "bi-wallet2", "Phải thu, phải trả, quỹ và ngân hàng, tài sản cố định, công cụ dụng cụ.", new[]
+        {
+            T("ar", "Công nợ phải thu", Q, "Theo dõi khách nợ, tuổi nợ và hóa đơn chưa thu.", "ar", new[]
+            {
+                "Chọn Phải thu, lọc đối tượng và khoảng ngày; xem số dư, hóa đơn chưa thanh toán, tuổi nợ.",
+                "Mở sổ chi tiết đối tượng để so từng phát sinh với hóa đơn và phiếu thu.",
+                "Tuổi nợ chỉ để theo dõi, không tự đổi hạn thanh toán."
+            }),
+            T("ap", "Công nợ phải trả", Q, "Theo dõi nợ nhà cung cấp và lịch trả.", "ap", new[]
+            {
+                "Chọn Phải trả, lọc nhà cung cấp và khoảng ngày.",
+                "Đối chiếu hóa đơn mua với phiếu chi.",
+                "Dùng Lịch thanh toán để sắp xếp trả theo hạn."
+            }),
+            T("cash", "Quỹ và ngân hàng (phiếu thu, chi)", Q, "Ghi nhận thu tiền, chi tiền, chuyển tiền nội bộ.", "cash", new[]
+            {
+                "Chọn Phiếu thu, Phiếu chi hoặc Chuyển tiền nội bộ và tài khoản tiền nguồn.",
+                "Chọn mục đích, đối tượng, số tiền; phân bổ vào hóa đơn liên quan — không vượt số còn phải thu/trả.",
+                "Ghi sổ sau khi đối chiếu chứng từ; hủy phiếu đã ghi sổ phải ghi lý do và có thể tạo bút toán đảo."
+            }),
+            T("bank-recon", "Đối chiếu sao kê ngân hàng", C, "Ghép giao dịch ngân hàng với phiếu thu/chi.", "bank-recon", new[]
+            {
+                "Nhập hoặc tải giao dịch sao kê.",
+                "Hệ thống ghép theo ngày, số tiền, nội dung; xem dòng đã khớp và chưa khớp.",
+                "Xử lý phí/lãi hoặc giao dịch thiếu chứng từ theo quy trình kế toán."
+            }),
+            T("contracts", "Hợp đồng", C, "Ghi đối tác, thời hạn, giá trị và các mốc giao hàng/thanh toán.", "contracts", new[]
+            {
+                "Tạo hợp đồng bán hoặc mua với đối tác, thời hạn, giá trị, điều khoản.",
+                "Khai báo các mốc giao hàng/thanh toán; cập nhật hoàn thành cùng ngày thực tế.",
+                "Đơn hàng có thể liên kết hợp đồng; sắp hết hạn sẽ có cảnh báo."
+            }),
+            T("cashflow", "Báo cáo dòng tiền", C, "Dự báo thu chi theo hạn thanh toán.", "cashflow", new[]
+            {
+                "Chọn khoảng thời gian dự báo.",
+                "Xem các khoản thu và chi theo hạn đến.",
+                "Dùng để chủ động chuẩn bị tiền hoặc nhắc thu nợ."
+            }),
+            T("assets", "Tài sản cố định", C, "Khai báo, khấu hao, điều chuyển và thanh lý tài sản.", "assets", new[]
+            {
+                "Khai báo nhóm, mã/tên, nguyên giá, ngày sử dụng, thời gian khấu hao, tài khoản và bộ phận.",
+                "Chạy khấu hao theo tháng đúng một lần sau khi kiểm tra danh sách tài sản.",
+                "Thanh lý: nhập ngày, tiền thu và tài khoản nhận; soát giá trị còn lại trước khi xác nhận."
+            }),
+            T("offsets", "Bù trừ công nợ và lịch thanh toán", A, "Cấn trừ phải thu với phải trả cùng đối tác.", "offsets", new[]
+            {
+                "Chọn đối tượng vừa là khách vừa là nhà cung cấp.",
+                "Chọn các khoản phải thu và phải trả cần cấn trừ.",
+                "Xác nhận đúng chứng từ và đối tượng trước khi thực hiện."
+            }),
+            T("tools", "Công cụ dụng cụ", A, "Theo dõi và phân bổ chi phí công cụ dụng cụ.", "tools", new[]
+            {
+                "Khai báo công cụ, giá trị và thời gian phân bổ.",
+                "Chạy phân bổ hằng tháng.",
+                "Điều chuyển giữa bộ phận khi cần."
+            })
+        }),
+
+        new("nhan-su", "Nhân sự & tiền lương", "bi-people", "Hồ sơ, hợp đồng, chấm công, nghỉ phép, bảo hiểm và bảng lương.", new[]
+        {
+            T("employees", "Hồ sơ nhân viên", Q, "Mã, họ tên, phòng ban, chức danh, thông tin tính lương.", "employees", new[]
+            {
+                "Tạo hồ sơ với mã, họ tên, phòng ban, chức danh, ngày làm việc và thông tin lương; kiểm tra trùng mã trước khi lưu.",
+                "Cập nhật khi điều chuyển, thay đổi chức danh hoặc nghỉ việc.",
+                "Thông tin lương và hồ sơ cá nhân là dữ liệu hạn chế truy cập."
+            }),
+            T("attendance", "Chấm công tháng", Q, "Ngày công, tăng ca, nghỉ.", "attendance", new[]
+            {
+                "Chọn tháng; nhập ngày công, tăng ca và nghỉ cho từng nhân viên.",
+                "Soát người nghỉ dài hạn, chuyển phòng và tổng công trước khi lưu.",
+                "Chốt công trước khi tính lương."
+            }),
+            T("payroll", "Bảng lương", Q, "Tạo, tính, duyệt bảng lương tháng.", "payroll", new[]
+            {
+                "Chọn năm/tháng/chi nhánh để tạo bảng; rà soát nhân viên được tính và thành phần đầu vào.",
+                "Bấm Tính lại sau khi sửa công hoặc thành phần lương — bảng lương không tự đổi.",
+                "Kiểm tra tổng thu nhập, khấu trừ, thực lĩnh rồi gửi duyệt."
+            }, "Không tải hoặc chia sẻ bảng lương ngoài người có trách nhiệm."),
+            T("hr-contracts", "Hợp đồng lao động", C, "Loại hợp đồng, ngày hiệu lực, phụ lục.", "hr-contracts", new[]
+            {
+                "Khai báo hợp đồng theo hồ sơ đã ký: loại, ngày hiệu lực, lương.",
+                "Thêm phụ lục khi điều chỉnh.",
+                "Theo dõi hợp đồng sắp hết hạn qua cảnh báo."
+            }),
+            T("hr-timeclock", "Ca làm và chấm công ngày", C, "Thiết lập ca và ghi giờ vào/ra.", "hr-timeclock", new[]
+            {
+                "Thiết lập ca làm và lịch làm việc trước khi nhập công.",
+                "Ghi giờ vào/ra theo ngày.",
+                "Tổng hợp vào chấm công tháng."
+            }),
+            T("hr-leave", "Nghỉ phép", C, "Đơn nghỉ, người duyệt, số dư phép.", "hr-leave", new[]
+            {
+                "Ghi nhận đơn nghỉ: loại phép, thời gian, người duyệt.",
+                "Kiểm tra số dư theo chính sách.",
+                "Chỉ tính lương sau khi nghỉ phép và chấm công đã chốt."
+            }),
+            T("hr-ins", "Bảo hiểm và quyết toán thuế TNCN", C, "Hồ sơ bảo hiểm, quyết toán thuế thu nhập cá nhân.", "hr-ins", new[]
+            {
+                "Cập nhật mức đóng và hồ sơ bảo hiểm.",
+                "Chạy quyết toán thuế TNCN theo năm.",
+                "Đối chiếu với hồ sơ và kỳ khai báo thực tế trước khi xuất/chốt."
+            }),
+            T("hr-comp", "Thành phần lương và thưởng", A, "Cấu hình khoản thu nhập và khấu trừ.", "hr-comp", new[]
+            {
+                "Khai báo thành phần lương (phụ cấp, khấu trừ, thưởng).",
+                "Gán cho nhân viên hoặc nhóm.",
+                "Chỉ người phụ trách được phân quyền sửa cấu hình."
+            }),
+            T("hr-talent", "Tuyển dụng, KPI, đào tạo, tài sản giao nhân viên", A, "Quản lý nhân tài.", "hr-talent", new[]
+            {
+                "Tạo vị trí tuyển dụng và theo dõi ứng viên.",
+                "Đánh giá KPI và khóa đào tạo.",
+                "Ghi tài sản đã giao cho nhân viên."
+            })
+        }),
+
+        new("mau-word", "Mẫu Word & tài liệu", "bi-file-earmark-word", "Xuất chứng từ ra Word/PDF theo biểu mẫu của công ty, gửi email, lưu bản đã phát hành.", new[]
+        {
+            T("word-generate", "Tạo Word / PDF từ mẫu", Q, "Chọn mẫu, chọn chứng từ, tải Word hoặc PDF.", "doc-templates", new[]
+            {
+                "Trên trang chi tiết đơn bán, đơn mua, lệnh sản xuất, báo giá, hóa đơn, hợp đồng bấm “In / Xuất Word” rồi chọn Word hoặc PDF.",
+                "Hoặc vào Mẫu Word & Merge Field → Tạo Word, chọn bản ghi bất kỳ của loại chứng từ.",
+                "Mỗi lần tạo, bản phát hành được lưu trong “Tài liệu đã phát hành”."
+            }),
+            T("word-start", "Tạo mẫu từ tệp khởi tạo hoặc tải mẫu của bạn", C, "Bắt đầu nhanh với mẫu có sẵn các trường, hoặc dùng tệp Word của công ty.", "doc-templates", new[]
+            {
+                "Chọn loại chứng từ rồi bấm “Tạo mẫu khởi tạo trong hệ thống” hoặc “Tải tệp Word khởi tạo”.",
+                "Tải mẫu về, mở trong Word, chỉnh bố cục (logo, font, bảng, chữ ký); giữ nguyên các mã {{…}}.",
+                "Vào “Thay mẫu đã sửa” để tải bản đã chỉnh lên; mỗi lần thay tăng một phiên bản và có thể khôi phục bản cũ."
+            }),
+            T("word-email", "Gửi tài liệu qua email", C, "Gửi Word/PDF kèm email, gợi ý người nhận từ hồ sơ.", "doc-templates", new[]
+            {
+                "Ở trang Tạo Word, mở mục “Gửi tài liệu qua email”; địa chỉ người nhận tự gợi ý từ hồ sơ đối tác.",
+                "Chọn đính kèm PDF hoặc Word, nhập tiêu đề và nội dung (để trống sẽ dùng mặc định).",
+                "Nếu chưa cấu hình SMTP, email nằm trong hộp thư đi và tài liệu vẫn được lưu."
+            }, null, "/DocTemplates/Issued"),
+            T("word-fields", "Trường merge tùy chỉnh", A, "Tự tạo thêm mã trường: ghép chữ, công thức, tổng cột.", "doc-templates", new[]
+            {
+                "Mở Trường merge tùy chỉnh; chọn loại chứng từ, đặt tên mã, chọn kiểu (văn bản, công thức, tổng cột, đếm dòng).",
+                "Nhập biểu thức, ví dụ {{Quantity}} * {{UnitPrice}}; bấm Thử trên một bản ghi để xem kết quả.",
+                "Lưu xong dùng ngay {{Tên}} trong mọi mẫu Word, không cần sửa code."
+            }, null, "/DocTemplates/Fields"),
+            T("word-images", "Ảnh, chữ ký, con dấu và mã QR", A, "Chèn logo, chữ ký, con dấu và mã QR vào mẫu.", "doc-templates", new[]
+            {
+                "Vào Thư viện ảnh, tải PNG/JPEG và đặt tên (ví dụ Logo, ChuKyGiamDoc).",
+                "Trong Word gõ {{Image:Logo}} (thêm |w=120 để chỉnh chiều rộng).",
+                "Mã QR dùng {{QR:Number}} hoặc {{QR:https://…}} — không cần tải ảnh."
+            }, null, "/DocTemplates/Images"),
+            T("word-default", "Mẫu mặc định và lịch sử phiên bản", C, "Chọn mẫu dùng trước cho nút In / Xuất Word.", "doc-templates", new[]
+            {
+                "Bấm ngôi sao cạnh mẫu để đặt làm mặc định của loại chứng từ.",
+                "Trang Thay mẫu hiển thị lịch sử phiên bản: tải về xem hoặc khôi phục.",
+                "Mã chưa nhận diện trong mẫu được đánh dấu vàng để bạn tạo trường tương ứng."
+            })
+        }),
+
+        new("danh-muc", "Danh mục", "bi-collection", "Dữ liệu nền dùng chung: hàng hóa, đối tác, kho, tài khoản, đơn vị.", new[]
+        {
+            T("items", "Hàng hóa, vật tư", Q, "Khai báo mặt hàng: loại, đơn vị, giá, tồn tối thiểu.", "items", new[]
+            {
+                "Chọn đúng loại: nguyên vật liệu, bán thành phẩm, thành phẩm, hàng hóa hay dịch vụ — loại hàng quyết định nhiều quy trình kho và sản xuất.",
+                "Nhập mã không trùng, đơn vị, nhóm, giá, thuế và mức tồn tối thiểu; bật theo dõi lô/serial nếu cần.",
+                "Ngừng sử dụng thay vì xóa khi mặt hàng đã có giao dịch."
+            }),
+            T("customers", "Khách hàng và nhà cung cấp", Q, "Hồ sơ đối tác: MST, liên hệ, hạn mức, điều khoản.", "customers", new[]
+            {
+                "Tìm theo mã, tên, mã số thuế trước khi tạo mới để không bị trùng.",
+                "Nhập liên hệ, địa chỉ, hạn mức công nợ và điều khoản thanh toán.",
+                "Không dùng chung một hồ sơ cho hai pháp nhân khác nhau."
+            }),
+            T("warehouses", "Kho hàng", C, "Khai báo kho dùng trong giao dịch.", "warehouses", new[]
+            {
+                "Tạo kho với mã, tên, chi nhánh.",
+                "Chọn kho mặc định cho đơn mua, đơn bán, sản xuất.",
+                "Khai báo trước khi dùng trong chứng từ."
+            }),
+            T("accounts", "Hệ thống tài khoản", C, "Danh mục tài khoản kế toán theo Thông tư 99.", "accounts", new[]
+            {
+                "Xem hoặc thêm tài khoản chi tiết đúng cấp.",
+                "Tài khoản công nợ phải bật theo dõi đối tượng.",
+                "Chỉ kế toán quản lý sửa danh mục này."
+            }),
+            T("units", "Đơn vị tính, phòng ban, nhóm", A, "Các danh mục nhỏ dùng chung.", "units", new[]
+            {
+                "Thêm đơn vị tính và phòng ban cần dùng.",
+                "Giữ tên thống nhất để báo cáo gộp đúng.",
+                "Ngừng sử dụng thay vì xóa."
+            }),
+            T("import", "Nhập danh mục từ Excel", C, "Nạp hàng loạt hàng hóa, khách hàng, số dư.", "import", new[]
+            {
+                "Tải mẫu cột trong màn hình nhập; chuẩn hóa mã và đơn vị.",
+                "Xem trước và danh sách lỗi trước khi xác nhận.",
+                "Sửa dòng lỗi rồi nhập lại; không tải cùng một tệp nhiều lần."
+            })
+        }),
+
+        new("he-thong", "Hệ thống", "bi-shield-lock", "Phê duyệt, người dùng và phân quyền, cấu hình, sao lưu, nhật ký.", new[]
+        {
+            T("approvals", "Duyệt chứng từ", Q, "Hàng đợi chứng từ chờ bạn phê duyệt.", "approvals", new[]
+            {
+                "Hệ thống → Duyệt chứng từ: xem các chứng từ chờ duyệt theo quyền của bạn.",
+                "Mở chứng từ, đọc nội dung và bình luận; chọn Duyệt hoặc Từ chối kèm lý do.",
+                "Chuông thông báo nhắc khi có chứng từ mới cần duyệt."
+            }),
+            T("users", "Người dùng và vai trò", Q, "Tạo tài khoản, gán vai trò, chi nhánh.", "users", new[]
+            {
+                "Tạo tài khoản cá nhân, gán vai trò, phòng ban và phạm vi chi nhánh.",
+                "Đặt lại mật khẩu khi cần; đặt trạng thái ngừng hoạt động khi nhân viên nghỉ.",
+                "Thu hồi quyền ngay khi người dùng chuyển nhiệm vụ."
+            }),
+            T("permissions", "Ma trận phân quyền", C, "Chọn chức năng nào hiển thị cho vai trò nào.", "permissions", new[]
+            {
+                "Chọn vai trò và bật/tắt từng chức năng.",
+                "Thử bằng tài khoản vai trò đó để chắc chắn.",
+                "Ẩn menu chưa đồng nghĩa giới hạn dữ liệu theo chi nhánh."
+            }),
+            T("org", "Công ty và chi nhánh", C, "Thông tin pháp nhân, ký hiệu hóa đơn, chi nhánh.", "org", new[]
+            {
+                "Kiểm tra tên, MST, địa chỉ, ký hiệu hóa đơn.",
+                "Thêm chi nhánh và gán người dùng.",
+                "Làm đúng trước khi vận hành thật."
+            }),
+            T("settings", "Tham số hệ thống", C, "Ngưỡng duyệt, SMTP, tiền tệ và các tham số chung.", "settings", new[]
+            {
+                "Đặt ngưỡng duyệt đơn mua/bán.",
+                "Cấu hình máy chủ SMTP (Smtp.Host, Port, User, Password, From) để gửi email.",
+                "Mỗi thay đổi được ghi vào nhật ký thao tác."
+            }),
+            T("backup", "Sao lưu dữ liệu", C, "Tạo và kiểm tra bản sao lưu.", "backup", new[]
+            {
+                "Tạo bản sao lưu theo chính sách của tổ chức.",
+                "Tải bản sao lưu về nơi an toàn.",
+                "Thông báo hoàn tất không có nghĩa bản sao lưu đã được thử phục hồi — hãy thử định kỳ."
+            }),
+            T("audit", "Nhật ký thao tác", A, "Tra ai làm gì, lúc nào.", "audit", new[]
+            {
+                "Lọc theo thời gian, người dùng, loại thao tác.",
+                "Mở chứng từ liên quan từ dòng nhật ký.",
+                "Dùng khi kiểm tra sai sót hoặc kiểm toán nội bộ."
+            }),
+            T("channels", "Kênh thông báo (Teams, Zalo)", A, "Gửi thông báo ra các kênh làm việc.", "channels", new[]
+            {
+                "Khai báo kênh nhận (webhook).",
+                "Chọn loại thông báo gửi qua kênh.",
+                "Kiểm tra bằng thông báo thử."
+            }),
+            T("api", "Kết nối API và thiết bị", A, "Khóa truy cập cho hệ thống bên ngoài.", "api", new[]
+            {
+                "Tạo khóa API với phạm vi quyền cần thiết (ví dụ mes.write cho thiết bị xưởng).",
+                "Gửi khóa cho hệ thống bên ngoài qua kênh an toàn.",
+                "Thu hồi khóa khi không còn dùng."
+            }),
+            T("ui", "Cấu hình giao diện", A, "Ngôn ngữ, màu, vị trí menu, font.", "ui", new[]
+            {
+                "Chọn ngôn ngữ Tiếng Việt / English ở thanh trên.",
+                "Chọn màu chủ đạo, vị trí menu và font ở Cấu hình giao diện.",
+                "Cấu hình lưu riêng cho từng người dùng."
+            }),
+            T("troubleshoot", "Xử lý lỗi thường gặp", C, "Không đăng nhập được, không thấy menu, kỳ đã khóa, không đủ tồn…", null, new[]
+            {
+                "Không đăng nhập được: kiểm tra tên tài khoản, mật khẩu, Caps Lock; nhờ quản trị viên kiểm tra tài khoản có hoạt động không.",
+                "Không thấy menu hoặc bị từ chối: gửi tên chức năng và tài khoản cho quản trị viên kiểm tra ma trận phân quyền và chi nhánh đang chọn.",
+                "Kỳ đã khóa: không đổi ngày tùy tiện; hỏi kế toán/quản lý để mở kỳ hoặc điều chỉnh đúng cách.",
+                "Không đủ tồn / vượt số nhận: đối chiếu thẻ kho và đơn nguồn, kiểm tra đơn vị, lô và phiếu chưa ghi sổ.",
+                "Bấm lưu nhưng không rõ kết quả: tìm lại chứng từ theo mã/trạng thái trước khi bấm lần nữa để tránh trùng."
+            })
+        })
+    };
+
+    /// <summary>Các kịch bản nghiệp vụ từng bước (trang /Scenarios); Key trùng id “flow-{Key}” trên trang đó.</summary>
+    public static readonly GuideScenarioRef[] Scenarios =
+    {
+        new("purchase", "Mua hàng → nhập kho → hóa đơn → thanh toán", "bi-cart-plus"),
+        new("sales", "Bán hàng → giao hàng → hóa đơn → thu tiền", "bi-bag-check"),
+        new("production", "Định mức → lệnh sản xuất → giá thành", "bi-gear-wide-connected"),
+        new("quality", "Kiểm tra chất lượng → NCR → xử lý hàng lỗi", "bi-patch-check"),
+        new("inventory", "Quản lý kho → kiểm kê → giá vốn", "bi-box-seam"),
+        new("assets", "Tài sản cố định → khấu hao → thanh lý", "bi-building"),
+        new("accounting", "Kế toán tổng hợp → báo cáo → khóa sổ", "bi-journal-bookmark"),
+        new("cash", "Dòng tiền và công nợ", "bi-wallet2"),
+        new("customize", "Cá nhân hóa giao diện", "bi-palette"),
+        new("crm", "CRM: khách hàng tiềm năng → cơ hội → báo giá", "bi-funnel"),
+        new("hr-payroll", "Nhân sự → chấm công → tính lương", "bi-people"),
+        new("mes", "MES: điều độ → giao việc → ghi nhận sản xuất", "bi-cpu"),
+        new("maintenance", "Bảo trì thiết bị", "bi-tools"),
+        new("tax", "Hóa đơn điện tử → đối chiếu → kê khai thuế", "bi-receipt-cutoff"),
+        new("reports", "Báo cáo quản trị và lịch gửi", "bi-bar-chart-line"),
+        new("talent", "Tuyển dụng → hội nhập → đào tạo và đánh giá", "bi-person-workspace"),
+        new("admin", "Khởi tạo và quản trị hệ thống", "bi-shield-check")
+    };
+
+    public static string LevelLabel(GuideLevel l) => l switch { GuideLevel.Critical => "Quan trọng", GuideLevel.Common => "Thường dùng", _ => "Nâng cao / tùy chọn" };
+    public static string LevelShort(GuideLevel l) => l switch { GuideLevel.Critical => "quan trọng", GuideLevel.Common => "thường dùng", _ => "nâng cao" };
+}
