@@ -65,7 +65,7 @@ public class TaxController : ErpControllerBase
         if (file == null) { Error("Chọn file."); return RedirectToAction(nameof(Match), new { from, to }); }
         List<Dictionary<string, string>> rows;
         await using (var s = file.OpenReadStream()) rows = TabularReader.Read(s, file.FileName);
-        int n = 0, skip = 0;
+        int skip = 0; var parsed = new List<InvoiceCenterService.ImportRow>();
         foreach (var r in rows)
         {
             var no = TabularReader.Get(r, "Số hóa đơn", "Số HĐ", "So hoa don", "Số");
@@ -74,15 +74,12 @@ public class TaxController : ErpControllerBase
             var tax = direction == InvoiceDirection.Purchase ? TabularReader.Get(r, "MST người bán", "Mã số thuế người bán", "MST NB", "MST") : TabularReader.Get(r, "MST người mua", "Mã số thuế người mua", "MST NM", "MST");
             var name = direction == InvoiceDirection.Purchase ? TabularReader.Get(r, "Tên người bán", "Người bán", "Tên") : TabularReader.Get(r, "Tên người mua", "Người mua", "Tên");
             var series = TabularReader.Get(r, "Ký hiệu hóa đơn", "Ký hiệu", "KHHĐ");
-            var exist = await Db.TaxPortalInvoices.FirstOrDefaultAsync(p => p.Direction == direction && p.InvoiceNo == no && p.PartnerTaxCode == tax && p.Series == series);
-            if (exist == null) Db.TaxPortalInvoices.Add(exist = new TaxPortalInvoice { Direction = direction, InvoiceNo = no, PartnerTaxCode = tax, Series = series });
-            exist.Date = d.Value; exist.PartnerName = name;
-            exist.Subtotal = TabularReader.Dec(TabularReader.Get(r, "Tổng tiền chưa thuế", "Tiền chưa thuế", "Thành tiền chưa thuế", "Chưa thuế"));
-            exist.VatAmount = TabularReader.Dec(TabularReader.Get(r, "Tổng tiền thuế", "Tiền thuế", "Thuế GTGT", "Tiền thuế GTGT"));
-            exist.ImportedAt = DateTime.Now; n++;
+            parsed.Add(new InvoiceCenterService.ImportRow(no, d.Value, series, tax, name,
+                TabularReader.Dec(TabularReader.Get(r, "Tổng tiền chưa thuế", "Tiền chưa thuế", "Thành tiền chưa thuế", "Chưa thuế")),
+                TabularReader.Dec(TabularReader.Get(r, "Tổng tiền thuế", "Tiền thuế", "Thuế GTGT", "Tiền thuế GTGT"))));
         }
-        await Db.SaveChangesAsync();
-        Success($"Đã nhập {n} hóa đơn từ dữ liệu cổng thuế" + (skip > 0 ? $" (bỏ qua {skip} dòng)." : "."));
+        var batch = await HttpContext.RequestServices.GetRequiredService<InvoiceCenterService>().ImportAsync(direction, parsed, skip, "file", file.FileName);
+        Success($"Đã nhập {parsed.Count} hóa đơn từ dữ liệu cổng thuế" + (skip > 0 ? $" (bỏ qua {skip} dòng)." : ".") + " Xem ở Lịch sử nhập hóa đơn.");
         return RedirectToAction(nameof(Match), new { from = from?.ToString("yyyy-MM-dd"), to = to?.ToString("yyyy-MM-dd") });
     }
 

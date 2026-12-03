@@ -1,0 +1,23 @@
+@model ERP.Web.Models.Entities.InvoiceImportBatch
+@using ERP.Web.Models.Entities
+@{
+    ViewData["Title"] = "Chi tiết lần nhập hóa đơn"; var rows = (List<TaxPortalInvoice>)ViewBag.Rows; var inSystem = (Dictionary<string, int>)ViewBag.InSystem; bool canEdit = ViewBag.CanEdit;
+    var purchase = Model.Direction == InvoiceDirection.Purchase;
+}
+<partial name="_InvNav" />
+<div class="toolbar"><a class="btn btn-sm btn-light border" asp-action="Imports">← Lịch sử nhập</a>
+    @if (canEdit && purchase && !Model.IsDeleted && rows.Any(r => r.CreatedInvoiceId == null)) { <form asp-action="CreateDrafts" asp-route-id="@Model.Id" method="post" class="ms-auto"><button class="btn btn-sm btn-primary"><i class="bi bi-file-earmark-plus"></i> Tạo hóa đơn mua nháp cho dòng chưa có</button></form> }</div>
+<div class="card mb-3"><div class="card-body small">
+    <b>@Model.CreatedAt.ToString("dd/MM/yyyy HH:mm")</b> · @(purchase ? "Đầu vào" : "Đầu ra") · @(Model.Source == "api" ? "Cổng tích hợp" : "File") @Model.FileName · @Model.CreatedBy ·
+    @Model.TotalRows dòng: @Model.NewRows mới, @Model.UpdatedRows cập nhật, @Model.SkippedRows bỏ qua @if (Model.IsDeleted) { <span class="badge bg-dark">Đã xóa</span> }
+    @if (!string.IsNullOrWhiteSpace(Model.Message)) { <div class="text-muted">@Model.Message</div> }
+</div></div>
+<div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0">
+    <thead><tr><th>Ngày</th><th>Ký hiệu</th><th>Số hóa đơn</th><th>MST</th><th>@(purchase ? "Người bán" : "Người mua")</th><th class="num">Tiền chưa thuế</th><th class="num">Thuế</th><th>Trong hệ thống</th></tr></thead><tbody>
+    @foreach (var r in rows)
+    {
+        <tr><td>@r.Date.ToDate()</td><td>@r.Series</td><td>@r.InvoiceNo</td><td class="small">@r.PartnerTaxCode</td><td class="small">@r.PartnerName</td><td class="num">@r.Subtotal.ToMoney()</td><td class="num">@r.VatAmount.ToMoney()</td>
+            <td>@if (r.CreatedInvoiceId != null) { <a asp-controller="Invoices" asp-action="Details" asp-route-id="@r.CreatedInvoiceId">Hóa đơn nháp đã tạo</a> } else if (inSystem.TryGetValue(r.InvoiceNo, out var iid)) { <a asp-controller="Invoices" asp-action="Details" asp-route-id="@iid">Đã có</a> } else { <span class="text-muted">Chưa có</span> }</td></tr>
+    }
+    @if (!rows.Any()) { <tr><td colspan="8" class="text-center text-muted py-4">Lần nhập không còn dòng dữ liệu.</td></tr> }
+    </tbody></table></div></div>

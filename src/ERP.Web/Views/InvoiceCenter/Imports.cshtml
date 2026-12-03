@@ -1,0 +1,24 @@
+@model List<ERP.Web.Models.Entities.InvoiceImportBatch>
+@using ERP.Web.Models.Entities
+@{
+    ViewData["Title"] = "Lịch sử nhập hóa đơn"; bool canEdit = ViewBag.CanEdit; var dir = ViewBag.Direction as InvoiceDirection?;
+}
+<partial name="_InvNav" />
+<form method="get" class="toolbar">
+    <div><label class="form-label small mb-0">Từ ngày</label><input type="date" name="from" value="@(((DateTime)ViewBag.From).Iso())" class="form-control form-control-sm" /></div>
+    <div><label class="form-label small mb-0">Đến ngày</label><input type="date" name="to" value="@(((DateTime)ViewBag.To).Iso())" class="form-control form-control-sm" /></div>
+    <div><label class="form-label small mb-0">Loại hóa đơn</label><select name="direction" class="form-select form-select-sm"><option value="">Tất cả</option><option value="Purchase" selected="@(dir == InvoiceDirection.Purchase)">Đầu vào (mua)</option><option value="Sales" selected="@(dir == InvoiceDirection.Sales)">Đầu ra (bán)</option></select></div>
+    <button class="btn btn-sm btn-outline-primary">Lọc</button>
+    <a class="btn btn-sm btn-outline-secondary ms-auto" asp-controller="Tax" asp-action="Match"><i class="bi bi-upload"></i> Nhập hóa đơn từ file</a>
+</form>
+<div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0">
+    <thead><tr><th>Thời gian nhập</th><th>Loại</th><th>Nguồn</th><th>Tệp / cổng</th><th>Kỳ hóa đơn</th><th class="num">Tổng dòng</th><th class="num">Mới</th><th class="num">Cập nhật</th><th class="num">Bỏ qua</th><th>Người nhập</th><th></th></tr></thead><tbody>
+    @foreach (var b in Model)
+    {
+        <tr class="@(b.IsDeleted ? "text-muted text-decoration-line-through" : "")"><td>@b.CreatedAt.ToString("dd/MM/yyyy HH:mm")</td><td>@(b.Direction == InvoiceDirection.Purchase ? "Đầu vào" : "Đầu ra")</td><td>@(b.Source == "api" ? "Cổng tích hợp" : "File")</td><td class="small">@b.FileName</td>
+            <td class="small">@(b.PeriodFrom != null ? b.PeriodFrom.ToDate() + " – " + b.PeriodTo.ToDate() : "")</td><td class="num">@b.TotalRows</td><td class="num">@b.NewRows</td><td class="num">@b.UpdatedRows</td><td class="num">@b.SkippedRows</td><td class="small">@b.CreatedBy</td>
+            <td class="text-end text-nowrap"><a class="btn btn-sm btn-outline-secondary py-0" asp-action="ImportDetails" asp-route-id="@b.Id">Chi tiết</a>
+                @if (canEdit && !b.IsDeleted) { <form asp-action="DeleteBatch" asp-route-id="@b.Id" method="post" class="d-inline" data-confirm="Xóa lần nhập này? Các dòng chưa tạo hóa đơn sẽ bị bỏ."><button class="btn btn-sm btn-outline-danger py-0">Xóa</button></form> }</td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="11" class="text-center text-muted py-4">Chưa có lần nhập hóa đơn nào trong kỳ.</td></tr> }
+    </tbody></table></div></div>

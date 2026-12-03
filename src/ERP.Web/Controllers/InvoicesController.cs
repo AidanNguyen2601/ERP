@@ -20,10 +20,12 @@ public class InvoicesController : ErpControllerBase
     private readonly FxService _fx;
     public InvoicesController(ErpDbContext db, InvoiceService svc, IOptions<ErpSettings> cfg, FxService fx) : base(db) { _svc = svc; _cfg = cfg.Value; _fx = fx; }
 
-    public async Task<IActionResult> Index(InvoiceDirection direction = InvoiceDirection.Sales, InvoiceStatus? status = null, string? q = null, DateTime? from = null, DateTime? to = null, bool unpaid = false, int page = 1)
+    public async Task<IActionResult> Index(InvoiceDirection direction = InvoiceDirection.Sales, InvoiceTrade? trade = null, InvoiceStatus? status = null, string? q = null, DateTime? from = null, DateTime? to = null, bool unpaid = false, int page = 1)
     {
         var t = (to ?? DateTime.Today).Date; var f = (from ?? t.AddMonths(-3)).Date;
         var query = Db.Invoices.Include(i => i.Partner).Where(i => i.Direction == direction && i.Date >= f && i.Date <= t);
+        if (trade.HasValue) query = query.Where(i => i.TradeType == trade);
+        ViewBag.Trade = trade;
         if (status.HasValue) query = query.Where(i => i.Status == status);
         if (unpaid) query = query.Where(i => i.Status == InvoiceStatus.Issued && i.PaidAmount < i.Total);
         if (!string.IsNullOrWhiteSpace(q)) query = query.Where(i => i.Number.Contains(q) || (i.InvoiceNo != null && i.InvoiceNo.Contains(q)) || i.Partner!.Name.Contains(q));
@@ -53,9 +55,12 @@ public class InvoicesController : ErpControllerBase
     }
 
     [Authorize(Roles = AppRoles.Accounting)]
-    public async Task<IActionResult> Create(InvoiceDirection direction = InvoiceDirection.Sales)
+    public async Task<IActionResult> Create(InvoiceDirection direction = InvoiceDirection.Sales, InvoiceTrade trade = InvoiceTrade.Domestic)
     {
-        var f = new InvoiceForm { Direction = direction, Series = direction == InvoiceDirection.Sales ? _cfg.InvoiceSeries : null, Lines = { new LineInput { Quantity = 1, VatRate = 10 } } };
+        if (trade == InvoiceTrade.Import && direction != InvoiceDirection.Purchase || trade == InvoiceTrade.Export && direction != InvoiceDirection.Sales) trade = InvoiceTrade.Domestic;
+        var defSeries = direction == InvoiceDirection.Sales ? (await new InvoiceCenterService(Db, null!, null!).DefaultSeriesAsync())?.Series ?? _cfg.InvoiceSeries : null;
+        var f = new InvoiceForm { Direction = direction, TradeType = trade, Series = defSeries, Lines = { new LineInput { Quantity = 1, VatRate = trade == InvoiceTrade.Export ? 0 : 10 } } };
+        if (trade != InvoiceTrade.Domestic) f.CurrencyCode = (await Db.Currencies.Where(c => c.IsActive && c.Code != "VND").OrderBy(c => c.Code).Select(c => c.Code).FirstOrDefaultAsync()) ?? "VND";
         await LoadAsync(f, true);
         return View("Form", f);
     }
@@ -70,7 +75,7 @@ public class InvoicesController : ErpControllerBase
         { Error("Hóa đơn đang chờ duyệt ngoại lệ giá nên chưa thể sửa."); return RedirectToAction(nameof(Details), new { id }); }
         var f = new InvoiceForm
         {
-            Id = i.Id, Direction = i.Direction, Date = i.Date, DueDate = i.DueDate, PartnerId = i.PartnerId, Series = i.Series, InvoiceNo = i.InvoiceNo, Note = i.Note,
+            Id = i.Id, Direction = i.Direction, TradeType = i.TradeType, CustomsDeclarationNo = i.CustomsDeclarationNo, CustomsDate = i.CustomsDate, TradeCountry = i.TradeCountry, Incoterms = i.Incoterms, Date = i.Date, DueDate = i.DueDate, PartnerId = i.PartnerId, Series = i.Series, InvoiceNo = i.InvoiceNo, Note = i.Note,
             SalesOrderId = i.SalesOrderId, PurchaseOrderId = i.PurchaseOrderId, Number = i.Number, CurrencyCode = i.CurrencyCode, ExchangeRate = i.ExchangeRate, ContractId = i.ContractId,
             Lines = i.Lines.OrderBy(l => l.Id).Select(l => new LineInput { Id = l.Id, SourceLineId = l.SourceLineId, ItemId = l.ItemId, Description = l.Description, Quantity = l.Quantity, UnitPrice = i.CurrencyCode == "VND" ? l.UnitPrice : l.FcUnitPrice, VatRate = l.VatRate, AccountId = l.AccountId }).ToList()
         };
@@ -85,7 +90,7 @@ public class InvoicesController : ErpControllerBase
         var fromOrder = false;
         if (form.Id == 0)
         {
-            inv = new Invoice { Direction = form.Direction, CreatedById = Me, Number = await _svc.NextNumberAsync(form.Direction, form.Date) };
+            inv = new Invoice { Direction = form.Direction, TradeType = form.TradeType, CreatedById = Me, Number = await _svc.NextNumberAsync(form.Direction, form.Date) };
             Db.Invoices.Add(inv);
         }
         else
@@ -99,10 +104,14 @@ public class InvoicesController : ErpControllerBase
         var lines = form.Lines.Where(l => l.ItemId != null || !string.IsNullOrWhiteSpace(l.Description)).ToList();
         if (!fromOrder && !lines.Any()) ModelState.AddModelError("", "Nhập ít nhất một dòng hàng hóa / dịch vụ.");
         if (form.DueDate < form.Date) ModelState.AddModelError(nameof(form.DueDate), "Hạn thanh toán không trước ngày hóa đơn.");
+        if (form.TradeType == InvoiceTrade.Import && form.Direction != InvoiceDirection.Purchase) ModelState.AddModelError("", "Hóa đơn nhập khẩu phải là hóa đơn mua vào.");
+        if (form.TradeType == InvoiceTrade.Export && form.Direction != InvoiceDirection.Sales) ModelState.AddModelError("", "Hóa đơn xuất khẩu phải là hóa đơn bán ra.");
+        if (form.TradeType != InvoiceTrade.Domestic && string.IsNullOrWhiteSpace(form.CustomsDeclarationNo)) ModelState.AddModelError(nameof(form.CustomsDeclarationNo), "Nhập số tờ khai hải quan.");
         if (!ModelState.IsValid) { if (form.Id == 0) Db.Invoices.Remove(inv); await LoadAsync(form, !fromOrder); return View("Form", form); }
 
         inv.Date = form.Date.Date; inv.DueDate = form.DueDate.Date; inv.Series = form.Series?.Trim(); inv.InvoiceNo = form.InvoiceNo?.Trim(); inv.Note = form.Note;
         inv.ContractId = form.ContractId ?? inv.ContractId;
+        if (inv.TradeType != InvoiceTrade.Domestic) { inv.CustomsDeclarationNo = form.CustomsDeclarationNo?.Trim(); inv.CustomsDate = form.CustomsDate; inv.TradeCountry = form.TradeCountry?.Trim(); inv.Incoterms = form.Incoterms?.Trim(); }
         if (!fromOrder)
         {
             inv.CurrencyCode = string.IsNullOrWhiteSpace(form.CurrencyCode) ? "VND" : form.CurrencyCode;

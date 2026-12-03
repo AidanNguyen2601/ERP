@@ -82,12 +82,10 @@ public class InvoiceService
             if (!partner.IsCustomer) throw new BusinessException("Đối tượng không phải khách hàng.");
             if (inv.SalesOrderId == null && inv.Lines.Any(l => l.ItemId.HasValue && items[l.ItemId.Value].IsStocked))
                 throw new BusinessException("Hàng có quản lý tồn kho phải bán qua Đơn bán hàng (giao hàng → lập hóa đơn) để ghi nhận giá vốn. Hóa đơn bán trực tiếp chỉ dùng cho dịch vụ.");
-            if (string.IsNullOrWhiteSpace(inv.Series)) inv.Series = _cfg.InvoiceSeries;
+            if (string.IsNullOrWhiteSpace(inv.Series)) inv.Series = (await _db.InvoiceSeriesDecls.Where(s => s.Status == SeriesStatus.Active && s.ValidFrom <= DateTime.Today).OrderByDescending(s => s.IsDefault).ThenByDescending(s => s.ValidFrom).Select(s => s.Series).FirstOrDefaultAsync()) ?? _cfg.InvoiceSeries;
             if (string.IsNullOrWhiteSpace(inv.InvoiceNo))
             {
-                var series = inv.Series;
-                var used = await _db.Invoices.Where(i => i.Direction == InvoiceDirection.Sales && i.Series == series && i.InvoiceNo != null).Select(i => i.InvoiceNo!).ToListAsync();
-                inv.InvoiceNo = (used.Select(n => int.TryParse(n, out var k) ? k : 0).DefaultIfEmpty(0).Max() + 1).ToString("0000000");
+                inv.InvoiceNo = await InvoiceCenterService.NextInvoiceNoAsync(_db, inv.Series!);
             }
             lines.Add(new JLine(await _acc.RuleAsync(PostingCatalog.SiReceivable), inv.Total, 0, partner.Id, $"Phải thu HĐ {inv.InvoiceNo}"));
             foreach (var l in inv.Lines)
@@ -466,7 +464,7 @@ public class SalesService
         var inv = new Invoice
         {
             Direction = InvoiceDirection.Sales, Number = await _invoices.NextNumberAsync(InvoiceDirection.Sales, date), Date = date,
-            DueDate = date.AddDays(c?.PaymentTermDays ?? 30), PartnerId = so.CustomerId, SalesOrderId = so.Id, ContractId = so.ContractId, BranchId = so.BranchId, Series = _cfg.InvoiceSeries,
+            DueDate = date.AddDays(c?.PaymentTermDays ?? 30), PartnerId = so.CustomerId, SalesOrderId = so.Id, ContractId = so.ContractId, BranchId = so.BranchId, Series = (await _db.InvoiceSeriesDecls.Where(s => s.Status == SeriesStatus.Active && s.ValidFrom <= DateTime.Today).OrderByDescending(s => s.IsDefault).ThenByDescending(s => s.ValidFrom).Select(s => s.Series).FirstOrDefaultAsync()) ?? _cfg.InvoiceSeries,
             CreatedById = _user.Id, Note = $"Theo đơn bán {so.Number}"
         };
         foreach (var l in lines)

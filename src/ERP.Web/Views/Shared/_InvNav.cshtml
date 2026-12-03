@@ -1,0 +1,15 @@
+@{
+    var c = ViewContext.RouteData.Values["controller"]?.ToString(); var a = ViewContext.RouteData.Values["action"]?.ToString(); var dir = Context.Request.Query["direction"].ToString();
+    string On(string ctl, params string[] acts) => c == ctl && (acts.Length == 0 || acts.Contains(a)) ? "active" : "";
+}
+<div class="subnav no-print">
+    <a class="@(c == "InvoiceCenter" && a == "Providers" && dir != "in" ? "active" : "")" asp-controller="InvoiceCenter" asp-action="Providers" asp-route-direction="out">Tích hợp nhà cung cấp (đầu ra)</a>
+    <a class="@(c == "InvoiceCenter" && a == "Providers" && dir == "in" ? "active" : "")" asp-controller="InvoiceCenter" asp-action="Providers" asp-route-direction="in">Tích hợp nhà cung cấp (đầu vào)</a>
+    <a class="@On("InvoiceCenter", "Series")" asp-controller="InvoiceCenter" asp-action="Series">Khai báo ký hiệu, mẫu hóa đơn</a>
+    <a asp-controller="Invoices" asp-action="Index" asp-route-direction="Purchase" asp-route-trade="Domestic">Hóa đơn mua hàng</a>
+    <a asp-controller="Invoices" asp-action="Index" asp-route-direction="Sales" asp-route-trade="Domestic">Hóa đơn bán hàng</a>
+    <a asp-controller="Invoices" asp-action="Index" asp-route-direction="Purchase" asp-route-trade="Import">Hóa đơn nhập khẩu</a>
+    <a asp-controller="Invoices" asp-action="Index" asp-route-direction="Sales" asp-route-trade="Export">Hóa đơn xuất khẩu</a>
+    <a class="@On("InvoiceCenter", "Imports", "ImportDetails")" asp-controller="InvoiceCenter" asp-action="Imports">Lịch sử nhập hóa đơn</a>
+    <a asp-controller="Tax" asp-action="Match">Đối chiếu cổng thuế</a>
+</div>

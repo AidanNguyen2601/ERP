@@ -1,0 +1,36 @@
+@model List<ERP.Web.Services.InvoiceCenterService.SeriesUsage>
+@using ERP.Web.Models.Entities
+@{
+    ViewData["Title"] = "Khai báo ký hiệu, mẫu hóa đơn"; bool canEdit = ViewBag.CanEdit; var f = (InvoiceSeriesDecl)ViewBag.Form; string fallback = ViewBag.Fallback;
+}
+<partial name="_InvNav" />
+<div class="alert alert-info small">Khai báo ký hiệu, mẫu số và dải số hóa đơn bán ra theo thông báo phát hành. Hóa đơn mới dùng ký hiệu mặc định (hoặc ký hiệu đang sử dụng gần nhất) và được cấp số trong dải đã khai báo; hết dải thì hệ thống chặn phát hành. Chưa khai báo thì dùng ký hiệu cấu hình sẵn <b>@fallback</b>.</div>
+<div class="row g-3">
+    <div class="col-xl-8"><div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0">
+        <thead><tr><th>Ký hiệu</th><th>Mẫu số</th><th>Tên mẫu</th><th class="num">Từ số</th><th class="num">Đến số</th><th>Hiệu lực từ</th><th class="num">Đã dùng</th><th class="num">Còn lại</th><th>Trạng thái</th><th></th></tr></thead><tbody>
+        @foreach (var u in Model)
+        {
+            var s = u.Decl;
+            <tr><td class="fw-semibold">@s.Series @if (s.IsDefault) { <span class="badge bg-primary">Mặc định</span> }</td><td>@s.TemplateCode</td><td class="small">@s.Name</td><td class="num">@s.FromNo.ToString("0000000")</td><td class="num">@(s.ToNo == 0 ? "∞" : s.ToNo.ToString("0000000"))</td><td>@s.ValidFrom.ToDate()</td><td class="num">@u.Used</td>
+                <td class="num @(u.Remaining is <= 20 ? "text-danger fw-semibold" : "")">@(u.Remaining?.ToString("N0") ?? "—")</td><td class="small">@s.Status.GetDisplayName()</td>
+                <td class="text-end text-nowrap">@if (canEdit) { <a class="btn btn-sm btn-outline-secondary py-0" asp-action="Series" asp-route-id="@s.Id">Sửa</a> <form asp-action="SeriesDelete" asp-route-id="@s.Id" method="post" class="d-inline" data-confirm="Xóa khai báo này?"><button class="btn btn-sm btn-outline-danger py-0">Xóa</button></form> }</td></tr>
+        }
+        @if (!Model.Any()) { <tr><td colspan="10" class="text-center text-muted py-4">Chưa khai báo ký hiệu nào – đang dùng ký hiệu cấu hình sẵn @fallback.</td></tr> }
+        </tbody></table></div></div></div>
+    @if (canEdit)
+    {
+        <div class="col-xl-4"><div class="card"><div class="card-header">@(f.Id == 0 ? "Thêm ký hiệu / mẫu hóa đơn" : "Sửa " + f.Series)</div><div class="card-body">
+            <form asp-action="SeriesSave" method="post" class="row g-2"><input type="hidden" name="Id" value="@f.Id" />
+                <div class="col-6"><label class="form-label small mb-0">Ký hiệu hóa đơn</label><input name="Series" value="@f.Series" class="form-control form-control-sm" placeholder="VD: 1C26TAA" required /></div>
+                <div class="col-6"><label class="form-label small mb-0">Ký hiệu mẫu số</label><input name="TemplateCode" value="@f.TemplateCode" class="form-control form-control-sm" /></div>
+                <div class="col-12"><label class="form-label small mb-0">Tên mẫu hóa đơn</label><input name="Name" value="@f.Name" class="form-control form-control-sm" required /></div>
+                <div class="col-4"><label class="form-label small mb-0">Từ số</label><input type="number" name="FromNo" value="@f.FromNo" min="1" class="form-control form-control-sm" /></div>
+                <div class="col-4"><label class="form-label small mb-0">Đến số (0 = ∞)</label><input type="number" name="ToNo" value="@f.ToNo" min="0" class="form-control form-control-sm" /></div>
+                <div class="col-4"><label class="form-label small mb-0">Hiệu lực từ</label><input type="date" name="ValidFrom" value="@f.ValidFrom.Iso()" class="form-control form-control-sm" /></div>
+                <div class="col-6"><label class="form-label small mb-0">Trạng thái</label><select name="Status" class="form-select form-select-sm">@foreach (SeriesStatus st in Enum.GetValues(typeof(SeriesStatus))) { <option value="@st" selected="@(f.Status == st)">@st.GetDisplayName()</option> }</select></div>
+                <div class="col-6 d-flex align-items-end"><div class="form-check"><input type="checkbox" name="IsDefault" value="true" class="form-check-input" id="isDef" @(f.IsDefault ? "checked" : "") /><input type="hidden" name="IsDefault" value="false" /><label class="form-check-label" for="isDef">Ký hiệu mặc định</label></div></div>
+                <div class="col-12"><label class="form-label small mb-0">Ghi chú</label><input name="Note" value="@f.Note" class="form-control form-control-sm" /></div>
+                <div class="col-12 d-flex gap-2"><button class="btn btn-sm btn-primary">Lưu</button>@if (f.Id != 0) { <a class="btn btn-sm btn-light" asp-action="Series">Thêm mới</a> }</div>
+            </form></div></div></div>
+    }
+</div>

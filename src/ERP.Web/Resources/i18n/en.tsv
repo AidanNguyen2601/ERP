@@ -7921,3 +7921,53 @@ Loại quỹ	Fund type
 + Giấy báo nợ	+ Bank debit advice
 GIẤY BÁO CÓ	BANK CREDIT ADVICE
 GIẤY BÁO NỢ	BANK DEBIT ADVICE
+Quản lý hóa đơn	Invoice management
+Cấu hình tích hợp nhà cung cấp (đầu ra)	Provider integration settings (outbound)
+Cấu hình tích hợp nhà cung cấp (đầu vào)	Provider integration settings (inbound)
+Khai báo ký hiệu, mẫu hóa đơn	Invoice series & template declaration
+Hóa đơn mua hàng	Purchase invoices
+Hóa đơn nhập khẩu	Import invoices
+Hóa đơn xuất khẩu	Export invoices
+Quản lý lịch sử nhập hóa đơn	Invoice import history
+Tích hợp nhà cung cấp (đầu ra)	Provider integration (outbound)
+Tích hợp nhà cung cấp (đầu vào)	Provider integration (inbound)
+Khai báo ký hiệu, mẫu	Series & template declaration
+Lịch sử nhập hóa đơn	Invoice import history
+Đối chiếu cổng thuế	Tax portal matching
+Cấu hình tích hợp nhà cung cấp – hóa đơn đầu ra	Provider integration settings – outbound invoices
+Cấu hình tích hợp nhà cung cấp – hóa đơn đầu vào	Provider integration settings – inbound invoices
+Lấy hóa đơn đầu vào	Fetch inbound invoices
+Lấy từ cổng tích hợp	Fetch from integration gateway
+Nhập từ file Excel / CSV	Import from Excel / CSV file
+Tên mẫu hóa đơn	Template name
+Từ số	From no.
+Đến số	To no.
+Ký hiệu mặc định	Default series
+Thêm ký hiệu / mẫu hóa đơn	Add series / template
+Ngừng sử dụng	Stopped
+Thời gian nhập	Import time
+Tệp / cổng	File / gateway
+Kỳ hóa đơn	Invoice period
+Tổng dòng	Total rows
+Bỏ qua	Skipped
+Người nhập	Imported by
+Chưa có lần nhập hóa đơn nào trong kỳ.	No invoice imports in the period.
+Loại hóa đơn	Invoice type
+Đầu vào (mua)	Inbound (purchase)
+Đầu ra (bán)	Outbound (sales)
+Nhập hóa đơn từ file	Import invoices from file
+Chi tiết lần nhập hóa đơn	Invoice import details
+Trong hệ thống	In the system
+Đã có	Exists
+Tạo hóa đơn mua nháp cho dòng chưa có	Create draft purchase invoices for missing rows
+Trong nước	Domestic
+Nhập khẩu	Import
+Xuất khẩu	Export
+Số tờ khai hải quan	Customs declaration no.
+Ngày tờ khai	Customs declaration date
+Quốc gia	Country
+Điều kiện giao hàng (Incoterms)	Delivery terms (Incoterms)
+Nước xuất xứ	Country of origin
+Nước nhập khẩu	Destination country
+Ghi nhận hóa đơn nhập khẩu	Record import invoice
+Lập hóa đơn xuất khẩu	Create export invoice

@@ -129,11 +129,17 @@ public static class Menu
             new() { Key = "cash-control", Title = "Báo cáo kiểm soát dòng tiền", Icon = "bi-sliders", Controller = "Treasury", Action = "Control", Visible = Fin, Active = m => m.Is("Treasury", "Control") },
             new() { Key = "cashflow", Title = "Báo cáo dòng tiền", Icon = "bi-cash-stack", Controller = "Cash", Action = "Flow", Visible = Fin, Active = m => m.Is("Cash", "Flow") },
         }},
-        new() { Key = "invoices", Title = "Hóa đơn", Icon = "bi-receipt", Tint = "#fdf2f8", Items = new MenuItem[]
+        new() { Key = "invoices", Title = "Quản lý hóa đơn", Icon = "bi-receipt", Tint = "#fdf2f8", Items = new MenuItem[]
         {
-            new() { Key = "inv-sales", Title = "Hóa đơn bán ra", Icon = "bi-receipt-cutoff", Controller = "Invoices", Route = new { direction = "Sales" }, Visible = Fin,
-                    Active = m => m.Is("Invoices") && m.Action != "VatReport" && (m.QIs("direction", "Sales") || (m.Action == "Index" && m.Q("direction") == "")) },
-            new() { Key = "inv-purchase", Title = "Hóa đơn mua vào", Icon = "bi-file-earmark-text", Controller = "Invoices", Route = new { direction = "Purchase" }, Visible = Fin, Active = m => m.Is("Invoices") && m.QIs("direction", "Purchase") },
+            new() { Key = "inv-cfg-out", Title = "Cấu hình tích hợp nhà cung cấp (đầu ra)", Icon = "bi-gear", Controller = "InvoiceCenter", Action = "Providers", Route = new { direction = "out" }, Visible = Fin, Active = m => m.Is("InvoiceCenter", "Providers") && !m.QIs("direction", "in") },
+            new() { Key = "inv-cfg-in", Title = "Cấu hình tích hợp nhà cung cấp (đầu vào)", Icon = "bi-gear-wide-connected", Controller = "InvoiceCenter", Action = "Providers", Route = new { direction = "in" }, Visible = Fin, Active = m => m.Is("InvoiceCenter", "Providers") && m.QIs("direction", "in") },
+            new() { Key = "inv-series", Title = "Khai báo ký hiệu, mẫu hóa đơn", Icon = "bi-card-list", Controller = "InvoiceCenter", Action = "Series", Visible = Fin, Active = m => m.Is("InvoiceCenter", "Series") },
+            new() { Key = "inv-purchase", Title = "Hóa đơn mua hàng", Icon = "bi-file-earmark-text", Controller = "Invoices", Route = new { direction = "Purchase", trade = "Domestic" }, Visible = Fin, Active = m => m.Is("Invoices") && m.Action != "VatReport" && m.QIs("direction", "Purchase") && !m.QIs("trade", "Import") },
+            new() { Key = "inv-sales", Title = "Hóa đơn bán hàng", Icon = "bi-receipt-cutoff", Controller = "Invoices", Route = new { direction = "Sales", trade = "Domestic" }, Visible = Fin,
+                    Active = m => m.Is("Invoices") && m.Action != "VatReport" && !m.QIs("trade", "Export") && (m.QIs("direction", "Sales") || m.Q("direction") == "") && !m.QIs("direction", "Purchase") },
+            new() { Key = "inv-import", Title = "Hóa đơn nhập khẩu", Icon = "bi-box-arrow-in-down", Controller = "Invoices", Route = new { direction = "Purchase", trade = "Import" }, Visible = Fin, Active = m => m.Is("Invoices") && m.QIs("trade", "Import") },
+            new() { Key = "inv-export", Title = "Hóa đơn xuất khẩu", Icon = "bi-box-arrow-up", Controller = "Invoices", Route = new { direction = "Sales", trade = "Export" }, Visible = Fin, Active = m => m.Is("Invoices") && m.QIs("trade", "Export") },
+            new() { Key = "inv-history", Title = "Quản lý lịch sử nhập hóa đơn", Icon = "bi-clock-history", Controller = "InvoiceCenter", Action = "Imports", Visible = Fin, Active = m => m.Is("InvoiceCenter", "Imports") || m.Is("InvoiceCenter", "ImportDetails") },
             new() { Key = "credit-notes", Title = "Hàng bán trả lại / giảm giá", Icon = "bi-arrow-return-left", Controller = "SalesCreditNotes", Visible = Fin, Active = m => m.Is("SalesCreditNotes") },
             new() { Key = "vat", Title = "Bảng kê thuế GTGT", Icon = "bi-percent", Controller = "Invoices", Action = "VatReport", Visible = Fin, Active = m => m.Is("Invoices", "VatReport") },
             new() { Key = "vat-return", Title = "Tờ khai thuế GTGT", Icon = "bi-file-earmark-text", Controller = "Tax", Action = "Vat", Visible = Fin, Active = m => m.Is("Tax", "Vat") },

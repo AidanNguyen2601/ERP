@@ -267,6 +267,8 @@ public class ErpDbContext : DbContext
     public DbSet<FinanceFile> FinanceFiles => Set<FinanceFile>();
     public DbSet<FinanceTransaction> FinanceTransactions => Set<FinanceTransaction>();
     public DbSet<CashForecastItem> CashForecastItems => Set<CashForecastItem>();
+    public DbSet<InvoiceSeriesDecl> InvoiceSeriesDecls => Set<InvoiceSeriesDecl>();
+    public DbSet<InvoiceImportBatch> InvoiceImportBatches => Set<InvoiceImportBatch>();
     public DbSet<AssetCount> AssetCounts => Set<AssetCount>();
     public DbSet<AssetCountLine> AssetCountLines => Set<AssetCountLine>();
     public DbSet<RecurringJournal> RecurringJournals => Set<RecurringJournal>();
@@ -487,6 +489,8 @@ public class ErpDbContext : DbContext
         modelBuilder.Entity<AssetCountLine>().HasIndex(x => new { x.AssetCountId, x.FixedAssetId }).IsUnique();
         modelBuilder.Entity<ToolAllocationLine>().HasIndex(x => new { x.ToolAllocationRunId, x.ToolItemId });
         modelBuilder.Entity<CreditContract>().HasIndex(x => x.Number).IsUnique();
+        modelBuilder.Entity<InvoiceSeriesDecl>().HasIndex(x => x.Series);
+        modelBuilder.Entity<InvoiceImportBatch>().HasIndex(x => x.CreatedAt);
         modelBuilder.Entity<FinanceFile>().HasIndex(x => x.Number).IsUnique();
         modelBuilder.Entity<FinanceTransaction>().HasIndex(x => x.Number).IsUnique();
         modelBuilder.Entity<FinanceTransaction>().HasIndex(x => new { x.FinanceFileId, x.Date });

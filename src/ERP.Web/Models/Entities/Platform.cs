@@ -591,6 +591,10 @@ public class TaxPortalInvoice
     public decimal Subtotal { get; set; }
     public decimal VatAmount { get; set; }
     public DateTime ImportedAt { get; set; } = DateTime.Now;
+    /// <summary>Lần nhập (lịch sử nhập hóa đơn)</summary>
+    public int? BatchId { get; set; }
+    /// <summary>Đã tạo hóa đơn nháp trong hệ thống từ dòng này</summary>
+    public int? CreatedInvoiceId { get; set; }
 }
 
 // =====================================================================

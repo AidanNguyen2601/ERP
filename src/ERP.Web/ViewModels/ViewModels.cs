@@ -109,6 +109,11 @@ public class InvoiceForm
     [Display(Name = "Hợp đồng")] public int? ContractId { get; set; }
     [Display(Name = "Nhân viên kinh doanh")] public int? SalespersonId { get; set; }
     public InvoiceDirection Direction { get; set; } = InvoiceDirection.Sales;
+    public InvoiceTrade TradeType { get; set; }
+    [StringLength(40)][Display(Name = "Số tờ khai hải quan")] public string? CustomsDeclarationNo { get; set; }
+    [DataType(DataType.Date)][Display(Name = "Ngày tờ khai")] public DateTime? CustomsDate { get; set; }
+    [StringLength(100)][Display(Name = "Quốc gia")] public string? TradeCountry { get; set; }
+    [StringLength(30)][Display(Name = "Điều kiện giao hàng (Incoterms)")] public string? Incoterms { get; set; }
     [DataType(DataType.Date)][Display(Name = "Ngày hóa đơn")] public DateTime Date { get; set; } = DateTime.Today;
     [DataType(DataType.Date)][Display(Name = "Hạn thanh toán")] public DateTime DueDate { get; set; } = DateTime.Today.AddDays(30);
     [Required(ErrorMessage = "Chọn đối tượng")][Display(Name = "Đối tượng")] public int? PartnerId { get; set; }
