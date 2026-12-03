@@ -91,6 +91,9 @@ public class ErpDbContext : DbContext
     public DbSet<AppUser> Users => Set<AppUser>();
     public DbSet<WordDocumentTemplate> WordDocumentTemplates => Set<WordDocumentTemplate>();
     public DbSet<WordMergeField> WordMergeFields => Set<WordMergeField>();
+    public DbSet<PostingRuleCondition> PostingRuleConditions => Set<PostingRuleCondition>();
+    public DbSet<PostingRuleHistory> PostingRuleHistories => Set<PostingRuleHistory>();
+    public DbSet<JournalLineCounter> JournalLineCounters => Set<JournalLineCounter>();
     public DbSet<DashboardRoleLayout> DashboardRoleLayouts => Set<DashboardRoleLayout>();
     public DbSet<WordIssuedDocument> WordIssuedDocuments => Set<WordIssuedDocument>();
     public DbSet<WordTemplateVersion> WordTemplateVersions => Set<WordTemplateVersion>();
@@ -466,6 +469,10 @@ public class ErpDbContext : DbContext
         modelBuilder.Entity<WordIssuedDocument>().HasIndex(x => new { x.SourceType, x.RecordId });
         modelBuilder.Entity<WordTemplateVersion>().HasIndex(x => new { x.TemplateId, x.Version });
         modelBuilder.Entity<WordAsset>().HasIndex(x => x.Name).IsUnique();
+        modelBuilder.Entity<PostingRuleCondition>().HasIndex(x => new { x.Key, x.Scope, x.ScopeId }).IsUnique();
+        modelBuilder.Entity<PostingRuleHistory>().HasIndex(x => x.At);
+        modelBuilder.Entity<JournalLineCounter>().HasIndex(x => x.JournalLineId);
+        modelBuilder.Entity<JournalLineCounter>().HasIndex(x => x.JournalEntryId);
         modelBuilder.Entity<DashboardRoleLayout>().HasIndex(x => x.Role).IsUnique();
         modelBuilder.Entity<PostingRule>().HasIndex(x => x.Key).IsUnique();
         modelBuilder.Entity<QcPlan>().HasIndex(x => x.Code).IsUnique();

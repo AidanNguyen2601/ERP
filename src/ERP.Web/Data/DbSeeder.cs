@@ -21,6 +21,7 @@ public static class DbSeeder
         await db.Database.EnsureCreatedAsync();
         await EnsureNewTablesAsync(db);
         await SchemaMigrations.ApplyPendingAsync(db, sp.GetRequiredService<ILoggerFactory>().CreateLogger("SchemaMigrations"));
+        await CounterBackfill.RunAsync(db, sp.GetRequiredService<ILoggerFactory>().CreateLogger("CounterBackfill"));
         if (await db.Users.AnyAsync())
         {
             await SeedCatalogsAsync(db);

@@ -29,6 +29,7 @@
             <div class="meta">Lập bởi @Model.CreatedBy?.FullName @(Model.ApprovedBy != null ? $"· Duyệt: {Model.ApprovedBy.FullName} lúc {Model.ApprovedAt:dd/MM/yyyy HH:mm}" : Model.ApprovedAt != null ? "· Duyệt tự động (dưới ngưỡng)" : "")</div>
             @if (!string.IsNullOrWhiteSpace(Model.Note)) { <div>@Model.Note</div> }</div>
         <div class="actions">
+            @await Component.InvokeAsync("PostingPreview", new { type = "purchase-receipt", id = Model.Id })
     @await Component.InvokeAsync("WordPrint", new { sourceType = "PurchaseOrder", recordId = Model.Id })
             @if (Model.Status is PoStatus.Approved or PoStatus.PartiallyReceived or PoStatus.Received or PoStatus.Completed)
             { <partial name="_QcButton" model="@(new QcLink("poId", Model.Id, Model.Number, Model.Lines.Where(l => l.ReceivedQty > 0).Select(l => (l.ItemId, $"{l.Item?.Code} – {l.Item?.Name} (đã nhận {l.ReceivedQty.ToQty()})")).ToList()))" /> }
@@ -98,3 +99,4 @@
         </tbody>
     </table></div></div></div>
 }
+@await Component.InvokeAsync("DocJournals", new { kind = "purchaseorder", id = Model.Id })

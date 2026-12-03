@@ -1,0 +1,25 @@
+@model ERP.Web.Services.PreviewResult
+<div class="posting-preview">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-2"><b>@Model.Title</b>
+        @if (Model.Posted) { <span class="badge bg-success">Đã ghi sổ</span> } else if (Model.Error == null) { <span class="badge bg-info text-dark">Dự kiến – chưa ghi sổ</span> }</div>
+    @if (Model.Error != null) { <div class="alert alert-warning py-2 small"><i class="bi bi-exclamation-triangle me-1"></i><b>Chưa ghi sổ được:</b> @Model.Error</div> }
+    @if (Model.Note != null) { <div class="small text-muted mb-2">@Model.Note</div> }
+    @foreach (var e in Model.Entries)
+    {
+        <div class="border rounded mb-2">
+            <div class="px-2 py-1 bg-light small"><b>@e.Description</b> · @e.Date.ToString("dd/MM/yyyy") · <span class="text-muted">@e.Source</span></div>
+            <table class="table table-sm mb-0 align-middle" data-grid="off">
+                <thead><tr><th style="width:90px">Tài khoản</th><th>Tên tài khoản</th><th>Diễn giải</th><th class="text-end" style="width:130px">Nợ</th><th class="text-end" style="width:130px">Có</th></tr></thead>
+                <tbody>
+                @foreach (var l in e.Lines)
+                {
+                    <tr><td><b>@l.AccountCode</b></td><td class="small">@l.AccountName@(l.Partner != null ? " · " + l.Partner : "")</td><td class="small text-muted">@l.Description</td>
+                        <td class="text-end">@(l.Debit != 0 ? l.Debit.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) : "")</td><td class="text-end">@(l.Credit != 0 ? l.Credit.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) : "")</td></tr>
+                }
+                </tbody>
+                <tfoot><tr class="fw-semibold"><td colspan="3" class="text-end">Cộng</td><td class="text-end">@e.TotalDebit.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))</td><td class="text-end">@e.TotalCredit.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))</td></tr></tfoot>
+            </table>
+        </div>
+    }
+    @if (Model.Entries.Count == 0 && Model.Error == null) { <div class="text-muted small">Không có bút toán.</div> }
+</div>

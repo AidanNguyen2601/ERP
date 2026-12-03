@@ -1,0 +1,33 @@
+@using ERP.Web.Services
+@{
+    ViewData["Title"] = "Xem trước bút toán cuối kỳ";
+    string type = ViewBag.Type; var result = ViewBag.Result as PreviewResult; DateTime date = ViewBag.Date;
+}
+<div class="subnav"><a asp-controller="PostingRules" asp-action="Index">Cấu hình bút toán</a><a class="active" asp-action="Period">Xem trước bút toán cuối kỳ</a><a asp-controller="PostingRules" asp-action="History">Lịch sử thay đổi</a></div>
+<div class="alert alert-info small"><i class="bi bi-info-circle me-1"></i>Chạy thử đúng nghiệp vụ cuối kỳ rồi hoàn tác toàn bộ: bạn thấy chính xác bút toán, tài khoản và số tiền sẽ ghi, hoặc lý do chưa ghi được (kỳ đã khóa, đã trích rồi…). Không lưu dữ liệu nào. Tài khoản áp theo cấu hình chung và điều kiện theo chi nhánh đang chọn.</div>
+<form method="get" class="row g-2 align-items-end mb-3" id="periodForm">
+    <input type="hidden" name="run" value="true" />
+    <div class="col-md-4"><label class="form-label small mb-0">Nghiệp vụ</label>
+        <select name="type" id="ptype" class="form-select form-select-sm">@foreach (var t in PostingPreviewService.PeriodTypes) { <option value="@t.Key" data-kind="@t.Kind" selected="@(t.Key == type)">@t.Title</option> }</select></div>
+    <div class="col-md-1 pk-month"><label class="form-label small mb-0">Năm</label><input name="year" type="number" value="@ViewBag.Year" class="form-control form-control-sm" /></div>
+    <div class="col-md-1 pk-month"><label class="form-label small mb-0">Tháng</label><input name="month" type="number" min="1" max="12" value="@ViewBag.Month" class="form-control form-control-sm" /></div>
+    <div class="col-md-2 pk-date"><label class="form-label small mb-0">Đến / tại ngày</label><input name="date" type="date" value="@date.ToString("yyyy-MM-dd")" class="form-control form-control-sm" /></div>
+    <div class="col-md-2 pk-overhead"><label class="form-label small mb-0">Tiêu thức phân bổ</label><select name="basis" class="form-select form-select-sm"><option value="material" selected="@((string)ViewBag.Basis == "material")">Chi phí NVL trực tiếp</option><option value="qty" selected="@((string)ViewBag.Basis == "qty")">Số lượng sản phẩm</option></select></div>
+    <div class="col-md-2 pk-overhead"><label class="form-label small mb-0">Số tiền (để trống = toàn bộ)</label><input name="amount" type="number" step="1" value="@ViewBag.Amount" class="form-control form-control-sm" /></div>
+    <div class="col-md-2 d-grid"><button class="btn btn-sm btn-primary"><i class="bi bi-journal-check"></i> Xem bút toán</button></div>
+</form>
+@if (result != null) { <div class="card"><div class="card-body"><partial name="_PreviewResult" model="result" /></div></div> }
+@section Scripts {
+<script>
+(function () {
+    var sel = document.getElementById('ptype');
+    function sync() {
+        var o = sel.selectedOptions[0], kind = o.dataset.kind, key = o.value;
+        document.querySelectorAll('.pk-month').forEach(function (e) { e.style.display = kind === 'month' ? '' : 'none'; });
+        document.querySelectorAll('.pk-date').forEach(function (e) { e.style.display = kind === 'date' ? '' : 'none'; });
+        document.querySelectorAll('.pk-overhead').forEach(function (e) { e.style.display = key === 'overhead' ? '' : 'none'; });
+    }
+    sel.addEventListener('change', sync); sync();
+})();
+</script>
+}

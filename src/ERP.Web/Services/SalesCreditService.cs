@@ -67,6 +67,7 @@ public class SalesCreditService
         if (inv.Direction != InvoiceDirection.Sales || inv.Status != InvoiceStatus.Issued) throw new BusinessException("Chỉ điều chỉnh giảm hóa đơn bán đã phát hành.");
         if (inv.Series == "DK") throw new BusinessException("Hóa đơn công nợ đầu kỳ không lập điều chỉnh giảm.");
         if (string.IsNullOrWhiteSpace(f.Reason)) throw new BusinessException("Nhập lý do điều chỉnh.");
+        using var _ctx = _acc.Context(null, null, inv.PartnerId);
         var date = f.Date.Date;
         if (date < inv.Date.Date) throw new BusinessException("Ngày điều chỉnh không được trước ngày hóa đơn gốc.");
         await _acc.EnsurePeriodOpenAsync(date);

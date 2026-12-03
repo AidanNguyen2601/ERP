@@ -52,6 +52,7 @@ public class InvoiceService
     /// <summary>Phát hành hóa đơn bán / ghi sổ hóa đơn mua</summary>
     public async Task IssueAsync(Invoice inv)
     {
+        using var _ctx = _acc.Context(inv.BranchId, null, inv.PartnerId);
         if (inv.Status != InvoiceStatus.Draft) throw new BusinessException("Chỉ phát hành hóa đơn đang ở trạng thái Nháp.");
         if (!inv.Lines.Any()) throw new BusinessException("Hóa đơn chưa có dòng hàng hóa / dịch vụ.");
         if (inv.Lines.Any(l => l.Quantity <= 0 || l.UnitPrice < 0)) throw new BusinessException("Số lượng phải > 0 và đơn giá không âm.");

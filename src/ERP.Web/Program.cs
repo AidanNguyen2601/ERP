@@ -99,6 +99,8 @@ builder.Services.AddScoped<ERP.Web.Services.EbrService>();
 builder.Services.AddScoped<ERP.Web.Services.AnalyticsService>();
 builder.Services.AddScoped<ERP.Web.Services.AndonService>();
 builder.Services.AddScoped<ERP.Web.Services.DashboardService>();
+builder.Services.AddScoped<ERP.Web.Services.PostingPreviewService>();
+builder.Services.AddScoped<ERP.Web.Services.JournalLookupService>();
 builder.Services.AddScoped<ERP.Web.Services.IntegrationService>();
 builder.Services.AddScoped<ERP.Web.Services.ActualCostService>();
 builder.Services.AddScoped<ERP.Web.Services.WorkshopScope>();

@@ -57,7 +57,7 @@
                 </table>
                 @if (reval.Any() && User.InAny(AppRoles.Admin + "," + AppRoles.Accountant))
                 {
-                    <form asp-action="Revalue" method="post" data-confirm="Ghi sổ bút toán đánh giá lại tỷ giá?"><input type="hidden" name="date" value="@rd.Iso()" /><button class="btn btn-sm btn-primary"><i class="bi bi-journal-plus"></i> Ghi sổ đánh giá lại</button></form>
+                    <form asp-action="Revalue" method="post" data-confirm="Ghi sổ bút toán đánh giá lại tỷ giá?"><input type="hidden" name="date" value="@rd.Iso()" /><button class="btn btn-sm btn-primary"><i class="bi bi-journal-plus"></i> Ghi sổ đánh giá lại</button></form> <a class="btn btn-sm btn-outline-secondary" asp-controller="Posting" asp-action="Period" asp-route-run="true" asp-route-type="fx-revaluation" asp-route-date="@rd.ToString("yyyy-MM-dd")"><i class="bi bi-journal-check"></i> Xem trước bút toán</a>
                 }
             }
         </div></div>

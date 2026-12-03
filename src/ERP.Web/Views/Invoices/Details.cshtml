@@ -21,6 +21,7 @@
 <div class="actions mb-3">
     <a class="btn btn-sm btn-light border" asp-action="Index" asp-route-direction="@Model.Direction">← Danh sách</a>
     <button class="btn btn-sm btn-light border" onclick="window.print()">In hóa đơn</button>
+    @await Component.InvokeAsync("PostingPreview", new { type = "invoice", id = Model.Id })
     @await Component.InvokeAsync("WordPrint", new { sourceType = "Invoice", recordId = Model.Id })
     @if (Model.JournalEntryId.HasValue) { <a class="btn btn-sm btn-light border" asp-controller="Journals" asp-action="Details" asp-route-id="@Model.JournalEntryId">Bút toán</a> }
     @if (Model.SalesOrder != null) { <a class="btn btn-sm btn-light border" asp-controller="SalesOrders" asp-action="Details" asp-route-id="@Model.SalesOrderId">Đơn bán @Model.SalesOrder.Number</a> }
@@ -99,3 +100,4 @@
         }
     </tbody></table></div></div>
 }
+@await Component.InvokeAsync("DocJournals", new { kind = "invoice", id = Model.Id })

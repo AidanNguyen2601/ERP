@@ -45,3 +45,4 @@
     @if (Model.Unapplied > 0) { <div class="warn mt-1"><i class="bi bi-exclamation-triangle"></i> Chưa cấn trừ <b>@Model.Unapplied.ToMoney()</b> đ: hóa đơn gốc đã thanh toán hết nên khách còn được ghi có (dư có TK 131).</div> }
     @if (!Model.Offsets.Any() && Model.Unapplied == 0) { <span class="text-muted">—</span> }
 </div></div>
+@await Component.InvokeAsync("DocJournals", new { kind = "creditnote", id = Model.Id })

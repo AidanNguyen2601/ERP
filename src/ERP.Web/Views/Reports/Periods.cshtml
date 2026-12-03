@@ -13,7 +13,7 @@
             <td class="text-end"><div class="actions justify-content-end">
                 @if (canAcc && !closed)
                 {
-                    if (!p.Closing) { <form asp-action="ClosingEntry" method="post"><input type="hidden" name="year" value="@p.Year" /><input type="hidden" name="month" value="@p.Month" /><button class="btn btn-sm btn-outline-primary">Kết chuyển</button></form> }
+                    if (!p.Closing) { <form asp-action="ClosingEntry" method="post"><input type="hidden" name="year" value="@p.Year" /><input type="hidden" name="month" value="@p.Month" /><button class="btn btn-sm btn-outline-primary">Kết chuyển</button></form> <a class="btn btn-sm btn-outline-secondary" asp-controller="Posting" asp-action="Period" asp-route-run="true" asp-route-type="period-close" asp-route-year="@p.Year" asp-route-month="@p.Month"><i class="bi bi-journal-check"></i> Xem trước bút toán</a> }
                     <form asp-action="Close" method="post" data-confirm="Khóa sổ kỳ @p.Month.ToString("00")/@p.Year? Sẽ tự kết chuyển nếu chưa làm."><input type="hidden" name="year" value="@p.Year" /><input type="hidden" name="month" value="@p.Month" /><button class="btn btn-sm btn-dark">Khóa sổ</button></form>
                 }
                 @if (closed && (User.InAny(AppRoles.Approvers) || User.IsInRole(AppRoles.Accountant)))

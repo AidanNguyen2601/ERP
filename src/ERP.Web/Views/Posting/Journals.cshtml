@@ -1,0 +1,26 @@
+@model List<ERP.Web.Services.DocJournalGroup>
+@{
+    ViewData["Title"] = "Bút toán của giao dịch";
+    string title = ViewBag.Title2;
+    var vi = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
+}
+<div class="mb-3"><a href="javascript:history.back()" class="text-decoration-none"><i class="bi bi-arrow-left me-1"></i>Quay lại chứng từ</a></div>
+<h1 class="h4 mb-1">Bút toán của giao dịch</h1>
+<div class="text-muted mb-3">@title — gồm bút toán của các chứng từ liên quan và bút toán đảo khi hủy.</div>
+@foreach (var g in Model)
+{
+    <div class="card mb-3"><div class="card-header">@if (g.Url != null) { <a href="@g.Url">@g.Label</a> } else { <span>@g.Label</span> }</div><div class="card-body p-0">
+        @foreach (var e in g.Entries)
+        {
+            <div class="px-3 pt-2 small"><a asp-controller="Journals" asp-action="Details" asp-route-id="@e.Id"><b>@e.Number</b></a> · @e.Date.ToString("dd/MM/yyyy") · @e.Description
+                @if (e.ReversalOfId != null) { <span class="badge bg-secondary">Bút toán đảo</span> } @if (e.Status == ERP.Web.Models.Entities.DocStatus.Cancelled) { <span class="badge bg-danger">Đã hủy</span> }</div>
+            <table class="table table-sm align-middle mb-2" data-grid="off"><thead><tr><th style="width:90px">TK</th><th>Tên tài khoản</th><th>Diễn giải</th><th class="text-end" style="width:130px">Nợ</th><th class="text-end" style="width:130px">Có</th></tr></thead><tbody>
+            @foreach (var l in e.Lines.OrderByDescending(x => x.Debit > 0).ThenBy(x => x.Account?.Code))
+            {
+                <tr><td><b>@l.Account?.Code</b></td><td class="small">@l.Account?.Name@(l.Partner != null ? " · " + l.Partner.Name : "")</td><td class="small text-muted">@l.Description</td><td class="text-end">@(l.Debit != 0 ? l.Debit.ToString("N0", vi) : "")</td><td class="text-end">@(l.Credit != 0 ? l.Credit.ToString("N0", vi) : "")</td></tr>
+            }
+            </tbody></table>
+        }
+    </div></div>
+}
+@if (Model.Count == 0) { <div class="alert alert-light border">Chứng từ này chưa có bút toán (chưa ghi sổ hoặc không phát sinh hạch toán).</div> }

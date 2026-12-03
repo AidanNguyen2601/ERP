@@ -94,3 +94,10 @@ public sealed class CompanyAwareOptions : Microsoft.Extensions.Options.IOptions<
         }
     }
 }
+
+/// <summary>Chế độ xem trước bút toán: mọi thay đổi trong cơ sở dữ liệu bị hoàn tác, đồng thời chặn các tác vụ ra bên ngoài (email, webhook, hóa đơn điện tử)</summary>
+public static class PreviewScope
+{
+    private static readonly AsyncLocal<bool> Flag = new();
+    public static bool Active { get => Flag.Value; set => Flag.Value = value; }
+}

@@ -61,7 +61,7 @@ public class FxService
     {
         var items = await PreviewAsync(date);
         if (items.Count == 0) return (null, 0);
-        var gainAcc = await _acc.IdAsync("515"); var lossAcc = await _acc.IdAsync("635");
+        var gainAcc = await _acc.RuleAsync(PostingCatalog.FxGain); var lossAcc = await _acc.RuleAsync(PostingCatalog.FxLoss);
         var lines = new List<JLine>();
         foreach (var x in items)
         {

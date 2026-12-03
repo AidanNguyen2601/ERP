@@ -8,7 +8,7 @@ namespace ERP.Web.Services;
 /// <param name="DefaultCode">Tài khoản mặc định khi chưa cấu hình</param>
 /// <param name="Prefixes">Chỉ cho chọn tài khoản chi tiết có số hiệu bắt đầu bằng một trong các đầu số này
 /// (giữ báo cáo công nợ, thuế, báo cáo tài chính luôn đúng)</param>
-public record PostingLineDef(string? Key, string Side, string Title, string? DefaultCode = null, string[]? Prefixes = null, string? Note = null)
+public record PostingLineDef(string? Key, string Side, string Title, string? DefaultCode = null, string[]? Prefixes = null, string? Note = null, bool ConditionOnly = false)
 {
     public bool Configurable => Key != null;
 }
@@ -37,6 +37,10 @@ public static class PostingCatalog
     public const string PcSummary = "PC.Summary", PcRetained = "PC.Retained";
     public const string CnSalesReturn = "CN.SalesReturn", CnPriceReduction = "CN.PriceReduction";
     public const string MtExpense = "MT.Expense";
+    public const string PayPayable = "PAY.Payable", PayBhxh = "PAY.Bhxh", PayBhyt = "PAY.Bhyt", PayBhtn = "PAY.Bhtn", PayKpcd = "PAY.Kpcd", PayPit = "PAY.Pit", PayOther = "PAY.Other";
+    public const string DepExpense = "DEP.Expense", DepAccum = "DEP.Accum";
+    public const string FxGain = "FX.Gain", FxLoss = "FX.Loss";
+    public const string TaxCitExpense = "TAX.CitExpense", TaxCitPayable = "TAX.CitPayable";
     public const string QcScrap = "QC.Scrap", QcReturnPayable = "QC.ReturnPayable", QcReturnVariance = "QC.ReturnVariance";
 
     private const string Inventory = "TK hàng tồn kho theo loại hàng (cấu hình ở nhóm \"Hàng tồn kho\")";
@@ -139,8 +143,57 @@ public static class PostingCatalog
             new(AdLoss, "Nợ", "Giá trị còn lại của tài sản thanh lý", "811", new[] { "811" }),
             new(AdIncome, "Có", "Thu nhập từ thanh lý", "711", new[] { "711" }),
         }),
+        new("payroll", "Hạch toán tiền lương", "bi-people", "Nhân sự",
+            "Nợ chi phí lương và các khoản doanh nghiệp chịu (TK chi phí theo từng nhân viên / bộ phận), Có phải trả người lao động, bảo hiểm, KPCĐ, thuế TNCN khấu trừ.", new PostingLineDef[]
+        {
+            new(null, "Nợ", "Chi phí lương, bảo hiểm doanh nghiệp chịu", null, null, "TK chi phí chọn theo từng nhân viên ở hồ sơ nhân sự (mặc định 6421)."),
+            new(PayPayable, "Nợ / Có", "Phải trả người lao động", "3341", new[] { "334" }),
+            new(PayBhxh, "Có", "Bảo hiểm xã hội", "3383", new[] { "3383" }),
+            new(PayBhyt, "Có", "Bảo hiểm y tế", "3384", new[] { "3384" }),
+            new(PayBhtn, "Có", "Bảo hiểm thất nghiệp", "3386", new[] { "3386" }),
+            new(PayKpcd, "Có", "Kinh phí công đoàn", "3382", new[] { "3382" }),
+            new(PayPit, "Có", "Thuế thu nhập cá nhân khấu trừ", "3335", new[] { "3335" }),
+            new(PayOther, "Có", "Các khoản khấu trừ khác (tạm ứng, đoàn phí…)", "3388", new[] { "3388", "338" }),
+        }),
+        new("depreciation", "Trích khấu hao TSCĐ", "bi-graph-down", "Tài sản",
+            "Nợ chi phí khấu hao / Có hao mòn lũy kế, theo tài khoản khai báo ở từng nhóm tài sản cố định.", new PostingLineDef[]
+        {
+            new(DepExpense, "Nợ", "Chi phí khấu hao", "6424", new[] { "627", "641", "642", "154", "811" }, "Mặc định theo nhóm TSCĐ (Danh mục → Nhóm tài sản cố định). Điều kiện theo bộ phận hoặc chi nhánh của tài sản ghi đè nhóm.", true),
+            new(DepAccum, "Có", "Hao mòn tài sản cố định", "2141", new[] { "214" }, "Mặc định theo nhóm TSCĐ. Điều kiện theo bộ phận hoặc chi nhánh của tài sản ghi đè nhóm.", true),
+        }),
+        new("fx", "Chênh lệch tỷ giá và đánh giá lại ngoại tệ", "bi-currency-exchange", "Tiền tệ",
+            "Lãi / lỗ chênh lệch tỷ giá khi thanh toán hóa đơn ngoại tệ và khi đánh giá lại số dư ngoại tệ cuối kỳ (phải thu, phải trả, tiền ngoại tệ). Điều kiện theo chi nhánh áp dụng theo chi nhánh đang chọn.", new PostingLineDef[]
+        {
+            new(FxGain, "Có", "Lãi chênh lệch tỷ giá", "515", new[] { "515" }),
+            new(FxLoss, "Nợ", "Lỗ chênh lệch tỷ giá", "635", new[] { "635" }),
+        }),
+        new("vat-offset", "Khấu trừ thuế GTGT", "bi-percent", "Thuế",
+            "Khấu trừ thuế GTGT đầu vào với đầu ra khi lập tờ khai: dùng hai tài khoản thuế của hóa đơn mua và hóa đơn bán.", new PostingLineDef[]
+        {
+            new(null, "Nợ", "Thuế GTGT đầu ra", null, null, "Cấu hình ở giao dịch “Phát hành hóa đơn bán ra”."),
+            new(null, "Có", "Thuế GTGT đầu vào", null, null, "Cấu hình ở giao dịch “Ghi sổ hóa đơn mua vào”."),
+        }),
+        new("cit", "Thuế thu nhập doanh nghiệp", "bi-bank", "Thuế",
+            "Hạch toán thuế TNDN tạm tính theo quý và quyết toán năm.", new PostingLineDef[]
+        {
+            new(TaxCitExpense, "Nợ", "Chi phí thuế TNDN hiện hành", "82111", new[] { "821" }),
+            new(TaxCitPayable, "Có", "Thuế TNDN phải nộp", "3334", new[] { "3334" }),
+        }),
+        new("ar-ap-offset", "Bù trừ công nợ", "bi-arrow-left-right", "Dòng tiền",
+            "Cấn trừ phải thu với phải trả của cùng một đối tượng: dùng hai tài khoản công nợ của phiếu thu và phiếu chi.", new PostingLineDef[]
+        {
+            new(null, "Nợ", "Phải trả nhà cung cấp", null, null, "Cấu hình ở giao dịch “Phiếu chi trả nhà cung cấp”."),
+            new(null, "Có", "Phải thu khách hàng", null, null, "Cấu hình ở giao dịch “Phiếu thu tiền khách hàng”."),
+        }),
+        new("allocation", "Phân bổ chi phí cuối kỳ", "bi-diagram-3", "Kế toán tổng hợp",
+            "Phân bổ chi phí sản xuất chung vào lệnh sản xuất, phân bổ công cụ dụng cụ và bút toán định kỳ. Điều kiện theo chi nhánh áp dụng theo chi nhánh đang chọn.", new PostingLineDef[]
+        {
+            new(null, "Nợ", "Chi phí sản xuất dở dang", null, null, "Cấu hình ở giao dịch “Sản xuất” (TK chi phí SXKD dở dang)."),
+            new(null, "Có", "Chi phí sản xuất chung (627x)", null, null, "Kết chuyển theo số phát sinh Nợ từng TK 627x trong tháng; phần chênh ghi vào TK chi phí SXC của giao dịch “Sản xuất”."),
+            new(null, "Nợ / Có", "Công cụ dụng cụ, bút toán định kỳ", null, null, "Tài khoản khai báo ngay trên từng công cụ dụng cụ / mẫu bút toán định kỳ."),
+        }),
         new("period-close", "Kết chuyển cuối kỳ", "bi-calendar2-check", "Kế toán tổng hợp",
-            "Kết chuyển doanh thu, chi phí (đầu 5–8) sang xác định kết quả, kết quả sang lợi nhuận chưa phân phối.", new PostingLineDef[]
+            "Kết chuyển doanh thu, chi phí (đầu 5–8) sang xác định kết quả, kết quả sang lợi nhuận chưa phân phối. Điều kiện theo chi nhánh áp dụng theo chi nhánh đang chọn khi kết chuyển.", new PostingLineDef[]
         {
             new(PcSummary, "Nợ / Có", "Xác định kết quả kinh doanh", "911", new[] { "911" }),
             new(PcRetained, "Nợ / Có", "Lợi nhuận sau thuế chưa phân phối năm nay", "4212", new[] { "421" }),

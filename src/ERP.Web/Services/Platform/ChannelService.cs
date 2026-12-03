@@ -36,6 +36,7 @@ namespace ERP.Web.Services
         /// <summary>Gửi thông báo ra các kênh đã cấu hình (lỗi không làm hỏng nghiệp vụ)</summary>
         public async Task DispatchAsync(IReadOnlyCollection<AppUser> users, string title, string? body, string? url, string level, string? source)
         {
+        if (PreviewScope.Active) return;
             var link = await AbsoluteAsync(url);
             var webhook = (await _set.GetAsync("Notify.TeamsWebhook")).Trim();
             if (webhook.Length > 0 && await PassesAsync("Notify.TeamsMinLevel", level))
@@ -48,6 +49,7 @@ namespace ERP.Web.Services
 
         public async Task LogAndSendAsync(EmailOutbox m)
         {
+        if (PreviewScope.Active) return;
             _db.EmailOutbox.Add(m);
             await _db.SaveChangesAsync();
             await SendAsync(m);
@@ -56,6 +58,7 @@ namespace ERP.Web.Services
         /// <summary>Gửi (hoặc gửi lại) một bản ghi kênh Teams / Zalo</summary>
         public async Task SendAsync(EmailOutbox m)
         {
+        if (PreviewScope.Active) return;
             try
             {
                 var client = _http.CreateClient("channels");

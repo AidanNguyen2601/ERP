@@ -32,11 +32,11 @@
         }
     </div>
     <table class="table table-sm">
-        <thead><tr><th>TK</th><th>Tên tài khoản</th><th>Đối tượng</th><th>Diễn giải</th><th class="num">Nợ</th><th class="num">Có</th></tr></thead>
+        <thead><tr><th>TK</th><th>Tên tài khoản</th><th>Đối tượng</th><th>Diễn giải</th><th>TK đối ứng</th><th class="num">Nợ</th><th class="num">Có</th></tr></thead>
         <tbody>
         @foreach (var l in Model.Lines.OrderByDescending(x => x.Debit > 0).ThenBy(x => x.Id))
         {
-            <tr><td><a asp-controller="Reports" asp-action="Ledger" asp-route-account="@l.Account?.Code">@l.Account?.Code</a></td><td>@l.Account?.Name</td><td>@l.Partner?.Name</td><td class="small">@l.Description</td>
+            <tr><td><a asp-controller="Reports" asp-action="Ledger" asp-route-account="@l.Account?.Code">@l.Account?.Code</a></td><td>@l.Account?.Name</td><td>@l.Partner?.Name</td><td class="small">@l.Description</td><td class="small">@(((Dictionary<int, string>)ViewBag.Counters).GetValueOrDefault(l.Id))</td>
                 <td class="num">@(l.Debit != 0 ? l.Debit.ToMoney() : "")</td><td class="num">@(l.Credit != 0 ? l.Credit.ToMoney() : "")</td></tr>
         }
         </tbody>

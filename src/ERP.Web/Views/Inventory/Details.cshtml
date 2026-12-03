@@ -13,6 +13,7 @@
             <div>@Model.Reason</div>
         </div>
         <div class="actions">
+            @await Component.InvokeAsync("PostingPreview", new { type = "inventory", id = Model.Id })
             <button class="btn btn-sm btn-light border" onclick="window.print()">In phiếu</button>
             @if (Model.JournalEntryId.HasValue && User.SeesFinance()) { <a class="btn btn-sm btn-light border" asp-controller="Journals" asp-action="Details" asp-route-id="@Model.JournalEntryId">Bút toán</a> }
             @if (can && Model.Status == DocStatus.Draft)
@@ -53,3 +54,4 @@
         @if (Model.Status == DocStatus.Posted) { <tfoot><tr class="fw-bold"><td colspan="@(Model.Type == InvDocType.Adjustment ? 8 : 6)" class="text-end">Cộng</td><td class="num">@Model.TotalAmount.ToMoney()</td></tr></tfoot> }
     </table>
 </div></div>
+@await Component.InvokeAsync("DocJournals", new { kind = "inventory", id = Model.Id })

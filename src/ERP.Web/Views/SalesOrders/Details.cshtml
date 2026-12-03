@@ -24,6 +24,7 @@
             @if (Model.CreditApprovedBy != null) { <div class="meta text-danger">Duyệt vượt hạn mức công nợ: @Model.CreditApprovedBy.FullName</div> }
             @if (!string.IsNullOrWhiteSpace(Model.Note)) { <div>@Model.Note</div> }</div>
         <div class="actions">
+            @await Component.InvokeAsync("PostingPreview", new { type = "sales-delivery", id = Model.Id })
     @await Component.InvokeAsync("WordPrint", new { sourceType = "SalesOrder", recordId = Model.Id })
             @if (Model.Status is SoStatus.Confirmed or SoStatus.PartiallyDelivered or SoStatus.Delivered)
             { <partial name="_QcButton" model="@(new QcLink("soId", Model.Id, Model.Number, Model.Lines.Where(l => l.Item?.IsStocked == true).Select(l => (l.ItemId, $"{l.Item?.Code} – {l.Item?.Name} × {l.Quantity.ToQty()}")).ToList()))" /> }
@@ -86,3 +87,4 @@
         @foreach (var s in ships) { <tr><td><a asp-controller="Shipments" asp-action="Index">@s.Number</a></td><td>@s.InventoryDoc?.Number</td><td class="small">@s.Carrier @s.VehicleNo @s.TrackingNo</td><td><span class="badge @(s.Status == ShipmentStatus.Delivered ? "bg-success" : s.Status == ShipmentStatus.InTransit ? "bg-primary" : "bg-secondary")">@s.Status.GetDisplayName()</span></td><td class="small">@s.DeliveredAt?.ToString("dd/MM/yyyy HH:mm")</td><td><a asp-controller="Shipments" asp-action="Note" asp-route-docId="@s.InventoryDocId" target="_blank"><i class="bi bi-printer"></i></a></td></tr> }
     </tbody></table></div></div>
 }
+@await Component.InvokeAsync("DocJournals", new { kind = "salesorder", id = Model.Id })
