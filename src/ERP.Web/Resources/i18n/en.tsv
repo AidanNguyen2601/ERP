@@ -7458,3 +7458,19 @@ Vàng khi…	Amber at…
 Càng cao càng tốt: dưới ngưỡng vàng → vàng, dưới ngưỡng đỏ → đỏ. Càng thấp càng tốt: vượt ngưỡng vàng → vàng, vượt ngưỡng đỏ → đỏ. Để trống để dùng màu tự động.	Higher is better: below the amber threshold → amber, below the red threshold → red. Lower is better: above the amber threshold → amber, above the red threshold → red. Leave blank for automatic colours.
 Mở trang đầy đủ	Open full page
 Xem chi tiết	View details
+Theo phân hệ	By module
+Sổ tay đầy đủ	Full handbook
+Tìm nghiệp vụ (vd: hóa đơn, báo giá, SLA, kiểm kê…)	Search a task (e.g. invoice, quotation, SLA, stocktake…)
+Thường dùng	Common
+Nâng cao / tùy chọn	Advanced / optional
+nghiệp vụ cốt lõi – không dùng thì dữ liệu hoặc quy trình bị thiếu, cần nắm trước.	core tasks – skipping them leaves data or processes incomplete; learn these first.
+dùng hằng ngày hoặc hằng tuần trong công việc của vai trò liên quan.	used daily or weekly in the related role.
+bật khi cần (tự động hóa, tích hợp, phân tích sâu) – chưa dùng vẫn vận hành bình thường.	enable when needed (automation, integration, deep analysis) – the system works normally without them.
+Số đỏ: nghiệp vụ quan trọng / tổng số nghiệp vụ của phân hệ.	Red number: important tasks / total tasks of the module.
+Tất cả phân hệ	All modules
+Mở chức năng	Open feature
+Bạn chưa có quyền mở chức năng này. Liên hệ quản trị viên nếu cần dùng.	You do not have access to this feature. Contact your administrator if you need it.
+Không tìm thấy nghiệp vụ phù hợp. Thử từ khóa ngắn hơn hoặc xem “Sổ tay đầy đủ”.	No matching task found. Try a shorter keyword or see the “Full handbook”.
+Mỗi kịch bản là một luồng làm việc từng bước, gắn với chứng từ mẫu đang có trong hệ thống và tài khoản dùng thử cho từng vai trò. Bấm vào một kịch bản để mở đúng luồng đó.	Each scenario is a step-by-step workflow tied to the sample documents in the system and demo accounts for each role. Click a scenario to open that flow.
+Xem các bước, vai trò thực hiện và chứng từ mẫu.	See the steps, the roles involved and the sample documents.
+Gồm:	Includes:
