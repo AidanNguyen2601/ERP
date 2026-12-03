@@ -1,0 +1,32 @@
+@model List<ERP.Web.Models.Entities.ShiftHandover>
+@using ERP.Web.Models.Entities
+@{
+    ViewData["Title"] = "Báo cáo bàn giao ca"; bool canWrite = ViewBag.CanWrite; var users = (List<string>)ViewBag.Users;
+}
+<partial name="_StockNav" />
+@if (canWrite)
+{
+    <div class="card mb-3"><div class="card-header">Lập biên bản bàn giao ca</div><div class="card-body">
+        <form asp-action="HandoverCreate" method="post" class="row g-2 align-items-end">
+            <div class="col-md-3"><label class="form-label small mb-0">Kho</label><select name="warehouseId" class="form-select form-select-sm" asp-items="ViewBag.Whs" required></select></div>
+            <div class="col-md-2"><label class="form-label small mb-0">Ca</label><select name="shift" class="form-select form-select-sm"><option>Ca sáng</option><option>Ca chiều</option><option>Ca đêm</option><option>Ca hành chính</option></select></div>
+            <div class="col-md-3"><label class="form-label small mb-0">Người nhận ca</label><input name="toUser" list="hu" class="form-control form-control-sm" required /><datalist id="hu">@foreach (var u in users) { <option value="@u"></option> }</datalist></div>
+            <div class="col-md-4"><label class="form-label small mb-0">Nội dung bàn giao / ghi chú</label><input name="note" class="form-control form-control-sm" placeholder="Công việc dở dang, hàng hỏng, lưu ý…" /></div>
+            <div class="col-md-12 d-flex align-items-center gap-3"><div class="form-check"><input type="checkbox" name="includeStock" value="true" class="form-check-input" id="inc" checked /><label class="form-check-label small" for="inc">Kèm tồn kho tại thời điểm bàn giao (để người nhận ca kiểm đếm)</label></div><button class="btn btn-sm btn-primary">Lập biên bản</button></div>
+        </form></div></div>
+}
+<form method="get" class="toolbar">
+    <div><label class="form-label small mb-0">Từ ngày</label><input type="date" name="from" value="@(((DateTime)ViewBag.From).Iso())" class="form-control form-control-sm" /></div>
+    <div><label class="form-label small mb-0">Đến ngày</label><input type="date" name="to" value="@(((DateTime)ViewBag.To).Iso())" class="form-control form-control-sm" /></div>
+    <div><label class="form-label small mb-0">Kho</label><select name="warehouseId" class="form-select form-select-sm" asp-items="ViewBag.Whs"><option value="">Tất cả</option></select></div>
+    <button class="btn btn-sm btn-outline-primary">Lọc</button>
+</form>
+<div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0">
+    <thead><tr><th>Số biên bản</th><th>Ngày</th><th>Ca</th><th>Kho</th><th>Người giao</th><th>Người nhận</th><th class="num">Phiếu ghi sổ</th><th class="num">CV hoàn thành</th><th class="num">CV còn dở</th><th class="num">Yêu cầu chờ</th><th>Trạng thái</th></tr></thead><tbody>
+    @foreach (var h in Model)
+    {
+        <tr><td><a asp-action="HandoverDetails" asp-route-id="@h.Id">@h.Number</a></td><td>@h.Date.ToDate()</td><td>@h.Shift</td><td class="small">@h.Warehouse?.Name</td><td class="small">@h.FromUser</td><td class="small">@h.ToUser</td><td class="num">@h.DocsPosted</td><td class="num">@h.TasksDone</td><td class="num @(h.TasksOpen > 0 ? "text-danger fw-semibold" : "")">@h.TasksOpen</td><td class="num">@h.RequestsOpen</td>
+            <td><span class="badge @(h.Status == HandoverStatus.Received ? "bg-success" : "bg-warning text-dark")">@h.Status.GetDisplayName()</span></td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="11" class="text-center text-muted py-4">Chưa có biên bản bàn giao ca.</td></tr> }
+    </tbody></table></div></div>

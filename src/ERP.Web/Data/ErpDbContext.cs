@@ -269,6 +269,14 @@ public class ErpDbContext : DbContext
     public DbSet<CashForecastItem> CashForecastItems => Set<CashForecastItem>();
     public DbSet<InvoiceSeriesDecl> InvoiceSeriesDecls => Set<InvoiceSeriesDecl>();
     public DbSet<InvoiceImportBatch> InvoiceImportBatches => Set<InvoiceImportBatch>();
+    public DbSet<WarehouseRequest> WarehouseRequests => Set<WarehouseRequest>();
+    public DbSet<WarehouseRequestLine> WarehouseRequestLines => Set<WarehouseRequestLine>();
+    public DbSet<WarehouseTask> WarehouseTasks => Set<WarehouseTask>();
+    public DbSet<BinMoveLog> BinMoveLogs => Set<BinMoveLog>();
+    public DbSet<AvgCostRun> AvgCostRuns => Set<AvgCostRun>();
+    public DbSet<AvgCostLine> AvgCostLines => Set<AvgCostLine>();
+    public DbSet<ShiftHandover> ShiftHandovers => Set<ShiftHandover>();
+    public DbSet<ShiftHandoverLine> ShiftHandoverLines => Set<ShiftHandoverLine>();
     public DbSet<AssetCount> AssetCounts => Set<AssetCount>();
     public DbSet<AssetCountLine> AssetCountLines => Set<AssetCountLine>();
     public DbSet<RecurringJournal> RecurringJournals => Set<RecurringJournal>();
@@ -491,6 +499,12 @@ public class ErpDbContext : DbContext
         modelBuilder.Entity<CreditContract>().HasIndex(x => x.Number).IsUnique();
         modelBuilder.Entity<InvoiceSeriesDecl>().HasIndex(x => x.Series);
         modelBuilder.Entity<InvoiceImportBatch>().HasIndex(x => x.CreatedAt);
+        modelBuilder.Entity<WarehouseRequest>().HasIndex(x => x.Number).IsUnique();
+        modelBuilder.Entity<WarehouseTask>().HasIndex(x => x.Number).IsUnique();
+        modelBuilder.Entity<WarehouseTask>().HasIndex(x => new { x.Kind, x.Status });
+        modelBuilder.Entity<BinMoveLog>().HasIndex(x => new { x.ItemId, x.Date });
+        modelBuilder.Entity<AvgCostRun>().HasIndex(x => new { x.Year, x.Month });
+        modelBuilder.Entity<ShiftHandover>().HasIndex(x => x.Number).IsUnique();
         modelBuilder.Entity<FinanceFile>().HasIndex(x => x.Number).IsUnique();
         modelBuilder.Entity<FinanceTransaction>().HasIndex(x => x.Number).IsUnique();
         modelBuilder.Entity<FinanceTransaction>().HasIndex(x => new { x.FinanceFileId, x.Date });

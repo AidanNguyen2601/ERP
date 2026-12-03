@@ -1,0 +1,35 @@
+@model ERP.Web.Models.Entities.WarehouseRequest
+@using ERP.Web.Models.Entities
+@{
+    ViewData["Title"] = $"{Model.Type.GetDisplayName()} {Model.Number}"; bool canDecide = ViewBag.CanDecide, canFulfill = ViewBag.CanFulfill; string? docNo = ViewBag.DocNumber; string? stNo = ViewBag.StocktakeNumber;
+}
+<partial name="_StockNav" />
+<div class="card mb-3"><div class="card-body">
+    <div class="d-flex"><div><div class="fs-5 fw-semibold">@Model.Number <span class="badge @(Model.Status switch { WhRequestStatus.Pending => "bg-warning text-dark", WhRequestStatus.Approved => "bg-primary", WhRequestStatus.Fulfilled => "bg-success", WhRequestStatus.Rejected => "bg-danger", _ => "bg-secondary" })">@Model.Status.GetDisplayName()</span></div>
+        <div class="small text-muted">@Model.Type.GetDisplayName() · ngày @Model.Date.ToDate()@(Model.RequiredDate != null ? " · cần trước " + Model.RequiredDate.ToDate() : "") · @Model.RequestedBy</div></div>
+        <div class="ms-auto d-flex gap-2">
+            @if (Model.Status == WhRequestStatus.Approved && canFulfill) { <form asp-action="Fulfill" asp-route-id="@Model.Id" method="post"><button class="btn btn-sm btn-primary">@(Model.Type == WhRequestType.Stocktake ? "Lập đợt kiểm kê" : "Tạo phiếu kho")</button></form> }
+            @if (Model.Status is WhRequestStatus.Pending or WhRequestStatus.Approved) { <form asp-action="Cancel" asp-route-id="@Model.Id" method="post" data-confirm="Hủy yêu cầu này?"><button class="btn btn-sm btn-outline-danger">Hủy yêu cầu</button></form> }
+        </div></div>
+    <dl class="row info mt-2 mb-0">
+        <dt class="col-sm-3">Kho</dt><dd class="col-sm-9">@Model.Warehouse?.Name@(Model.ToWarehouse != null ? " → " + Model.ToWarehouse.Name : "")</dd>
+        @if (Model.Partner != null) { <dt class="col-sm-3">Đối tượng</dt><dd class="col-sm-9">@Model.Partner.Name</dd> }
+        @if (!string.IsNullOrWhiteSpace(Model.Reason)) { <dt class="col-sm-3">Lý do</dt><dd class="col-sm-9">@Model.Reason</dd> }
+        @if (Model.DecidedBy != null) { <dt class="col-sm-3">Xử lý</dt><dd class="col-sm-9">@Model.DecidedBy · @Model.DecidedAt?.ToString("dd/MM/yyyy HH:mm") @(Model.DecisionNote != null ? "– " + Model.DecisionNote : "")</dd> }
+        @if (docNo != null) { <dt class="col-sm-3">Phiếu kho</dt><dd class="col-sm-9"><a asp-controller="Inventory" asp-action="Details" asp-route-id="@Model.ResultDocId">@docNo</a></dd> }
+        @if (stNo != null) { <dt class="col-sm-3">Đợt kiểm kê</dt><dd class="col-sm-9"><a asp-controller="Stock" asp-action="Stocktake" asp-route-id="@Model.ResultStocktakeId">@stNo</a></dd> }
+    </dl></div></div>
+@if (Model.Lines.Any())
+{
+    <div class="card mb-3"><div class="card-body p-0"><table class="table table-sm mb-0"><thead><tr><th>Mã hàng</th><th>Tên hàng</th><th>ĐVT</th><th class="num">Số lượng</th><th>Số lô</th><th>Ghi chú</th></tr></thead><tbody>
+        @foreach (var l in Model.Lines) { <tr><td>@l.Item?.Code</td><td>@l.Item?.Name</td><td>@l.Item?.Unit</td><td class="num">@l.Quantity.ToQty()</td><td>@l.LotNo</td><td class="small">@l.Note</td></tr> }
+    </tbody></table></div></div>
+}
+@if (Model.Status == WhRequestStatus.Pending && canDecide)
+{
+    <div class="card"><div class="card-header">Duyệt yêu cầu</div><div class="card-body">
+        <form asp-action="Decide" asp-route-id="@Model.Id" method="post" class="row g-2 align-items-end">
+            <div class="col-md-6"><label class="form-label small mb-0">Ghi chú / lý do từ chối</label><input name="note" class="form-control form-control-sm" /></div>
+            <div class="col-md-6 d-flex gap-2"><button name="approve" value="true" class="btn btn-sm btn-success">Duyệt</button><button name="approve" value="false" class="btn btn-sm btn-outline-danger">Từ chối</button></div>
+        </form></div></div>
+}

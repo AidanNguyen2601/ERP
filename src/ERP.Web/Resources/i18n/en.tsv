@@ -7971,3 +7971,118 @@ Nước xuất xứ	Country of origin
 Nước nhập khẩu	Destination country
 Ghi nhận hóa đơn nhập khẩu	Record import invoice
 Lập hóa đơn xuất khẩu	Create export invoice
+Quản lý kho	Warehouse management
+Yêu cầu nhập kho	Goods receipt request
+Yêu cầu xuất kho	Goods issue request
+Yêu cầu điều chuyển	Transfer request
+Yêu cầu kiểm kê	Stocktake request
+Cất hàng	Putaway
+Lấy hàng	Picking
+Giao dịch xuất kho	Goods issue transactions
+Quản lý tồn kho theo lô	Stock by lot
+Quản lý tồn kho theo hàng hóa	Stock by item
+Quản lý lịch sử vị trí hàng hóa	Item location history
+Quản lý hàng hóa theo serial	Serial-tracked items
+Tổng hợp tồn kho theo tháng	Monthly stock summary
+Báo cáo lịch sử giao dịch hàng hóa	Item transaction history report
+Báo cáo số lượng nhập xuất tồn theo khu vực kho	Stock movement by warehouse area report
+Báo cáo giá trị tồn kho theo kho chi tiết	Stock value by warehouse report
+Báo cáo hàng hóa / vật tư chậm luân chuyển	Slow-moving items report
+Báo cáo cảnh báo định mức tồn kho	Stock level alert report
+Bảng kê phiếu nhập	Goods receipt listing
+Bảng kê phiếu xuất	Goods issue listing
+Báo cáo tổng hợp nhập xuất tồn theo tổng kho	Consolidated stock movement report
+Báo cáo tổng hợp xuất nhập tồn	Stock movement summary report
+Báo cáo thẻ kho / sổ chi tiết theo nhiều vật tư	Multi-item stock card / ledger report
+Báo cáo bàn giao ca	Shift handover report
+Cài đặt tham số phân hệ kho	Warehouse module settings
+Job chạy giá trung bình tháng	Monthly average cost job
+Tồn theo hàng hóa	Stock by item
+Lịch sử vị trí	Location history
+Theo serial	By serial
+Tồn kho theo tháng	Monthly stock
+Lịch sử giao dịch	Transaction history
+NXT theo khu vực	Movement by area
+Giá trị tồn theo kho	Stock value by warehouse
+Chậm luân chuyển	Slow-moving
+Cảnh báo định mức	Stock level alerts
+NXT tổng kho	Consolidated movement
+Xuất nhập tồn	Stock movement
+Thẻ kho nhiều vật tư	Multi-item stock card
+Bàn giao ca	Shift handover
+Tham số kho	Warehouse settings
+Giá trung bình tháng	Monthly average cost
+Số yêu cầu	Request no.
+Đã thực hiện	Fulfilled
+Chưa có yêu cầu nào.	No requests yet.
+Gửi yêu cầu	Submit request
+Duyệt yêu cầu	Approve request
+Hủy yêu cầu	Cancel request
+Tạo phiếu kho	Create stock document
+Lập đợt kiểm kê	Create stocktake
+Ghi chú / lý do từ chối	Note / rejection reason
+Chờ thực hiện	Open
+Tạo công việc	Create tasks
+Mã CV	Task no.
+Cất vào vị trí	Put away to location
+Lấy từ vị trí	Pick from location
+Không có công việc.	No tasks.
+Cả đã xong	Include completed
+Người giao	Handed over by
+Phiếu ghi sổ	Posted documents
+CV hoàn thành	Tasks done
+CV còn dở	Tasks open
+Yêu cầu chờ	Pending requests
+Chờ nhận ca	Awaiting takeover
+Đã nhận ca	Taken over
+Lập biên bản bàn giao ca	Create shift handover
+Người nhận ca	Receiving person
+Người giao ca	Handing-over person
+Lập biên bản	Create report
+Xác nhận nhận ca	Confirm takeover
+Tồn kho bàn giao	Stock at handover
+Tồn bàn giao	Handover stock
+Nhận ca (kiểm đếm)	Taken over (counted)
+BIÊN BẢN BÀN GIAO CA KHO	WAREHOUSE SHIFT HANDOVER REPORT
+Chưa có biên bản bàn giao ca.	No shift handover reports yet.
+Chạy job	Run job
+Giá trị xuất đã ghi sổ	Booked issue value
+Giá trị xuất theo giá BQ tháng	Issue value at monthly avg cost
+Chạy lúc	Run at
+Người chạy	Run by
+Xem bảng giá	View cost table
+Chưa chạy job lần nào.	No job runs yet.
+Tham số phân hệ kho	Warehouse module parameters
+BÁO CÁO TỔNG HỢP TỒN KHO THEO THÁNG	MONTHLY STOCK SUMMARY REPORT
+BÁO CÁO TỔNG HỢP NHẬP XUẤT TỒN THEO TỔNG KHO	CONSOLIDATED STOCK MOVEMENT REPORT
+BÁO CÁO TỔNG HỢP XUẤT NHẬP TỒN THEO KHO	STOCK MOVEMENT SUMMARY BY WAREHOUSE REPORT
+BÁO CÁO SỐ LƯỢNG NHẬP XUẤT TỒN THEO KHU VỰC KHO	STOCK QUANTITY MOVEMENT BY WAREHOUSE AREA REPORT
+BÁO CÁO GIÁ TRỊ TỒN KHO THEO KHO CHI TIẾT	STOCK VALUE BY WAREHOUSE REPORT
+BÁO CÁO LỊCH SỬ GIAO DỊCH HÀNG HÓA	ITEM TRANSACTION HISTORY REPORT
+THẺ KHO / SỔ CHI TIẾT VẬT TƯ HÀNG HÓA	STOCK CARD / ITEM LEDGER
+BẢNG KÊ PHIẾU NHẬP KHO	GOODS RECEIPT LISTING
+BẢNG KÊ PHIẾU XUẤT KHO	GOODS ISSUE LISTING
+BÁO CÁO HÀNG HÓA / VẬT TƯ CHẬM LUÂN CHUYỂN	SLOW-MOVING ITEMS REPORT
+BẢNG GIÁ TRUNG BÌNH THÁNG	MONTHLY AVERAGE COST TABLE
+QUẢN LÝ LỊCH SỬ VỊ TRÍ HÀNG HÓA	ITEM LOCATION HISTORY
+QUẢN LÝ HÀNG HÓA THEO SERIAL	SERIAL-TRACKED ITEMS
+SL đầu kỳ	Opening qty
+Giá trị đầu kỳ	Opening value
+SL cuối kỳ	Closing qty
+Giá trị cuối kỳ	Closing value
+Khu vực kho	Warehouse area
+Đã gán vị trí	Assigned to location
+Chưa gán vị trí	Not assigned to location
+Đơn giá bình quân	Average unit cost
+Tồn sau giao dịch	Balance after transaction
+Giá trị nhập / (xuất)	Value in / (out)
+Nhà cung cấp / đối tượng	Supplier / party
+Khách hàng / đối tượng	Customer / party
+Ngày nhập gần nhất	Last receipt date
+Ngày xuất gần nhất	Last issue date
+Số ngày không xuất	Days without issue
+Chậm từ (ngày)	Slow since (days)
+Giá bình quân tháng	Monthly average cost
+Từ vị trí	From location
+Đến vị trí	To location
+Hết bảo hành	Warranty end

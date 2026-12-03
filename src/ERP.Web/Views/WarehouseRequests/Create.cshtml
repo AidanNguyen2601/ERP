@@ -1,0 +1,32 @@
+@model ERP.Web.Models.Entities.WarehouseRequest
+@using ERP.Web.Models.Entities
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    ViewData["Title"] = "Lập " + Model.Type.GetDisplayName().ToLowerInvariant(); var items = (List<(int Id, string Text)>)ViewBag.Items; var stocktake = Model.Type == WhRequestType.Stocktake; var transfer = Model.Type == WhRequestType.Transfer;
+}
+<partial name="_StockNav" />
+<div class="card" style="max-width:1000px"><div class="card-body">
+<form asp-action="Save" method="post">
+    <div asp-validation-summary="All" class="text-danger small"></div>
+    <input type="hidden" asp-for="Type" />
+    <div class="row g-3 mb-3">
+        <div class="col-md-3"><label asp-for="Date" class="form-label"></label><input asp-for="Date" type="date" class="form-control" /></div>
+        <div class="col-md-3"><label asp-for="RequiredDate" class="form-label"></label><input asp-for="RequiredDate" type="date" class="form-control" /></div>
+        <div class="col-md-3"><label asp-for="WarehouseId" class="form-label">@(transfer ? "Kho xuất" : "Kho")</label><select asp-for="WarehouseId" class="form-select" asp-items="ViewBag.Whs"></select></div>
+        @if (transfer) { <div class="col-md-3"><label asp-for="ToWarehouseId" class="form-label"></label><select asp-for="ToWarehouseId" class="form-select" asp-items="ViewBag.Whs"><option value="">-- Chọn --</option></select></div> }
+        else if (!stocktake) { <div class="col-md-3"><label asp-for="PartnerId" class="form-label">@(Model.Type == WhRequestType.Receipt ? "Nhà cung cấp / đối tượng" : "Khách hàng / đối tượng")</label><select asp-for="PartnerId" class="form-select" asp-items="ViewBag.Partners"><option value="">-- Không --</option></select></div> }
+        <div class="col-12"><label asp-for="Reason" class="form-label"></label><input asp-for="Reason" class="form-control" /></div>
+    </div>
+    @if (stocktake) { <div class="alert alert-info small">Yêu cầu kiểm kê toàn bộ hàng có tồn trong kho đã chọn. Khi được duyệt, kho lập đợt kiểm kê theo yêu cầu.</div> }
+    else
+    {
+        <table class="table table-sm align-middle" data-grid="off"><thead><tr><th>Hàng hóa</th><th style="width:120px" class="num">Số lượng</th><th style="width:140px">Số lô</th><th>Ghi chú</th></tr></thead><tbody>
+        @for (var i = 0; i < 8; i++)
+        {
+            <tr><td><select name="itemId" class="form-select form-select-sm"><option value="0">--</option>@foreach (var it in items) { <option value="@it.Id">@it.Text</option> }</select></td>
+                <td><input name="qty" type="number" step="any" min="0" class="form-control form-control-sm text-end" /></td><td><input name="lot" class="form-control form-control-sm" /></td><td><input name="note" class="form-control form-control-sm" /></td></tr>
+        }
+        </tbody></table>
+    }
+    <button class="btn btn-primary">Gửi yêu cầu</button> <a class="btn btn-light" asp-action="Index" asp-route-type="@Model.Type">Hủy</a>
+</form></div></div>

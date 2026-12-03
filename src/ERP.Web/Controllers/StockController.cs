@@ -113,6 +113,7 @@ public class StockController : ErpControllerBase
         var dst = bins.FirstOrDefault(b => b.BinId == toBinId);
         if (dst == null) Db.StockBins.Add(dst = new StockBin { ItemId = itemId, WarehouseId = warehouseId, BinId = toBinId });
         dst.Quantity += qty;
+        Db.BinMoveLogs.Add(new BinMoveLog { ItemId = itemId, WarehouseId = warehouseId, FromBinId = fromBinId, ToBinId = toBinId, Quantity = qty, Source = "Chuyển vị trí", CreatedBy = User.Identity?.Name });
         await Db.SaveChangesAsync();
         Success($"Đã chuyển {qty.ToQty()} {item.Code} vào vị trí {to.Code}.");
         return RedirectToAction(nameof(Bins), new { warehouseId });

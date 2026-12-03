@@ -1,0 +1,33 @@
+@{
+    var c = ViewContext.RouteData.Values["controller"]?.ToString(); var a = ViewContext.RouteData.Values["action"]?.ToString(); var ty = Context.Request.Query["type"].ToString();
+    string On(string ctl, params string[] acts) => c == ctl && (acts.Length == 0 || acts.Contains(a)) ? "active" : "";
+    string Rq(string t) => c == "WarehouseRequests" && (ty == t || ty == "" && t == "Receipt") ? "active" : "";
+}
+<div class="subnav no-print">
+    <a class="@Rq("Receipt")" asp-controller="WarehouseRequests" asp-action="Index" asp-route-type="Receipt">Yêu cầu nhập kho</a>
+    <a class="@Rq("Issue")" asp-controller="WarehouseRequests" asp-action="Index" asp-route-type="Issue">Yêu cầu xuất kho</a>
+    <a class="@Rq("Transfer")" asp-controller="WarehouseRequests" asp-action="Index" asp-route-type="Transfer">Yêu cầu điều chuyển</a>
+    <a class="@Rq("Stocktake")" asp-controller="WarehouseRequests" asp-action="Index" asp-route-type="Stocktake">Yêu cầu kiểm kê</a>
+    <a class="@On("WarehouseTasks", "Putaway")" asp-controller="WarehouseTasks" asp-action="Putaway">Cất hàng</a>
+    <a class="@On("WarehouseTasks", "Pick")" asp-controller="WarehouseTasks" asp-action="Pick">Lấy hàng</a>
+    <a asp-controller="Inventory" asp-action="Docs">Phiếu nhập / xuất kho</a>
+    <a asp-controller="Inventory" asp-action="Docs" asp-route-type="Issue">Giao dịch xuất kho</a>
+    <a asp-controller="Stock" asp-action="Lots">Tồn theo lô</a>
+    <a asp-controller="Inventory" asp-action="Index">Tồn theo hàng hóa</a>
+    <a class="@On("StockCenter", "BinHistory")" asp-controller="StockCenter" asp-action="BinHistory">Lịch sử vị trí</a>
+    <a class="@On("StockCenter", "Serials")" asp-controller="StockCenter" asp-action="Serials">Theo serial</a>
+    <a class="@On("StockCenter", "Monthly")" asp-controller="StockCenter" asp-action="Monthly">Tồn kho theo tháng</a>
+    <a class="@On("StockCenter", "History")" asp-controller="StockCenter" asp-action="History">Lịch sử giao dịch</a>
+    <a class="@On("StockCenter", "Area")" asp-controller="StockCenter" asp-action="Area">NXT theo khu vực</a>
+    <a class="@On("StockCenter", "Value")" asp-controller="StockCenter" asp-action="Value">Giá trị tồn theo kho</a>
+    <a class="@On("StockCenter", "Slow")" asp-controller="StockCenter" asp-action="Slow">Chậm luân chuyển</a>
+    <a asp-controller="Stock" asp-action="Alerts">Cảnh báo định mức</a>
+    <a class="@On("StockCenter", "Receipts")" asp-controller="StockCenter" asp-action="Receipts">Bảng kê phiếu nhập</a>
+    <a class="@On("StockCenter", "Issues")" asp-controller="StockCenter" asp-action="Issues">Bảng kê phiếu xuất</a>
+    <a class="@On("StockCenter", "Total")" asp-controller="StockCenter" asp-action="Total">NXT tổng kho</a>
+    <a class="@On("StockCenter", "Matrix")" asp-controller="StockCenter" asp-action="Matrix">Xuất nhập tồn</a>
+    <a class="@On("StockCenter", "MultiCard")" asp-controller="StockCenter" asp-action="MultiCard">Thẻ kho nhiều vật tư</a>
+    <a class="@On("StockCenter", "Handovers", "HandoverDetails")" asp-controller="StockCenter" asp-action="Handovers">Bàn giao ca</a>
+    <a class="@On("StockCenter", "Settings")" asp-controller="StockCenter" asp-action="Settings">Tham số kho</a>
+    <a class="@On("StockCenter", "AvgCostJob", "RunAvgCost")" asp-controller="StockCenter" asp-action="AvgCostJob">Giá trung bình tháng</a>
+</div>

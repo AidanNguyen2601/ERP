@@ -1,0 +1,22 @@
+@model List<ERP.Web.Models.Entities.AvgCostRun>
+@{
+    ViewData["Title"] = "Job chạy giá trung bình tháng"; bool canWrite = ViewBag.CanWrite; int year = ViewBag.Year, month = ViewBag.Month;
+}
+<partial name="_StockNav" />
+<div class="alert alert-info small">Tính giá bình quân gia quyền theo tháng của từng mặt hàng (toàn công ty, không tính chuyển kho) và so với giá xuất kho đã ghi sổ trong tháng. Kết quả dùng để đối chiếu; không tự điều chỉnh sổ kế toán. Chạy lại cùng tháng thì ghi đè kết quả cũ.</div>
+@if (canWrite)
+{
+    <div class="card mb-3"><div class="card-body"><form asp-action="RunAvgCost" method="post" class="row g-2 align-items-end">
+        <div class="col-auto"><label class="form-label small mb-0">Tháng</label><input type="number" name="month" min="1" max="12" value="@month" class="form-control form-control-sm" style="width:90px" /></div>
+        <div class="col-auto"><label class="form-label small mb-0">Năm</label><input type="number" name="year" value="@year" class="form-control form-control-sm" style="width:100px" /></div>
+        <div class="col-auto"><button class="btn btn-sm btn-primary"><i class="bi bi-play-fill"></i> Chạy job</button></div>
+    </form></div></div>
+}
+<div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0">
+    <thead><tr><th>Kỳ</th><th class="num">Số mặt hàng</th><th class="num">Giá trị xuất đã ghi sổ</th><th class="num">Giá trị xuất theo giá BQ tháng</th><th class="num">Chênh lệch</th><th>Chạy lúc</th><th>Người chạy</th><th></th></tr></thead><tbody>
+    @foreach (var r in Model)
+    {
+        <tr><td>@r.Month.ToString("00")/@r.Year</td><td class="num">@r.ItemCount</td><td class="num">@r.IssueBooked.ToMoney()</td><td class="num">@r.IssueAtAvg.ToMoney()</td><td class="num @(r.Variance != 0 ? "fw-semibold" : "")">@r.Variance.ToMoney()</td><td class="small">@r.CreatedAt.ToString("dd/MM/yyyy HH:mm")</td><td class="small">@r.CreatedBy</td><td class="text-end"><a class="btn btn-sm btn-outline-secondary py-0" asp-action="AvgCostJob" asp-route-runId="@r.Id">Xem bảng giá</a></td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="8" class="text-center text-muted py-4">Chưa chạy job lần nào.</td></tr> }
+    </tbody></table></div></div>
