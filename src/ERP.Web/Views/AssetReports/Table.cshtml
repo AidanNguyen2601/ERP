@@ -1,0 +1,59 @@
+@model ReportTable
+@using ERP.Web.Services.Reporting
+@inject Microsoft.Extensions.Options.IOptions<ErpSettings> Cfg
+@{
+    ViewData["Title"] = Model.Title; var q = Model.Query; var f = Model.Filters; bool canEdit = ViewBag.CanEdit == true;
+    string Cell(object? v, FieldKind k) => v switch
+    {
+        null => "",
+        DateTime d => d.ToDate(),
+        decimal m when k == FieldKind.Money => m.ToMoney(),
+        decimal m when k == FieldKind.Qty => m.ToQty(),
+        decimal m when k == FieldKind.Percent => m.ToPct(),
+        decimal m => m.ToString("#,##0.##"),
+        _ => v.ToString() ?? ""
+    };
+    bool Num(FieldKind k) => k is FieldKind.Money or FieldKind.Number or FieldKind.Qty or FieldKind.Percent;
+}
+<partial name="_FaNav" />
+<form class="toolbar no-print" method="get">
+    @if (f.HasFlag(TFilter.Range)) { <div><label class="form-label small mb-0">Từ ngày</label><input type="date" name="from" value="@q.From.Iso()" class="form-control form-control-sm" /></div><div><label class="form-label small mb-0">Đến ngày</label><input type="date" name="to" value="@q.To.Iso()" class="form-control form-control-sm" /></div> }
+    @if (f.HasFlag(TFilter.At)) { <div><label class="form-label small mb-0">Tại ngày</label><input type="date" name="at" value="@q.At.Iso()" class="form-control form-control-sm" /></div> }
+    @if (f.HasFlag(TFilter.Month)) { <div><label class="form-label small mb-0">Tháng</label><input type="number" name="month" min="1" max="12" value="@q.Month" class="form-control form-control-sm" style="width:80px" /></div> }
+    @if (f.HasFlag(TFilter.Month) || f.HasFlag(TFilter.Year)) { <div><label class="form-label small mb-0">Năm</label><input type="number" name="year" min="2000" max="2100" value="@q.Year" class="form-control form-control-sm" style="width:90px" /></div> }
+    @if (f.HasFlag(TFilter.Category)) { <div><label class="form-label small mb-0">Nhóm tài sản</label><select name="categoryId" class="form-select form-select-sm"><option value="">Tất cả</option>@foreach (var c in Model.Categories) { <option value="@c.Value" selected="@(q.CategoryId?.ToString() == c.Value)">@c.Text</option> }</select></div> }
+    @if (f.HasFlag(TFilter.Department)) { <div><label class="form-label small mb-0">Bộ phận</label><select name="department" class="form-select form-select-sm"><option value="">Tất cả</option>@foreach (var d in Model.Departments) { <option value="@d" selected="@(q.Department == d)">@d</option> }</select></div> }
+    @foreach (var s in Model.Selects) { <div><label class="form-label small mb-0">@s.Label</label><select name="@s.Name" class="form-select form-select-sm">@if (s.Name == "type") { <option value="">Tất cả</option> }@foreach (var o in s.Options) { <option value="@o.Value" selected="@(s.Selected == o.Value)">@o.Text</option> }</select></div> }
+    <button class="btn btn-sm btn-outline-primary"><i class="bi bi-funnel"></i> Xem</button>
+    <button class="btn btn-sm btn-success ms-auto" name="export" value="true"><i class="bi bi-file-earmark-excel"></i> Excel</button>
+    <button type="button" class="btn btn-sm btn-light border" onclick="window.print()"><i class="bi bi-printer"></i> In</button>
+</form>
+<div class="print-paper">
+    <div class="small fw-semibold">@Cfg.Value.CompanyName</div>
+    <h4 class="text-center mb-0">@Model.Title</h4>
+    @foreach (var s in Model.Sub) { <div class="text-center small">@s</div> }
+    <div class="mb-3"></div>
+    <div class="table-responsive"><table class="table table-sm report-table" data-grid="off">
+        <thead><tr>@foreach (var c in Model.Cols) { <th class="@(Num(c.Kind) ? "num" : "")">@c.Header</th> }@if (canEdit) { <th class="no-print"></th> }</tr></thead>
+        <tbody>
+        @for (var i = 0; i < Model.Rows.Count; i++)
+        {
+            var r = Model.Rows[i]; var st = Model.Styles[i]; var link = Model.Links[i];
+            <tr class="@(st == "grp" ? "table-light fw-bold" : st == "sub" ? "fw-semibold" : "")">
+                @for (var j = 0; j < Model.Cols.Count; j++)
+                {
+                    var txt = Cell(j < r.Length ? r[j] : null, Model.Cols[j].Kind);
+                    <td class="@(Num(Model.Cols[j].Kind) ? "num" : "")">@if (j == 0 && link != null) { <a href="@link">@txt</a> } else { @txt }</td>
+                }
+                @if (canEdit) { <td class="no-print text-end">@if (st == "" && Model.Action == "Disposals" && link != null && r[8]?.ToString() == "Chờ thanh lý") { <a class="btn btn-sm btn-outline-danger py-0" href="@link">Thanh lý</a> }</td> }
+            </tr>
+        }
+        @if (!Model.Rows.Any()) { <tr><td colspan="@(Model.Cols.Count + (canEdit ? 1 : 0))" class="text-center text-muted py-4">Không có dữ liệu trong kỳ đã chọn.</td></tr> }
+        </tbody>
+        @if (Model.Totals != null)
+        {
+            <tfoot><tr class="fw-bold">@for (var j = 0; j < Model.Cols.Count; j++) { <td class="@(Num(Model.Cols[j].Kind) ? "num" : "")">@Cell(j < Model.Totals.Length ? Model.Totals[j] : null, Model.Cols[j].Kind)</td> }@if (canEdit) { <td class="no-print"></td> }</tr></tfoot>
+        }
+    </table></div>
+    @if (Model.Note != null) { <div class="small text-muted">@Model.Note</div> }
+</div>

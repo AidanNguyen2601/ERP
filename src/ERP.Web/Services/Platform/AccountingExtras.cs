@@ -109,12 +109,12 @@ public class ToolService
         await _acc.EnsurePeriodOpenAsync(end);
         var tools = await _db.ToolItems.Where(t => t.Status == ToolStatus.InUse && t.StartDate <= end).ToListAsync();
         var a242 = await _acc.IdAsync("242");
-        var lines = new List<JLine>(); decimal total = 0;
+        var lines = new List<JLine>(); decimal total = 0; var detail = new List<(int ToolId, decimal Amount)>();
         foreach (var t in tools)
         {
             var amt = Math.Min(t.Monthly, t.Remaining);
             if (amt <= 0) continue;
-            t.Allocated += amt; total += amt;
+            t.Allocated += amt; total += amt; detail.Add((t.Id, amt));
             if (t.Allocated >= t.Cost) t.Status = ToolStatus.FullyAllocated;
             lines.Add(new JLine(t.ExpenseAccountId, amt, 0, null, t.Code, t.Department));
             lines.Add(new JLine(a242, 0, amt, null, t.Code));
@@ -124,6 +124,8 @@ public class ToolService
         _db.ToolAllocationRuns.Add(run);
         var je = await _acc.PostAsync(end, $"Phân bổ chi phí công cụ dụng cụ tháng {month:00}/{year}", JournalSource.Allocation, $"PBCC{month:00}{year % 100:00}", null, lines);
         run.JournalEntryId = je.Id;
+        await _db.SaveChangesAsync();
+        _db.ToolAllocationLines.AddRange(detail.Select(d => new ToolAllocationLine { ToolAllocationRunId = run.Id, ToolItemId = d.ToolId, Amount = d.Amount }));
         await _db.SaveChangesAsync();
         return run;
     }

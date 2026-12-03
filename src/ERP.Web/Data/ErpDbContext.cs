@@ -262,6 +262,9 @@ public class ErpDbContext : DbContext
     public DbSet<AssetTransfer> AssetTransfers => Set<AssetTransfer>();
     public DbSet<ToolItem> ToolItems => Set<ToolItem>();
     public DbSet<ToolAllocationRun> ToolAllocationRuns => Set<ToolAllocationRun>();
+    public DbSet<ToolAllocationLine> ToolAllocationLines => Set<ToolAllocationLine>();
+    public DbSet<AssetCount> AssetCounts => Set<AssetCount>();
+    public DbSet<AssetCountLine> AssetCountLines => Set<AssetCountLine>();
     public DbSet<RecurringJournal> RecurringJournals => Set<RecurringJournal>();
     public DbSet<RecurringJournalLine> RecurringJournalLines => Set<RecurringJournalLine>();
     public DbSet<Budget> Budgets => Set<Budget>();
@@ -476,6 +479,9 @@ public class ErpDbContext : DbContext
         modelBuilder.Entity<JournalLineCounter>().HasIndex(x => x.JournalEntryId);
         modelBuilder.Entity<ReceivableAdjustment>().HasIndex(x => x.Number).IsUnique();
         modelBuilder.Entity<ReceivableAdjustment>().HasIndex(x => new { x.PartnerId, x.Date });
+        modelBuilder.Entity<AssetCount>().HasIndex(x => x.Number).IsUnique();
+        modelBuilder.Entity<AssetCountLine>().HasIndex(x => new { x.AssetCountId, x.FixedAssetId }).IsUnique();
+        modelBuilder.Entity<ToolAllocationLine>().HasIndex(x => new { x.ToolAllocationRunId, x.ToolItemId });
         modelBuilder.Entity<DashboardRoleLayout>().HasIndex(x => x.Role).IsUnique();
         modelBuilder.Entity<PostingRule>().HasIndex(x => x.Key).IsUnique();
         modelBuilder.Entity<QcPlan>().HasIndex(x => x.Code).IsUnique();

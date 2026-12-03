@@ -1,0 +1,30 @@
+@model List<ERP.Web.Models.Entities.DepreciationRun>
+@using ERP.Web.Models.Entities
+@{
+    ViewData["Title"] = "Khấu hao tài sản cố định"; bool canEdit = User.CanAccounting(); int year = ViewBag.Year; DateTime next = ViewBag.NextRun; decimal preview = ViewBag.Preview; int? latest = ViewBag.LatestRunId;
+}
+<partial name="_FaNav" />
+<div class="row g-3">
+    <div class="col-lg-4"><div class="card"><div class="card-header">Trích khấu hao tháng</div><div class="card-body">
+        <div class="mb-2 small text-muted">Kỳ tiếp theo: <b>@next.ToString("MM/yyyy")</b> · dự kiến <b>@preview.ToMoney()</b> đ. Hạch toán Nợ chi phí khấu hao / Có hao mòn (theo bộ phận, chi nhánh của tài sản).</div>
+        @if (canEdit)
+        {
+            <form asp-action="RunDepreciation" method="post" class="row g-2"><input type="hidden" name="to" value="list" />
+                <div class="col-5"><label class="form-label small mb-0">Tháng</label><input type="number" name="month" min="1" max="12" value="@next.Month" class="form-control form-control-sm" /></div>
+                <div class="col-7"><label class="form-label small mb-0">Năm</label><input type="number" name="year" value="@next.Year" class="form-control form-control-sm" /></div>
+                <div class="col-12"><button class="btn btn-sm btn-primary"><i class="bi bi-calculator"></i> Trích khấu hao</button> <a class="btn btn-sm btn-outline-secondary" asp-controller="AssetReports" asp-action="Depreciation" asp-route-year="@next.Year" asp-route-month="@next.Month">Xem bảng tính dự kiến</a></div>
+            </form>
+        }
+    </div></div></div>
+    <div class="col-lg-8"><div class="card"><div class="card-header d-flex align-items-center">Các kỳ đã trích khấu hao
+        <form method="get" class="ms-auto d-flex gap-1"><input type="number" name="year" value="@year" class="form-control form-control-sm" style="width:90px" /><button class="btn btn-sm btn-outline-primary">Xem</button></form></div>
+        <div class="card-body p-0"><table class="table table-sm align-middle mb-0"><thead><tr><th>Kỳ</th><th class="num">Số tài sản</th><th class="num">Tổng khấu hao</th><th>Người trích</th><th></th></tr></thead><tbody>
+        @foreach (var r in Model)
+        {
+            <tr><td>@r.Month.ToString("00")/@r.Year</td><td class="num">@r.Lines.Count</td><td class="num">@r.Total.ToMoney()</td><td class="small">@r.CreatedBy · @r.CreatedAt.ToString("dd/MM/yyyy")</td>
+                <td class="text-end text-nowrap"><a class="btn btn-sm btn-outline-secondary py-0" asp-controller="AssetReports" asp-action="Depreciation" asp-route-year="@r.Year" asp-route-month="@r.Month">Bảng tính</a>
+                    @if (canEdit && r.Id == latest) { <form asp-action="CancelDepreciation" asp-route-id="@r.Id" method="post" class="d-inline-flex gap-1"><input name="reason" class="form-control form-control-sm py-0" placeholder="Lý do hủy" style="width:120px" required /><button class="btn btn-sm btn-outline-danger py-0" onclick="return confirm('Hủy kỳ khấu hao này? Bút toán sẽ được đảo.')">Hủy kỳ</button></form> }</td></tr>
+        }
+        @if (!Model.Any()) { <tr><td colspan="5" class="text-center text-muted py-4">Chưa trích khấu hao kỳ nào trong năm @year.</td></tr> }
+        </tbody></table></div></div></div>
+</div>

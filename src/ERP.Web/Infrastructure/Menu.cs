@@ -87,15 +87,32 @@ public static class Menu
             new() { Key = "offsets", Title = "Bù trừ công nợ", Icon = "bi-arrow-left-right", Controller = "Offsets", Visible = Fin, Active = m => m.Is("Offsets", "Index") },
             new() { Key = "ap-schedule", Title = "Lịch thanh toán", Icon = "bi-calendar-week", Controller = "Offsets", Action = "Schedule", Visible = Fin, Active = m => m.Is("Offsets", "Schedule") },
         }},
+        new() { Key = "fa", Title = "Tài sản cố định", Icon = "bi-building", Tint = "#fefce8", Items = new MenuItem[]
+        {
+            new() { Key = "fa-transactions", Title = "Danh sách giao dịch tài sản", Icon = "bi-list-ul", Controller = "AssetReports", Action = "Transactions", Visible = Fin, Active = m => m.Is("AssetReports", "Transactions") },
+            new() { Key = "assets", Title = "Danh sách tài sản cố định", Icon = "bi-building", Controller = "Assets", Visible = Fin, Active = m => m.Is("Assets") && m.Action != "Depreciation" },
+            new() { Key = "fa-depreciation", Title = "Khấu hao tài sản cố định", Icon = "bi-calculator", Controller = "Assets", Action = "Depreciation", Visible = Fin, Active = m => m.Is("Assets", "Depreciation") },
+            new() { Key = "tools", Title = "Phân bổ công cụ dụng cụ", Icon = "bi-hammer", Controller = "Tools", Visible = Fin, Active = m => m.Is("Tools") && m.Action != "Transfers" },
+            new() { Key = "fa-count", Title = "Kiểm kê tài sản", Icon = "bi-clipboard-check", Controller = "AssetCounts", Visible = Fin, Active = m => m.Is("AssetCounts") },
+            new() { Key = "asset-transfer", Title = "Điều chuyển tài sản", Icon = "bi-truck-flatbed", Controller = "Tools", Action = "Transfers", Visible = Fin, Active = m => m.Is("Tools", "Transfers") },
+            new() { Key = "fa-card", Title = "Thẻ tài sản", Icon = "bi-card-text", Controller = "AssetReports", Action = "Card", Visible = Fin, Active = m => m.Is("AssetReports", "Card") },
+            new() { Key = "fa-ledger", Title = "Sổ tài sản", Icon = "bi-journal-text", Controller = "AssetReports", Action = "Ledger", Visible = Fin, Active = m => m.Is("AssetReports", "Ledger") },
+            new() { Key = "fa-info", Title = "Bảng tổng hợp thông tin tài sản", Icon = "bi-table", Controller = "AssetReports", Action = "Info", Visible = Fin, Active = m => m.Is("AssetReports", "Info") },
+            new() { Key = "fa-toolcalc", Title = "Bảng tính phân bổ công cụ dụng cụ", Icon = "bi-table", Controller = "AssetReports", Action = "ToolCalc", Visible = Fin, Active = m => m.Is("AssetReports", "ToolCalc") },
+            new() { Key = "fa-depcalc", Title = "Bảng tính khấu hao tài sản cố định", Icon = "bi-table", Controller = "AssetReports", Action = "Depreciation", Visible = Fin, Active = m => m.Is("AssetReports", "Depreciation") },
+            new() { Key = "fa-depgroup", Title = "Bảng tính khấu hao theo bộ phận / nhóm", Icon = "bi-diagram-3", Controller = "AssetReports", Action = "DepreciationByGroup", Visible = Fin, Active = m => m.Is("AssetReports", "DepreciationByGroup") },
+            new() { Key = "fa-disposal", Title = "Bảng kê chi tiết đề nghị thanh lý TSCĐ", Icon = "bi-question-circle", Controller = "AssetReports", Action = "Disposals", Visible = Fin, Active = m => m.Is("AssetReports", "Disposals") },
+            new() { Key = "fa-tooldetail", Title = "Bảng chi tiết phân bổ công cụ dụng cụ", Icon = "bi-tag", Controller = "AssetReports", Action = "ToolDetail", Visible = Fin, Active = m => m.Is("AssetReports", "ToolDetail") },
+            new() { Key = "fa-movement", Title = "Báo cáo tăng giảm tài sản cố định", Icon = "bi-arrow-down-up", Controller = "AssetReports", Action = "Movement", Visible = Fin, Active = m => m.Is("AssetReports", "Movement") },
+            new() { Key = "fa-overview", Title = "Báo cáo tổng hợp tài sản cố định", Icon = "bi-bar-chart", Controller = "AssetReports", Action = "Overview", Visible = Fin, Active = m => m.Is("AssetReports", "Overview") },
+            new() { Key = "fa-permissions", Title = "Phân quyền chức năng", Icon = "bi-question-lg", Controller = "Org", Action = "Permissions", Visible = u => u.InAny(AppRoles.Admin + "," + AppRoles.Director), Active = m => m.Is("Org", "Permissions") && false },
+        }},
         new() { Key = "money", Title = "Tài sản · Dòng tiền", Icon = "bi-bank", Tint = "#fefce8", Items = new MenuItem[]
         {
-            new() { Key = "assets", Title = "Tài sản cố định", Icon = "bi-building", Controller = "Assets", Visible = Fin, Active = m => m.Is("Assets") },
             new() { Key = "cash", Title = "Quỹ & ngân hàng", Icon = "bi-wallet2", Controller = "Cash", Visible = Fin, Active = m => m.Is("Cash") && m.Action != "Flow" && m.Action != "Deposits" },
             new() { Key = "deposits", Title = "Sổ tiền gửi không kỳ hạn", Icon = "bi-bank", Controller = "Cash", Action = "Deposits", Visible = Fin, Active = m => m.Is("Cash", "Deposits") },
             new() { Key = "cashflow", Title = "Báo cáo dòng tiền", Icon = "bi-cash-stack", Controller = "Cash", Action = "Flow", Visible = Fin, Active = m => m.Is("Cash", "Flow") },
             new() { Key = "bank-recon", Title = "Đối chiếu sao kê ngân hàng", Icon = "bi-bank2", Controller = "Bank", Visible = Fin, Active = m => m.Is("Bank") },
-            new() { Key = "tools", Title = "Công cụ dụng cụ", Icon = "bi-hammer", Controller = "Tools", Visible = Fin, Active = m => m.Is("Tools") && m.Action != "Transfers" },
-            new() { Key = "asset-transfer", Title = "Điều chuyển tài sản", Icon = "bi-truck-flatbed", Controller = "Tools", Action = "Transfers", Visible = Fin, Active = m => m.Is("Tools", "Transfers") },
         }},
         new() { Key = "invoices", Title = "Hóa đơn", Icon = "bi-receipt", Tint = "#fdf2f8", Items = new MenuItem[]
         {

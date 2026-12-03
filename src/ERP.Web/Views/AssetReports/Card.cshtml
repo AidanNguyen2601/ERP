@@ -1,0 +1,46 @@
+@model ERP.Web.Models.Entities.FixedAsset
+@using ERP.Web.Models.Entities
+@{
+    ViewData["Title"] = $"Thẻ tài sản {Model.Code}";
+    var hist = (List<DepreciationLine>)ViewBag.History; var transfers = (List<AssetTransfer>)ViewBag.Transfers; var counts = (List<AssetCountLine>)ViewBag.Counts; string company = ViewBag.Company;
+}
+<partial name="_FaNav" />
+<div class="toolbar no-print"><a class="btn btn-sm btn-light border" asp-action="Card">← Chọn tài sản khác</a><a class="btn btn-sm btn-light border" asp-controller="Assets" asp-action="Details" asp-route-id="@Model.Id">Chi tiết tài sản</a>
+    <button type="button" class="btn btn-sm btn-light border ms-auto" onclick="window.print()"><i class="bi bi-printer"></i> In thẻ</button></div>
+<div class="print-paper">
+    <div class="small fw-semibold">@company</div>
+    <h4 class="text-center mb-0">THẺ TÀI SẢN CỐ ĐỊNH</h4>
+    <div class="text-center small mb-3">Số thẻ: @Model.Code · Ngày lập: @DateTime.Today.ToDate()</div>
+    <table class="table table-sm table-bordered" data-grid="off"><tbody>
+        <tr><th style="width:22%">Tên tài sản</th><td colspan="3">@Model.Name</td></tr>
+        <tr><th>Nhóm tài sản</th><td>@Model.Category?.Name</td><th>Bộ phận sử dụng</th><td>@Model.Department</td></tr>
+        <tr><th>Số serial / biển số</th><td>@Model.SerialNo</td><th>Tình trạng</th><td>@Model.Status.GetDisplayName()@(Model.DisposalProposed ? " · đã đề nghị thanh lý" : "")</td></tr>
+        <tr><th>Ngày mua</th><td>@Model.AcquisitionDate.ToDate()</td><th>Ngày bắt đầu khấu hao</th><td>@Model.DepreciationStartDate.ToDate()</td></tr>
+        <tr><th>Nguyên giá</th><td>@Model.OriginalCost.ToMoney()</td><th>Thời gian khấu hao</th><td>@Model.UsefulLifeMonths tháng (@Model.MonthlyDepreciation.ToMoney() / tháng)</td></tr>
+        <tr><th>Hao mòn lũy kế</th><td>@Model.AccumulatedDepreciation.ToMoney()</td><th>Giá trị còn lại</th><td class="fw-bold">@Model.NetBookValue.ToMoney()</td></tr>
+        <tr><th>TK nguyên giá / hao mòn / chi phí</th><td colspan="3">@Model.Category?.AssetAccount?.Code / @Model.Category?.DepreciationAccount?.Code / @Model.Category?.ExpenseAccount?.Code</td></tr>
+        @if (Model.Status == AssetStatus.Disposed) { <tr><th>Thanh lý</th><td colspan="3">@Model.DisposalDate.ToDate() · thu thanh lý @((Model.DisposalValue ?? 0).ToMoney())</td></tr> }
+        @if (Model.DisposalProposed) { <tr><th>Đề nghị thanh lý</th><td colspan="3">@Model.DisposalProposalDate.ToDate() – @Model.DisposalProposalReason</td></tr> }
+    </tbody></table>
+    <div class="fw-semibold mb-1">Theo dõi khấu hao</div>
+    <table class="table table-sm report-table" data-grid="off"><thead><tr><th>Kỳ</th><th class="num">Khấu hao</th><th class="num">Hao mòn lũy kế</th><th class="num">Giá trị còn lại</th></tr></thead><tbody>
+        @{ var acc = Model.AccumulatedDepreciation - hist.Sum(h => h.Amount); }
+        <tr><td>Số dư đầu kỳ khai báo</td><td class="num"></td><td class="num">@acc.ToMoney()</td><td class="num">@((Model.OriginalCost - acc).ToMoney())</td></tr>
+        @foreach (var h in hist) { acc += h.Amount; <tr><td>Tháng @h.DepreciationRun?.Month.ToString("00")/@h.DepreciationRun?.Year</td><td class="num">@h.Amount.ToMoney()</td><td class="num">@acc.ToMoney()</td><td class="num">@((Model.OriginalCost - acc).ToMoney())</td></tr> }
+    </tbody></table>
+    @if (transfers.Any())
+    {
+        <div class="fw-semibold mb-1">Điều chuyển</div>
+        <table class="table table-sm report-table" data-grid="off"><thead><tr><th>Ngày</th><th>Từ bộ phận</th><th>Đến bộ phận</th><th>Ghi chú</th></tr></thead><tbody>
+            @foreach (var t in transfers) { <tr><td>@t.Date.ToDate()</td><td>@t.FromDepartment</td><td>@t.ToDepartment</td><td>@t.Note</td></tr> }
+        </tbody></table>
+    }
+    @if (counts.Any())
+    {
+        <div class="fw-semibold mb-1">Kiểm kê</div>
+        <table class="table table-sm report-table" data-grid="off"><thead><tr><th>Ngày</th><th>Biên bản</th><th>Kết quả</th><th>Ghi chú</th></tr></thead><tbody>
+            @foreach (var l in counts) { <tr><td>@l.AssetCount?.Date.ToDate()</td><td><a asp-controller="AssetCounts" asp-action="Details" asp-route-id="@l.AssetCountId">@l.AssetCount?.Number</a></td><td>@l.Result.GetDisplayName()</td><td>@l.Note</td></tr> }
+        </tbody></table>
+    }
+    <div class="row text-center mt-4 small"><div class="col-4"><b>Người lập thẻ</b><br /><i>(Ký, họ tên)</i></div><div class="col-4"><b>Kế toán trưởng</b><br /><i>(Ký, họ tên)</i></div><div class="col-4"><b>Giám đốc</b><br /><i>(Ký, đóng dấu)</i></div></div>
+</div>

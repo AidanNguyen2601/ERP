@@ -1,0 +1,26 @@
+@model List<ERP.Web.Models.Entities.AssetCount>
+@using ERP.Web.Models.Entities
+@{
+    ViewData["Title"] = "Kiểm kê tài sản"; bool canEdit = ViewBag.CanEdit; var depts = (List<string>)ViewBag.Departments;
+}
+<partial name="_FaNav" />
+@if (canEdit)
+{
+    <div class="card mb-3"><div class="card-header">Lập biên bản kiểm kê mới</div><div class="card-body">
+        <form asp-action="Create" method="post" class="row g-2 align-items-end">
+            <div class="col-md-4"><label class="form-label small mb-0">Nội dung kiểm kê</label><input name="title" class="form-control form-control-sm" placeholder="VD: Kiểm kê TSCĐ cuối năm" required /></div>
+            <div class="col-md-2"><label class="form-label small mb-0">Ngày kiểm kê</label><input type="date" name="date" value="@DateTime.Today.Iso()" class="form-control form-control-sm" /></div>
+            <div class="col-md-3"><label class="form-label small mb-0">Bộ phận (bỏ trống: toàn công ty)</label><select name="department" class="form-select form-select-sm"><option value="">Toàn công ty</option>@foreach (var d in depts) { <option>@d</option> }</select></div>
+            <div class="col-md-3"><button class="btn btn-sm btn-primary"><i class="bi bi-clipboard-check"></i> Lập biên bản từ sổ tài sản</button></div>
+        </form></div></div>
+}
+<div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0">
+    <thead><tr><th>Số biên bản</th><th>Ngày</th><th>Nội dung</th><th>Phạm vi</th><th class="num">Số tài sản</th><th class="num">Chênh lệch</th><th>Trạng thái</th><th></th></tr></thead><tbody>
+    @foreach (var c in Model)
+    {
+        <tr><td><a asp-action="Details" asp-route-id="@c.Id">@c.Number</a></td><td>@c.Date.ToDate()</td><td>@c.Title</td><td class="small">@(c.Department ?? "Toàn công ty")</td><td class="num">@c.Lines.Count</td><td class="num @(c.Lines.Any(l => l.Result != AssetCountResult.Found) ? "text-danger fw-semibold" : "")">@c.Lines.Count(l => l.Result != AssetCountResult.Found)</td>
+            <td><span class="badge @(c.Status == AssetCountStatus.Completed ? "bg-success" : "bg-warning text-dark")">@c.Status.GetDisplayName()</span></td>
+            <td class="text-end">@if (canEdit && c.Status == AssetCountStatus.Draft) { <form asp-action="Delete" asp-route-id="@c.Id" method="post" class="d-inline" data-confirm="Xóa biên bản kiểm kê này?"><button class="btn btn-sm btn-outline-danger py-0">Xóa</button></form> }</td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="8" class="text-center text-muted py-4">Chưa có biên bản kiểm kê nào.</td></tr> }
+</tbody></table></div></div>

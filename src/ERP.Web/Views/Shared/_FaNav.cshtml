@@ -1,0 +1,22 @@
+@{
+    var c = ViewContext.RouteData.Values["controller"]?.ToString(); var a = ViewContext.RouteData.Values["action"]?.ToString();
+    string On(string ctl, params string[] acts) => c == ctl && (acts.Length == 0 || acts.Contains(a)) ? "active" : "";
+}
+<div class="subnav no-print">
+    <a class="@On("AssetReports", "Transactions")" asp-controller="AssetReports" asp-action="Transactions">Giao dịch tài sản</a>
+    <a class="@(c == "Assets" && a != "Depreciation" ? "active" : "")" asp-controller="Assets" asp-action="Index">Danh sách tài sản</a>
+    <a class="@On("Assets", "Depreciation")" asp-controller="Assets" asp-action="Depreciation">Khấu hao TSCĐ</a>
+    <a class="@(c == "Tools" && a != "Transfers" ? "active" : "")" asp-controller="Tools" asp-action="Index">Phân bổ CCDC</a>
+    <a class="@On("AssetCounts")" asp-controller="AssetCounts" asp-action="Index">Kiểm kê</a>
+    <a class="@On("Tools", "Transfers")" asp-controller="Tools" asp-action="Transfers">Điều chuyển</a>
+    <a class="@On("AssetReports", "Card", "CardPicker")" asp-controller="AssetReports" asp-action="Card">Thẻ tài sản</a>
+    <a class="@On("AssetReports", "Ledger")" asp-controller="AssetReports" asp-action="Ledger">Sổ tài sản</a>
+    <a class="@On("AssetReports", "Info")" asp-controller="AssetReports" asp-action="Info">Tổng hợp thông tin</a>
+    <a class="@On("AssetReports", "ToolCalc")" asp-controller="AssetReports" asp-action="ToolCalc">Bảng tính PB CCDC</a>
+    <a class="@On("AssetReports", "Depreciation")" asp-controller="AssetReports" asp-action="Depreciation">Bảng tính KH</a>
+    <a class="@On("AssetReports", "DepreciationByGroup")" asp-controller="AssetReports" asp-action="DepreciationByGroup">KH theo bộ phận</a>
+    <a class="@On("AssetReports", "Disposals")" asp-controller="AssetReports" asp-action="Disposals">Đề nghị thanh lý</a>
+    <a class="@On("AssetReports", "ToolDetail")" asp-controller="AssetReports" asp-action="ToolDetail">Chi tiết PB CCDC</a>
+    <a class="@On("AssetReports", "Movement")" asp-controller="AssetReports" asp-action="Movement">Tăng giảm TSCĐ</a>
+    <a class="@On("AssetReports", "Overview")" asp-controller="AssetReports" asp-action="Overview">Tổng hợp TSCĐ</a>
+</div>

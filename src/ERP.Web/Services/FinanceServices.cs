@@ -292,6 +292,25 @@ public class AssetService
         return run;
     }
 
+    /// <summary>Hủy lần trích khấu hao gần nhất: đảo bút toán, trả lại hao mòn lũy kế và trạng thái tài sản để trích lại</summary>
+    public async Task CancelRunAsync(int runId, string reason)
+    {
+        var run = await _db.DepreciationRuns.Include(r => r.Lines).FirstOrDefaultAsync(r => r.Id == runId) ?? throw new BusinessException("Không tìm thấy kỳ khấu hao.");
+        if (await _db.DepreciationRuns.AnyAsync(r => r.Year * 12 + r.Month > run.Year * 12 + run.Month)) throw new BusinessException("Chỉ hủy được kỳ khấu hao gần nhất – hủy các kỳ sau trước.");
+        if (string.IsNullOrWhiteSpace(reason)) throw new BusinessException("Nhập lý do hủy.");
+        var ids = run.Lines.Select(l => l.FixedAssetId).ToList();
+        var assets = await _db.FixedAssets.Where(a => ids.Contains(a.Id)).ToDictionaryAsync(a => a.Id);
+        if (assets.Values.Any(a => a.Status == AssetStatus.Disposed)) throw new BusinessException("Kỳ này có tài sản đã thanh lý sau khi trích khấu hao – không hủy được.");
+        await _acc.ReverseAsync(run.JournalEntryId, DateTime.Today, $"Hủy khấu hao {run.Month:00}/{run.Year}: {reason}");
+        foreach (var l in run.Lines)
+        {
+            var a = assets[l.FixedAssetId]; a.AccumulatedDepreciation -= l.Amount;
+            if (a.Status == AssetStatus.FullyDepreciated && a.AccumulatedDepreciation < a.OriginalCost) a.Status = AssetStatus.InUse;
+        }
+        _db.DepreciationLines.RemoveRange(run.Lines); _db.DepreciationRuns.Remove(run);
+        await _db.SaveChangesAsync();
+    }
+
     /// <summary>Ghi tăng TSCĐ: Nợ 211x / Có TK đối ứng (331, 112, 241…)</summary>
     public async Task RegisterAsync(FixedAsset a, int? counterAccountId, int? partnerId)
     {

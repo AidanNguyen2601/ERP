@@ -7699,3 +7699,109 @@ Nhận tiền đặt cọc	Receive deposit
 Cấn trừ vào hóa đơn	Apply to invoices
 Đặt cọc đơn bán:	Order deposit:
 Xem đơn bán	View sales order
+Danh sách giao dịch tài sản	Asset transaction list
+Danh sách tài sản cố định	Fixed asset list
+Khấu hao tài sản cố định	Fixed asset depreciation
+Phân bổ công cụ dụng cụ	Tool & supply allocation
+Kiểm kê tài sản	Asset count
+Thẻ tài sản	Asset card
+Sổ tài sản	Asset register
+Bảng tổng hợp thông tin tài sản	Asset information summary
+Bảng tính phân bổ công cụ dụng cụ	Tool allocation worksheet
+Bảng tính khấu hao tài sản cố định	Fixed asset depreciation worksheet
+Bảng tính khấu hao theo bộ phận / nhóm	Depreciation worksheet by department / group
+Bảng kê chi tiết đề nghị thanh lý TSCĐ	Fixed asset disposal proposal list
+Bảng chi tiết phân bổ công cụ dụng cụ	Tool allocation detail
+Báo cáo tăng giảm tài sản cố định	Fixed asset increase / decrease report
+Báo cáo tổng hợp tài sản cố định	Fixed asset summary report
+Phân quyền chức năng	Function permissions
+Giao dịch tài sản	Asset transactions
+Danh sách tài sản	Asset list
+Phân bổ CCDC	Tool allocation
+Kiểm kê	Count
+Tổng hợp thông tin	Information summary
+Bảng tính PB CCDC	Tool allocation sheet
+Bảng tính KH	Depreciation sheet
+KH theo bộ phận	Depreciation by department
+Đề nghị thanh lý	Disposal proposal
+Chi tiết PB CCDC	Tool allocation detail
+Tăng giảm TSCĐ	FA increase / decrease
+Tổng hợp TSCĐ	FA summary
+DANH SÁCH GIAO DỊCH TÀI SẢN	ASSET TRANSACTION LIST
+BẢNG TÍNH KHẤU HAO TÀI SẢN CỐ ĐỊNH	FIXED ASSET DEPRECIATION WORKSHEET
+BẢNG TÍNH KHẤU HAO TSCĐ THEO BỘ PHẬN SỬ DỤNG	FA DEPRECIATION WORKSHEET BY DEPARTMENT
+BẢNG TÍNH KHẤU HAO TSCĐ THEO NHÓM TÀI SẢN	FA DEPRECIATION WORKSHEET BY ASSET GROUP
+SỔ TÀI SẢN CỐ ĐỊNH	FIXED ASSET REGISTER
+BẢNG TỔNG HỢP THÔNG TIN TÀI SẢN	ASSET INFORMATION SUMMARY
+BÁO CÁO TĂNG GIẢM TÀI SẢN CỐ ĐỊNH	FIXED ASSET INCREASE / DECREASE REPORT
+BÁO CÁO TỔNG HỢP TÀI SẢN CỐ ĐỊNH	FIXED ASSET SUMMARY REPORT
+BẢNG KÊ CHI TIẾT ĐỀ NGHỊ THANH LÝ TÀI SẢN CỐ ĐỊNH	FIXED ASSET DISPOSAL PROPOSAL LIST
+BẢNG TÍNH PHÂN BỔ CÔNG CỤ DỤNG CỤ	TOOL ALLOCATION WORKSHEET
+BẢNG CHI TIẾT PHÂN BỔ CÔNG CỤ DỤNG CỤ	TOOL ALLOCATION DETAIL
+THẺ TÀI SẢN CỐ ĐỊNH	FIXED ASSET CARD
+BIÊN BẢN KIỂM KÊ TÀI SẢN CỐ ĐỊNH	FIXED ASSET COUNT REPORT
+Trích khấu hao	Depreciation run
+Ngày bắt đầu KH	Depreciation start
+Số tháng KH	Depreciation months
+Mức KH tháng	Monthly depreciation
+Hao mòn đầu kỳ	Opening accumulated depreciation
+KH trong kỳ	Depreciation in period
+Hao mòn cuối kỳ	Closing accumulated depreciation
+Ngày đưa vào SD	In-service date
+Tỷ lệ KH năm (%)	Annual depreciation rate (%)
+Ghi giảm	Decrease
+Giá trị thu hồi / ghi chú	Recovered value / note
+Nguyên giá đầu kỳ	Opening cost
+Nguyên giá tăng	Cost increase
+Nguyên giá giảm	Cost decrease
+Nguyên giá cuối kỳ	Closing cost
+Khấu hao trong kỳ	Depreciation in period
+Hao mòn giảm	Depreciation decrease
+GTCL đầu kỳ	Opening NBV
+GTCL cuối kỳ	Closing NBV
+Lý do đề nghị	Proposal reason
+Tình trạng xử lý	Processing status
+Chờ thanh lý	Awaiting disposal
+Mức PB tháng	Monthly allocation
+Đã phân bổ đầu kỳ	Allocated at start
+PB trong kỳ	Allocated in period
+Đã phân bổ cuối kỳ	Allocated at end
+Đã PB đầu năm	Allocated at start of year
+Cộng năm	Year total
+Còn lại cuối năm	Remaining at year end
+Lập biên bản kiểm kê mới	New asset count
+Nội dung kiểm kê	Count description
+Lập biên bản từ sổ tài sản	Create from asset register
+Số biên bản	Count no.
+Phạm vi	Scope
+Đang kiểm kê	In progress
+Đã hoàn tất	Completed
+Bộ phận theo sổ	Book department
+Kết quả kiểm kê	Count result
+Bộ phận thực tế	Actual department
+Lưu kết quả	Save results
+Hoàn tất kiểm kê	Complete count
+In biên bản	Print report
+Đủ, đúng hiện trạng	Present, as recorded
+Hư hỏng	Damaged
+Mất / không tìm thấy	Missing / not found
+Sai bộ phận sử dụng	Wrong department
+Chưa có biên bản kiểm kê nào.	No asset counts yet.
+Trích khấu hao tháng	Monthly depreciation run
+Các kỳ đã trích khấu hao	Depreciation periods run
+Tổng khấu hao	Total depreciation
+Người trích	Run by
+Bảng tính	Worksheet
+Hủy kỳ	Cancel period
+Xem bảng tính dự kiến	View projected worksheet
+Chọn tài sản để xem / in thẻ tài sản	Choose an asset to view / print its card
+Chọn tài sản khác	Choose another asset
+Chi tiết tài sản	Asset details
+In thẻ	Print card
+Theo dõi khấu hao	Depreciation tracking
+Số dư đầu kỳ khai báo	Declared opening balance
+Rút đề nghị	Withdraw proposal
+Đề nghị	Propose
+Không có dữ liệu trong kỳ đã chọn.	No data for the selected period.
+Người lập thẻ	Prepared by
+Người kiểm kê	Counted by

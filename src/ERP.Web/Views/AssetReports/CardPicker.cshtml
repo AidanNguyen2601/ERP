@@ -1,0 +1,11 @@
+@model object
+@{
+    ViewData["Title"] = "Thẻ tài sản";
+    var assets = (List<ERP.Web.Models.Entities.FixedAsset>)ViewBag.Assets;
+}
+<partial name="_FaNav" />
+<div class="card"><div class="card-header">Chọn tài sản để xem / in thẻ tài sản</div><div class="card-body p-0"><table class="table table-sm align-middle mb-0">
+    <thead><tr><th>Mã</th><th>Tên tài sản</th><th>Nhóm</th><th>Bộ phận</th><th class="num">Nguyên giá</th><th class="num">Giá trị còn lại</th><th></th></tr></thead><tbody>
+    @foreach (var a in assets) { <tr><td>@a.Code</td><td>@a.Name</td><td class="small">@a.Category?.Name</td><td class="small">@a.Department</td><td class="num">@a.OriginalCost.ToMoney()</td><td class="num">@a.NetBookValue.ToMoney()</td><td class="text-end"><a class="btn btn-sm btn-outline-primary py-0" asp-action="Card" asp-route-id="@a.Id">Thẻ tài sản</a></td></tr> }
+    @if (!assets.Any()) { <tr><td colspan="7" class="text-center text-muted py-4">Chưa có tài sản.</td></tr> }
+</tbody></table></div></div>

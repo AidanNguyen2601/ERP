@@ -4,6 +4,7 @@
     var cats = (List<AssetCategory>)ViewBag.Categories; var runs = (List<DepreciationRun>)ViewBag.Runs; var next = (DateTime)ViewBag.NextRun;
     var canAcc = User.CanAccounting();
 }
+<partial name="_FaNav" />
 <div class="row g-3 mb-3">
     <div class="col-md-3"><div class="card kpi"><div class="label">Nguyên giá</div><div class="value">@Model.Where(a => a.Status != AssetStatus.Disposed).Sum(a => a.OriginalCost).ToShortMoney()</div><div class="sub">@Model.Count(a => a.Status != AssetStatus.Disposed) tài sản đang theo dõi</div></div></div>
     <div class="col-md-3"><div class="card kpi"><div class="label">Hao mòn lũy kế</div><div class="value">@Model.Where(a => a.Status != AssetStatus.Disposed).Sum(a => a.AccumulatedDepreciation).ToShortMoney()</div></div></div>
