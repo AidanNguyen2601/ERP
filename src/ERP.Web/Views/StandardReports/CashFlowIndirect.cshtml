@@ -1,0 +1,39 @@
+@model ERP.Web.Services.IndirectCashFlow
+@inject Microsoft.Extensions.Options.IOptions<ErpSettings> Cfg
+@{
+    ViewData["Title"] = "Báo cáo lưu chuyển tiền tệ (gián tiếp)";
+    DateTime f = ViewBag.From, t = ViewBag.To;
+    string Money(decimal v) => v < 0 ? "(" + (-v).ToMoney() + ")" : v.ToMoney();
+    var sections = new[] { ("I", "I. Lưu chuyển tiền từ hoạt động kinh doanh"), ("II", "II. Lưu chuyển tiền từ hoạt động đầu tư"), ("III", "III. Lưu chuyển tiền từ hoạt động tài chính") };
+}
+<partial name="_GlNav" />
+<form class="toolbar no-print" method="get">
+    <div><label class="form-label small mb-0">Từ ngày</label><input type="date" name="from" value="@f.Iso()" class="form-control form-control-sm" /></div>
+    <div><label class="form-label small mb-0">Đến ngày</label><input type="date" name="to" value="@t.Iso()" class="form-control form-control-sm" /></div>
+    <button class="btn btn-sm btn-outline-primary"><i class="bi bi-funnel"></i> Xem</button>
+    <a class="btn btn-sm btn-light border" asp-action="CashFlowStatement" asp-route-from="@f.Iso()" asp-route-to="@t.Iso()">Phương pháp trực tiếp</a>
+    <button class="btn btn-sm btn-success ms-auto" name="export" value="true"><i class="bi bi-file-earmark-excel"></i> Excel</button>
+    <button type="button" class="btn btn-sm btn-light border" onclick="window.print()"><i class="bi bi-printer"></i> In</button>
+</form>
+<div class="print-paper">
+    <div class="small fw-semibold">@Cfg.Value.CompanyName</div>
+    <h4 class="text-center mb-0">BÁO CÁO LƯU CHUYỂN TIỀN TỆ</h4>
+    <div class="text-center small mb-3">(Theo phương pháp gián tiếp) · Từ ngày @f.ToDate() đến ngày @t.ToDate()</div>
+    <table class="table table-sm report-table" data-grid="off">
+        <thead><tr><th>Chỉ tiêu</th><th class="num">Số tiền</th></tr></thead><tbody>
+        <tr class="fw-semibold"><td>Tiền và tương đương tiền đầu kỳ</td><td class="num">@Money(Model.Opening)</td></tr>
+        @foreach (var s in sections)
+        {
+            <tr class="table-light fw-bold"><td colspan="2">@s.Item2</td></tr>
+            @foreach (var l in Model.Lines.Where(l => l.Section == s.Item1))
+            {
+                <tr class="@(l.IsTotal ? "fw-semibold" : "")"><td>@l.Label @if (l.Note != null) { <span class="small text-muted">(@l.Note)</span> }</td><td class="num">@(l.IsTotal && l.Amount == 0 && l.Label.EndsWith(":") ? "" : Money(l.Amount))</td></tr>
+            }
+        }
+        <tr class="fw-bold"><td>Lưu chuyển tiền thuần trong kỳ (I + II + III)</td><td class="num">@Money(Model.Net)</td></tr>
+        <tr class="fw-bold"><td>Tiền và tương đương tiền cuối kỳ</td><td class="num">@Money(Model.Closing)</td></tr>
+        </tbody>
+    </table>
+    <div class="small @(Math.Abs(Model.Closing - Model.GlClosing) < 1 ? "text-success" : "text-danger") no-print">Số dư tiền theo sổ cái (111, 112) đến cuối kỳ: @Model.GlClosing.ToMoney() @(Math.Abs(Model.Closing - Model.GlClosing) < 1 ? "– khớp." : "– chênh lệch " + (Model.Closing - Model.GlClosing).ToMoney())</div>
+    <div class="small text-muted no-print mt-1">Tiền thuần từ hoạt động kinh doanh lấy từ báo cáo phương pháp trực tiếp nên luôn khớp với số dư tiền; phần diễn giải gián tiếp từ lợi nhuận và biến động vốn lưu động, mọi chênh lệch phân loại được gộp vào dòng “thuế TNDN đã nộp và các điều chỉnh, thu chi khác”.</div>
+</div>

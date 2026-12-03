@@ -1,0 +1,22 @@
+@{ ViewData["Title"] = "Báo cáo tài chính"; }
+<partial name="_GlNav" />
+<div class="mb-3 text-muted">Bộ báo cáo tài chính theo chế độ kế toán doanh nghiệp. Chọn kỳ báo cáo trong từng báo cáo; có thể xuất Excel và in.</div>
+<div class="row g-3">
+    @{
+        var items = new[]
+        {
+            ("Báo cáo tình hình tài chính", "Bảng cân đối kế toán (Mẫu B01-DN): tài sản và nguồn vốn tại một ngày.", "bi-columns-gap", "Reports", "BalanceSheet"),
+            ("Báo cáo kết quả hoạt động kinh doanh", "Doanh thu, chi phí và lợi nhuận trong kỳ (Mẫu B02-DN), so sánh kỳ trước.", "bi-graph-up-arrow", "Reports", "IncomeStatement"),
+            ("Báo cáo lưu chuyển tiền tệ – phương pháp trực tiếp", "Tiền thu, tiền chi theo hoạt động kinh doanh, đầu tư, tài chính (Mẫu B03-DN).", "bi-cash-stack", "StandardReports", "CashFlowStatement"),
+            ("Báo cáo lưu chuyển tiền tệ – phương pháp gián tiếp", "Từ lợi nhuận trước thuế, điều chỉnh khấu hao, tỷ giá và biến động vốn lưu động.", "bi-cash-coin", "StandardReports", "CashFlowIndirect"),
+            ("Thuyết minh báo cáo tài chính", "Bản thuyết minh (Mẫu B09-DN) lập từ số liệu sổ sách, xuất Excel.", "bi-file-earmark-text", "FinancialNotes", "Index"),
+            ("Bảng cân đối số phát sinh", "Số dư đầu kỳ, phát sinh, số dư cuối kỳ của mọi tài khoản.", "bi-table", "Reports", "TrialBalance"),
+            ("Báo cáo số dư tài khoản", "Số dư Nợ / Có của từng tài khoản tại một ngày, chi tiết theo đối tượng.", "bi-list-columns-reverse", "Reports", "AccountBalances"),
+            ("Phân bổ chi phí trả trước, doanh thu chưa thực hiện", "Số dư, phát sinh và tiến độ phân bổ các khoản chi phí trả trước và doanh thu nhận trước.", "bi-hourglass-split", "StandardReports", "Deferrals"),
+        };
+    }
+    @foreach (var (title, desc, icon, ctrl, act) in items)
+    {
+        <div class="col-md-6 col-xl-4"><a class="card h-100 text-decoration-none" asp-controller="@ctrl" asp-action="@act"><div class="card-body"><div class="fw-semibold mb-1"><i class="bi @icon me-2 text-primary"></i>@title</div><div class="small text-muted">@desc</div></div></a></div>
+    }
+</div>

@@ -1,0 +1,39 @@
+@model List<ERP.Web.Models.Entities.JournalEntry>
+@{
+    ViewData["Title"] = "Đánh giá tỷ giá cuối kỳ";
+    DateTime from = ViewBag.From, to = ViewBag.To, asOf = ViewBag.AsOf; var preview = ViewBag.Preview as List<ERP.Web.Services.FxService.RevalLine>; bool canPost = ViewBag.CanPost;
+}
+<div class="subnav"><a class="active" asp-action="Index">Danh sách đánh giá tỷ giá</a><a asp-action="Template">Khai báo bút toán</a><a asp-controller="Settings" asp-action="Currencies">Tiền tệ & tỷ giá</a></div>
+<div class="row g-3 mb-3">
+    <div class="col-lg-7"><div class="card"><div class="card-header">Đánh giá lại số dư ngoại tệ</div><div class="card-body">
+        <form method="get" class="d-flex gap-2 align-items-end flex-wrap">
+            <div><label class="form-label small mb-0">Ngày đánh giá</label><input type="date" name="asOf" value="@asOf.Iso()" class="form-control form-control-sm" /></div>
+            <input type="hidden" name="from" value="@from.Iso()" /><input type="hidden" name="to" value="@to.Iso()" />
+            <button class="btn btn-sm btn-outline-primary">Xem khoản mục cần đánh giá</button>
+            <a class="btn btn-sm btn-outline-secondary" asp-controller="Posting" asp-action="Period" asp-route-run="true" asp-route-type="fx-revaluation" asp-route-date="@asOf.Iso()"><i class="bi bi-journal-check"></i> Xem trước bút toán</a>
+        </form>
+        @if (preview != null)
+        {
+            <table class="table table-sm mt-2 mb-2" data-grid="off"><thead><tr><th>Loại</th><th>Khoản mục</th><th>Tiền</th><th class="num">Số dư ngoại tệ</th><th class="num">Giá trị sổ</th><th class="num">Tỷ giá</th><th class="num">Đánh giá lại</th><th class="num">Chênh lệch</th></tr></thead><tbody>
+            @foreach (var x in preview) { <tr><td class="small">@x.Kind</td><td class="small">@x.Ref</td><td>@x.Currency</td><td class="num">@x.FcOpen.ToString("N2")</td><td class="num">@x.Book.ToMoney()</td><td class="num">@x.Rate.ToString("N2")</td><td class="num">@x.NewBook.ToMoney()</td><td class="num @(x.Diff < 0 ? "text-danger" : "text-success")">@x.Diff.ToMoney()</td></tr> }
+            @if (!preview.Any()) { <tr><td colspan="8" class="text-muted text-center">Không có chênh lệch cần đánh giá lại tại ngày này.</td></tr> }
+            </tbody></table>
+            @if (preview.Any() && canPost) { <form asp-action="Revalue" method="post" data-confirm="Ghi sổ bút toán đánh giá lại tỷ giá?"><input type="hidden" name="date" value="@asOf.Iso()" /><button class="btn btn-sm btn-primary"><i class="bi bi-journal-plus"></i> Ghi sổ đánh giá lại</button></form> }
+        }
+    </div></div></div>
+    <div class="col-lg-5"><div class="card h-100"><div class="card-header">Kết quả đánh giá trong kỳ lọc</div><div class="card-body">
+        <div class="d-flex justify-content-between"><span>Lãi chênh lệch tỷ giá (515)</span><b class="text-success">@(((decimal)ViewBag.Gain).ToMoney())</b></div>
+        <div class="d-flex justify-content-between"><span>Lỗ chênh lệch tỷ giá (635)</span><b class="text-danger">@(((decimal)ViewBag.Loss).ToMoney())</b></div>
+        <div class="small text-muted mt-2">Cộng các bút toán đánh giá lại (không gồm bút toán đảo). Chênh lệch đã thực hiện khi thu / chi tiền ghi trực tiếp trên phiếu thu, chi.</div>
+    </div></div></div>
+</div>
+<form method="get" class="d-flex gap-2 align-items-end mb-2"><div><label class="form-label small mb-0">Từ ngày</label><input type="date" name="from" value="@from.Iso()" class="form-control form-control-sm" /></div><div><label class="form-label small mb-0">Đến ngày</label><input type="date" name="to" value="@to.Iso()" class="form-control form-control-sm" /></div><button class="btn btn-sm btn-primary">Lọc</button></form>
+<div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0">
+    <thead><tr><th>Ngày</th><th>Số bút toán</th><th>Diễn giải</th><th>Loại</th><th class="num">Số tiền</th><th>Trạng thái</th></tr></thead><tbody>
+    @foreach (var e in Model)
+    {
+        <tr><td>@e.Date.ToString("dd/MM/yyyy")</td><td><a asp-controller="Journals" asp-action="Details" asp-route-id="@e.Id">@e.Number</a></td><td class="small">@e.Description</td>
+            <td>@if (e.ReversalOfId != null) { <span class="badge bg-secondary">Bút toán đảo</span> } else { <span class="badge bg-info text-dark">Đánh giá lại</span> }</td><td class="num">@e.TotalDebit.ToMoney()</td><td>@e.Status.GetDisplayName()</td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="6" class="text-center text-muted py-4">Chưa có lần đánh giá tỷ giá nào trong khoảng ngày này.</td></tr> }
+</tbody></table></div></div>

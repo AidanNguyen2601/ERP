@@ -1,0 +1,34 @@
+@model List<ERP.Web.Services.DeferralRow>
+@inject Microsoft.Extensions.Options.IOptions<ErpSettings> Cfg
+@{
+    ViewData["Title"] = "Phân bổ chi phí trả trước, doanh thu chưa thực hiện";
+    DateTime f = ViewBag.From, t = ViewBag.To; var plans = (List<ERP.Web.Services.DeferralPlan>)ViewBag.Plans;
+}
+<partial name="_GlNav" />
+<form class="toolbar no-print" method="get">
+    <div><label class="form-label small mb-0">Từ ngày</label><input type="date" name="from" value="@f.Iso()" class="form-control form-control-sm" /></div>
+    <div><label class="form-label small mb-0">Đến ngày</label><input type="date" name="to" value="@t.Iso()" class="form-control form-control-sm" /></div>
+    <button class="btn btn-sm btn-outline-primary"><i class="bi bi-funnel"></i> Xem</button>
+    <a class="btn btn-sm btn-light border" asp-controller="Recurring" asp-action="Index">Bút toán định kỳ & phân bổ</a><a class="btn btn-sm btn-light border" asp-controller="Tools" asp-action="Index">Công cụ dụng cụ</a>
+    <button class="btn btn-sm btn-success ms-auto" name="export" value="true"><i class="bi bi-file-earmark-excel"></i> Excel</button>
+    <button type="button" class="btn btn-sm btn-light border" onclick="window.print()"><i class="bi bi-printer"></i> In</button>
+</form>
+<div class="print-paper">
+    <div class="small fw-semibold">@Cfg.Value.CompanyName</div>
+    <h4 class="text-center mb-0">BÁO CÁO PHÂN BỔ CHI PHÍ TRẢ TRƯỚC, DOANH THU CHƯA THỰC HIỆN</h4>
+    <div class="text-center small mb-3">Từ ngày @f.ToDate() đến ngày @t.ToDate()</div>
+    <table class="table table-sm report-table" data-grid="off">
+        <thead><tr><th>TK</th><th>Tên tài khoản</th><th class="num">Số dư đầu kỳ</th><th class="num">Phát sinh tăng</th><th class="num">Đã phân bổ trong kỳ</th><th class="num">Số dư cuối kỳ</th></tr></thead><tbody>
+        @foreach (var r in Model) { <tr><td><a asp-controller="Reports" asp-action="Ledger" asp-route-account="@r.Code" asp-route-from="@f.Iso()" asp-route-to="@t.Iso()">@r.Code</a></td><td>@r.Name @(r.Code.StartsWith("242") ? "(chi phí trả trước)" : "(doanh thu chưa thực hiện)")</td><td class="num">@r.Opening.ToMoney()</td><td class="num">@r.Added.ToMoney()</td><td class="num">@r.Allocated.ToMoney()</td><td class="num fw-semibold">@r.Closing.ToMoney()</td></tr> }
+        @if (!Model.Any()) { <tr><td colspan="6" class="text-center text-muted py-4">Không có phát sinh hoặc số dư chi phí trả trước (TK 242) và doanh thu chưa thực hiện (TK 3387).</td></tr> }
+        </tbody>
+        <tfoot><tr class="fw-bold"><td colspan="2">Cộng</td><td class="num">@Model.Sum(r => r.Opening).ToMoney()</td><td class="num">@Model.Sum(r => r.Added).ToMoney()</td><td class="num">@Model.Sum(r => r.Allocated).ToMoney()</td><td class="num">@Model.Sum(r => r.Closing).ToMoney()</td></tr></tfoot>
+    </table>
+    <h6 class="mt-4">Kế hoạch phân bổ đang áp dụng</h6>
+    <table class="table table-sm report-table" data-grid="off">
+        <thead><tr><th>Khoản mục</th><th>Loại</th><th>TK nguồn</th><th class="num">Tổng giá trị</th><th class="num">Đã phân bổ</th><th class="num">Còn lại</th><th>Kỳ tiếp theo</th><th>Phân bổ cho</th></tr></thead><tbody>
+        @foreach (var p in plans) { <tr><td>@p.Name</td><td class="small">@p.Kind</td><td class="small">@p.Source</td><td class="num">@p.Total.ToMoney()</td><td class="num">@p.Allocated.ToMoney()</td><td class="num">@p.Remaining.ToMoney()</td><td class="small">@p.Next?.ToString("dd/MM/yyyy")</td><td class="small">@p.Targets</td></tr> }
+        @if (!plans.Any()) { <tr><td colspan="8" class="text-center text-muted">Chưa có công cụ dụng cụ hoặc bút toán phân bổ nào đang áp dụng.</td></tr> }
+        </tbody>
+    </table>
+</div>

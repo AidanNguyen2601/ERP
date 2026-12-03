@@ -7474,3 +7474,123 @@ Không tìm thấy nghiệp vụ phù hợp. Thử từ khóa ngắn hơn hoặc
 Mỗi kịch bản là một luồng làm việc từng bước, gắn với chứng từ mẫu đang có trong hệ thống và tài khoản dùng thử cho từng vai trò. Bấm vào một kịch bản để mở đúng luồng đó.	Each scenario is a step-by-step workflow tied to the sample documents in the system and demo accounts for each role. Click a scenario to open that flow.
 Xem các bước, vai trò thực hiện và chứng từ mẫu.	See the steps, the roles involved and the sample documents.
 Gồm:	Includes:
+Đánh giá tỷ giá cuối kỳ	Year-end FX revaluation
+Tách đối ứng	Counter-account split
+Báo cáo số dư tài khoản	Account balance report
+Phân bổ chi phí trả trước, doanh thu chưa thực hiện	Prepaid expense and unearned revenue allocation
+Kế hoạch chi phí (ngân sách)	Expense plan (budget)
+Sổ tiền gửi không kỳ hạn	Demand deposit book
+Danh sách đánh giá tỷ giá	FX revaluation list
+Khai báo bút toán	Entry setup
+Đánh giá lại số dư ngoại tệ	Revalue foreign-currency balances
+Xem khoản mục cần đánh giá	View items to revalue
+Không có chênh lệch cần đánh giá lại tại ngày này.	No difference to revalue at this date.
+Kết quả đánh giá trong kỳ lọc	Revaluation result in the filtered period
+Lãi chênh lệch tỷ giá (515)	FX gain (515)
+Lỗ chênh lệch tỷ giá (635)	FX loss (635)
+Cộng các bút toán đánh giá lại (không gồm bút toán đảo). Chênh lệch đã thực hiện khi thu / chi tiền ghi trực tiếp trên phiếu thu, chi.	Sum of revaluation entries (excluding reversals). Realised differences on receipts and payments are posted directly on the vouchers.
+Bút toán đảo	Reversal entry
+Chưa có lần đánh giá tỷ giá nào trong khoảng ngày này.	No revaluation has been made in this date range.
+Khai báo bút toán đánh giá tỷ giá	Revaluation entry setup
+Mẫu định khoản	Posting template
+Khoản mục đánh giá lại	Item revalued
+Khi tăng giá trị (tỷ giá tăng)	When value rises (rate up)
+Khi giảm giá trị	When value falls
+Phải thu khách hàng ngoại tệ	Foreign-currency customer receivables
+(lãi)	(gain)
+(lỗ) / Có	(loss) / Cr
+Tiền ngoại tệ (tiền mặt, tiền gửi)	Foreign-currency cash (cash, deposits)
+Theo từng tài khoản quỹ / ngân hàng ngoại tệ	Per foreign-currency cash / bank account
+Nợ TK tiền / Có	Dr cash account / Cr
+(lỗ) / Có TK tiền	(loss) / Cr cash account
+Phải trả nhà cung cấp ngoại tệ	Foreign-currency vendor payables
+Hệ thống ghi bút toán đánh giá lại tại ngày chọn và tự lập bút toán đảo vào ngày đầu kỳ sau (nếu kỳ đó còn mở).	The system posts the revaluation entry at the chosen date and automatically creates a reversal on the first day of the next period (if still open).
+Tài khoản đang áp dụng	Accounts in use
+Lãi chênh lệch tỷ giá	FX gain
+Lỗ chênh lệch tỷ giá	FX loss
+Quỹ / tài khoản ngoại tệ	Foreign-currency cash / bank accounts
+Chưa có quỹ / tài khoản ngoại tệ nào.	No foreign-currency cash / bank account yet.
+Tỷ giá gần nhất	Latest exchange rates
+Chưa nhập tỷ giá.	No exchange rate entered.
+Sửa cấu hình tài khoản →	Edit account setup →
+(có thể đặt riêng theo chi nhánh); tài khoản tiền ngoại tệ lấy từ danh mục quỹ / ngân hàng.	(can be set per branch); foreign-currency cash accounts come from the cash / bank list.
+Bút toán đánh giá lại cuối kỳ được sinh theo mẫu dưới đây. Tài khoản lãi / lỗ chênh lệch tỷ giá, phải thu, phải trả lấy từ	The year-end revaluation entry follows the template below. FX gain / loss, receivable and payable accounts come from
+Mỗi dòng bút toán được tách tài khoản đối ứng khi ghi sổ: dòng Nợ ghép với các dòng Có (và ngược lại) theo số tiền, ghép lần lượt theo số tiền giảm dần nên tổng đối ứng của mỗi dòng luôn bằng đúng số tiền dòng đó. Kết quả dùng cho sổ cái (cột TK đối ứng kèm số tiền) và báo cáo lưu chuyển tiền tệ. Dùng chức năng bên dưới để tách lại khi cần (ví dụ bút toán nhập từ dữ liệu cũ).	Each entry line is split into counter accounts when posted: debit lines are matched with credit lines (and vice versa) by amount, in descending order, so each line's counter total always equals its amount. The result feeds the ledger (counter-account column with amounts) and the cash flow statement. Use the function below to re-split when needed (e.g. entries imported from old data).
+Đã tách	Split
+Chưa tách	Not split
+Số chứng từ / diễn giải	Voucher no. / description
+trong khoảng ngày	in the date range
+Tách đối ứng (bút toán chưa tách)	Split counter accounts (unsplit entries)
+Tách lại tất cả	Re-split all
+Dòng đối ứng	Counter lines
+Không có bút toán trong khoảng ngày này.	No entries in this date range.
+Chưa tách đối ứng	Counter accounts not split yet
+Tách đối ứng cho các bút toán chưa tách trong khoảng ngày?	Split counter accounts for the unsplit entries in the date range?
+Tách lại toàn bộ đối ứng của các bút toán trong khoảng ngày (xóa kết quả cũ)?	Re-split all counter accounts of entries in the date range (old results are deleted)?
+Bộ báo cáo tài chính theo chế độ kế toán doanh nghiệp. Chọn kỳ báo cáo trong từng báo cáo; có thể xuất Excel và in.	Financial statements under the enterprise accounting regime. Choose the period inside each report; Excel export and printing are available.
+Bảng cân đối kế toán (Mẫu B01-DN): tài sản và nguồn vốn tại một ngày.	Balance sheet (Form B01-DN): assets and capital at a date.
+Doanh thu, chi phí và lợi nhuận trong kỳ (Mẫu B02-DN), so sánh kỳ trước.	Revenue, expenses and profit in the period (Form B02-DN), compared with the prior period.
+Báo cáo lưu chuyển tiền tệ – phương pháp trực tiếp	Cash flow statement – direct method
+Tiền thu, tiền chi theo hoạt động kinh doanh, đầu tư, tài chính (Mẫu B03-DN).	Cash receipts and payments from operating, investing and financing activities (Form B03-DN).
+Báo cáo lưu chuyển tiền tệ – phương pháp gián tiếp	Cash flow statement – indirect method
+Từ lợi nhuận trước thuế, điều chỉnh khấu hao, tỷ giá và biến động vốn lưu động.	From profit before tax, adjusted for depreciation, FX and working-capital changes.
+Thuyết minh báo cáo tài chính	Notes to the financial statements
+Bản thuyết minh (Mẫu B09-DN) lập từ số liệu sổ sách, xuất Excel.	Notes (Form B09-DN) built from the books, Excel export.
+Số dư đầu kỳ, phát sinh, số dư cuối kỳ của mọi tài khoản.	Opening balance, movements and closing balance of all accounts.
+Số dư Nợ / Có của từng tài khoản tại một ngày, chi tiết theo đối tượng.	Debit / credit balance of each account at a date, detailed by partner.
+Số dư, phát sinh và tiến độ phân bổ các khoản chi phí trả trước và doanh thu nhận trước.	Balances, movements and allocation progress of prepaid expenses and unearned revenue.
+Cấp tài khoản	Account level
+Đầu số	Prefix
+Ẩn TK không có số dư	Hide accounts with no balance
+Chi tiết theo đối tượng	Detail by partner
+BÁO CÁO SỐ DƯ TÀI KHOẢN	ACCOUNT BALANCE REPORT
+Không có tài khoản nào có số dư tại ngày này.	No account has a balance at this date.
+Cộng (không tính tài khoản tổng hợp trùng)	Total (excluding duplicated summary accounts)
+Không có số dư theo đối tượng.	No balance by partner.
+Phương pháp trực tiếp	Direct method
+(Theo phương pháp gián tiếp) · Từ ngày	(Indirect method) · From
+Số dư tiền theo sổ cái (111, 112) đến cuối kỳ:	Cash balance per ledger (111, 112) at period end:
+Tiền thuần từ hoạt động kinh doanh lấy từ báo cáo phương pháp trực tiếp nên luôn khớp với số dư tiền; phần diễn giải gián tiếp từ lợi nhuận và biến động vốn lưu động, mọi chênh lệch phân loại được gộp vào dòng “thuế TNDN đã nộp và các điều chỉnh, thu chi khác”.	Net operating cash comes from the direct-method report so it always reconciles to the cash balance; the indirect explanation starts from profit and working-capital changes, with any classification difference gathered in the “CIT paid, other adjustments and receipts / payments” line.
+– khớp.	– matches.
+– chênh lệch	– difference
+Báo cáo lưu chuyển tiền tệ (gián tiếp)	Cash flow statement (indirect)
+BÁO CÁO PHÂN BỔ CHI PHÍ TRẢ TRƯỚC, DOANH THU CHƯA THỰC HIỆN	PREPAID EXPENSE AND UNEARNED REVENUE ALLOCATION REPORT
+Phát sinh tăng	Increase
+Đã phân bổ trong kỳ	Allocated in period
+Không có phát sinh hoặc số dư chi phí trả trước (TK 242) và doanh thu chưa thực hiện (TK 3387).	No movement or balance of prepaid expenses (A/C 242) and unearned revenue (A/C 3387).
+Kế hoạch phân bổ đang áp dụng	Allocation plans in effect
+TK nguồn	Source account
+Kỳ tiếp theo	Next period
+Phân bổ cho	Allocated to
+Chưa có công cụ dụng cụ hoặc bút toán phân bổ nào đang áp dụng.	No tools or allocation entries in effect.
+(chi phí trả trước)	(prepaid expense)
+(doanh thu chưa thực hiện)	(unearned revenue)
+Đối chiếu sao kê	Statement matching
+SỔ TIỀN GỬI NGÂN HÀNG KHÔNG KỲ HẠN	DEMAND BANK DEPOSIT BOOK
+(Mẫu S08-DN) · Từ ngày	(Form S08-DN) · From
+Ngân hàng / số tài khoản	Bank / account number
+Gửi vào (Nợ)	Deposited (Dr)
+Rút ra (Có)	Withdrawn (Cr)
+Chưa có tài khoản ngân hàng nào. Khai báo ở Quỹ & ngân hàng.	No bank account yet. Set up under Cash & bank.
+Chỉ gồm tiền gửi thanh toán không kỳ hạn (TK 112). Tiền gửi có kỳ hạn hạch toán ở TK 1281 trong nhóm đầu tư nắm giữ đến ngày đáo hạn.	Demand deposits only (A/C 112). Term deposits are booked to A/C 1281 under held-to-maturity investments.
+1. Lợi nhuận trước thuế	1. Profit before tax
+2. Điều chỉnh cho các khoản:	2. Adjustments for:
+   - Khấu hao tài sản cố định và bất động sản đầu tư	   - Depreciation of fixed assets and investment property
+   - Các khoản dự phòng và lãi / lỗ chênh lệch tỷ giá hối đoái do đánh giá lại	   - Provisions and unrealised FX gains / losses on revaluation
+   - Lãi, lỗ từ hoạt động đầu tư (thanh lý, nhượng bán tài sản)	   - Gains / losses from investing activities (asset disposals)
+   - Chi phí lãi vay	   - Interest expense
+3. Lợi nhuận từ hoạt động kinh doanh trước thay đổi vốn lưu động	3. Operating profit before working-capital changes
+   - Tăng, giảm các khoản phải thu	   - Increase / decrease in receivables
+   - Tăng, giảm hàng tồn kho	   - Increase / decrease in inventories
+   - Tăng, giảm các khoản phải trả (không kể lãi vay, thuế TNDN phải nộp)	   - Increase / decrease in payables (excluding interest and CIT payable)
+   - Tăng, giảm chi phí trả trước	   - Increase / decrease in prepaid expenses
+   - Tiền lãi vay đã trả	   - Interest paid
+   - Thuế thu nhập doanh nghiệp đã nộp và các điều chỉnh, thu chi khác từ hoạt động kinh doanh	   - CIT paid, other adjustments and operating receipts / payments
+Lưu chuyển tiền thuần từ hoạt động kinh doanh	Net cash from operating activities
+Lưu chuyển tiền thuần từ hoạt động đầu tư	Net cash from investing activities
+Lưu chuyển tiền thuần từ hoạt động tài chính	Net cash from financing activities
+Chênh lệch giữa diễn giải gián tiếp và tiền thuần phương pháp trực tiếp	Difference between the indirect explanation and net direct-method cash
+Tách đối ứng cho	Counter-account split for
+Chi phí trả trước / phân bổ khác	Prepaid expenses / other allocations
+Doanh thu chưa thực hiện	Unearned revenue
+Khấu trừ thuế	Tax offset

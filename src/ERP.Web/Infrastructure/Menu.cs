@@ -54,13 +54,19 @@ public static class Menu
         new() { Key = "gl", Title = "Kế toán tổng hợp", Icon = "bi-journal-bookmark", Tint = "#eef4ff", Items = new MenuItem[]
         {
             new() { Key = "journals", Title = "Chứng từ kế toán", Icon = "bi-journal-text", Controller = "Journals", Visible = Fin, Active = m => m.Is("Journals") },
-            new() { Key = "reports", Title = "Báo cáo tài chính", Icon = "bi-graph-up-arrow", Controller = "Reports", Action = "TrialBalance", Visible = Fin, Active = m => (m.Is("Reports") && m.Action != "Periods") || m.Is("FinancialNotes") },
+            new() { Key = "fx-reval", Title = "Đánh giá tỷ giá cuối kỳ", Icon = "bi-currency-exchange", Controller = "FxRevaluation", Visible = Fin, Active = m => m.Is("FxRevaluation") },
             new() { Key = "periods", Title = "Khóa sổ & kết chuyển", Icon = "bi-lock", Controller = "Reports", Action = "Periods", Visible = Fin, Active = m => m.Is("Reports", "Periods") },
+            new() { Key = "counter-split", Title = "Tách đối ứng", Icon = "bi-arrow-left-right", Controller = "CounterAccounts", Visible = Fin, Active = m => m.Is("CounterAccounts") },
+            new() { Key = "gl-journal", Title = "Sổ nhật ký chung", Icon = "bi-journal-text", Controller = "StandardReports", Action = "GeneralJournal", Visible = Fin, Active = m => m.Is("StandardReports", "GeneralJournal") },
+            new() { Key = "account-balances", Title = "Báo cáo số dư tài khoản", Icon = "bi-list-columns-reverse", Controller = "Reports", Action = "AccountBalances", Visible = Fin, Active = m => m.Is("Reports", "AccountBalances") },
+            new() { Key = "trial-balance", Title = "Bảng cân đối số phát sinh", Icon = "bi-table", Controller = "Reports", Action = "TrialBalance", Visible = Fin, Active = m => m.Is("Reports", "TrialBalance") || m.Is("Reports", "Ledger") },
+            new() { Key = "reports", Title = "Báo cáo tài chính", Icon = "bi-graph-up-arrow", Controller = "Reports", Action = "FinancialStatements", Visible = Fin, Active = m => m.Is("Reports", "FinancialStatements") || m.Is("Reports", "BalanceSheet") || m.Is("Reports", "IncomeStatement") || m.Is("StandardReports", "CashFlowStatement") || m.Is("StandardReports", "CashFlowIndirect") || m.Is("FinancialNotes") },
+            new() { Key = "deferrals", Title = "Phân bổ chi phí trả trước, doanh thu chưa thực hiện", Icon = "bi-hourglass-split", Controller = "StandardReports", Action = "Deferrals", Visible = Fin, Active = m => m.Is("StandardReports", "Deferrals") },
             new() { Key = "reconcile", Title = "Đối chiếu phân hệ – kế toán", Icon = "bi-check2-square", Controller = "Reconciliation", Visible = Fin, Active = m => m.Is("Reconciliation") },
             new() { Key = "posting-rules", Title = "Cấu hình bút toán", Icon = "bi-sliders", Controller = "PostingRules", Visible = Fin, Active = m => m.Is("PostingRules") },
             new() { Key = "recurring", Title = "Bút toán định kỳ & phân bổ", Icon = "bi-arrow-repeat", Controller = "Recurring", Visible = Fin, Active = m => m.Is("Recurring") },
             new() { Key = "fx", Title = "Tiền tệ & tỷ giá", Icon = "bi-currency-exchange", Controller = "Settings", Action = "Currencies", Visible = Fin, Active = m => m.Is("Settings", "Currencies") },
-            new() { Key = "budgets", Title = "Ngân sách", Icon = "bi-piggy-bank", Controller = "Budgets", Visible = Fin, Active = m => m.Is("Budgets") },
+            new() { Key = "budgets", Title = "Kế hoạch chi phí (ngân sách)", Icon = "bi-piggy-bank", Controller = "Budgets", Visible = Fin, Active = m => m.Is("Budgets") },
             new() { Key = "consolidation", Title = "Hợp nhất báo cáo", Icon = "bi-diagram-3-fill", Controller = "Group", Action = "Consolidation", Visible = Fin, Active = m => m.Is("Group", "Consolidation") },
             new() { Key = "standards", Title = "Báo cáo theo chuẩn mực khác", Icon = "bi-translate", Controller = "Group", Action = "Standards", Visible = Fin, Active = m => m.Is("Group", "Standards") },
         }},
@@ -75,7 +81,8 @@ public static class Menu
         new() { Key = "money", Title = "Tài sản · Dòng tiền", Icon = "bi-bank", Tint = "#fefce8", Items = new MenuItem[]
         {
             new() { Key = "assets", Title = "Tài sản cố định", Icon = "bi-building", Controller = "Assets", Visible = Fin, Active = m => m.Is("Assets") },
-            new() { Key = "cash", Title = "Quỹ & ngân hàng", Icon = "bi-wallet2", Controller = "Cash", Visible = Fin, Active = m => m.Is("Cash") && m.Action != "Flow" },
+            new() { Key = "cash", Title = "Quỹ & ngân hàng", Icon = "bi-wallet2", Controller = "Cash", Visible = Fin, Active = m => m.Is("Cash") && m.Action != "Flow" && m.Action != "Deposits" },
+            new() { Key = "deposits", Title = "Sổ tiền gửi không kỳ hạn", Icon = "bi-bank", Controller = "Cash", Action = "Deposits", Visible = Fin, Active = m => m.Is("Cash", "Deposits") },
             new() { Key = "cashflow", Title = "Báo cáo dòng tiền", Icon = "bi-cash-stack", Controller = "Cash", Action = "Flow", Visible = Fin, Active = m => m.Is("Cash", "Flow") },
             new() { Key = "bank-recon", Title = "Đối chiếu sao kê ngân hàng", Icon = "bi-bank2", Controller = "Bank", Visible = Fin, Active = m => m.Is("Bank") },
             new() { Key = "tools", Title = "Công cụ dụng cụ", Icon = "bi-hammer", Controller = "Tools", Visible = Fin, Active = m => m.Is("Tools") && m.Action != "Transfers" },

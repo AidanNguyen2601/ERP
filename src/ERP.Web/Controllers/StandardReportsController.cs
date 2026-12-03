@@ -67,6 +67,39 @@ public class StandardReportsController : ErpControllerBase
         return View(rep);
     }
 
+    // ------------------------------------------------------------------ Lưu chuyển tiền tệ gián tiếp
+    [Authorize(Roles = AppRoles.FinanceView)]
+    public async Task<IActionResult> CashFlowIndirect(DateTime? from, DateTime? to, bool export = false, [FromServices] GlReportsService? gl = null)
+    {
+        var (f, t) = Period(from, to);
+        var rep = await gl!.IndirectAsync(f, t);
+        if (export)
+        {
+            var cols = new List<ReportExport.Col> { new("Chỉ tiêu", FieldKind.Text), new("Số tiền", FieldKind.Money) };
+            var rows = new List<object?[]> { new object?[] { "Tiền và tương đương tiền đầu kỳ", rep.Opening } };
+            rows.AddRange(rep.Lines.Select(l => new object?[] { l.Label, l.Amount }));
+            rows.Add(new object?[] { "Lưu chuyển tiền thuần trong kỳ", rep.Net }); rows.Add(new object?[] { "Tiền và tương đương tiền cuối kỳ", rep.Closing });
+            return Excel("LCTT_gian_tiep", "BÁO CÁO LƯU CHUYỂN TIỀN TỆ (PHƯƠNG PHÁP GIÁN TIẾP)", new[] { Company, $"Từ ngày {f:dd/MM/yyyy} đến ngày {t:dd/MM/yyyy}" }, cols, rows, null);
+        }
+        ViewBag.From = f; ViewBag.To = t;
+        return View(rep);
+    }
+
+    // ------------------------------------------------------------------ Phân bổ chi phí trả trước, doanh thu chưa thực hiện
+    [Authorize(Roles = AppRoles.FinanceView)]
+    public async Task<IActionResult> Deferrals(DateTime? from, DateTime? to, bool export = false, [FromServices] GlReportsService? gl = null)
+    {
+        var (f, t) = Period(from, to);
+        var (rows, plans) = await gl!.DeferralsAsync(f, t);
+        if (export)
+        {
+            var cols = new List<ReportExport.Col> { new("Tài khoản", FieldKind.Text), new("Tên", FieldKind.Text), new("Đầu kỳ", FieldKind.Money), new("Phát sinh tăng", FieldKind.Money), new("Đã phân bổ", FieldKind.Money), new("Cuối kỳ", FieldKind.Money) };
+            return Excel("Phan_bo_tra_truoc", "BÁO CÁO PHÂN BỔ CHI PHÍ TRẢ TRƯỚC, DOANH THU CHƯA THỰC HIỆN", new[] { Company, $"Từ ngày {f:dd/MM/yyyy} đến ngày {t:dd/MM/yyyy}" }, cols, rows.Select(r => new object?[] { r.Code, r.Name, r.Opening, r.Added, r.Allocated, r.Closing }), null);
+        }
+        ViewBag.From = f; ViewBag.To = t; ViewBag.Plans = plans;
+        return View(rows);
+    }
+
     // ------------------------------------------------------------------ Tổng hợp nhập – xuất – tồn
     public async Task<IActionResult> StockSummary(DateTime? from, DateTime? to, int? warehouseId, ItemType? type, string? q, bool export = false)
     {

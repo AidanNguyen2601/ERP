@@ -102,6 +102,14 @@ public class CashController : ErpControllerBase
         return View(rows);
     }
 
+    /// <summary>Sổ tiền gửi ngân hàng không kỳ hạn: số dư đầu kỳ, thu, chi, số dư cuối kỳ từng tài khoản ngân hàng</summary>
+    public async Task<IActionResult> Deposits(DateTime? from, DateTime? to, [FromServices] GlReportsService gl)
+    {
+        var (f, t) = Range(from, to);
+        ViewBag.From = f; ViewBag.To = t;
+        return View(await gl.DepositsAsync(f, t));
+    }
+
     /// <summary>Báo cáo dòng tiền thực tế theo tháng + dự báo 8 tuần tới từ công nợ đến hạn</summary>
     public async Task<IActionResult> Flow(int months = 4)
     {
