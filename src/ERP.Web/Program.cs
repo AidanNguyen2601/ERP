@@ -46,6 +46,7 @@ if (!string.IsNullOrWhiteSpace(keysPath))
 
 // ---------- Services ----------
 builder.Services.Configure<ERP.Web.Services.ErpSettings>(builder.Configuration.GetSection("Erp"));
+builder.Services.AddSingleton<Microsoft.Extensions.Options.IOptions<ERP.Web.Services.ErpSettings>, ERP.Web.Services.CompanyAwareOptions>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ERP.Web.Services.CurrentUser>();
 builder.Services.AddScoped<ERP.Web.Services.AccountingService>();

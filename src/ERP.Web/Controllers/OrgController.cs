@@ -34,6 +34,7 @@ public class OrgController : ErpControllerBase
         if (c.Id == 0) Db.Companies.Add(c);
         if (c.IsParent) foreach (var o in await Db.Companies.Where(x => x.Id != c.Id && x.IsParent).ToListAsync()) o.IsParent = false;
         await Db.SaveChangesAsync();
+        ERP.Web.Services.CompanyAwareOptions.Invalidate();
         Success($"Đã lưu công ty {c.Code}.");
         return RedirectToAction(nameof(Index));
     }
