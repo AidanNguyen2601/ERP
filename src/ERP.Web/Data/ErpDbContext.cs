@@ -263,6 +263,10 @@ public class ErpDbContext : DbContext
     public DbSet<ToolItem> ToolItems => Set<ToolItem>();
     public DbSet<ToolAllocationRun> ToolAllocationRuns => Set<ToolAllocationRun>();
     public DbSet<ToolAllocationLine> ToolAllocationLines => Set<ToolAllocationLine>();
+    public DbSet<CreditContract> CreditContracts => Set<CreditContract>();
+    public DbSet<FinanceFile> FinanceFiles => Set<FinanceFile>();
+    public DbSet<FinanceTransaction> FinanceTransactions => Set<FinanceTransaction>();
+    public DbSet<CashForecastItem> CashForecastItems => Set<CashForecastItem>();
     public DbSet<AssetCount> AssetCounts => Set<AssetCount>();
     public DbSet<AssetCountLine> AssetCountLines => Set<AssetCountLine>();
     public DbSet<RecurringJournal> RecurringJournals => Set<RecurringJournal>();
@@ -482,6 +486,10 @@ public class ErpDbContext : DbContext
         modelBuilder.Entity<AssetCount>().HasIndex(x => x.Number).IsUnique();
         modelBuilder.Entity<AssetCountLine>().HasIndex(x => new { x.AssetCountId, x.FixedAssetId }).IsUnique();
         modelBuilder.Entity<ToolAllocationLine>().HasIndex(x => new { x.ToolAllocationRunId, x.ToolItemId });
+        modelBuilder.Entity<CreditContract>().HasIndex(x => x.Number).IsUnique();
+        modelBuilder.Entity<FinanceFile>().HasIndex(x => x.Number).IsUnique();
+        modelBuilder.Entity<FinanceTransaction>().HasIndex(x => x.Number).IsUnique();
+        modelBuilder.Entity<FinanceTransaction>().HasIndex(x => new { x.FinanceFileId, x.Date });
         modelBuilder.Entity<DashboardRoleLayout>().HasIndex(x => x.Role).IsUnique();
         modelBuilder.Entity<PostingRule>().HasIndex(x => x.Key).IsUnique();
         modelBuilder.Entity<QcPlan>().HasIndex(x => x.Code).IsUnique();

@@ -103,6 +103,7 @@ builder.Services.AddScoped<ERP.Web.Services.PostingPreviewService>();
 builder.Services.AddScoped<ERP.Web.Services.GlReportsService>();
 builder.Services.AddScoped<ERP.Web.Services.ReceivableService>();
 builder.Services.AddScoped<ERP.Web.Services.AssetReportService>();
+builder.Services.AddScoped<ERP.Web.Services.TreasuryService>();
 builder.Services.AddScoped<ERP.Web.Services.JournalLookupService>();
 builder.Services.AddScoped<ERP.Web.Services.IntegrationService>();
 builder.Services.AddScoped<ERP.Web.Services.ActualCostService>();

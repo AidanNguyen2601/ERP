@@ -15,7 +15,7 @@
     };
     bool Num(FieldKind k) => k is FieldKind.Money or FieldKind.Number or FieldKind.Qty or FieldKind.Percent;
 }
-<partial name="_FaNav" />
+<partial name="@Model.Nav" />
 <form class="toolbar no-print" method="get">
     @if (f.HasFlag(TFilter.Range)) { <div><label class="form-label small mb-0">Từ ngày</label><input type="date" name="from" value="@q.From.Iso()" class="form-control form-control-sm" /></div><div><label class="form-label small mb-0">Đến ngày</label><input type="date" name="to" value="@q.To.Iso()" class="form-control form-control-sm" /></div> }
     @if (f.HasFlag(TFilter.At)) { <div><label class="form-label small mb-0">Tại ngày</label><input type="date" name="at" value="@q.At.Iso()" class="form-control form-control-sm" /></div> }
@@ -23,7 +23,7 @@
     @if (f.HasFlag(TFilter.Month) || f.HasFlag(TFilter.Year)) { <div><label class="form-label small mb-0">Năm</label><input type="number" name="year" min="2000" max="2100" value="@q.Year" class="form-control form-control-sm" style="width:90px" /></div> }
     @if (f.HasFlag(TFilter.Category)) { <div><label class="form-label small mb-0">Nhóm tài sản</label><select name="categoryId" class="form-select form-select-sm"><option value="">Tất cả</option>@foreach (var c in Model.Categories) { <option value="@c.Value" selected="@(q.CategoryId?.ToString() == c.Value)">@c.Text</option> }</select></div> }
     @if (f.HasFlag(TFilter.Department)) { <div><label class="form-label small mb-0">Bộ phận</label><select name="department" class="form-select form-select-sm"><option value="">Tất cả</option>@foreach (var d in Model.Departments) { <option value="@d" selected="@(q.Department == d)">@d</option> }</select></div> }
-    @foreach (var s in Model.Selects) { <div><label class="form-label small mb-0">@s.Label</label><select name="@s.Name" class="form-select form-select-sm">@if (s.Name == "type") { <option value="">Tất cả</option> }@foreach (var o in s.Options) { <option value="@o.Value" selected="@(s.Selected == o.Value)">@o.Text</option> }</select></div> }
+    @foreach (var s in Model.Selects) { <div><label class="form-label small mb-0">@s.Label</label><select name="@s.Name" class="form-select form-select-sm">@if (s.All || s.Name == "type") { <option value="">Tất cả</option> }@foreach (var o in s.Options) { <option value="@o.Value" selected="@(s.Selected == o.Value)">@o.Text</option> }</select></div> }
     <button class="btn btn-sm btn-outline-primary"><i class="bi bi-funnel"></i> Xem</button>
     <button class="btn btn-sm btn-success ms-auto" name="export" value="true"><i class="bi bi-file-earmark-excel"></i> Excel</button>
     <button type="button" class="btn btn-sm btn-light border" onclick="window.print()"><i class="bi bi-printer"></i> In</button>

@@ -1,0 +1,21 @@
+@model ERP.Web.Models.Entities.FinanceFile
+@using ERP.Web.Models.Entities
+@{ ViewData["Title"] = Model.IsLoan ? "Lập hồ sơ vay" : "Lập hồ sơ tiền gửi có kỳ hạn"; }
+<partial name="_CashNav" />
+<div class="card" style="max-width:900px"><div class="card-body">
+<form asp-action="FileSave" method="post" class="row g-3">
+    <div asp-validation-summary="All" class="text-danger small col-12"></div>
+    <input type="hidden" asp-for="Kind" />
+    <div class="col-md-4"><label class="form-label">Loại</label><input class="form-control" value="@Model.Kind.GetDisplayName()" disabled /></div>
+    @if (Model.IsLoan) { <div class="col-md-8"><label asp-for="CreditContractId" class="form-label"></label><select asp-for="CreditContractId" class="form-select" asp-items="ViewBag.Contracts"><option value="">-- Khoản vay không theo hạn mức --</option></select></div> }
+    <div class="col-md-6"><label asp-for="BankName" class="form-label"></label><input asp-for="BankName" class="form-control" /></div>
+    <div class="col-md-6"><label asp-for="Reference" class="form-label"></label><input asp-for="Reference" class="form-control" /></div>
+    <div class="col-md-3"><label asp-for="StartDate" class="form-label"></label><input asp-for="StartDate" type="date" class="form-control" /></div>
+    <div class="col-md-3"><label asp-for="MaturityDate" class="form-label"></label><input asp-for="MaturityDate" type="date" class="form-control" /></div>
+    <div class="col-md-3"><label asp-for="Principal" class="form-label"></label><input asp-for="Principal" type="number" step="1" min="1" class="form-control" /></div>
+    <div class="col-md-3"><label asp-for="InterestRate" class="form-label"></label><input asp-for="InterestRate" type="number" step="0.01" min="0" class="form-control" /></div>
+    <div class="col-md-6"><label asp-for="CashAccountId" class="form-label"></label><select asp-for="CashAccountId" class="form-select" asp-items="ViewBag.CashAccounts"><option value="">-- Chọn --</option></select></div>
+    <div class="col-md-6"><label asp-for="Note" class="form-label"></label><input asp-for="Note" class="form-control" /></div>
+    <div class="col-12 small text-muted">@(Model.IsLoan ? "Giải ngân: Nợ TK tiền / Có 3411. Trả nợ: Nợ 3411 (gốc), Nợ 635 (lãi) / Có TK tiền." : "Gửi tiền: Nợ 1281 / Có TK tiền. Rút tiền, nhận lãi: Nợ TK tiền / Có 1281 (gốc), Có 515 (lãi).")</div>
+    <div class="col-12"><button class="btn btn-primary">Lưu hồ sơ</button> <a class="btn btn-light" asp-action="Files">Hủy</a></div>
+</form></div></div>

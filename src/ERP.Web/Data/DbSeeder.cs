@@ -84,6 +84,12 @@ public static class DbSeeder
             db.Accounts.Add(new Account { Code = "3387", Name = "Doanh thu chưa thực hiện", Type = AccountType.Liability, IsPostable = true, IsActive = true });
             await db.SaveChangesAsync();
         }
+        // Tiền gửi có kỳ hạn (hồ sơ tiền gửi)
+        if (!await db.Accounts.AnyAsync(a => a.Code == "128"))
+            db.Accounts.Add(new Account { Code = "128", Name = "Đầu tư nắm giữ đến ngày đáo hạn", Type = AccountType.Asset, IsPostable = false, IsActive = true });
+        if (!await db.Accounts.AnyAsync(a => a.Code == "1281"))
+            db.Accounts.Add(new Account { Code = "1281", Name = "Tiền gửi có kỳ hạn", Type = AccountType.Asset, IsPostable = true, IsActive = true });
+        await db.SaveChangesAsync();
     }
 
     /// <summary>

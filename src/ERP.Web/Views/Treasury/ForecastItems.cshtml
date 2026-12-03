@@ -1,0 +1,34 @@
+@model List<ERP.Web.Models.Entities.CashForecastItem>
+@using ERP.Web.Models.Entities
+@{
+    ViewData["Title"] = "Khai báo dự báo dòng tiền"; bool canEdit = ViewBag.CanEdit; var f = (CashForecastItem)ViewBag.Form; var cats = (List<string>)ViewBag.Categories;
+}
+<partial name="_CashNav" />
+<div class="alert alert-info small">Báo cáo dự báo dòng tiền tự lấy công nợ phải thu / phải trả đến hạn (theo ngày dự kiến thanh toán hoặc hạn thanh toán), vay và tiền gửi đáo hạn, hồ sơ chưa giải ngân. Khai báo ở đây các khoản khác: lương, thuế, thuê nhà, đầu tư, thu khác… (có thể lặp hàng tháng).</div>
+<div class="row g-3">
+    <div class="col-xl-8"><div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0">
+        <thead><tr><th>Thu / chi</th><th>Khoản mục</th><th>Diễn giải</th><th>Ngày dự kiến</th><th>Lặp</th><th class="num">Số tiền</th><th>Áp dụng</th><th></th></tr></thead><tbody>
+        @foreach (var x in Model)
+        {
+            <tr class="@(x.IsActive ? "" : "text-muted")"><td><span class="badge @(x.Direction == ForecastDirection.In ? "bg-success" : "bg-danger")">@x.Direction.GetDisplayName()</span></td><td>@x.Category</td><td class="small">@x.Description</td><td>@x.Date.ToDate()</td><td class="small">@(x.RepeatMonths > 0 ? $"hàng tháng, thêm {x.RepeatMonths} tháng" : "một lần")</td><td class="num">@x.Amount.ToMoney()</td><td>@(x.IsActive ? "✓" : "")</td>
+                <td class="text-end text-nowrap">@if (canEdit) { <a class="btn btn-sm btn-outline-secondary py-0" asp-action="ForecastItems" asp-route-id="@x.Id">Sửa</a> <form asp-action="ForecastItemDelete" asp-route-id="@x.Id" method="post" class="d-inline" data-confirm="Xóa khoản dự báo này?"><button class="btn btn-sm btn-outline-danger py-0">Xóa</button></form> }</td></tr>
+        }
+        @if (!Model.Any()) { <tr><td colspan="8" class="text-center text-muted py-4">Chưa khai báo khoản dự báo nào.</td></tr> }
+        </tbody></table></div></div>
+        <div class="mt-2"><a class="btn btn-sm btn-outline-primary" asp-action="Forecast"><i class="bi bi-graph-up"></i> Xem báo cáo dự báo dòng tiền</a></div></div>
+    @if (canEdit)
+    {
+        <div class="col-xl-4"><div class="card"><div class="card-header">@(f.Id == 0 ? "Thêm khoản dự báo" : "Sửa khoản dự báo")</div><div class="card-body">
+            <form asp-action="ForecastItemSave" method="post" class="row g-2"><input type="hidden" name="Id" value="@f.Id" />
+                <div class="col-5"><label class="form-label small mb-0">Thu / chi</label><select name="Direction" class="form-select form-select-sm"><option value="In" selected="@(f.Direction == ForecastDirection.In)">Thu</option><option value="Out" selected="@(f.Direction == ForecastDirection.Out)">Chi</option></select></div>
+                <div class="col-7"><label class="form-label small mb-0">Khoản mục</label><input name="Category" value="@f.Category" list="fcats" class="form-control form-control-sm" placeholder="VD: Lương, Thuế, Thuê văn phòng" required /></div>
+                <datalist id="fcats">@foreach (var c in cats.Union(new[] { "Lương và bảo hiểm", "Thuế phải nộp", "Thuê văn phòng / nhà xưởng", "Đầu tư tài sản", "Thu khác", "Chi khác" })) { <option value="@c"></option> }</datalist>
+                <div class="col-12"><label class="form-label small mb-0">Diễn giải</label><input name="Description" value="@f.Description" class="form-control form-control-sm" required /></div>
+                <div class="col-6"><label class="form-label small mb-0">Ngày dự kiến</label><input type="date" name="Date" value="@f.Date.Iso()" class="form-control form-control-sm" /></div>
+                <div class="col-6"><label class="form-label small mb-0">Số tiền</label><input type="number" name="Amount" value="@(f.Amount == 0 ? "" : f.Amount.Raw())" min="1" step="1" class="form-control form-control-sm" required /></div>
+                <div class="col-6"><label class="form-label small mb-0">Lặp hàng tháng thêm</label><input type="number" name="RepeatMonths" value="@f.RepeatMonths" min="0" max="60" class="form-control form-control-sm" /></div>
+                <div class="col-6 d-flex align-items-end"><div class="form-check"><input type="checkbox" name="IsActive" value="true" class="form-check-input" id="fcActive" @(f.IsActive ? "checked" : "") /><input type="hidden" name="IsActive" value="false" /><label class="form-check-label" for="fcActive">Đang áp dụng</label></div></div>
+                <div class="col-12 d-flex gap-2"><button class="btn btn-sm btn-primary">Lưu</button>@if (f.Id != 0) { <a class="btn btn-sm btn-light" asp-action="ForecastItems">Thêm mới</a> }</div>
+            </form></div></div></div>
+    }
+</div>

@@ -18,8 +18,15 @@ public class CashController : ErpControllerBase
     private readonly ReportService _rpt;
     public CashController(ErpDbContext db, CashService cash, AccountingService acc, ReportService rpt) : base(db) { _cash = cash; _acc = acc; _rpt = rpt; }
 
-    public async Task<IActionResult> Index(DateTime? from, DateTime? to, CashVoucherType? type, int? cashAccountId, string? q, int page = 1)
+    public async Task<IActionResult> Index(DateTime? from, DateTime? to, CashVoucherType? type, int? cashAccountId, string? q, CashAccountType? accountType, int page = 1)
     {
+        ViewBag.AccountType = accountType;
+        ViewBag.PageTitle = (type, accountType) switch
+        {
+            (CashVoucherType.Receipt, CashAccountType.Cash) => "Phiếu thu", (CashVoucherType.Payment, CashAccountType.Cash) => "Phiếu chi",
+            (CashVoucherType.Receipt, CashAccountType.Bank) => "Giấy báo có", (CashVoucherType.Payment, CashAccountType.Bank) => "Giấy báo nợ",
+            _ => "Quỹ & tài khoản ngân hàng"
+        };
         var (f, t) = Range(from, to);
         var accounts = await Db.CashAccounts.Include(c => c.Account).OrderBy(c => c.Code).ToListAsync();
         var balances = new Dictionary<int, decimal>();
@@ -27,6 +34,7 @@ public class CashController : ErpControllerBase
         var vq = Db.CashVouchers.Include(v => v.CashAccount).Include(v => v.ToCashAccount).Include(v => v.Partner).Where(v => v.Date >= f && v.Date <= t);
         if (type.HasValue) vq = vq.Where(v => v.Type == type);
         if (cashAccountId.HasValue) vq = vq.Where(v => v.CashAccountId == cashAccountId || v.ToCashAccountId == cashAccountId);
+        if (accountType.HasValue) vq = vq.Where(v => v.CashAccount!.Type == accountType);
         if (!string.IsNullOrWhiteSpace(q)) vq = vq.Where(v => v.Number.Contains(q) || v.Description.Contains(q));
         ViewBag.Accounts = accounts; ViewBag.Balances = balances; ViewBag.From = f; ViewBag.To = t; ViewBag.Type = type; ViewBag.CashAccountId = cashAccountId; ViewBag.Q = q;
         ViewBag.CashSelect = await CashAccountsAsync(cashAccountId);
@@ -36,14 +44,17 @@ public class CashController : ErpControllerBase
     }
 
     [Authorize(Roles = AppRoles.Accounting)]
-    public async Task<IActionResult> Create(CashVoucherType type = CashVoucherType.Receipt, int? partnerId = null, int? invoiceId = null, bool advance = false, int? salesOrderId = null)
+    public async Task<IActionResult> Create(CashVoucherType type = CashVoucherType.Receipt, int? partnerId = null, int? invoiceId = null, bool advance = false, int? salesOrderId = null, CashAccountType? accountType = null)
     {
+        var defaultAccount = accountType != null
+            ? (await Db.CashAccounts.Where(c => c.Type == accountType && c.IsActive).OrderBy(c => c.Id).FirstOrDefaultAsync())?.Id
+            : (await Db.CashAccounts.Where(c => c.Type == CashAccountType.Bank).OrderBy(c => c.Id).FirstOrDefaultAsync())?.Id;
         var f = new CashVoucherForm
         {
             Type = type, PartnerId = partnerId, InvoiceId = invoiceId, Advance = (advance || salesOrderId != null) && type == CashVoucherType.Receipt, Description = advance && type == CashVoucherType.Receipt ? "Khách hàng trả trước" : "",
             SalesOrderId = type == CashVoucherType.Receipt ? salesOrderId : null,
             Purpose = type == CashVoucherType.Receipt ? CashPurpose.CustomerReceipt : type == CashVoucherType.Payment ? CashPurpose.VendorPayment : CashPurpose.Internal,
-            CashAccountId = (await Db.CashAccounts.Where(c => c.Type == CashAccountType.Bank).OrderBy(c => c.Id).FirstOrDefaultAsync())?.Id
+            CashAccountId = defaultAccount
         };
         if (invoiceId.HasValue && await Db.Invoices.Include(i => i.Partner).FirstOrDefaultAsync(i => i.Id == invoiceId) is { } inv)
         {
@@ -105,6 +116,16 @@ public class CashController : ErpControllerBase
         var (opening, rows) = await _rpt.LedgerAsync(ca.Account!.Code, f, t);
         ViewBag.CashAccount = ca; ViewBag.From = f; ViewBag.To = t; ViewBag.Opening = opening;
         return View(rows);
+    }
+
+    /// <summary>Báo cáo sổ quỹ tiền mặt: một quỹ thì mở thẳng sổ quỹ, nhiều quỹ thì chọn quỹ</summary>
+    public async Task<IActionResult> CashBook(DateTime? from, DateTime? to)
+    {
+        var funds = await Db.CashAccounts.Include(c => c.Account).Where(c => c.Type == CashAccountType.Cash).OrderBy(c => c.Code).ToListAsync();
+        if (funds.Count == 1) return RedirectToAction(nameof(Book), new { id = funds[0].Id, from = from?.ToString("yyyy-MM-dd"), to = to?.ToString("yyyy-MM-dd") });
+        var bal = new Dictionary<int, decimal>(); foreach (var a in funds) bal[a.Id] = await _cash.BalanceAsync(a);
+        ViewBag.Balances = bal;
+        return View(funds);
     }
 
     /// <summary>Sổ tiền gửi ngân hàng không kỳ hạn: số dư đầu kỳ, thu, chi, số dư cuối kỳ từng tài khoản ngân hàng</summary>

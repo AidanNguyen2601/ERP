@@ -107,12 +107,27 @@ public static class Menu
             new() { Key = "fa-overview", Title = "Báo cáo tổng hợp tài sản cố định", Icon = "bi-bar-chart", Controller = "AssetReports", Action = "Overview", Visible = Fin, Active = m => m.Is("AssetReports", "Overview") },
             new() { Key = "fa-permissions", Title = "Phân quyền chức năng", Icon = "bi-question-lg", Controller = "Org", Action = "Permissions", Visible = u => u.InAny(AppRoles.Admin + "," + AppRoles.Director), Active = m => m.Is("Org", "Permissions") && false },
         }},
-        new() { Key = "money", Title = "Tài sản · Dòng tiền", Icon = "bi-bank", Tint = "#fefce8", Items = new MenuItem[]
+        new() { Key = "money", Title = "Quản lý dòng tiền", Icon = "bi-bank", Tint = "#fefce8", Items = new MenuItem[]
         {
-            new() { Key = "cash", Title = "Quỹ & ngân hàng", Icon = "bi-wallet2", Controller = "Cash", Visible = Fin, Active = m => m.Is("Cash") && m.Action != "Flow" && m.Action != "Deposits" },
+            new() { Key = "cash", Title = "Quỹ & ngân hàng", Icon = "bi-wallet2", Controller = "Cash", Visible = Fin, Active = m => m.Is("Cash", "Index") && m.Q("accountType") == "" || m.Is("Cash") && m.Action is "Create" or "Save" or "Details" or "Book" },
+            new() { Key = "cash-receipt", Title = "Phiếu thu", Icon = "bi-receipt", Controller = "Cash", Route = new { type = "Receipt", accountType = "Cash" }, Visible = Fin, Active = m => m.Is("Cash", "Index") && m.QIs("type", "Receipt") && m.QIs("accountType", "Cash") },
+            new() { Key = "cash-payment", Title = "Phiếu chi", Icon = "bi-cash", Controller = "Cash", Route = new { type = "Payment", accountType = "Cash" }, Visible = Fin, Active = m => m.Is("Cash", "Index") && m.QIs("type", "Payment") && m.QIs("accountType", "Cash") },
+            new() { Key = "bank-debit", Title = "Giấy báo nợ", Icon = "bi-list-ul", Controller = "Cash", Route = new { type = "Payment", accountType = "Bank" }, Visible = Fin, Active = m => m.Is("Cash", "Index") && m.QIs("type", "Payment") && m.QIs("accountType", "Bank") },
+            new() { Key = "bank-credit", Title = "Giấy báo có", Icon = "bi-list-ul", Controller = "Cash", Route = new { type = "Receipt", accountType = "Bank" }, Visible = Fin, Active = m => m.Is("Cash", "Index") && m.QIs("type", "Receipt") && m.QIs("accountType", "Bank") },
+            new() { Key = "bank-recon", Title = "Sao kê ngân hàng", Icon = "bi-bank2", Controller = "Bank", Visible = Fin, Active = m => m.Is("Bank") },
+            new() { Key = "credit-contracts", Title = "Hợp đồng tín dụng", Icon = "bi-file-earmark-text", Controller = "Treasury", Action = "Contracts", Visible = Fin, Active = m => m.Is("Treasury", "Contracts") },
+            new() { Key = "fin-files", Title = "Hồ sơ vay/tiền gửi", Icon = "bi-safe", Controller = "Treasury", Action = "Files", Visible = Fin, Active = m => m.Is("Treasury") && m.Action is "Files" or "FileCreate" or "FileSave" or "FileDetails" },
+            new() { Key = "fin-tx", Title = "Giao dịch vay/tiền gửi", Icon = "bi-safe", Controller = "Treasury", Action = "Transactions", Visible = Fin, Active = m => m.Is("Treasury", "Transactions") },
+            new() { Key = "fin-pay", Title = "Thanh toán vay/tiền gửi", Icon = "bi-safe", Controller = "Treasury", Action = "Payments", Visible = Fin, Active = m => m.Is("Treasury", "Payments") },
+            new() { Key = "forecast-items", Title = "Khai báo dự báo dòng tiền", Icon = "bi-currency-dollar", Controller = "Treasury", Action = "ForecastItems", Visible = Fin, Active = m => m.Is("Treasury", "ForecastItems") },
+            new() { Key = "forecast", Title = "Báo cáo dự báo dòng tiền", Icon = "bi-graph-up", Controller = "Treasury", Action = "Forecast", Visible = Fin, Active = m => m.Is("Treasury", "Forecast") },
+            new() { Key = "cash-book", Title = "Báo cáo sổ quỹ tiền mặt", Icon = "bi-journal-text", Controller = "Cash", Action = "CashBook", Visible = Fin, Active = m => m.Is("Cash", "CashBook") },
             new() { Key = "deposits", Title = "Sổ tiền gửi không kỳ hạn", Icon = "bi-bank", Controller = "Cash", Action = "Deposits", Visible = Fin, Active = m => m.Is("Cash", "Deposits") },
+            new() { Key = "fin-summary", Title = "Báo cáo tổng hợp hồ sơ vay/tiền gửi", Icon = "bi-table", Controller = "Treasury", Action = "FileSummary", Visible = Fin, Active = m => m.Is("Treasury", "FileSummary") },
+            new() { Key = "fin-txreport", Title = "Báo cáo giao dịch vay/tiền gửi", Icon = "bi-table", Controller = "Treasury", Action = "TxReport", Visible = Fin, Active = m => m.Is("Treasury", "TxReport") },
+            new() { Key = "fin-paydetail", Title = "Báo cáo chi tiết thanh toán vay/tiền gửi", Icon = "bi-table", Controller = "Treasury", Action = "PaymentDetail", Visible = Fin, Active = m => m.Is("Treasury", "PaymentDetail") },
+            new() { Key = "cash-control", Title = "Báo cáo kiểm soát dòng tiền", Icon = "bi-sliders", Controller = "Treasury", Action = "Control", Visible = Fin, Active = m => m.Is("Treasury", "Control") },
             new() { Key = "cashflow", Title = "Báo cáo dòng tiền", Icon = "bi-cash-stack", Controller = "Cash", Action = "Flow", Visible = Fin, Active = m => m.Is("Cash", "Flow") },
-            new() { Key = "bank-recon", Title = "Đối chiếu sao kê ngân hàng", Icon = "bi-bank2", Controller = "Bank", Visible = Fin, Active = m => m.Is("Bank") },
         }},
         new() { Key = "invoices", Title = "Hóa đơn", Icon = "bi-receipt", Tint = "#fdf2f8", Items = new MenuItem[]
         {

@@ -7805,3 +7805,119 @@ Rút đề nghị	Withdraw proposal
 Không có dữ liệu trong kỳ đã chọn.	No data for the selected period.
 Người lập thẻ	Prepared by
 Người kiểm kê	Counted by
+Quản lý dòng tiền	Cash management
+Giấy báo nợ	Bank debit advice
+Giấy báo có	Bank credit advice
+Sao kê ngân hàng	Bank statement
+Hợp đồng tín dụng	Credit contract
+Hồ sơ vay/tiền gửi	Loan / deposit files
+Giao dịch vay/tiền gửi	Loan / deposit transactions
+Thanh toán vay/tiền gửi	Loan / deposit payments
+Khai báo dự báo dòng tiền	Cash forecast inputs
+Báo cáo dự báo dòng tiền	Cash flow forecast report
+Báo cáo sổ quỹ tiền mặt	Cash book report
+Báo cáo tổng hợp hồ sơ vay/tiền gửi	Loan / deposit file summary
+Báo cáo giao dịch vay/tiền gửi	Loan / deposit transaction report
+Báo cáo chi tiết thanh toán vay/tiền gửi	Loan / deposit payment detail report
+Báo cáo kiểm soát dòng tiền	Cash flow control report
+Hồ sơ vay / tiền gửi	Loan / deposit files
+Giao dịch vay / tiền gửi	Loan / deposit transactions
+Thanh toán vay / tiền gửi	Loan / deposit payments
+Khai báo dự báo	Forecast inputs
+Dự báo dòng tiền	Cash flow forecast
+Sổ quỹ tiền mặt	Cash book
+Tổng hợp vay / tiền gửi	Loan / deposit summary
+BC giao dịch vay / gửi	Loan / deposit transactions report
+BC thanh toán vay / gửi	Loan / deposit payments report
+Kiểm soát dòng tiền	Cash flow control
+Dòng tiền thực tế	Actual cash flow
+Lãi suất	Interest rate
+Dư nợ	Outstanding debt
+Còn được vay	Available to borrow
+Thêm hợp đồng tín dụng	Add credit contract
+Hạn mức tín dụng	Credit limit
+Lãi suất %/năm	Interest rate %/year
+Mục đích vay	Loan purpose
+Tài sản bảo đảm	Collateral
+Chưa có hợp đồng tín dụng.	No credit contracts yet.
+Khoản vay	Loan
+Tiền gửi có kỳ hạn	Term deposit
+Số hồ sơ	File no.
+Số khế ước / sổ	Loan agreement / passbook no.
+Đáo hạn	Maturity
+Dư nợ / số dư	Outstanding / balance
+Chưa có hồ sơ vay / tiền gửi.	No loan / deposit files yet.
+Hồ sơ vay	Loan file
+Hồ sơ tiền gửi	Deposit file
+Lập hồ sơ vay	Create loan file
+Lập hồ sơ tiền gửi có kỳ hạn	Create term deposit file
+Lưu hồ sơ	Save file
+Giao dịch của hồ sơ	File transactions
+Giải ngân	Disbursement
+Gửi tiền	Deposit funds
+Ghi sổ giải ngân	Post disbursement
+Ghi sổ gửi tiền	Post deposit
+Trả nợ gốc / lãi	Repay principal / interest
+Rút tiền / nhận lãi	Withdraw / receive interest
+Chưa có giao dịch.	No transactions yet.
+Hồ sơ	File
+Gốc	Principal
+Lãi	Interest
+Không có giao dịch trong kỳ.	No transactions in the period.
+Đã tất toán / hết hạn	Settled / expired
+Chưa giải ngân / chưa gửi	Not yet disbursed / deposited
+Đã tất toán	Settled
+Giải ngân / gửi tiền	Disbursement / deposit
+Thanh toán gốc, lãi / tất toán	Principal & interest payment / settlement
+Ngày dự kiến	Expected date
+Lặp	Repeat
+Chưa khai báo khoản dự báo nào.	No forecast items declared.
+Thêm khoản dự báo	Add forecast item
+Xem báo cáo dự báo dòng tiền	View cash flow forecast report
+BÁO CÁO DỰ BÁO DÒNG TIỀN	CASH FLOW FORECAST REPORT
+BÁO CÁO KIỂM SOÁT DÒNG TIỀN	CASH FLOW CONTROL REPORT
+BÁO CÁO TỔNG HỢP HỒ SƠ VAY / TIỀN GỬI	LOAN / DEPOSIT FILE SUMMARY REPORT
+BÁO CÁO GIAO DỊCH VAY / TIỀN GỬI	LOAN / DEPOSIT TRANSACTION REPORT
+BÁO CÁO CHI TIẾT THANH TOÁN VAY / TIỀN GỬI	LOAN / DEPOSIT PAYMENT DETAIL REPORT
+Kỳ dự báo	Forecast period
+Số kỳ	Number of periods
+Theo tuần	By week
+Số dư tiền đầu kỳ	Opening cash balance
+I. DÒNG TIỀN VÀO	I. CASH INFLOWS
+II. DÒNG TIỀN RA	II. CASH OUTFLOWS
+Cộng tiền vào	Total inflows
+Cộng tiền ra	Total outflows
+Dòng tiền thuần trong kỳ	Net cash flow in period
+Số dư tiền cuối kỳ	Closing cash balance
+Trả gốc vay đến hạn	Loan principal due
+Trả lãi vay (dự tính)	Loan interest (estimated)
+Tiền gửi đáo hạn	Deposit maturity
+Lãi tiền gửi (dự tính)	Deposit interest (estimated)
+Giải ngân khoản vay	Loan disbursement
+Gửi tiền có kỳ hạn	Term deposit placement
+Kế hoạch thu	Planned receipts
+Thực thu	Actual receipts
+Chênh lệch thu	Receipts variance
+% thực hiện thu	% receipts achieved
+Kế hoạch chi	Planned payments
+Thực chi	Actual payments
+Chênh lệch chi	Payments variance
+% thực hiện chi	% payments achieved
+Dòng tiền thuần KH	Planned net cash flow
+Dòng tiền thuần TT	Actual net cash flow
+KHOẢN VAY	LOANS
+TIỀN GỬI CÓ KỲ HẠN	TERM DEPOSITS
+Số tiền hồ sơ	File amount
+Đã giải ngân / gửi	Disbursed / deposited
+Đã trả / rút gốc	Principal repaid / withdrawn
+Lãi đã trả / nhận	Interest paid / received
+Lãi dự tính đến ngày	Estimated interest to date
+Dư nợ / số dư trước	Balance before
+Dư nợ / số dư sau	Balance after
+Chọn quỹ tiền mặt để xem sổ quỹ	Choose a cash fund to view its cash book
+Chưa khai báo quỹ tiền mặt.	No cash funds declared.
+Loại quỹ	Fund type
++ Giấy báo có	+ Bank credit advice
++ Giấy báo nợ	+ Bank debit advice
+GIẤY BÁO CÓ	BANK CREDIT ADVICE
+GIẤY BÁO NỢ	BANK DEBIT ADVICE

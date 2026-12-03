@@ -10,12 +10,14 @@ namespace ERP.Web.Services;
 public enum TFilter { None = 0, Range = 1, Month = 2, Year = 4, At = 8, Category = 16, Department = 32 }
 
 public record TCol(string Header, FieldKind Kind);
-public record FilterSelect(string Name, string Label, List<(string Value, string Text)> Options, string? Selected);
+public record FilterSelect(string Name, string Label, List<(string Value, string Text)> Options, string? Selected, bool All = false);
 
 /// <summary>Bảng báo cáo dùng chung cho các báo cáo tài sản: cột, dòng, dòng tổng, bộ lọc, liên kết từng dòng</summary>
 public class ReportTable
 {
     public string Action { get; set; } = "";
+    /// <summary>Thanh điều hướng của phân hệ hiển thị trên báo cáo</summary>
+    public string Nav { get; set; } = "_FaNav";
     public string Title { get; set; } = "";
     public List<string> Sub { get; set; } = new();
     public List<TCol> Cols { get; set; } = new();
@@ -204,7 +206,7 @@ public class AssetReportService
         {
             var open = d.AccumAt(a, before); var dep = d.DepIn(a, q.From, q.To); var close = open + dep; var gone = a.Status == AssetStatus.Disposed && a.DisposalDate != null && a.DisposalDate.Value.Date <= q.To;
             c += a.OriginalCost; o += open; dp += dep; e += close;
-            t.Add(new object?[] { a.Code, a.Name, a.Category?.Name, a.Department, a.SerialNo, a.AcquisitionDate, a.DepreciationStartDate, a.OriginalCost, Math.Round(1200m / Math.Max(1, a.UsefulLifeMonths), 2) / 100m, open, dep, close, a.OriginalCost - close, gone ? $"Thanh lý {a.DisposalDate:dd/MM/yyyy}" : "" }, AssetUrl(a.Id));
+            t.Add(new object?[] { a.Code, a.Name, a.Category?.Name, a.Department, a.SerialNo, a.AcquisitionDate, a.DepreciationStartDate, a.OriginalCost, Math.Round(1200m / Math.Max(1, a.UsefulLifeMonths), 2), open, dep, close, a.OriginalCost - close, gone ? $"Thanh lý {a.DisposalDate:dd/MM/yyyy}" : "" }, AssetUrl(a.Id));
         }
         t.Totals = new object?[] { "Tổng cộng", null, null, null, null, null, null, c, null, o, dp, e, c - e, null };
         return t;
