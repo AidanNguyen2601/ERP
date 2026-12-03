@@ -182,15 +182,14 @@ body.menu-collapsed .nav-sec.flying .nav-item.active::before { display: none; }
 .sidebar-backdrop { display: none; }
 
 /* ===================================================================== MENU NGANG (trên / dưới) */
-.hnav { display: flex; align-items: center; gap: 8px; padding: 0 12px; background: var(--sidebar-bg); color: var(--sidebar-fg); min-height: 48px; z-index: 1030; }
+.hnav { display: flex; align-items: center; gap: 8px; padding: 4px 12px; background: var(--sidebar-bg); color: var(--sidebar-fg); min-height: 48px; z-index: 1030; }
 .hnav-top { position: sticky; top: 0; border-bottom: 1px solid var(--sidebar-border); }
 .hnav-bottom { position: sticky; bottom: 0; border-top: 1px solid var(--sidebar-border); }
 .hbrand { font-weight: 700; font-size: 1.15rem; color: var(--sidebar-brand); text-decoration: none; white-space: nowrap; margin-right: 8px; }
 .hbrand i { color: var(--accent); }
 body.sidebar-accent .hbrand i { color: #fff; }
 .hbrand span { font-weight: 300; opacity: .75; }
-.hnav-scroll { display: flex; align-items: center; gap: 2px; overflow-x: auto; scrollbar-width: none; flex: 1; }
-.hnav-scroll::-webkit-scrollbar { display: none; }
+.hnav-scroll { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 2px; flex: 1; min-width: 0; }
 .hlink { display: inline-flex; align-items: center; gap: 6px; padding: 7px 11px; border-radius: 8px; border: none; background: none; color: var(--sidebar-fg); font-size: .9rem; text-decoration: none; white-space: nowrap; }
 .hlink:hover, .show > .hlink, .hlink.show { background: var(--sidebar-hover); color: var(--sidebar-active-fg); }
 .hlink.active { background: var(--sidebar-active-bg); color: var(--sidebar-active-fg); font-weight: 600; }
