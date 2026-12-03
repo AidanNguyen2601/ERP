@@ -1,0 +1,29 @@
+@{
+    ViewData["Title"] = "Khai báo bút toán đánh giá tỷ giá";
+    var gain = (ERP.Web.Models.Entities.Account)ViewBag.Gain; var loss = (ERP.Web.Models.Entities.Account)ViewBag.Loss; var ar = (ERP.Web.Models.Entities.Account)ViewBag.Receivable; var ap = (ERP.Web.Models.Entities.Account)ViewBag.Payable;
+    var cashAccs = (List<ERP.Web.Models.Entities.CashAccount>)ViewBag.CashAccounts; var rates = (List<ERP.Web.Models.Entities.ExchangeRate>)ViewBag.Rates; bool canEdit = ViewBag.CanEdit;
+}
+<div class="subnav"><a asp-action="Index">Danh sách đánh giá tỷ giá</a><a class="active" asp-action="Template">Khai báo bút toán</a><a asp-controller="Settings" asp-action="Currencies">Tiền tệ & tỷ giá</a></div>
+<div class="alert alert-info small">Bút toán đánh giá lại cuối kỳ được sinh theo mẫu dưới đây. Tài khoản lãi / lỗ chênh lệch tỷ giá, phải thu, phải trả lấy từ <b>Cấu hình bút toán</b> (có thể đặt riêng theo chi nhánh); tài khoản tiền ngoại tệ lấy từ danh mục quỹ / ngân hàng.
+    @if (canEdit) { <a asp-controller="PostingRules" asp-action="Index" asp-route-module="Tiền tệ" class="ms-1">Sửa cấu hình tài khoản →</a> }</div>
+<div class="row g-3">
+    <div class="col-lg-7"><div class="card"><div class="card-header">Mẫu định khoản</div><div class="card-body p-0"><table class="table table-sm mb-0 align-middle" data-grid="off">
+        <thead><tr><th>Khoản mục đánh giá lại</th><th>Khi tăng giá trị (tỷ giá tăng)</th><th>Khi giảm giá trị</th></tr></thead><tbody>
+        <tr><td>Phải thu khách hàng ngoại tệ<div class="small text-muted">TK @ar.Code – @ar.Name</div></td><td class="small">Nợ @ar.Code / Có <b>@gain.Code</b> (lãi)</td><td class="small">Nợ <b>@loss.Code</b> (lỗ) / Có @ar.Code</td></tr>
+        <tr><td>Tiền ngoại tệ (tiền mặt, tiền gửi)<div class="small text-muted">Theo từng tài khoản quỹ / ngân hàng ngoại tệ</div></td><td class="small">Nợ TK tiền / Có <b>@gain.Code</b> (lãi)</td><td class="small">Nợ <b>@loss.Code</b> (lỗ) / Có TK tiền</td></tr>
+        <tr><td>Phải trả nhà cung cấp ngoại tệ<div class="small text-muted">TK @ap.Code – @ap.Name</div></td><td class="small">Nợ <b>@loss.Code</b> (lỗ) / Có @ap.Code</td><td class="small">Nợ @ap.Code / Có <b>@gain.Code</b> (lãi)</td></tr>
+        </tbody></table></div><div class="card-footer small text-muted">Hệ thống ghi bút toán đánh giá lại tại ngày chọn và tự lập bút toán đảo vào ngày đầu kỳ sau (nếu kỳ đó còn mở).</div></div></div>
+    <div class="col-lg-5">
+        <div class="card mb-3"><div class="card-header">Tài khoản đang áp dụng</div><div class="card-body small">
+            <div class="d-flex justify-content-between"><span>Lãi chênh lệch tỷ giá</span><b>@gain.Code – @gain.Name</b></div>
+            <div class="d-flex justify-content-between"><span>Lỗ chênh lệch tỷ giá</span><b>@loss.Code – @loss.Name</b></div>
+            <div class="d-flex justify-content-between"><span>Phải thu khách hàng</span><b>@ar.Code</b></div>
+            <div class="d-flex justify-content-between"><span>Phải trả nhà cung cấp</span><b>@ap.Code</b></div></div></div>
+        <div class="card mb-3"><div class="card-header">Quỹ / tài khoản ngoại tệ</div><div class="card-body small">
+            @foreach (var c in cashAccs) { <div class="d-flex justify-content-between"><span>@c.Code – @c.Name <span class="badge bg-light text-dark border">@c.CurrencyCode</span></span><b>@c.Account?.Code</b></div> }
+            @if (!cashAccs.Any()) { <span class="text-muted">Chưa có quỹ / tài khoản ngoại tệ nào.</span> }</div></div>
+        <div class="card"><div class="card-header">Tỷ giá gần nhất</div><div class="card-body small">
+            @foreach (var r in rates) { <div class="d-flex justify-content-between"><span>@r.Date.ToString("dd/MM/yyyy") · @r.CurrencyCode</span><b>@r.Rate.ToString("N2")</b></div> }
+            @if (!rates.Any()) { <span class="text-muted">Chưa nhập tỷ giá.</span> }</div></div>
+    </div>
+</div>

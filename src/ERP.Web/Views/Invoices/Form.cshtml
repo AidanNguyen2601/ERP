@@ -1,13 +1,13 @@
 @model InvoiceForm
 @{
     var sales = Model.Direction == InvoiceDirection.Sales;
-    ViewData["Title"] = Model.Id == 0 ? (sales ? "Lập hóa đơn bán dịch vụ" : "Ghi nhận hóa đơn mua dịch vụ / chi phí") : $"Sửa hóa đơn {Model.Number}";
+    ViewData["Title"] = Model.Id == 0 ? (Model.TradeType == InvoiceTrade.Import ? "Ghi nhận hóa đơn nhập khẩu" : Model.TradeType == InvoiceTrade.Export ? "Lập hóa đơn xuất khẩu" : sales ? "Lập hóa đơn bán dịch vụ" : "Ghi nhận hóa đơn mua dịch vụ / chi phí") : $"Sửa hóa đơn {Model.Number}";
     var editable = (bool)ViewBag.EditableLines;
     var opts = (LineEditorOptions)ViewBag.LineOptions;
     opts.PriceLabel = "Đơn giá chưa thuế";
 }
 <form asp-action="Save" method="post">
-<input type="hidden" asp-for="Id" /><input type="hidden" asp-for="Direction" />
+<input type="hidden" asp-for="Id" /><input type="hidden" asp-for="Direction" /><input type="hidden" asp-for="TradeType" />
 <div class="card mb-3"><div class="card-body">
     <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 empty-hide"></div>
     <div class="row g-3">
@@ -24,6 +24,14 @@
             else { <input asp-for="CurrencyCode" class="form-control" readonly /> }</div>
         <div class="col-md-2" style="@(Model.CurrencyCode == "VND" ? "display:none" : "")"><label asp-for="ExchangeRate" class="form-label"></label><input asp-for="ExchangeRate" id="fxRate" type="number" step="0.01" class="form-control" readonly="@(!editable)" /><div class="form-text">0 = lấy tỷ giá ngày hóa đơn</div></div>
         <div class="col-md-5"><label asp-for="ContractId" class="form-label"></label><select asp-for="ContractId" class="form-select" asp-items="ViewBag.Contracts"><option value="">-- Không theo hợp đồng --</option></select></div>
+        @if (Model.TradeType != InvoiceTrade.Domestic)
+        {
+            <div class="col-12"><div class="fw-semibold small text-muted">Thông tin @(Model.TradeType == InvoiceTrade.Import ? "nhập khẩu" : "xuất khẩu")</div></div>
+            <div class="col-md-3"><label asp-for="CustomsDeclarationNo" class="form-label"></label><input asp-for="CustomsDeclarationNo" class="form-control" /><span asp-validation-for="CustomsDeclarationNo" class="text-danger small"></span></div>
+            <div class="col-md-3"><label asp-for="CustomsDate" class="form-label"></label><input asp-for="CustomsDate" type="date" class="form-control" /></div>
+            <div class="col-md-3"><label asp-for="TradeCountry" class="form-label">@(Model.TradeType == InvoiceTrade.Import ? "Nước xuất xứ" : "Nước nhập khẩu")</label><input asp-for="TradeCountry" class="form-control" /></div>
+            <div class="col-md-3"><label asp-for="Incoterms" class="form-label"></label><input asp-for="Incoterms" class="form-control" list="incoterms" placeholder="FOB, CIF, EXW…" /><datalist id="incoterms"><option value="EXW"></option><option value="FCA"></option><option value="FOB"></option><option value="CFR"></option><option value="CIF"></option><option value="CIP"></option><option value="DAP"></option><option value="DDP"></option></datalist></div>
+        }
     </div>
 </div></div>
 <div class="card mb-3"><div class="card-body">

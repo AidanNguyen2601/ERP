@@ -1,0 +1,32 @@
+@model List<ERP.Web.Controllers.ReceivablesController.AgingRow>
+@inject Microsoft.Extensions.Options.IOptions<ErpSettings> Cfg
+@{
+    ViewData["Title"] = "Sổ chi tiết công nợ phải thu theo tuổi nợ";
+    DateTime at = ViewBag.At; var customers = (List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)ViewBag.Customers;
+    decimal B(int k) => Model.Where(r => r.Bucket == k).Sum(r => r.Outstanding);
+}
+<partial name="_ArNav" />
+<form class="toolbar no-print" method="get">
+    <div><label class="form-label small mb-0">Tại ngày</label><input type="date" name="at" value="@at.Iso()" class="form-control form-control-sm" /></div>
+    <div><label class="form-label small mb-0">Khách hàng</label><select name="partnerId" class="form-select form-select-sm"><option value="">Tất cả</option>@foreach (var c in customers) { <option value="@c.Value" selected="@c.Selected">@c.Text</option> }</select></div>
+    <button class="btn btn-sm btn-outline-primary"><i class="bi bi-funnel"></i> Xem</button>
+    <a class="btn btn-sm btn-light border" asp-controller="Debts" asp-action="Aging" asp-route-kind="ar" asp-route-at="@at.Iso()">Tổng hợp theo khách hàng</a>
+    <button class="btn btn-sm btn-success ms-auto" name="export" value="true"><i class="bi bi-file-earmark-excel"></i> Excel</button>
+    <button type="button" class="btn btn-sm btn-light border" onclick="window.print()"><i class="bi bi-printer"></i> In</button>
+</form>
+<div class="print-paper">
+    <div class="small fw-semibold">@Cfg.Value.CompanyName</div>
+    <h4 class="text-center mb-0">SỔ CHI TIẾT CÔNG NỢ PHẢI THU THEO TUỔI NỢ</h4>
+    <div class="text-center small mb-3">Tại ngày @at.ToDate()</div>
+    <table class="table table-sm report-table" data-grid="off">
+        <thead><tr><th>Khách hàng</th><th>Hóa đơn</th><th>Ngày HĐ</th><th>Hạn TT</th><th class="num">Còn nợ</th><th class="num">Chưa đến hạn</th><th class="num">1–30 ngày</th><th class="num">31–60 ngày</th><th class="num">61–90 ngày</th><th class="num">&gt; 90 ngày</th></tr></thead><tbody>
+        @foreach (var r in Model)
+        {
+            <tr><td>@r.Invoice.Partner?.Name</td><td><a asp-controller="Invoices" asp-action="Details" asp-route-id="@r.Invoice.Id">@r.Invoice.Series @(r.Invoice.InvoiceNo ?? r.Invoice.Number)</a></td><td>@r.Invoice.Date.ToString("dd/MM/yyyy")</td><td>@r.Invoice.DueDate.ToString("dd/MM/yyyy")</td><td class="num fw-semibold">@r.Outstanding.ToMoney()</td>
+                @for (var k = 0; k < 5; k++) { <td class="num">@(r.Bucket == k ? r.Outstanding.ToMoney() : "")</td> }</tr>
+        }
+        @if (!Model.Any()) { <tr><td colspan="10" class="text-center text-muted py-4">Không có hóa đơn còn nợ.</td></tr> }
+        </tbody>
+        <tfoot><tr class="fw-bold"><td colspan="4">Tổng cộng</td><td class="num">@Model.Sum(r => r.Outstanding).ToMoney()</td>@for (var k = 0; k < 5; k++) { <td class="num">@B(k).ToMoney()</td> }</tr></tfoot>
+    </table>
+</div>

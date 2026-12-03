@@ -1,0 +1,10 @@
+@model List<CashAccount>
+@{
+    ViewData["Title"] = "Báo cáo sổ quỹ tiền mặt"; var bal = (Dictionary<int, decimal>)ViewBag.Balances;
+}
+<partial name="_CashNav" />
+<div class="card"><div class="card-header">Chọn quỹ tiền mặt để xem sổ quỹ</div><div class="card-body p-0"><table class="table table-sm align-middle mb-0">
+    <thead><tr><th>Mã</th><th>Tên quỹ</th><th>TK kế toán</th><th class="num">Số dư hiện tại</th><th></th></tr></thead><tbody>
+    @foreach (var a in Model) { <tr><td>@a.Code</td><td>@a.Name</td><td>@a.Account?.Code</td><td class="num">@bal[a.Id].ToMoney()</td><td class="text-end"><a class="btn btn-sm btn-outline-primary py-0" asp-action="Book" asp-route-id="@a.Id">Sổ quỹ tiền mặt</a></td></tr> }
+    @if (!Model.Any()) { <tr><td colspan="5" class="text-center text-muted py-4">Chưa khai báo quỹ tiền mặt.</td></tr> }
+</tbody></table></div></div>

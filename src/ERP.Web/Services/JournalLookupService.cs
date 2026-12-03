@@ -11,7 +11,7 @@ public record DocJournalGroup(string Label, string? Url, List<JournalEntry> Entr
 /// <summary>Tìm mọi bút toán sinh ra từ một chứng từ gốc, kể cả chứng từ liên quan (phiếu kho, hóa đơn, chi phí mua hàng) và bút toán đảo khi hủy</summary>
 public class JournalLookupService
 {
-    public static readonly string[] Kinds = { "invoice", "cash", "inventory", "creditnote", "payroll", "salesorder", "purchaseorder", "asset" };
+    public static readonly string[] Kinds = { "invoice", "cash", "inventory", "creditnote", "payroll", "salesorder", "purchaseorder", "asset", "ar-adjustment" };
     private readonly ErpDbContext _db;
     public JournalLookupService(ErpDbContext db) => _db = db;
 
@@ -38,8 +38,14 @@ public class JournalLookupService
                     var i = await _db.Invoices.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id); if (i == null) break;
                     title = $"Hóa đơn {(i.Direction == InvoiceDirection.Sales ? "bán" : "mua")} {i.InvoiceNo ?? i.Number}";
                     await Add(title, $"/Invoices/Details/{i.Id}", new[] { JournalSource.SalesInvoice, JournalSource.PurchaseInvoice }, i.Id, i.Number);
+                    foreach (var a in await _db.ReceivableAdjustments.AsNoTracking().Where(a => a.InvoiceId == i.Id).ToListAsync()) await Add($"{a.Kind.GetDisplayName()} {a.Number}", $"/Receivables/Adjustments?number={a.Number}", new[] { JournalSource.Receivable }, a.Id, a.Number);
                     foreach (var n in await _db.SalesCreditNotes.AsNoTracking().Where(n => n.InvoiceId == i.Id).ToListAsync()) await Add($"Điều chỉnh giảm {n.Number}", $"/SalesCreditNotes/Details/{n.Id}", new[] { JournalSource.SalesInvoice }, n.Id, n.Number);
                     break;
+                }
+            case "ar-adjustment":
+                {
+                    var a = await _db.ReceivableAdjustments.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id); if (a == null) break;
+                    title = $"{a.Kind.GetDisplayName()} {a.Number}"; await Add(title, $"/Receivables/Adjustments?number={a.Number}", new[] { JournalSource.Receivable }, a.Id, a.Number); break;
                 }
             case "cash":
                 {

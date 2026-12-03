@@ -1,0 +1,38 @@
+@model List<ERP.Web.ViewModels.TrialBalanceRow>
+@inject Microsoft.Extensions.Options.IOptions<ErpSettings> Cfg
+@{
+    ViewData["Title"] = "Báo cáo số dư tài khoản";
+    DateTime at = ViewBag.At; int level = ViewBag.Level; bool hideZero = ViewBag.HideZero, byPartner = ViewBag.ByPartner;
+    var partnerRows = (List<(string Code, string Name, string Partner, decimal Debit, decimal Credit)>)ViewBag.PartnerRows;
+}
+<partial name="_GlNav" />
+<form class="toolbar no-print" method="get">
+    <div><label class="form-label small mb-0">Tại ngày</label><input type="date" name="at" value="@at.Iso()" class="form-control form-control-sm" /></div>
+    <div><label class="form-label small mb-0">Cấp tài khoản</label><select name="level" class="form-select form-select-sm"><option value="0">Tất cả</option>@for (var i = 1; i <= 4; i++) { <option value="@i" selected="@(level == i)">Cấp @i</option> }</select></div>
+    <div><label class="form-label small mb-0">Đầu số</label><input name="prefix" value="@ViewBag.Prefix" class="form-control form-control-sm" style="width:90px" placeholder="VD 131" /></div>
+    <div class="form-check mt-3"><input class="form-check-input" type="checkbox" name="hideZero" value="true" id="hz" checked="@hideZero" /><input type="hidden" name="hideZero" value="false" /><label class="form-check-label small" for="hz">Ẩn TK không có số dư</label></div>
+    <div class="form-check mt-3"><input class="form-check-input" type="checkbox" name="byPartner" value="true" id="bp" checked="@byPartner" /><label class="form-check-label small" for="bp">Chi tiết theo đối tượng</label></div>
+    <button class="btn btn-sm btn-outline-primary"><i class="bi bi-funnel"></i> Xem</button>
+    <button class="btn btn-sm btn-success ms-auto" name="export" value="true"><i class="bi bi-file-earmark-excel"></i> Excel</button>
+    <button type="button" class="btn btn-sm btn-light border" onclick="window.print()"><i class="bi bi-printer"></i> In</button>
+</form>
+<div class="print-paper">
+    <div class="small fw-semibold">@Cfg.Value.CompanyName</div>
+    <h4 class="text-center mb-0">BÁO CÁO SỐ DƯ TÀI KHOẢN</h4>
+    <div class="text-center small mb-3">Tại ngày @at.ToDate()</div>
+    <table class="table table-sm report-table" data-grid="off">
+        <thead><tr><th>Số hiệu TK</th><th>Tên tài khoản</th><th class="num">Dư Nợ</th><th class="num">Dư Có</th></tr></thead><tbody>
+        @foreach (var r in Model) { <tr class="@(r.IsGroup ? "fw-semibold" : "")"><td><a asp-controller="Reports" asp-action="Ledger" asp-route-account="@r.Account.Code" asp-route-to="@at.Iso()">@r.Account.Code</a></td><td>@r.Account.Name</td><td class="num">@(r.CloseDebit != 0 ? r.CloseDebit.ToMoney() : "")</td><td class="num">@(r.CloseCredit != 0 ? r.CloseCredit.ToMoney() : "")</td></tr> }
+        @if (!Model.Any()) { <tr><td colspan="4" class="text-center text-muted py-4">Không có tài khoản nào có số dư tại ngày này.</td></tr> }
+        </tbody>
+        <tfoot><tr class="fw-bold"><td colspan="2">Cộng (không tính tài khoản tổng hợp trùng)</td><td class="num">@Model.Where(r => !r.IsGroup).Sum(r => r.CloseDebit).ToMoney()</td><td class="num">@Model.Where(r => !r.IsGroup).Sum(r => r.CloseCredit).ToMoney()</td></tr></tfoot>
+    </table>
+    @if (byPartner)
+    {
+        <h6 class="mt-4">Chi tiết theo đối tượng</h6>
+        <table class="table table-sm report-table" data-grid="off"><thead><tr><th>TK</th><th>Đối tượng</th><th class="num">Dư Nợ</th><th class="num">Dư Có</th></tr></thead><tbody>
+            @foreach (var p in partnerRows) { <tr><td>@p.Code</td><td>@p.Partner</td><td class="num">@(p.Debit != 0 ? p.Debit.ToMoney() : "")</td><td class="num">@(p.Credit != 0 ? p.Credit.ToMoney() : "")</td></tr> }
+            @if (!partnerRows.Any()) { <tr><td colspan="4" class="text-muted text-center">Không có số dư theo đối tượng.</td></tr> }
+        </tbody></table>
+    }
+</div>

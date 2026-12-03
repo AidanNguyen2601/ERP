@@ -1,0 +1,26 @@
+@{
+    var c = ViewContext.RouteData.Values["controller"]?.ToString(); var a = ViewContext.RouteData.Values["action"]?.ToString(); var at = Context.Request.Query["accountType"].ToString(); var ty = Context.Request.Query["type"].ToString();
+    string On(string ctl, params string[] acts) => c == ctl && (acts.Length == 0 || acts.Contains(a)) ? "active" : "";
+    string V(string type, string acct) => c == "Cash" && a == "Index" && ty == type && at == acct ? "active" : "";
+}
+<div class="subnav no-print">
+    <a class="@(c == "Cash" && a == "Index" && at == "" ? "active" : "")" asp-controller="Cash" asp-action="Index">Quỹ & ngân hàng</a>
+    <a class="@V("Receipt", "Cash")" asp-controller="Cash" asp-action="Index" asp-route-type="Receipt" asp-route-accountType="Cash">Phiếu thu</a>
+    <a class="@V("Payment", "Cash")" asp-controller="Cash" asp-action="Index" asp-route-type="Payment" asp-route-accountType="Cash">Phiếu chi</a>
+    <a class="@V("Payment", "Bank")" asp-controller="Cash" asp-action="Index" asp-route-type="Payment" asp-route-accountType="Bank">Giấy báo nợ</a>
+    <a class="@V("Receipt", "Bank")" asp-controller="Cash" asp-action="Index" asp-route-type="Receipt" asp-route-accountType="Bank">Giấy báo có</a>
+    <a class="@On("Bank")" asp-controller="Bank" asp-action="Index">Sao kê ngân hàng</a>
+    <a class="@On("Treasury", "Contracts")" asp-controller="Treasury" asp-action="Contracts">Hợp đồng tín dụng</a>
+    <a class="@On("Treasury", "Files", "FileCreate", "FileSave", "FileDetails")" asp-controller="Treasury" asp-action="Files">Hồ sơ vay / tiền gửi</a>
+    <a class="@On("Treasury", "Transactions")" asp-controller="Treasury" asp-action="Transactions">Giao dịch vay / tiền gửi</a>
+    <a class="@On("Treasury", "Payments")" asp-controller="Treasury" asp-action="Payments">Thanh toán vay / tiền gửi</a>
+    <a class="@On("Treasury", "ForecastItems")" asp-controller="Treasury" asp-action="ForecastItems">Khai báo dự báo</a>
+    <a class="@On("Treasury", "Forecast")" asp-controller="Treasury" asp-action="Forecast">Dự báo dòng tiền</a>
+    <a class="@On("Cash", "CashBook", "Book")" asp-controller="Cash" asp-action="CashBook">Sổ quỹ tiền mặt</a>
+    <a class="@On("Cash", "Deposits")" asp-controller="Cash" asp-action="Deposits">Sổ tiền gửi</a>
+    <a class="@On("Treasury", "FileSummary")" asp-controller="Treasury" asp-action="FileSummary">Tổng hợp vay / tiền gửi</a>
+    <a class="@On("Treasury", "TxReport")" asp-controller="Treasury" asp-action="TxReport">BC giao dịch vay / gửi</a>
+    <a class="@On("Treasury", "PaymentDetail")" asp-controller="Treasury" asp-action="PaymentDetail">BC thanh toán vay / gửi</a>
+    <a class="@On("Treasury", "Control")" asp-controller="Treasury" asp-action="Control">Kiểm soát dòng tiền</a>
+    <a class="@On("Cash", "Flow")" asp-controller="Cash" asp-action="Flow">Dòng tiền thực tế</a>
+</div>

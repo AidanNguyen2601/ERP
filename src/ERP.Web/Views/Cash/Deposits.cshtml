@@ -1,0 +1,30 @@
+@model List<ERP.Web.Services.DepositRow>
+@inject Microsoft.Extensions.Options.IOptions<ErpSettings> Cfg
+@{
+    ViewData["Title"] = "Sổ tiền gửi không kỳ hạn";
+    DateTime f = ViewBag.From, t = ViewBag.To;
+}
+<form class="toolbar no-print" method="get">
+    <div><label class="form-label small mb-0">Từ ngày</label><input type="date" name="from" value="@f.Iso()" class="form-control form-control-sm" /></div>
+    <div><label class="form-label small mb-0">Đến ngày</label><input type="date" name="to" value="@t.Iso()" class="form-control form-control-sm" /></div>
+    <button class="btn btn-sm btn-outline-primary"><i class="bi bi-funnel"></i> Xem</button>
+    <a class="btn btn-sm btn-light border" asp-action="Index">Quỹ & ngân hàng</a><a class="btn btn-sm btn-light border" asp-controller="Bank" asp-action="Index">Đối chiếu sao kê</a>
+    <button type="button" class="btn btn-sm btn-light border ms-auto" onclick="window.print()"><i class="bi bi-printer"></i> In</button>
+</form>
+<div class="print-paper">
+    <div class="small fw-semibold">@Cfg.Value.CompanyName</div>
+    <h4 class="text-center mb-0">SỔ TIỀN GỬI NGÂN HÀNG KHÔNG KỲ HẠN</h4>
+    <div class="text-center small mb-3">(Mẫu S08-DN) · Từ ngày @f.ToDate() đến ngày @t.ToDate()</div>
+    <table class="table table-sm report-table" data-grid="off">
+        <thead><tr><th>Mã</th><th>Ngân hàng / số tài khoản</th><th>TK kế toán</th><th class="num">Số dư đầu kỳ</th><th class="num">Gửi vào (Nợ)</th><th class="num">Rút ra (Có)</th><th class="num">Số dư cuối kỳ</th><th class="no-print"></th></tr></thead><tbody>
+        @foreach (var r in Model)
+        {
+            <tr><td>@r.Account.Code</td><td>@r.Account.Name<div class="small text-muted">@r.Account.BankName @r.Account.BankAccountNo</div></td><td>@r.Account.Account?.Code</td><td class="num">@r.Opening.ToMoney()</td><td class="num">@r.In.ToMoney()</td><td class="num">@r.Out.ToMoney()</td><td class="num fw-semibold">@r.Closing.ToMoney()</td>
+                <td class="no-print"><a asp-action="Book" asp-route-id="@r.Account.Id" asp-route-from="@f.Iso()" asp-route-to="@t.Iso()">Sổ chi tiết</a></td></tr>
+        }
+        @if (!Model.Any()) { <tr><td colspan="8" class="text-center text-muted py-4">Chưa có tài khoản ngân hàng nào. Khai báo ở Quỹ & ngân hàng.</td></tr> }
+        </tbody>
+        <tfoot><tr class="fw-bold"><td colspan="3">Cộng</td><td class="num">@Model.Sum(r => r.Opening).ToMoney()</td><td class="num">@Model.Sum(r => r.In).ToMoney()</td><td class="num">@Model.Sum(r => r.Out).ToMoney()</td><td class="num">@Model.Sum(r => r.Closing).ToMoney()</td><td class="no-print"></td></tr></tfoot>
+    </table>
+    <div class="small text-muted no-print">Chỉ gồm tiền gửi thanh toán không kỳ hạn (TK 112). Tiền gửi có kỳ hạn hạch toán ở TK 1281 trong nhóm đầu tư nắm giữ đến ngày đáo hạn.</div>
+</div>

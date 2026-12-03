@@ -1,0 +1,24 @@
+@model List<ERP.Web.Models.Entities.ReceivableAdjustment>
+@{
+    ViewData["Title"] = "Tăng / giảm công nợ phải thu";
+    DateTime f = ViewBag.From, t = ViewBag.To; var customers = (List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)ViewBag.Customers; bool canEdit = ViewBag.CanEdit;
+}
+<partial name="_ArNav" />
+<div class="alert alert-info small">Ghi nhận thay đổi công nợ khách hàng không qua hóa đơn: <b>tăng</b> (Nợ 131 / Có TK đối ứng) khi ghi nhận thêm khoản phải thu; <b>giảm</b> (Nợ TK đối ứng / Có 131) khi chiết khấu thanh toán, xóa nợ, xử lý dự phòng, điều chỉnh số dư. Giảm có thể gắn với một hóa đơn để trừ số còn nợ của hóa đơn đó.</div>
+<form method="get" class="row g-2 align-items-end mb-3">
+    <div class="col-md-4"><select name="partnerId" class="form-select form-select-sm"><option value="">Tất cả khách hàng</option>@foreach (var c in customers) { <option value="@c.Value" selected="@c.Selected">@c.Text</option> }</select></div>
+    <div class="col-md-2"><input type="date" name="from" value="@f.Iso()" class="form-control form-control-sm" /></div><div class="col-md-2"><input type="date" name="to" value="@t.Iso()" class="form-control form-control-sm" /></div>
+    <div class="col-md-1 d-grid"><button class="btn btn-sm btn-primary">Lọc</button></div>
+    @if (canEdit) { <div class="col-md-3 text-end"><a class="btn btn-sm btn-primary" asp-action="AdjustCreate" asp-route-kind="Increase">+ Tăng công nợ</a> <a class="btn btn-sm btn-outline-primary" asp-action="AdjustCreate" asp-route-kind="Decrease">+ Giảm công nợ</a></div> }
+</form>
+<div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0">
+    <thead><tr><th>Số CT</th><th>Ngày</th><th>Khách hàng</th><th>Loại</th><th>TK đối ứng</th><th>Hóa đơn</th><th>Lý do</th><th class="num">Số tiền</th><th>Trạng thái</th><th></th></tr></thead><tbody>
+    @foreach (var a in Model)
+    {
+        <tr class="@(a.Status == ERP.Web.Models.Entities.DocStatus.Cancelled ? "text-muted text-decoration-line-through" : "")"><td><a asp-controller="Journals" asp-action="Details" asp-route-id="@a.JournalEntryId">@a.Number</a></td><td>@a.Date.ToString("dd/MM/yyyy")</td><td class="small">@a.Partner?.Name</td>
+            <td><span class="badge @(a.Kind == ERP.Web.Models.Entities.AdjustmentKind.Increase ? "bg-danger" : "bg-success")">@(a.Kind == ERP.Web.Models.Entities.AdjustmentKind.Increase ? "Tăng" : "Giảm")</span></td><td class="small">@a.CounterAccount?.Code</td>
+            <td class="small">@if (a.Invoice != null) { <a asp-controller="Invoices" asp-action="Details" asp-route-id="@a.InvoiceId">@(a.Invoice.InvoiceNo ?? a.Invoice.Number)</a> }</td><td class="small">@a.Reason</td><td class="num">@a.Amount.ToMoney()@if (a.IsForeign) { <div class="small text-muted">@a.FcAmount.ToString("N2") @a.CurrencyCode</div> }</td><td class="small">@a.Status.GetDisplayName()</td>
+            <td class="text-end">@if (canEdit && a.Status == ERP.Web.Models.Entities.DocStatus.Posted) { <form asp-action="AdjustCancel" asp-route-id="@a.Id" method="post" class="d-flex gap-1" data-confirm="Hủy chứng từ và đảo bút toán?"><input name="reason" class="form-control form-control-sm" placeholder="Lý do hủy" required style="width:130px" /><button class="btn btn-sm btn-outline-danger">Hủy</button></form> }</td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="10" class="text-center text-muted py-4">Chưa có giao dịch tăng / giảm công nợ trong khoảng ngày này.</td></tr> }
+    </tbody></table></div></div>

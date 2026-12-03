@@ -1,0 +1,49 @@
+@model List<ERP.Web.Controllers.CounterAccountsController.Row>
+@{
+    ViewData["Title"] = "Tách đối ứng";
+    DateTime from = ViewBag.From, to = ViewBag.To; string? status = ViewBag.Status; int unsplit = ViewBag.Unsplit; bool canSplit = ViewBag.CanSplit;
+    var detail = ViewBag.Detail as ERP.Web.Models.Entities.JournalEntry; var dc = ViewBag.DetailCounters as List<ERP.Web.Models.Entities.JournalLineCounter>; var codes = ViewBag.Codes as Dictionary<int, string>;
+}
+<partial name="_GlNav" />
+<div class="alert alert-info small">Mỗi dòng bút toán được tách tài khoản đối ứng khi ghi sổ: dòng Nợ ghép với các dòng Có (và ngược lại) theo số tiền, ghép lần lượt theo số tiền giảm dần nên tổng đối ứng của mỗi dòng luôn bằng đúng số tiền dòng đó.
+    Kết quả dùng cho sổ cái (cột TK đối ứng kèm số tiền) và báo cáo lưu chuyển tiền tệ. Dùng chức năng bên dưới để tách lại khi cần (ví dụ bút toán nhập từ dữ liệu cũ).</div>
+<form method="get" class="row g-2 align-items-end mb-3">
+    <div class="col-md-2"><label class="form-label small mb-0">Từ ngày</label><input type="date" name="from" value="@from.Iso()" class="form-control form-control-sm" /></div>
+    <div class="col-md-2"><label class="form-label small mb-0">Đến ngày</label><input type="date" name="to" value="@to.Iso()" class="form-control form-control-sm" /></div>
+    <div class="col-md-2"><label class="form-label small mb-0">Trạng thái</label><select name="status" class="form-select form-select-sm"><option value="">Tất cả</option><option value="split" selected="@(status == "split")">Đã tách</option><option value="unsplit" selected="@(status == "unsplit")">Chưa tách</option></select></div>
+    <div class="col-md-3"><label class="form-label small mb-0">Số chứng từ / diễn giải</label><input name="q" value="@ViewBag.Q" class="form-control form-control-sm" /></div>
+    <div class="col-md-1 d-grid"><button class="btn btn-sm btn-primary">Lọc</button></div>
+</form>
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+    <span class="small text-muted">@ViewBag.Total bút toán · <b class="@(unsplit > 0 ? "text-danger" : "text-success")">@unsplit chưa tách</b> trong khoảng ngày</span>
+    @if (canSplit)
+    {
+        <form asp-action="Split" method="post" class="ms-auto d-inline" data-confirm="Tách đối ứng cho các bút toán chưa tách trong khoảng ngày?"><input type="hidden" name="from" value="@from.Iso()" /><input type="hidden" name="to" value="@to.Iso()" /><input type="hidden" name="onlyMissing" value="true" /><button class="btn btn-sm btn-primary"><i class="bi bi-arrow-left-right"></i> Tách đối ứng (bút toán chưa tách)</button></form>
+        <form asp-action="Split" method="post" class="d-inline" data-confirm="Tách lại toàn bộ đối ứng của các bút toán trong khoảng ngày (xóa kết quả cũ)?"><input type="hidden" name="from" value="@from.Iso()" /><input type="hidden" name="to" value="@to.Iso()" /><input type="hidden" name="onlyMissing" value="false" /><button class="btn btn-sm btn-outline-secondary">Tách lại tất cả</button></form>
+    }
+</div>
+<div class="row g-3">
+    <div class="@(detail != null ? "col-lg-7" : "col-12")"><div class="card"><div class="card-body p-0"><table class="table table-sm table-hover align-middle mb-0">
+        <thead><tr><th>Ngày</th><th>Số bút toán</th><th>Diễn giải</th><th class="num">Số dòng</th><th class="num">Dòng đối ứng</th><th>Trạng thái</th><th></th></tr></thead><tbody>
+        @foreach (var r in Model)
+        {
+            <tr class="@(detail?.Id == r.Entry.Id ? "table-active" : "")"><td>@r.Entry.Date.ToString("dd/MM/yyyy")</td><td><a asp-controller="Journals" asp-action="Details" asp-route-id="@r.Entry.Id">@r.Entry.Number</a></td><td class="small">@r.Entry.Description</td>
+                <td class="num">@r.Lines</td><td class="num">@r.Counters</td><td>@if (r.Split) { <span class="badge bg-success">Đã tách</span> } else { <span class="badge bg-warning text-dark">Chưa tách</span> }</td>
+                <td class="text-end"><a asp-action="Index" asp-route-from="@from.Iso()" asp-route-to="@to.Iso()" asp-route-status="@status" asp-route-q="@ViewBag.Q" asp-route-entryId="@r.Entry.Id">Xem</a></td></tr>
+        }
+        @if (!Model.Any()) { <tr><td colspan="7" class="text-center text-muted py-4">Không có bút toán trong khoảng ngày này.</td></tr> }
+        </tbody></table></div>@if ((int)ViewBag.Total > Model.Count) { <div class="card-footer small text-muted">Hiển thị @Model.Count / @ViewBag.Total bút toán mới nhất – thu hẹp khoảng ngày để xem các bút toán khác.</div> }</div></div>
+    @if (detail != null && dc != null && codes != null)
+    {
+        <div class="col-lg-5"><div class="card"><div class="card-header">@detail.Number · @detail.Date.ToString("dd/MM/yyyy")</div><div class="card-body p-0">
+            @foreach (var l in detail.Lines.OrderByDescending(x => x.Debit > 0).ThenBy(x => x.Id))
+            {
+                <div class="px-3 pt-2 small"><b>@l.Account?.Code</b> @l.Account?.Name — <span class="@(l.Debit > 0 ? "text-primary" : "text-danger")">@(l.Debit > 0 ? "Nợ " + l.Debit.ToMoney() : "Có " + l.Credit.ToMoney())</span></div>
+                <table class="table table-sm mb-1" data-grid="off"><tbody>
+                @foreach (var c in dc.Where(c => c.JournalLineId == l.Id).OrderByDescending(c => c.Amount)) { <tr><td class="ps-4 small">↔ @codes.GetValueOrDefault(c.CounterAccountId)</td><td class="num small">@c.Amount.ToMoney()</td></tr> }
+                @if (!dc.Any(c => c.JournalLineId == l.Id)) { <tr><td class="ps-4 small text-muted" colspan="2">Chưa tách đối ứng</td></tr> }
+                </tbody></table>
+            }
+        </div></div></div>
+    }
+</div>

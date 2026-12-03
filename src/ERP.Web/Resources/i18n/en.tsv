@@ -7474,3 +7474,500 @@ Không tìm thấy nghiệp vụ phù hợp. Thử từ khóa ngắn hơn hoặc
 Mỗi kịch bản là một luồng làm việc từng bước, gắn với chứng từ mẫu đang có trong hệ thống và tài khoản dùng thử cho từng vai trò. Bấm vào một kịch bản để mở đúng luồng đó.	Each scenario is a step-by-step workflow tied to the sample documents in the system and demo accounts for each role. Click a scenario to open that flow.
 Xem các bước, vai trò thực hiện và chứng từ mẫu.	See the steps, the roles involved and the sample documents.
 Gồm:	Includes:
+Đánh giá tỷ giá cuối kỳ	Year-end FX revaluation
+Tách đối ứng	Counter-account split
+Báo cáo số dư tài khoản	Account balance report
+Phân bổ chi phí trả trước, doanh thu chưa thực hiện	Prepaid expense and unearned revenue allocation
+Kế hoạch chi phí (ngân sách)	Expense plan (budget)
+Sổ tiền gửi không kỳ hạn	Demand deposit book
+Danh sách đánh giá tỷ giá	FX revaluation list
+Khai báo bút toán	Entry setup
+Đánh giá lại số dư ngoại tệ	Revalue foreign-currency balances
+Xem khoản mục cần đánh giá	View items to revalue
+Không có chênh lệch cần đánh giá lại tại ngày này.	No difference to revalue at this date.
+Kết quả đánh giá trong kỳ lọc	Revaluation result in the filtered period
+Lãi chênh lệch tỷ giá (515)	FX gain (515)
+Lỗ chênh lệch tỷ giá (635)	FX loss (635)
+Cộng các bút toán đánh giá lại (không gồm bút toán đảo). Chênh lệch đã thực hiện khi thu / chi tiền ghi trực tiếp trên phiếu thu, chi.	Sum of revaluation entries (excluding reversals). Realised differences on receipts and payments are posted directly on the vouchers.
+Bút toán đảo	Reversal entry
+Chưa có lần đánh giá tỷ giá nào trong khoảng ngày này.	No revaluation has been made in this date range.
+Khai báo bút toán đánh giá tỷ giá	Revaluation entry setup
+Mẫu định khoản	Posting template
+Khoản mục đánh giá lại	Item revalued
+Khi tăng giá trị (tỷ giá tăng)	When value rises (rate up)
+Khi giảm giá trị	When value falls
+Phải thu khách hàng ngoại tệ	Foreign-currency customer receivables
+(lãi)	(gain)
+(lỗ) / Có	(loss) / Cr
+Tiền ngoại tệ (tiền mặt, tiền gửi)	Foreign-currency cash (cash, deposits)
+Theo từng tài khoản quỹ / ngân hàng ngoại tệ	Per foreign-currency cash / bank account
+Nợ TK tiền / Có	Dr cash account / Cr
+(lỗ) / Có TK tiền	(loss) / Cr cash account
+Phải trả nhà cung cấp ngoại tệ	Foreign-currency vendor payables
+Hệ thống ghi bút toán đánh giá lại tại ngày chọn và tự lập bút toán đảo vào ngày đầu kỳ sau (nếu kỳ đó còn mở).	The system posts the revaluation entry at the chosen date and automatically creates a reversal on the first day of the next period (if still open).
+Tài khoản đang áp dụng	Accounts in use
+Lãi chênh lệch tỷ giá	FX gain
+Lỗ chênh lệch tỷ giá	FX loss
+Quỹ / tài khoản ngoại tệ	Foreign-currency cash / bank accounts
+Chưa có quỹ / tài khoản ngoại tệ nào.	No foreign-currency cash / bank account yet.
+Tỷ giá gần nhất	Latest exchange rates
+Chưa nhập tỷ giá.	No exchange rate entered.
+Sửa cấu hình tài khoản →	Edit account setup →
+(có thể đặt riêng theo chi nhánh); tài khoản tiền ngoại tệ lấy từ danh mục quỹ / ngân hàng.	(can be set per branch); foreign-currency cash accounts come from the cash / bank list.
+Bút toán đánh giá lại cuối kỳ được sinh theo mẫu dưới đây. Tài khoản lãi / lỗ chênh lệch tỷ giá, phải thu, phải trả lấy từ	The year-end revaluation entry follows the template below. FX gain / loss, receivable and payable accounts come from
+Mỗi dòng bút toán được tách tài khoản đối ứng khi ghi sổ: dòng Nợ ghép với các dòng Có (và ngược lại) theo số tiền, ghép lần lượt theo số tiền giảm dần nên tổng đối ứng của mỗi dòng luôn bằng đúng số tiền dòng đó. Kết quả dùng cho sổ cái (cột TK đối ứng kèm số tiền) và báo cáo lưu chuyển tiền tệ. Dùng chức năng bên dưới để tách lại khi cần (ví dụ bút toán nhập từ dữ liệu cũ).	Each entry line is split into counter accounts when posted: debit lines are matched with credit lines (and vice versa) by amount, in descending order, so each line's counter total always equals its amount. The result feeds the ledger (counter-account column with amounts) and the cash flow statement. Use the function below to re-split when needed (e.g. entries imported from old data).
+Đã tách	Split
+Chưa tách	Not split
+Số chứng từ / diễn giải	Voucher no. / description
+trong khoảng ngày	in the date range
+Tách đối ứng (bút toán chưa tách)	Split counter accounts (unsplit entries)
+Tách lại tất cả	Re-split all
+Dòng đối ứng	Counter lines
+Không có bút toán trong khoảng ngày này.	No entries in this date range.
+Chưa tách đối ứng	Counter accounts not split yet
+Tách đối ứng cho các bút toán chưa tách trong khoảng ngày?	Split counter accounts for the unsplit entries in the date range?
+Tách lại toàn bộ đối ứng của các bút toán trong khoảng ngày (xóa kết quả cũ)?	Re-split all counter accounts of entries in the date range (old results are deleted)?
+Bộ báo cáo tài chính theo chế độ kế toán doanh nghiệp. Chọn kỳ báo cáo trong từng báo cáo; có thể xuất Excel và in.	Financial statements under the enterprise accounting regime. Choose the period inside each report; Excel export and printing are available.
+Bảng cân đối kế toán (Mẫu B01-DN): tài sản và nguồn vốn tại một ngày.	Balance sheet (Form B01-DN): assets and capital at a date.
+Doanh thu, chi phí và lợi nhuận trong kỳ (Mẫu B02-DN), so sánh kỳ trước.	Revenue, expenses and profit in the period (Form B02-DN), compared with the prior period.
+Báo cáo lưu chuyển tiền tệ – phương pháp trực tiếp	Cash flow statement – direct method
+Tiền thu, tiền chi theo hoạt động kinh doanh, đầu tư, tài chính (Mẫu B03-DN).	Cash receipts and payments from operating, investing and financing activities (Form B03-DN).
+Báo cáo lưu chuyển tiền tệ – phương pháp gián tiếp	Cash flow statement – indirect method
+Từ lợi nhuận trước thuế, điều chỉnh khấu hao, tỷ giá và biến động vốn lưu động.	From profit before tax, adjusted for depreciation, FX and working-capital changes.
+Thuyết minh báo cáo tài chính	Notes to the financial statements
+Bản thuyết minh (Mẫu B09-DN) lập từ số liệu sổ sách, xuất Excel.	Notes (Form B09-DN) built from the books, Excel export.
+Số dư đầu kỳ, phát sinh, số dư cuối kỳ của mọi tài khoản.	Opening balance, movements and closing balance of all accounts.
+Số dư Nợ / Có của từng tài khoản tại một ngày, chi tiết theo đối tượng.	Debit / credit balance of each account at a date, detailed by partner.
+Số dư, phát sinh và tiến độ phân bổ các khoản chi phí trả trước và doanh thu nhận trước.	Balances, movements and allocation progress of prepaid expenses and unearned revenue.
+Cấp tài khoản	Account level
+Đầu số	Prefix
+Ẩn TK không có số dư	Hide accounts with no balance
+Chi tiết theo đối tượng	Detail by partner
+BÁO CÁO SỐ DƯ TÀI KHOẢN	ACCOUNT BALANCE REPORT
+Không có tài khoản nào có số dư tại ngày này.	No account has a balance at this date.
+Cộng (không tính tài khoản tổng hợp trùng)	Total (excluding duplicated summary accounts)
+Không có số dư theo đối tượng.	No balance by partner.
+Phương pháp trực tiếp	Direct method
+(Theo phương pháp gián tiếp) · Từ ngày	(Indirect method) · From
+Số dư tiền theo sổ cái (111, 112) đến cuối kỳ:	Cash balance per ledger (111, 112) at period end:
+Tiền thuần từ hoạt động kinh doanh lấy từ báo cáo phương pháp trực tiếp nên luôn khớp với số dư tiền; phần diễn giải gián tiếp từ lợi nhuận và biến động vốn lưu động, mọi chênh lệch phân loại được gộp vào dòng “thuế TNDN đã nộp và các điều chỉnh, thu chi khác”.	Net operating cash comes from the direct-method report so it always reconciles to the cash balance; the indirect explanation starts from profit and working-capital changes, with any classification difference gathered in the “CIT paid, other adjustments and receipts / payments” line.
+– khớp.	– matches.
+– chênh lệch	– difference
+Báo cáo lưu chuyển tiền tệ (gián tiếp)	Cash flow statement (indirect)
+BÁO CÁO PHÂN BỔ CHI PHÍ TRẢ TRƯỚC, DOANH THU CHƯA THỰC HIỆN	PREPAID EXPENSE AND UNEARNED REVENUE ALLOCATION REPORT
+Phát sinh tăng	Increase
+Đã phân bổ trong kỳ	Allocated in period
+Không có phát sinh hoặc số dư chi phí trả trước (TK 242) và doanh thu chưa thực hiện (TK 3387).	No movement or balance of prepaid expenses (A/C 242) and unearned revenue (A/C 3387).
+Kế hoạch phân bổ đang áp dụng	Allocation plans in effect
+TK nguồn	Source account
+Kỳ tiếp theo	Next period
+Phân bổ cho	Allocated to
+Chưa có công cụ dụng cụ hoặc bút toán phân bổ nào đang áp dụng.	No tools or allocation entries in effect.
+(chi phí trả trước)	(prepaid expense)
+(doanh thu chưa thực hiện)	(unearned revenue)
+Đối chiếu sao kê	Statement matching
+SỔ TIỀN GỬI NGÂN HÀNG KHÔNG KỲ HẠN	DEMAND BANK DEPOSIT BOOK
+(Mẫu S08-DN) · Từ ngày	(Form S08-DN) · From
+Ngân hàng / số tài khoản	Bank / account number
+Gửi vào (Nợ)	Deposited (Dr)
+Rút ra (Có)	Withdrawn (Cr)
+Chưa có tài khoản ngân hàng nào. Khai báo ở Quỹ & ngân hàng.	No bank account yet. Set up under Cash & bank.
+Chỉ gồm tiền gửi thanh toán không kỳ hạn (TK 112). Tiền gửi có kỳ hạn hạch toán ở TK 1281 trong nhóm đầu tư nắm giữ đến ngày đáo hạn.	Demand deposits only (A/C 112). Term deposits are booked to A/C 1281 under held-to-maturity investments.
+1. Lợi nhuận trước thuế	1. Profit before tax
+2. Điều chỉnh cho các khoản:	2. Adjustments for:
+   - Khấu hao tài sản cố định và bất động sản đầu tư	   - Depreciation of fixed assets and investment property
+   - Các khoản dự phòng và lãi / lỗ chênh lệch tỷ giá hối đoái do đánh giá lại	   - Provisions and unrealised FX gains / losses on revaluation
+   - Lãi, lỗ từ hoạt động đầu tư (thanh lý, nhượng bán tài sản)	   - Gains / losses from investing activities (asset disposals)
+   - Chi phí lãi vay	   - Interest expense
+3. Lợi nhuận từ hoạt động kinh doanh trước thay đổi vốn lưu động	3. Operating profit before working-capital changes
+   - Tăng, giảm các khoản phải thu	   - Increase / decrease in receivables
+   - Tăng, giảm hàng tồn kho	   - Increase / decrease in inventories
+   - Tăng, giảm các khoản phải trả (không kể lãi vay, thuế TNDN phải nộp)	   - Increase / decrease in payables (excluding interest and CIT payable)
+   - Tăng, giảm chi phí trả trước	   - Increase / decrease in prepaid expenses
+   - Tiền lãi vay đã trả	   - Interest paid
+   - Thuế thu nhập doanh nghiệp đã nộp và các điều chỉnh, thu chi khác từ hoạt động kinh doanh	   - CIT paid, other adjustments and operating receipts / payments
+Lưu chuyển tiền thuần từ hoạt động kinh doanh	Net cash from operating activities
+Lưu chuyển tiền thuần từ hoạt động đầu tư	Net cash from investing activities
+Lưu chuyển tiền thuần từ hoạt động tài chính	Net cash from financing activities
+Chênh lệch giữa diễn giải gián tiếp và tiền thuần phương pháp trực tiếp	Difference between the indirect explanation and net direct-method cash
+Tách đối ứng cho	Counter-account split for
+Chi phí trả trước / phân bổ khác	Prepaid expenses / other allocations
+Doanh thu chưa thực hiện	Unearned revenue
+Khấu trừ thuế	Tax offset
+Danh sách khách hàng	Customer list
+Quản lý giao dịch phải thu	Receivable transaction management
+Tăng / giảm công nợ phải thu	Receivable increase / decrease
+Khách hàng trả trước & cấn trừ	Customer prepayment & offset
+Báo cáo tổng hợp công nợ phải thu	Receivables summary report
+Sổ chi tiết công nợ phải thu khách hàng	Customer receivable ledger
+Sổ chi tiết công nợ khách hàng nhóm theo tài khoản	Customer receivable ledger grouped by account
+Sổ chi tiết công nợ phải thu theo tuổi nợ	Receivable ledger by aging
+Bảng kê hóa đơn, chứng từ hàng hóa, dịch vụ bán ra	Sales invoice and document listing
+Lập chứng từ tăng / giảm công nợ phải thu	Create receivable increase / decrease voucher
+Giảm công nợ phải thu	Decrease receivable
+Tăng công nợ phải thu	Increase receivable
+-- Chọn khách hàng --	-- Select a customer --
+-- Chọn tài khoản --	-- Select an account --
+Giảm: thường dùng 5211/5213 (giảm giá, chiết khấu), 6428 (xóa nợ), 2293 (dự phòng nợ phải thu khó đòi). Tăng: 5113, 711, 338…	Decrease: usually 5211/5213 (discounts), 6428 (write-off), 2293 (bad-debt allowance). Increase: 5113, 711, 338…
+-- Không gắn hóa đơn (giảm chung công nợ) --	-- Not linked to an invoice (general decrease) --
+Chỉ khi giảm công nợ: số tiền được trừ vào số còn nợ của hóa đơn đã chọn.	Decrease only: the amount is deducted from the outstanding balance of the selected invoice.
+Ghi nhận thay đổi công nợ khách hàng không qua hóa đơn:	Records changes to customer receivables without an invoice:
+tăng	increase
+(Nợ 131 / Có TK đối ứng) khi ghi nhận thêm khoản phải thu;	(Dr 131 / Cr counter account) when an extra receivable is recognised;
+giảm	decrease
+(Nợ TK đối ứng / Có 131) khi chiết khấu thanh toán, xóa nợ, xử lý dự phòng, điều chỉnh số dư. Giảm có thể gắn với một hóa đơn để trừ số còn nợ của hóa đơn đó.	(Dr counter account / Cr 131) for settlement discounts, write-offs, allowance handling or balance adjustments. A decrease can be linked to an invoice to reduce that invoice's outstanding amount.
+Tất cả khách hàng	All customers
++ Tăng công nợ	+ Increase receivable
++ Giảm công nợ	+ Decrease receivable
+Chưa có giao dịch tăng / giảm công nợ trong khoảng ngày này.	No receivable increase / decrease in this date range.
+Hủy chứng từ và đảo bút toán?	Cancel the voucher and reverse the entry?
+Tiền khách hàng trả trước (hoặc thu thừa) là số dư Có trên TK 131. Khi có hóa đơn mới, dùng	Customer prepayments (or overpayments) are credit balances on A/C 131. When a new invoice is issued, use
+Cấn trừ	Offset
+để ghép số tiền này vào hóa đơn — công nợ từng hóa đơn giảm tương ứng, không phát sinh bút toán mới. Ghi nhận tiền trả trước bằng phiếu thu với tùy chọn “Khách hàng trả trước”.	to match this amount to the invoice — each invoice's receivable decreases accordingly and no new entry is posted. Record prepayments with a receipt using the “Customer prepayment” option.
+Ghi nhận khách hàng trả trước	Record customer prepayment
+Phiếu thu chưa cấn trừ hết	Receipts not fully offset
+Số tiền thu	Amount received
+Đã cấn trừ	Offset
+Còn trả trước	Prepaid balance
+Không có khoản khách hàng trả trước nào chưa cấn trừ.	No customer prepayment is waiting to be offset.
+Số dư Có trên TK 131 theo khách hàng	Credit balance on A/C 131 by customer
+Không có khách hàng nào dư Có.	No customer has a credit balance.
+Tổng hợp theo khách hàng	Summary by customer
+SỔ CHI TIẾT CÔNG NỢ PHẢI THU THEO TUỔI NỢ	RECEIVABLE LEDGER BY AGING
+Không có hóa đơn còn nợ.	No outstanding invoices.
+Cấn trừ phiếu thu	Offset receipt
+Khách hàng không có hóa đơn nào còn nợ.	The customer has no outstanding invoices.
+Tự điền theo hạn thanh toán	Auto-fill by due date
+Tổng cấn trừ:	Total offset:
+Cấn trừ tiền trả trước	Offset prepayment
+SỔ CHI TIẾT CÔNG NỢ KHÁCH HÀNG NHÓM THEO TÀI KHOẢN	CUSTOMER RECEIVABLE LEDGER GROUPED BY ACCOUNT
+Mã KH	Cust. code
+Tên khách hàng	Customer name
+Cộng tài khoản	Total for account
+Không có phát sinh hoặc số dư công nợ phải thu trong kỳ.	No movement or receivable balance in the period.
+Tổng cộng dư cuối kỳ:	Total closing balance:
+Xem sổ chi tiết	View ledger
+Khách hàng có số dư công nợ	Customers with a receivable balance
+Số dư hiện tại (131)	Current balance (131)
+Chưa có khách hàng nào có số dư công nợ.	No customer has a receivable balance yet.
+Bảng kê thuế GTGT tháng	Monthly VAT listing
+BẢNG KÊ HÓA ĐƠN, CHỨNG TỪ HÀNG HÓA, DỊCH VỤ BÁN RA	SALES INVOICE AND DOCUMENT LISTING
+(Mẫu 01-1/GTGT) · Từ ngày	(Form 01-1/GTGT) · From
+Hàng hóa, dịch vụ chịu thuế suất	Goods and services at tax rate
+Cộng thuế suất	Total tax rate
+Không có hóa đơn bán ra đã phát hành trong kỳ.	No sales invoices issued in the period.
+Tổng doanh thu hàng hóa, dịch vụ bán ra	Total sales revenue of goods and services
+BÁO CÁO TỔNG HỢP CÔNG NỢ PHẢI THU	RECEIVABLES SUMMARY REPORT
+Giao dịch	Transactions
+Loại giao dịch	Transaction type
++ Tăng / giảm công nợ	+ Increase / decrease receivable
++ Khách hàng trả trước	+ Customer prepayment
+Giảm / đã thu (Có)	Decrease / collected (Cr)
+Không có giao dịch phải thu trong điều kiện lọc.	No receivable transactions match the filter.
+Chỉ hiển thị 1.500 dòng mới nhất – thu hẹp khoảng ngày hoặc chọn khách hàng.	Only the latest 1,500 lines are shown – narrow the date range or choose a customer.
+Quản lý giao dịch	Transaction management
+Tăng / giảm công nợ	Increase / decrease receivable
+Bù trừ phải thu – phải trả	Receivable–payable offset
+Sổ chi tiết khách hàng	Customer ledger
+Theo tài khoản	By account
+Theo tuổi nợ	By aging
+Bảng kê hóa đơn bán ra	Sales invoice listing
+Ghi nhận tiền khách hàng trả trước: giữ thành số dư Có của TK 131, cấn trừ vào hóa đơn sau ở Phải thu → Khách hàng trả trước.	Records a customer prepayment: kept as a credit balance on A/C 131, offset against later invoices under Receivables → Customer prepayment.
+Trả trước & cấn trừ	Prepayment & offset
+Báo cáo phải thu	Receivables reports
+Khách hàng trả trước (không cấn trừ hóa đơn)	Customer prepayment (no invoice offset)
+Hóa đơn bán hàng	Sales invoice
+Khách hàng trả trước	Customer prepayment
+Điều chỉnh giảm / hàng bán trả lại	Credit note / sales return
+Cấn trừ / bù trừ công nợ	Offset / netting
+Đánh giá lại tỷ giá	FX revaluation
+Khác (số dư đầu kỳ, đánh giá tỷ giá, chứng từ kế toán)	Other (opening balances, FX revaluation, journal vouchers)
+Đơn bán đặt cọc	Deposit sales order
+Đặt cọc theo đơn bán	Sales order deposits
+Giá trị đơn	Order value
+Đã nhận cọc	Deposit received
+Còn cọc	Deposit left
+Chưa có khoản đặt cọc nào theo đơn bán. Mở đơn bán và chọn “Nhận tiền đặt cọc”.	No sales-order deposits yet. Open a sales order and choose “Receive deposit”.
+Cộng VND	Total VND
+để ghép số tiền này vào hóa đơn — công nợ từng hóa đơn giảm tương ứng. Tiền VND không phát sinh bút toán mới; tiền ngoại tệ cấn trừ vào hóa đơn cùng loại tiền, chênh lệch tỷ giá ghi vào 515 / 635. Ghi nhận tiền trả trước bằng phiếu thu với tùy chọn “Khách hàng trả trước”, hoặc gắn với một đơn bán để đặt cọc theo đơn.	to match this amount to the invoice — each invoice's receivable decreases accordingly. VND receipts post no new entry; foreign-currency receipts are applied to invoices of the same currency and the exchange difference is posted to 515 / 635. Record prepayments with a receipt using the “Customer prepayment” option, or link it to a sales order to take a deposit per order.
+Tự điền (đơn đặt cọc trước, rồi theo hạn thanh toán)	Auto-fill (deposit order first, then by due date)
+Đặt cọc cho đơn bán	Deposit for sales order
+-- Không gắn đơn bán --	-- Not linked to a sales order --
+Đặt cọc theo đơn bán: tiền giữ thành số dư Có TK 131, cấn trừ vào hóa đơn của đơn khi xuất hóa đơn.	Sales order deposit: kept as a credit balance on A/C 131 and applied to the order's invoices when they are issued.
+Nhận tiền đặt cọc	Receive deposit
+Đặt cọc của đơn bán	Sales order deposits received
+Cấn trừ vào hóa đơn	Apply to invoices
+Đặt cọc đơn bán:	Order deposit:
+Xem đơn bán	View sales order
+Danh sách giao dịch tài sản	Asset transaction list
+Danh sách tài sản cố định	Fixed asset list
+Khấu hao tài sản cố định	Fixed asset depreciation
+Phân bổ công cụ dụng cụ	Tool & supply allocation
+Kiểm kê tài sản	Asset count
+Thẻ tài sản	Asset card
+Sổ tài sản	Asset register
+Bảng tổng hợp thông tin tài sản	Asset information summary
+Bảng tính phân bổ công cụ dụng cụ	Tool allocation worksheet
+Bảng tính khấu hao tài sản cố định	Fixed asset depreciation worksheet
+Bảng tính khấu hao theo bộ phận / nhóm	Depreciation worksheet by department / group
+Bảng kê chi tiết đề nghị thanh lý TSCĐ	Fixed asset disposal proposal list
+Bảng chi tiết phân bổ công cụ dụng cụ	Tool allocation detail
+Báo cáo tăng giảm tài sản cố định	Fixed asset increase / decrease report
+Báo cáo tổng hợp tài sản cố định	Fixed asset summary report
+Phân quyền chức năng	Function permissions
+Giao dịch tài sản	Asset transactions
+Danh sách tài sản	Asset list
+Phân bổ CCDC	Tool allocation
+Kiểm kê	Count
+Tổng hợp thông tin	Information summary
+Bảng tính PB CCDC	Tool allocation sheet
+Bảng tính KH	Depreciation sheet
+KH theo bộ phận	Depreciation by department
+Đề nghị thanh lý	Disposal proposal
+Chi tiết PB CCDC	Tool allocation detail
+Tăng giảm TSCĐ	FA increase / decrease
+Tổng hợp TSCĐ	FA summary
+DANH SÁCH GIAO DỊCH TÀI SẢN	ASSET TRANSACTION LIST
+BẢNG TÍNH KHẤU HAO TÀI SẢN CỐ ĐỊNH	FIXED ASSET DEPRECIATION WORKSHEET
+BẢNG TÍNH KHẤU HAO TSCĐ THEO BỘ PHẬN SỬ DỤNG	FA DEPRECIATION WORKSHEET BY DEPARTMENT
+BẢNG TÍNH KHẤU HAO TSCĐ THEO NHÓM TÀI SẢN	FA DEPRECIATION WORKSHEET BY ASSET GROUP
+SỔ TÀI SẢN CỐ ĐỊNH	FIXED ASSET REGISTER
+BẢNG TỔNG HỢP THÔNG TIN TÀI SẢN	ASSET INFORMATION SUMMARY
+BÁO CÁO TĂNG GIẢM TÀI SẢN CỐ ĐỊNH	FIXED ASSET INCREASE / DECREASE REPORT
+BÁO CÁO TỔNG HỢP TÀI SẢN CỐ ĐỊNH	FIXED ASSET SUMMARY REPORT
+BẢNG KÊ CHI TIẾT ĐỀ NGHỊ THANH LÝ TÀI SẢN CỐ ĐỊNH	FIXED ASSET DISPOSAL PROPOSAL LIST
+BẢNG TÍNH PHÂN BỔ CÔNG CỤ DỤNG CỤ	TOOL ALLOCATION WORKSHEET
+BẢNG CHI TIẾT PHÂN BỔ CÔNG CỤ DỤNG CỤ	TOOL ALLOCATION DETAIL
+THẺ TÀI SẢN CỐ ĐỊNH	FIXED ASSET CARD
+BIÊN BẢN KIỂM KÊ TÀI SẢN CỐ ĐỊNH	FIXED ASSET COUNT REPORT
+Trích khấu hao	Depreciation run
+Ngày bắt đầu KH	Depreciation start
+Số tháng KH	Depreciation months
+Mức KH tháng	Monthly depreciation
+Hao mòn đầu kỳ	Opening accumulated depreciation
+KH trong kỳ	Depreciation in period
+Hao mòn cuối kỳ	Closing accumulated depreciation
+Ngày đưa vào SD	In-service date
+Tỷ lệ KH năm (%)	Annual depreciation rate (%)
+Ghi giảm	Decrease
+Giá trị thu hồi / ghi chú	Recovered value / note
+Nguyên giá đầu kỳ	Opening cost
+Nguyên giá tăng	Cost increase
+Nguyên giá giảm	Cost decrease
+Nguyên giá cuối kỳ	Closing cost
+Khấu hao trong kỳ	Depreciation in period
+Hao mòn giảm	Depreciation decrease
+GTCL đầu kỳ	Opening NBV
+GTCL cuối kỳ	Closing NBV
+Lý do đề nghị	Proposal reason
+Tình trạng xử lý	Processing status
+Chờ thanh lý	Awaiting disposal
+Mức PB tháng	Monthly allocation
+Đã phân bổ đầu kỳ	Allocated at start
+PB trong kỳ	Allocated in period
+Đã phân bổ cuối kỳ	Allocated at end
+Đã PB đầu năm	Allocated at start of year
+Cộng năm	Year total
+Còn lại cuối năm	Remaining at year end
+Lập biên bản kiểm kê mới	New asset count
+Nội dung kiểm kê	Count description
+Lập biên bản từ sổ tài sản	Create from asset register
+Số biên bản	Count no.
+Phạm vi	Scope
+Đang kiểm kê	In progress
+Đã hoàn tất	Completed
+Bộ phận theo sổ	Book department
+Kết quả kiểm kê	Count result
+Bộ phận thực tế	Actual department
+Lưu kết quả	Save results
+Hoàn tất kiểm kê	Complete count
+In biên bản	Print report
+Đủ, đúng hiện trạng	Present, as recorded
+Hư hỏng	Damaged
+Mất / không tìm thấy	Missing / not found
+Sai bộ phận sử dụng	Wrong department
+Chưa có biên bản kiểm kê nào.	No asset counts yet.
+Trích khấu hao tháng	Monthly depreciation run
+Các kỳ đã trích khấu hao	Depreciation periods run
+Tổng khấu hao	Total depreciation
+Người trích	Run by
+Bảng tính	Worksheet
+Hủy kỳ	Cancel period
+Xem bảng tính dự kiến	View projected worksheet
+Chọn tài sản để xem / in thẻ tài sản	Choose an asset to view / print its card
+Chọn tài sản khác	Choose another asset
+Chi tiết tài sản	Asset details
+In thẻ	Print card
+Theo dõi khấu hao	Depreciation tracking
+Số dư đầu kỳ khai báo	Declared opening balance
+Rút đề nghị	Withdraw proposal
+Đề nghị	Propose
+Không có dữ liệu trong kỳ đã chọn.	No data for the selected period.
+Người lập thẻ	Prepared by
+Người kiểm kê	Counted by
+Quản lý dòng tiền	Cash management
+Giấy báo nợ	Bank debit advice
+Giấy báo có	Bank credit advice
+Sao kê ngân hàng	Bank statement
+Hợp đồng tín dụng	Credit contract
+Hồ sơ vay/tiền gửi	Loan / deposit files
+Giao dịch vay/tiền gửi	Loan / deposit transactions
+Thanh toán vay/tiền gửi	Loan / deposit payments
+Khai báo dự báo dòng tiền	Cash forecast inputs
+Báo cáo dự báo dòng tiền	Cash flow forecast report
+Báo cáo sổ quỹ tiền mặt	Cash book report
+Báo cáo tổng hợp hồ sơ vay/tiền gửi	Loan / deposit file summary
+Báo cáo giao dịch vay/tiền gửi	Loan / deposit transaction report
+Báo cáo chi tiết thanh toán vay/tiền gửi	Loan / deposit payment detail report
+Báo cáo kiểm soát dòng tiền	Cash flow control report
+Hồ sơ vay / tiền gửi	Loan / deposit files
+Giao dịch vay / tiền gửi	Loan / deposit transactions
+Thanh toán vay / tiền gửi	Loan / deposit payments
+Khai báo dự báo	Forecast inputs
+Dự báo dòng tiền	Cash flow forecast
+Sổ quỹ tiền mặt	Cash book
+Tổng hợp vay / tiền gửi	Loan / deposit summary
+BC giao dịch vay / gửi	Loan / deposit transactions report
+BC thanh toán vay / gửi	Loan / deposit payments report
+Kiểm soát dòng tiền	Cash flow control
+Dòng tiền thực tế	Actual cash flow
+Lãi suất	Interest rate
+Dư nợ	Outstanding debt
+Còn được vay	Available to borrow
+Thêm hợp đồng tín dụng	Add credit contract
+Hạn mức tín dụng	Credit limit
+Lãi suất %/năm	Interest rate %/year
+Mục đích vay	Loan purpose
+Tài sản bảo đảm	Collateral
+Chưa có hợp đồng tín dụng.	No credit contracts yet.
+Khoản vay	Loan
+Tiền gửi có kỳ hạn	Term deposit
+Số hồ sơ	File no.
+Số khế ước / sổ	Loan agreement / passbook no.
+Đáo hạn	Maturity
+Dư nợ / số dư	Outstanding / balance
+Chưa có hồ sơ vay / tiền gửi.	No loan / deposit files yet.
+Hồ sơ vay	Loan file
+Hồ sơ tiền gửi	Deposit file
+Lập hồ sơ vay	Create loan file
+Lập hồ sơ tiền gửi có kỳ hạn	Create term deposit file
+Lưu hồ sơ	Save file
+Giao dịch của hồ sơ	File transactions
+Giải ngân	Disbursement
+Gửi tiền	Deposit funds
+Ghi sổ giải ngân	Post disbursement
+Ghi sổ gửi tiền	Post deposit
+Trả nợ gốc / lãi	Repay principal / interest
+Rút tiền / nhận lãi	Withdraw / receive interest
+Chưa có giao dịch.	No transactions yet.
+Hồ sơ	File
+Gốc	Principal
+Lãi	Interest
+Không có giao dịch trong kỳ.	No transactions in the period.
+Đã tất toán / hết hạn	Settled / expired
+Chưa giải ngân / chưa gửi	Not yet disbursed / deposited
+Đã tất toán	Settled
+Giải ngân / gửi tiền	Disbursement / deposit
+Thanh toán gốc, lãi / tất toán	Principal & interest payment / settlement
+Ngày dự kiến	Expected date
+Lặp	Repeat
+Chưa khai báo khoản dự báo nào.	No forecast items declared.
+Thêm khoản dự báo	Add forecast item
+Xem báo cáo dự báo dòng tiền	View cash flow forecast report
+BÁO CÁO DỰ BÁO DÒNG TIỀN	CASH FLOW FORECAST REPORT
+BÁO CÁO KIỂM SOÁT DÒNG TIỀN	CASH FLOW CONTROL REPORT
+BÁO CÁO TỔNG HỢP HỒ SƠ VAY / TIỀN GỬI	LOAN / DEPOSIT FILE SUMMARY REPORT
+BÁO CÁO GIAO DỊCH VAY / TIỀN GỬI	LOAN / DEPOSIT TRANSACTION REPORT
+BÁO CÁO CHI TIẾT THANH TOÁN VAY / TIỀN GỬI	LOAN / DEPOSIT PAYMENT DETAIL REPORT
+Kỳ dự báo	Forecast period
+Số kỳ	Number of periods
+Theo tuần	By week
+Số dư tiền đầu kỳ	Opening cash balance
+I. DÒNG TIỀN VÀO	I. CASH INFLOWS
+II. DÒNG TIỀN RA	II. CASH OUTFLOWS
+Cộng tiền vào	Total inflows
+Cộng tiền ra	Total outflows
+Dòng tiền thuần trong kỳ	Net cash flow in period
+Số dư tiền cuối kỳ	Closing cash balance
+Trả gốc vay đến hạn	Loan principal due
+Trả lãi vay (dự tính)	Loan interest (estimated)
+Tiền gửi đáo hạn	Deposit maturity
+Lãi tiền gửi (dự tính)	Deposit interest (estimated)
+Giải ngân khoản vay	Loan disbursement
+Gửi tiền có kỳ hạn	Term deposit placement
+Kế hoạch thu	Planned receipts
+Thực thu	Actual receipts
+Chênh lệch thu	Receipts variance
+% thực hiện thu	% receipts achieved
+Kế hoạch chi	Planned payments
+Thực chi	Actual payments
+Chênh lệch chi	Payments variance
+% thực hiện chi	% payments achieved
+Dòng tiền thuần KH	Planned net cash flow
+Dòng tiền thuần TT	Actual net cash flow
+KHOẢN VAY	LOANS
+TIỀN GỬI CÓ KỲ HẠN	TERM DEPOSITS
+Số tiền hồ sơ	File amount
+Đã giải ngân / gửi	Disbursed / deposited
+Đã trả / rút gốc	Principal repaid / withdrawn
+Lãi đã trả / nhận	Interest paid / received
+Lãi dự tính đến ngày	Estimated interest to date
+Dư nợ / số dư trước	Balance before
+Dư nợ / số dư sau	Balance after
+Chọn quỹ tiền mặt để xem sổ quỹ	Choose a cash fund to view its cash book
+Chưa khai báo quỹ tiền mặt.	No cash funds declared.
+Loại quỹ	Fund type
++ Giấy báo có	+ Bank credit advice
++ Giấy báo nợ	+ Bank debit advice
+GIẤY BÁO CÓ	BANK CREDIT ADVICE
+GIẤY BÁO NỢ	BANK DEBIT ADVICE
+Quản lý hóa đơn	Invoice management
+Cấu hình tích hợp nhà cung cấp (đầu ra)	Provider integration settings (outbound)
+Cấu hình tích hợp nhà cung cấp (đầu vào)	Provider integration settings (inbound)
+Khai báo ký hiệu, mẫu hóa đơn	Invoice series & template declaration
+Hóa đơn mua hàng	Purchase invoices
+Hóa đơn nhập khẩu	Import invoices
+Hóa đơn xuất khẩu	Export invoices
+Quản lý lịch sử nhập hóa đơn	Invoice import history
+Tích hợp nhà cung cấp (đầu ra)	Provider integration (outbound)
+Tích hợp nhà cung cấp (đầu vào)	Provider integration (inbound)
+Khai báo ký hiệu, mẫu	Series & template declaration
+Lịch sử nhập hóa đơn	Invoice import history
+Đối chiếu cổng thuế	Tax portal matching
+Cấu hình tích hợp nhà cung cấp – hóa đơn đầu ra	Provider integration settings – outbound invoices
+Cấu hình tích hợp nhà cung cấp – hóa đơn đầu vào	Provider integration settings – inbound invoices
+Lấy hóa đơn đầu vào	Fetch inbound invoices
+Lấy từ cổng tích hợp	Fetch from integration gateway
+Nhập từ file Excel / CSV	Import from Excel / CSV file
+Tên mẫu hóa đơn	Template name
+Từ số	From no.
+Đến số	To no.
+Ký hiệu mặc định	Default series
+Thêm ký hiệu / mẫu hóa đơn	Add series / template
+Ngừng sử dụng	Stopped
+Thời gian nhập	Import time
+Tệp / cổng	File / gateway
+Kỳ hóa đơn	Invoice period
+Tổng dòng	Total rows
+Bỏ qua	Skipped
+Người nhập	Imported by
+Chưa có lần nhập hóa đơn nào trong kỳ.	No invoice imports in the period.
+Loại hóa đơn	Invoice type
+Đầu vào (mua)	Inbound (purchase)
+Đầu ra (bán)	Outbound (sales)
+Nhập hóa đơn từ file	Import invoices from file
+Chi tiết lần nhập hóa đơn	Invoice import details
+Trong hệ thống	In the system
+Đã có	Exists
+Tạo hóa đơn mua nháp cho dòng chưa có	Create draft purchase invoices for missing rows
+Trong nước	Domestic
+Nhập khẩu	Import
+Xuất khẩu	Export
+Số tờ khai hải quan	Customs declaration no.
+Ngày tờ khai	Customs declaration date
+Quốc gia	Country
+Điều kiện giao hàng (Incoterms)	Delivery terms (Incoterms)
+Nước xuất xứ	Country of origin
+Nước nhập khẩu	Destination country
+Ghi nhận hóa đơn nhập khẩu	Record import invoice
+Lập hóa đơn xuất khẩu	Create export invoice

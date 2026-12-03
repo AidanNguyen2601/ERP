@@ -1,0 +1,36 @@
+@model List<ERP.Web.Models.Entities.CreditContract>
+@using ERP.Web.Models.Entities
+@{
+    ViewData["Title"] = "Hợp đồng tín dụng"; var used = (Dictionary<int, decimal>)ViewBag.Used; bool canEdit = ViewBag.CanEdit; var f = (CreditContract)ViewBag.Form;
+}
+<partial name="_CashNav" />
+<div class="row g-3">
+    <div class="col-xl-8"><div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0">
+        <thead><tr><th>Số hợp đồng</th><th>Ngân hàng</th><th>Ngày ký</th><th>Hết hạn</th><th class="num">Lãi suất</th><th class="num">Hạn mức</th><th class="num">Dư nợ</th><th class="num">Còn được vay</th><th>Trạng thái</th><th></th></tr></thead><tbody>
+        @foreach (var c in Model)
+        {
+            var u = used.GetValueOrDefault(c.Id);
+            <tr><td>@c.Number</td><td class="small">@c.BankName</td><td>@c.SignDate.ToDate()</td><td class="@(c.ExpiryDate < DateTime.Today && c.Status == CreditContractStatus.Active ? "text-danger" : "")">@c.ExpiryDate.ToDate()</td><td class="num">@c.InterestRate.ToPct()</td>
+                <td class="num">@c.LimitAmount.ToMoney()</td><td class="num">@u.ToMoney()</td><td class="num fw-semibold">@((c.LimitAmount - u).ToMoney())</td><td class="small">@c.Status.GetDisplayName()</td>
+                <td class="text-end text-nowrap">@if (canEdit) { <a class="btn btn-sm btn-outline-secondary py-0" asp-action="Contracts" asp-route-id="@c.Id">Sửa</a> <a class="btn btn-sm btn-outline-primary py-0" asp-action="FileCreate" asp-route-kind="Loan" asp-route-contractId="@c.Id">+ Khế ước vay</a> }</td></tr>
+        }
+        @if (!Model.Any()) { <tr><td colspan="10" class="text-center text-muted py-4">Chưa có hợp đồng tín dụng.</td></tr> }
+        </tbody></table></div></div></div>
+    @if (canEdit)
+    {
+        <div class="col-xl-4"><div class="card"><div class="card-header">@(f.Id == 0 ? "Thêm hợp đồng tín dụng" : "Sửa hợp đồng " + f.Number)</div><div class="card-body">
+            <form asp-action="ContractSave" method="post" class="row g-2"><input type="hidden" name="Id" value="@f.Id" />
+                <div class="col-6"><label class="form-label small mb-0">Số hợp đồng</label><input name="Number" value="@f.Number" class="form-control form-control-sm" required /></div>
+                <div class="col-6"><label class="form-label small mb-0">Ngân hàng</label><input name="BankName" value="@f.BankName" class="form-control form-control-sm" required /></div>
+                <div class="col-6"><label class="form-label small mb-0">Ngày ký</label><input type="date" name="SignDate" value="@f.SignDate.Iso()" class="form-control form-control-sm" /></div>
+                <div class="col-6"><label class="form-label small mb-0">Ngày hết hạn</label><input type="date" name="ExpiryDate" value="@f.ExpiryDate.Iso()" class="form-control form-control-sm" /></div>
+                <div class="col-7"><label class="form-label small mb-0">Hạn mức tín dụng</label><input type="number" name="LimitAmount" value="@(f.LimitAmount == 0 ? "" : f.LimitAmount.Raw())" min="1" step="1" class="form-control form-control-sm" required /></div>
+                <div class="col-5"><label class="form-label small mb-0">Lãi suất %/năm</label><input type="number" name="InterestRate" value="@f.InterestRate.Raw()" min="0" max="100" step="0.01" class="form-control form-control-sm" /></div>
+                <div class="col-12"><label class="form-label small mb-0">Mục đích vay</label><input name="Purpose" value="@f.Purpose" class="form-control form-control-sm" /></div>
+                <div class="col-12"><label class="form-label small mb-0">Tài sản bảo đảm</label><input name="Collateral" value="@f.Collateral" class="form-control form-control-sm" /></div>
+                <div class="col-6"><label class="form-label small mb-0">Trạng thái</label><select name="Status" class="form-select form-select-sm">@foreach (CreditContractStatus s in Enum.GetValues(typeof(CreditContractStatus))) { <option value="@s" selected="@(f.Status == s)">@s.GetDisplayName()</option> }</select></div>
+                <div class="col-12"><label class="form-label small mb-0">Ghi chú</label><input name="Note" value="@f.Note" class="form-control form-control-sm" /></div>
+                <div class="col-12 d-flex gap-2"><button class="btn btn-sm btn-primary">Lưu</button>@if (f.Id != 0) { <a class="btn btn-sm btn-light" asp-action="Contracts">Thêm mới</a> }</div>
+            </form></div></div></div>
+    }
+</div>

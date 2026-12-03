@@ -1,0 +1,38 @@
+@model ERP.Web.Models.Entities.AssetCount
+@using ERP.Web.Models.Entities
+@inject Microsoft.Extensions.Options.IOptions<ErpSettings> Cfg
+@{
+    ViewData["Title"] = $"Kiểm kê {Model.Number}"; bool canEdit = ViewBag.CanEdit; var depts = (List<string>)ViewBag.Departments;
+    var diff = Model.Lines.Where(l => l.Result != AssetCountResult.Found).ToList();
+}
+<partial name="_FaNav" />
+<div class="toolbar no-print"><a class="btn btn-sm btn-light border" asp-action="Index">← Danh sách</a><button type="button" class="btn btn-sm btn-light border ms-auto" onclick="window.print()"><i class="bi bi-printer"></i> In biên bản</button></div>
+<div class="print-paper">
+    <div class="small fw-semibold">@Cfg.Value.CompanyName</div>
+    <h4 class="text-center mb-0">BIÊN BẢN KIỂM KÊ TÀI SẢN CỐ ĐỊNH</h4>
+    <div class="text-center small mb-1">@Model.Number · ngày @Model.Date.ToDate() · @Model.Title · phạm vi: @(Model.Department ?? "toàn công ty")</div>
+    <div class="text-center small mb-3"><span class="badge @(Model.Status == AssetCountStatus.Completed ? "bg-success" : "bg-warning text-dark")">@Model.Status.GetDisplayName()</span> · @Model.Lines.Count tài sản · <b class="@(diff.Any() ? "text-danger" : "")">@diff.Count chênh lệch</b></div>
+    <form asp-action="Save" asp-route-id="@Model.Id" method="post">
+        <table class="table table-sm align-middle report-table" data-grid="off">
+            <thead><tr><th>Mã</th><th>Tên tài sản</th><th>Bộ phận theo sổ</th><th class="num">Nguyên giá</th><th class="num">Giá trị còn lại</th><th style="min-width:170px">Kết quả kiểm kê</th><th>Bộ phận thực tế</th><th>Ghi chú</th></tr></thead><tbody>
+            @foreach (var l in Model.Lines.OrderBy(l => l.FixedAsset!.Code))
+            {
+                <tr class="@(l.Result != AssetCountResult.Found ? "table-warning" : "")"><td><a asp-controller="Assets" asp-action="Details" asp-route-id="@l.FixedAssetId">@l.FixedAsset?.Code</a></td><td>@l.FixedAsset?.Name</td><td class="small">@l.BookDepartment</td><td class="num">@l.BookCost.ToMoney()</td><td class="num">@l.BookNetValue.ToMoney()</td>
+                @if (canEdit)
+                {
+                    <td><select name="result[@l.Id]" class="form-select form-select-sm">@foreach (AssetCountResult r in Enum.GetValues(typeof(AssetCountResult))) { <option value="@((int)r)" selected="@(l.Result == r)">@r.GetDisplayName()</option> }</select></td>
+                    <td><input name="actual[@l.Id]" value="@l.ActualDepartment" list="depts" class="form-control form-control-sm" /></td><td><input name="note[@l.Id]" value="@l.Note" class="form-control form-control-sm" /></td>
+                }
+                else { <td>@l.Result.GetDisplayName()</td><td class="small">@l.ActualDepartment</td><td class="small">@l.Note</td> }
+                </tr>
+            }
+            </tbody>
+        </table>
+        <datalist id="depts">@foreach (var d in depts) { <option value="@d"></option> }</datalist>
+        @if (canEdit)
+        {
+            <div class="d-flex gap-2 no-print"><button class="btn btn-primary">Lưu kết quả</button><button class="btn btn-success" name="complete" value="true" onclick="return confirm('Hoàn tất kiểm kê? Tài sản hư hỏng / mất sẽ được đưa vào danh sách đề nghị thanh lý.')">Hoàn tất kiểm kê</button></div>
+        }
+    </form>
+    <div class="row text-center mt-4 small"><div class="col-4"><b>Người kiểm kê</b><br /><i>(Ký, họ tên)</i></div><div class="col-4"><b>Kế toán trưởng</b><br /><i>(Ký, họ tên)</i></div><div class="col-4"><b>Giám đốc</b><br /><i>(Ký, đóng dấu)</i></div></div>
+</div>

@@ -1,6 +1,7 @@
 @model CashVoucherForm
 @{
     ViewData["Title"] = Model.Type switch { CashVoucherType.Receipt => "Lập phiếu thu", CashVoucherType.Payment => "Lập phiếu chi", _ => "Chuyển tiền nội bộ" };
+    var orders = (List<(int Id, string Number, int? CustomerId, decimal Total)>)ViewBag.OpenOrders;
     var invs = (List<Invoice>)ViewBag.OpenInvoices; var bal = (Dictionary<int, decimal>)ViewBag.Balances; var curs = (Dictionary<int, string>)ViewBag.CashCurrencies;
     var purposes = Model.Type == CashVoucherType.Receipt ? new[] { CashPurpose.CustomerReceipt, CashPurpose.Other }
         : Model.Type == CashVoucherType.Payment ? new[] { CashPurpose.VendorPayment, CashPurpose.Other } : new[] { CashPurpose.Internal };
@@ -19,6 +20,11 @@
             <select asp-for="Purpose" class="form-select">@foreach (var p in purposes) { <option value="@((int)p)" selected="@(Model.Purpose == p)">@p.GetDisplayName()</option> }</select></div>
         <div class="col-md-6" data-show="4"><label asp-for="ToCashAccountId" class="form-label"></label><select asp-for="ToCashAccountId" class="form-select" asp-items="ViewBag.ToCashAccounts"><option value="">-- Chọn --</option></select></div>
         <div class="col-md-6" data-show="1,2,3"><label asp-for="PartnerId" class="form-label"></label><select asp-for="PartnerId" class="form-select" asp-items="ViewBag.Partners"><option value="">-- Chọn --</option></select></div>
+        <div class="col-md-6" data-show="1"><div class="form-check mt-4"><input asp-for="Advance" class="form-check-input" /><label asp-for="Advance" class="form-check-label"></label><div class="form-text">Ghi nhận tiền khách hàng trả trước: giữ thành số dư Có của TK 131, cấn trừ vào hóa đơn sau ở Phải thu → Khách hàng trả trước.</div></div></div>
+        <div class="col-md-6" data-show="1"><label asp-for="SalesOrderId" class="form-label"></label>
+            <select asp-for="SalesOrderId" class="form-select"><option value="">-- Không gắn đơn bán --</option>
+                @foreach (var o in orders) { <option value="@o.Id" data-partner="@o.CustomerId" selected="@(Model.SalesOrderId == o.Id)">@o.Number – giá trị @o.Total.ToMoney()</option> }
+            </select><div class="form-text">Đặt cọc theo đơn bán: tiền giữ thành số dư Có TK 131, cấn trừ vào hóa đơn của đơn khi xuất hóa đơn.</div></div>
         <div class="col-md-6" data-show="1,2"><label asp-for="InvoiceId" class="form-label"></label>
             <select asp-for="InvoiceId" class="form-select"><option value="">-- Tự động cấn trừ theo hạn thanh toán --</option>
                 @foreach (var i in invs) { <option value="@i.Id" data-partner="@i.PartnerId" data-amount="@((i.IsForeign ? i.FcOutstanding : i.Outstanding).Raw())" data-cur="@i.CurrencyCode" selected="@(Model.InvoiceId == i.Id)">@i.Series @i.InvoiceNo – còn @(i.IsForeign ? i.FcOutstanding.ToString("N2") + " " + i.CurrencyCode + " (" + i.Outstanding.ToMoney() + " VND)" : i.Outstanding.ToMoney()) – hạn @i.DueDate.ToDate()</option> }
@@ -42,6 +48,13 @@
         [...inv.options].forEach(o => { if (o.value) o.hidden = partner.value && o.getAttribute('data-partner') !== partner.value; });
         if (inv.selectedOptions[0] && inv.selectedOptions[0].hidden) inv.value = '';
     }
+    const so = document.getElementById('SalesOrderId'), adv = document.getElementById('Advance');
+    function filterSo() {
+        if (!so) return;
+        [...so.options].forEach(o => { if (o.value) o.hidden = partner.value && o.getAttribute('data-partner') !== partner.value; });
+        if (so.selectedOptions[0] && so.selectedOptions[0].hidden) so.value = '';
+    }
+    if (so) { so.addEventListener('change', () => { const o = so.selectedOptions[0]; if (o && o.value) { partner.value = o.getAttribute('data-partner'); if (adv) adv.checked = true; filter(); } }); partner.addEventListener('change', filterSo); filterSo(); }
     partner.addEventListener("change", filter);
     const ca = document.getElementById("CashAccountId");
     function fx() { const c = ca.selectedOptions[0]?.getAttribute("data-cur") || "VND"; document.getElementById("fxBox").style.display = c === "VND" ? "none" : ""; document.getElementById("amtLbl").textContent = c === "VND" ? "Số tiền" : "Số tiền (" + c + ")"; }

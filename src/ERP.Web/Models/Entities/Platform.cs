@@ -591,6 +591,10 @@ public class TaxPortalInvoice
     public decimal Subtotal { get; set; }
     public decimal VatAmount { get; set; }
     public DateTime ImportedAt { get; set; } = DateTime.Now;
+    /// <summary>Lần nhập (lịch sử nhập hóa đơn)</summary>
+    public int? BatchId { get; set; }
+    /// <summary>Đã tạo hóa đơn nháp trong hệ thống từ dòng này</summary>
+    public int? CreatedInvoiceId { get; set; }
 }
 
 // =====================================================================
@@ -630,6 +634,8 @@ public partial class CashVoucher : IBranchOwned
     public decimal FcAmount { get; set; }
     /// <summary>Lãi (+) / lỗ (−) tỷ giá đã thực hiện khi cấn trừ hóa đơn ngoại tệ</summary>
     public decimal FxDifference { get; set; }
+    /// <summary>Đặt cọc / trả trước theo đơn bán hàng (phiếu thu khách hàng gắn đơn bán, cấn trừ vào hóa đơn của đơn đó)</summary>
+    public int? SalesOrderId { get; set; }
     [NotMapped] public bool IsForeign => CurrencyCode != "VND";
 }
 
@@ -660,7 +666,13 @@ public partial class InvoiceLine
     public decimal FcUnitPrice { get; set; }
     public decimal FcAmount { get; set; }
 }
-public partial class PaymentAllocation { public decimal FcAmount { get; set; } }
+public partial class PaymentAllocation
+{
+    public decimal FcAmount { get; set; }
+    /// <summary>Cấn trừ tiền trả trước ngoại tệ vào hóa đơn sau khi lập phiếu: chênh lệch tỷ giá đã thực hiện và bút toán ghi nhận chênh lệch đó</summary>
+    public decimal FxDifference { get; set; }
+    public int? FxJournalEntryId { get; set; }
+}
 
 /// <summary>Phiếu cân nhận từ thiết bị cân điện tử qua API (dùng đối chiếu khi lập phiếu nhập / xuất kho)</summary>
 public class ScaleTicket

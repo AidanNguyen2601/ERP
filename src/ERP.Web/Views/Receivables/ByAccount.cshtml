@@ -1,0 +1,28 @@
+@model List<ERP.Web.Controllers.ReceivablesController.AccountGroup>
+@inject Microsoft.Extensions.Options.IOptions<ErpSettings> Cfg
+@{
+    ViewData["Title"] = "Sổ chi tiết công nợ khách hàng nhóm theo tài khoản";
+    DateTime f = ViewBag.From, t = ViewBag.To;
+}
+<partial name="_ArNav" />
+<form class="toolbar no-print" method="get">
+    <div><label class="form-label small mb-0">Từ ngày</label><input type="date" name="from" value="@f.Iso()" class="form-control form-control-sm" /></div>
+    <div><label class="form-label small mb-0">Đến ngày</label><input type="date" name="to" value="@t.Iso()" class="form-control form-control-sm" /></div>
+    <button class="btn btn-sm btn-outline-primary"><i class="bi bi-funnel"></i> Xem</button>
+    <button class="btn btn-sm btn-success ms-auto" name="export" value="true"><i class="bi bi-file-earmark-excel"></i> Excel</button>
+    <button type="button" class="btn btn-sm btn-light border" onclick="window.print()"><i class="bi bi-printer"></i> In</button>
+</form>
+<div class="print-paper">
+    <div class="small fw-semibold">@Cfg.Value.CompanyName</div>
+    <h4 class="text-center mb-0">SỔ CHI TIẾT CÔNG NỢ KHÁCH HÀNG NHÓM THEO TÀI KHOẢN</h4>
+    <div class="text-center small mb-3">Từ ngày @f.ToDate() đến ngày @t.ToDate()</div>
+    @foreach (var g in Model)
+    {
+        <h6 class="mt-3">Tài khoản <a asp-controller="Reports" asp-action="Ledger" asp-route-account="@g.Code" asp-route-from="@f.Iso()" asp-route-to="@t.Iso()">@g.Code</a> – @g.Name</h6>
+        <table class="table table-sm report-table" data-grid="off"><thead><tr><th>Mã KH</th><th>Tên khách hàng</th><th class="num">Dư đầu kỳ</th><th class="num">Phát sinh Nợ</th><th class="num">Phát sinh Có</th><th class="num">Dư cuối kỳ</th></tr></thead><tbody>
+            @foreach (var r in g.Rows) { <tr><td>@r.Code</td><td>@r.Name</td><td class="num">@r.Opening.ToMoney()</td><td class="num">@r.Debit.ToMoney()</td><td class="num">@r.Credit.ToMoney()</td><td class="num">@r.Closing.ToMoney()</td></tr> }
+        </tbody><tfoot><tr class="fw-bold"><td colspan="2">Cộng tài khoản @g.Code</td><td class="num">@g.Rows.Sum(r => r.Opening).ToMoney()</td><td class="num">@g.Rows.Sum(r => r.Debit).ToMoney()</td><td class="num">@g.Rows.Sum(r => r.Credit).ToMoney()</td><td class="num">@g.Rows.Sum(r => r.Closing).ToMoney()</td></tr></tfoot></table>
+    }
+    @if (!Model.Any()) { <div class="text-center text-muted py-4">Không có phát sinh hoặc số dư công nợ phải thu trong kỳ.</div> }
+    else { <div class="fw-bold text-end">Tổng cộng dư cuối kỳ: @Model.Sum(g => g.Rows.Sum(r => r.Closing)).ToMoney()</div> }
+</div>

@@ -28,7 +28,9 @@ public enum JournalSource
     [Display(Name = "Chênh lệch tỷ giá")] Fx = 12,
     [Display(Name = "Phân bổ / định kỳ")] Allocation = 13,
     [Display(Name = "Thuế")] Tax = 14,
-    [Display(Name = "Bù trừ công nợ")] Offset = 15
+    [Display(Name = "Bù trừ công nợ")] Offset = 15,
+    [Display(Name = "Tăng / giảm công nợ phải thu")] Receivable = 16,
+    [Display(Name = "Vay / tiền gửi")] Finance = 17
 }
 
 public enum DocStatus

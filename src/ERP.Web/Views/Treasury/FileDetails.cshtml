@@ -1,0 +1,61 @@
+@model ERP.Web.Models.Entities.FinanceFile
+@using ERP.Web.Models.Entities
+@{
+    ViewData["Title"] = $"Hồ sơ {Model.Number}"; var txs = (List<FinanceTransaction>)ViewBag.Txs; bool canEdit = ViewBag.CanEdit;
+    decimal accrued = ViewBag.AccruedInterest, maturity = ViewBag.MaturityInterest; DateTime from = ViewBag.InterestFrom;
+    var loan = Model.IsLoan; var toDisburse = Model.Principal - Model.Disbursed;
+}
+<partial name="_CashNav" />
+<div class="row g-3">
+    <div class="col-lg-7"><div class="card"><div class="card-body">
+        <div class="fs-5 fw-semibold mb-2">@Model.Number – @Model.Kind.GetDisplayName() <span class="badge bg-secondary">@Model.Status.GetDisplayName()</span></div>
+        <dl class="row info mb-0">
+            <dt class="col-sm-4">Ngân hàng</dt><dd class="col-sm-8">@Model.BankName @(Model.Reference != null ? "· " + Model.Reference : "")</dd>
+            @if (Model.CreditContract != null) { <dt class="col-sm-4">Hợp đồng tín dụng</dt><dd class="col-sm-8"><a asp-action="Contracts">@Model.CreditContract.Number</a> (hạn mức @Model.CreditContract.LimitAmount.ToMoney())</dd> }
+            <dt class="col-sm-4">Thời hạn</dt><dd class="col-sm-8">@Model.StartDate.ToDate() → @Model.MaturityDate.ToDate() · lãi suất @Model.InterestRate.ToPct()/năm</dd>
+            <dt class="col-sm-4">Số tiền hồ sơ</dt><dd class="col-sm-8">@Model.Principal.ToMoney()</dd>
+            <dt class="col-sm-4">@(loan ? "Đã giải ngân" : "Đã gửi")</dt><dd class="col-sm-8">@Model.Disbursed.ToMoney()</dd>
+            <dt class="col-sm-4">@(loan ? "Đã trả gốc" : "Đã rút gốc")</dt><dd class="col-sm-8">@Model.Repaid.ToMoney()</dd>
+            <dt class="col-sm-4">@(loan ? "Dư nợ" : "Số dư tiền gửi")</dt><dd class="col-sm-8 fw-bold">@Model.Outstanding.ToMoney()</dd>
+            <dt class="col-sm-4">@(loan ? "Lãi đã trả" : "Lãi đã nhận")</dt><dd class="col-sm-8">@Model.InterestPaid.ToMoney()</dd>
+            @if (Model.Status == FinanceStatus.Active) { <dt class="col-sm-4">Lãi dự tính</dt><dd class="col-sm-8">từ @from.ToDate(): đến hôm nay <b>@accrued.ToMoney()</b> · đến đáo hạn @maturity.ToMoney()</dd> }
+            @if (!string.IsNullOrWhiteSpace(Model.Note)) { <dt class="col-sm-4">Ghi chú</dt><dd class="col-sm-8">@Model.Note</dd> }
+        </dl></div></div>
+        <div class="card mt-3"><div class="card-header">Giao dịch của hồ sơ</div><div class="card-body p-0"><table class="table table-sm align-middle mb-0">
+            <thead><tr><th>Ngày</th><th>Số</th><th>Loại</th><th>Quỹ / TK</th><th class="num">Gốc</th><th class="num">Lãi</th><th class="num">Dư nợ / số dư</th><th></th></tr></thead><tbody>
+            @{ decimal bal = 0; }
+            @foreach (var t in txs)
+            {
+                var ok = t.Status == DocStatus.Posted; if (ok) { bal += t.Type == FinanceTxType.Disbursement ? t.Principal : -t.Principal; }
+                <tr class="@(ok ? "" : "text-muted text-decoration-line-through")"><td>@t.Date.ToDate()</td><td>@t.Number</td><td class="small">@t.Type.GetDisplayName()</td><td class="small">@t.CashAccount?.Code</td><td class="num">@t.Principal.ToMoney()</td><td class="num">@t.Interest.ToMoney()</td><td class="num">@(ok ? bal.ToMoney() : "")</td>
+                    <td class="text-end">@if (canEdit && ok) { <form asp-action="CancelTx" method="post" class="d-inline-flex gap-1"><input type="hidden" name="txId" value="@t.Id" /><input name="reason" class="form-control form-control-sm py-0" placeholder="Lý do hủy" style="width:110px" required /><button class="btn btn-sm btn-outline-danger py-0">Hủy</button></form> }</td></tr>
+            }
+            @if (!txs.Any()) { <tr><td colspan="8" class="text-center text-muted py-3">Chưa có giao dịch.</td></tr> }
+            </tbody></table></div></div>
+    </div>
+    <div class="col-lg-5">
+        @if (canEdit && Model.Status != FinanceStatus.Settled && toDisburse > 0)
+        {
+            <div class="card mb-3"><div class="card-header">@(loan ? "Giải ngân" : "Gửi tiền")</div><div class="card-body">
+                <form asp-action="Disburse" asp-route-id="@Model.Id" method="post" class="row g-2">
+                    <div class="col-6"><label class="form-label small mb-0">Ngày</label><input type="date" name="date" value="@(DateTime.Today < Model.StartDate ? Model.StartDate.Iso() : DateTime.Today.Iso())" class="form-control form-control-sm" /></div>
+                    <div class="col-6"><label class="form-label small mb-0">Số tiền</label><input type="number" name="amount" value="@toDisburse.Raw()" min="1" step="1" class="form-control form-control-sm" /></div>
+                    <div class="col-12"><label class="form-label small mb-0">@(loan ? "Nhận tiền vào" : "Chi từ")</label><select name="cashAccountId" class="form-select form-select-sm" asp-items="ViewBag.CashAccounts"></select></div>
+                    <div class="col-12"><input name="note" class="form-control form-control-sm" placeholder="Ghi chú" /></div>
+                    <div class="col-12"><button class="btn btn-sm btn-primary">@(loan ? "Ghi sổ giải ngân" : "Ghi sổ gửi tiền")</button></div>
+                </form></div></div>
+        }
+        @if (canEdit && Model.Status == FinanceStatus.Active)
+        {
+            <div class="card"><div class="card-header">@(loan ? "Trả nợ gốc / lãi" : "Rút tiền / nhận lãi")</div><div class="card-body">
+                <form asp-action="Pay" asp-route-id="@Model.Id" method="post" class="row g-2">
+                    <div class="col-6"><label class="form-label small mb-0">Ngày</label><input type="date" name="date" value="@DateTime.Today.Iso()" class="form-control form-control-sm" /></div>
+                    <div class="col-6"><label class="form-label small mb-0">@(loan ? "Chi từ" : "Nhận tiền vào")</label><select name="cashAccountId" class="form-select form-select-sm" asp-items="ViewBag.CashAccounts"></select></div>
+                    <div class="col-6"><label class="form-label small mb-0">Gốc (tối đa @Model.Outstanding.ToMoney())</label><input type="number" name="principal" value="0" min="0" max="@Model.Outstanding.Raw()" step="1" class="form-control form-control-sm" /></div>
+                    <div class="col-6"><label class="form-label small mb-0">Lãi</label><input type="number" name="interest" value="@accrued.Raw()" min="0" step="1" class="form-control form-control-sm" /></div>
+                    <div class="col-12"><input name="note" class="form-control form-control-sm" placeholder="Ghi chú" /></div>
+                    <div class="col-12"><button class="btn btn-sm btn-primary">Ghi sổ</button> <span class="small text-muted">Lãi gợi ý = lãi dự tính đến hôm nay</span></div>
+                </form></div></div>
+        }
+    </div>
+</div>

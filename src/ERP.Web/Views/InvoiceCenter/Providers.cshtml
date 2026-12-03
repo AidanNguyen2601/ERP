@@ -1,0 +1,58 @@
+@using ERP.Web.Controllers
+@using ERP.Web.Models.Entities
+@{
+    bool inbound = ViewBag.Inbound; bool canEdit = ViewBag.CanEdit; var fields = ((IEnumerable<(string Key, string Label, string Kind, string? Hint)>)ViewBag.Fields).ToList(); var vals = (Dictionary<string, string>)ViewBag.Values; var recent = (List<InvoiceImportBatch>)ViewBag.Recent;
+    ViewData["Title"] = inbound ? "Cấu hình tích hợp nhà cung cấp – hóa đơn đầu vào" : "Cấu hình tích hợp nhà cung cấp – hóa đơn đầu ra";
+    string V(string k) => vals.TryGetValue(k, out var v) ? v : "";
+}
+<partial name="_InvNav" />
+<div class="row g-3">
+    <div class="col-xl-7"><div class="card"><div class="card-header">@ViewData["Title"]</div><div class="card-body">
+        <form asp-action="SaveProviders" method="post" class="row g-3"><input type="hidden" name="direction" value="@(inbound ? "in" : "out")" />
+            <fieldset @(canEdit ? "" : "disabled") class="row g-3 m-0">
+            @foreach (var f in fields)
+            {
+                <div class="@(f.Kind == "bool" ? "col-12" : "col-md-6")">
+                @switch (f.Kind)
+                {
+                    case "bool":
+                        <div class="form-check"><input type="checkbox" class="form-check-input" name="@f.Key" value="true" id="@f.Key" @(V(f.Key) == "true" ? "checked" : "") /><label class="form-check-label" for="@f.Key">@f.Label</label></div>
+                        break;
+                    case "provider":
+                        <label class="form-label small">@f.Label</label><select name="@f.Key" class="form-select form-select-sm"><option value="demo" selected="@(V(f.Key) == "demo")">Demo (giả lập)</option><option value="viettel" selected="@(V(f.Key) == "viettel")">Viettel S-Invoice</option><option value="vnpt" selected="@(V(f.Key) == "vnpt")">VNPT Invoice</option><option value="http" selected="@(V(f.Key) == "http")">Kết nối HTTP chung (cổng tích hợp riêng)</option></select>
+                        break;
+                    case "secret":
+                        <label class="form-label small">@f.Label</label><input name="@f.Key" type="password" autocomplete="new-password" class="form-control form-control-sm" placeholder="@(V(f.Key) == "" ? "Chưa khai báo" : "••••••• (đã khai báo)")" />
+                        break;
+                    default:
+                        <label class="form-label small">@f.Label</label><input name="@f.Key" value="@V(f.Key)" class="form-control form-control-sm" />
+                        break;
+                }
+                @if (f.Hint != null) { <div class="form-text">@f.Hint</div> }
+                </div>
+            }
+            </fieldset>
+            @if (canEdit) { <div class="col-12"><button class="btn btn-primary btn-sm">Lưu cấu hình</button></div> }
+        </form></div></div></div>
+    <div class="col-xl-5">
+        @if (inbound)
+        {
+            <div class="card"><div class="card-header">Lấy hóa đơn đầu vào</div><div class="card-body">
+                @if (User.CanAccounting())
+                {
+                    <form asp-action="Fetch" method="post" class="row g-2 align-items-end">
+                        <div class="col-6"><label class="form-label small mb-0">Từ ngày</label><input type="date" name="from" value="@DateTime.Today.AddMonths(-1).Iso()" class="form-control form-control-sm" /></div>
+                        <div class="col-6"><label class="form-label small mb-0">Đến ngày</label><input type="date" name="to" value="@DateTime.Today.Iso()" class="form-control form-control-sm" /></div>
+                        <div class="col-12"><button class="btn btn-sm btn-outline-primary">Lấy từ cổng tích hợp</button> <a class="btn btn-sm btn-light" asp-controller="Tax" asp-action="Match">Nhập từ file Excel / CSV</a></div>
+                    </form>
+                }
+                <div class="small text-muted mt-2">Kết quả lấy về được ghi vào Lịch sử nhập hóa đơn; từ đó đối chiếu với hóa đơn mua trong hệ thống hoặc tạo hóa đơn mua nháp.</div>
+                @if (recent.Any()) { <div class="mt-3 small fw-semibold">Lần lấy gần đây</div><ul class="small mb-0">@foreach (var b in recent) { <li><a asp-action="ImportDetails" asp-route-id="@b.Id">@b.CreatedAt.ToString("dd/MM/yyyy HH:mm")</a> – @b.NewRows mới, @b.UpdatedRows cập nhật</li> }</ul> }
+            </div></div>
+        }
+        else
+        {
+            <div class="card"><div class="card-header">Ghi chú</div><div class="card-body small text-muted">Cấu hình này dùng khi phát hành hóa đơn bán ra qua nhà cung cấp hóa đơn điện tử. Ký hiệu mẫu số mặc định dùng khi ký hiệu hóa đơn chưa khai báo ở “Khai báo ký hiệu, mẫu hóa đơn”. Cấu hình cũng xem được ở Hệ thống → Tham số hệ thống.</div></div>
+        }
+    </div>
+</div>

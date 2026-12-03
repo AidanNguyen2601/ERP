@@ -76,7 +76,21 @@ public static class DbSeeder
     }
 
     /// <summary>Giữ chỗ: TT99 không quy định TK cấp 2 cho 521 (giảm trừ doanh thu ghi trực tiếp TK 521) – xem Tt99Migration</summary>
-    private static Task EnsureAccountsAsync(ErpDbContext db) => Task.CompletedTask;
+    /// <summary>Bổ sung các tài khoản theo Thông tư 99 mà dữ liệu cũ còn thiếu (an toàn khi chạy lại)</summary>
+    private static async Task EnsureAccountsAsync(ErpDbContext db)
+    {
+        if (!await db.Accounts.AnyAsync(a => a.Code == "3387"))
+        {
+            db.Accounts.Add(new Account { Code = "3387", Name = "Doanh thu chưa thực hiện", Type = AccountType.Liability, IsPostable = true, IsActive = true });
+            await db.SaveChangesAsync();
+        }
+        // Tiền gửi có kỳ hạn (hồ sơ tiền gửi)
+        if (!await db.Accounts.AnyAsync(a => a.Code == "128"))
+            db.Accounts.Add(new Account { Code = "128", Name = "Đầu tư nắm giữ đến ngày đáo hạn", Type = AccountType.Asset, IsPostable = false, IsActive = true });
+        if (!await db.Accounts.AnyAsync(a => a.Code == "1281"))
+            db.Accounts.Add(new Account { Code = "1281", Name = "Tiền gửi có kỳ hạn", Type = AccountType.Asset, IsPostable = true, IsActive = true });
+        await db.SaveChangesAsync();
+    }
 
     /// <summary>
     /// Phiếu trả hàng NCR lập trước khi có cơ chế đồng bộ công nợ / thuế / đơn mua: bổ sung bút toán điều chỉnh và cấn trừ hóa đơn.

@@ -32,6 +32,7 @@
             @if ((canEdit || canOv) && Model.Status == SoStatus.Draft) { <form asp-action="Confirm" asp-route-id="@Model.Id" method="post"><button class="btn btn-sm btn-primary">Xác nhận đơn</button></form> }
             @if (canEdit && Model.Status == SoStatus.Draft) { <form asp-action="ApplyPrices" asp-route-id="@Model.Id" method="post"><button class="btn btn-sm btn-outline-secondary" title="Áp dụng bảng giá, chiết khấu, khuyến mại"><i class="bi bi-tags"></i> Áp dụng bảng giá</button></form> }
             @if (canDel && Model.Status is SoStatus.Confirmed or SoStatus.PartiallyDelivered) { <a class="btn btn-sm btn-primary" asp-action="Deliver" asp-route-id="@Model.Id">Giao hàng / xuất kho</a> }
+            @if (canAcc && Model.Status is not SoStatus.Draft and not SoStatus.Cancelled) { <a class="btn btn-sm btn-outline-success" asp-controller="Cash" asp-action="Create" asp-route-type="Receipt" asp-route-salesOrderId="@Model.Id"><i class="bi bi-piggy-bank"></i> Nhận tiền đặt cọc</a> }
             @if (canAcc && toBill > 0) { <form asp-action="CreateInvoice" asp-route-id="@Model.Id" method="post"><input type="hidden" name="issue" value="true" /><button class="btn btn-sm btn-success">Xuất hóa đơn</button></form> }
             @if (canEdit && Model.Status is SoStatus.Draft or SoStatus.Confirmed && Model.Lines.All(l => l.DeliveredQty == 0)) { <form asp-action="Cancel" asp-route-id="@Model.Id" method="post" data-confirm="Hủy đơn bán?"><button class="btn btn-sm btn-outline-danger">Hủy đơn</button></form> }
         </div>
@@ -65,6 +66,20 @@
         @if (!invs.Any()) { <tr><td class="text-muted text-center py-3">Chưa xuất hóa đơn.</td></tr> }
     </tbody></table></div></div></div>
 </div>
+@{ var deposits = (List<CashVoucher>)ViewBag.Deposits; }
+@if (deposits.Any())
+{
+    var recv = deposits.Sum(d => d.Amount);
+    var used = deposits.Sum(d => d.IsForeign ? Math.Round(d.Allocations.Sum(a => a.FcAmount) * d.ExchangeRate, 0) : d.Allocations.Sum(a => a.Amount));
+    <div class="card mt-3"><div class="card-header d-flex">Đặt cọc của đơn bán<span class="ms-auto small">Đã nhận <b>@recv.ToMoney()</b> · đã cấn trừ @used.ToMoney() · còn cọc <b class="text-success">@((recv - used).ToMoney())</b></span></div><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off"><tbody>
+        @foreach (var d in deposits)
+        {
+            var left = (d.IsForeign ? d.FcAmount : d.Amount) - (d.IsForeign ? d.Allocations.Sum(a => a.FcAmount) : d.Allocations.Sum(a => a.Amount));
+            <tr><td>@d.Date.ToDate()</td><td><a asp-controller="Cash" asp-action="Details" asp-route-id="@d.Id">@d.Number</a></td><td class="num">@(d.IsForeign ? d.FcAmount.ToString("N2") + " " + d.CurrencyCode : d.Amount.ToMoney())</td>
+                <td class="num small">còn @(d.IsForeign ? left.ToString("N2") + " " + d.CurrencyCode : left.ToMoney())</td><td class="text-end">@if (canAcc && left > 0) { <a class="btn btn-sm btn-outline-primary py-0" asp-controller="Receivables" asp-action="Apply" asp-route-id="@d.Id">Cấn trừ vào hóa đơn</a> }</td></tr>
+        }
+    </tbody></table></div></div>
+}
 @{ var mos = (List<ProductionOrder>)ViewBag.Mos; var makeBoms = (Dictionary<int, int>)ViewBag.MakeBoms; var madeQty = (Dictionary<int, decimal>)ViewBag.MadeQty; }
 @if (mos.Any() || (User.InAny(AppRoles.ProductionTeam) && Model.Status is SoStatus.Draft or SoStatus.Confirmed or SoStatus.PartiallyDelivered && Model.Lines.Any(l => makeBoms.ContainsKey(l.ItemId))))
 {

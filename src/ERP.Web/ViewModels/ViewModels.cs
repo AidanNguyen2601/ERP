@@ -109,6 +109,11 @@ public class InvoiceForm
     [Display(Name = "Hợp đồng")] public int? ContractId { get; set; }
     [Display(Name = "Nhân viên kinh doanh")] public int? SalespersonId { get; set; }
     public InvoiceDirection Direction { get; set; } = InvoiceDirection.Sales;
+    public InvoiceTrade TradeType { get; set; }
+    [StringLength(40)][Display(Name = "Số tờ khai hải quan")] public string? CustomsDeclarationNo { get; set; }
+    [DataType(DataType.Date)][Display(Name = "Ngày tờ khai")] public DateTime? CustomsDate { get; set; }
+    [StringLength(100)][Display(Name = "Quốc gia")] public string? TradeCountry { get; set; }
+    [StringLength(30)][Display(Name = "Điều kiện giao hàng (Incoterms)")] public string? Incoterms { get; set; }
     [DataType(DataType.Date)][Display(Name = "Ngày hóa đơn")] public DateTime Date { get; set; } = DateTime.Today;
     [DataType(DataType.Date)][Display(Name = "Hạn thanh toán")] public DateTime DueDate { get; set; } = DateTime.Today.AddDays(30);
     [Required(ErrorMessage = "Chọn đối tượng")][Display(Name = "Đối tượng")] public int? PartnerId { get; set; }
@@ -184,6 +189,10 @@ public class CashVoucherForm
     [Display(Name = "Đối tượng")] public int? PartnerId { get; set; }
     [Display(Name = "TK đối ứng")] public int? CounterAccountId { get; set; }
     [Display(Name = "Thanh toán cho hóa đơn")] public int? InvoiceId { get; set; }
+    /// <summary>Khách hàng trả trước: ghi nhận tiền thu như công nợ có số dư Có, không tự cấn trừ vào hóa đơn đang nợ</summary>
+    [Display(Name = "Khách hàng trả trước (không cấn trừ hóa đơn)")] public bool Advance { get; set; }
+    /// <summary>Đặt cọc theo đơn bán: phiếu thu gắn với đơn bán của khách hàng (luôn là khách hàng trả trước)</summary>
+    [Display(Name = "Đặt cọc cho đơn bán")] public int? SalesOrderId { get; set; }
     [Display(Name = "Tỷ giá")] public decimal? ExchangeRate { get; set; }
     [Range(1, 1_000_000_000_000, ErrorMessage = "Số tiền phải lớn hơn 0")][Display(Name = "Số tiền")] public decimal Amount { get; set; }
     [Required(ErrorMessage = "Nhập diễn giải"), StringLength(500)][Display(Name = "Diễn giải")] public string Description { get; set; } = string.Empty;

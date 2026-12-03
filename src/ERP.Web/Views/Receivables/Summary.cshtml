@@ -1,0 +1,26 @@
+@model List<ERP.Web.Controllers.ReceivablesController.SummaryRow>
+@inject Microsoft.Extensions.Options.IOptions<ErpSettings> Cfg
+@{
+    ViewData["Title"] = "Báo cáo tổng hợp công nợ phải thu";
+    DateTime f = ViewBag.From, t = ViewBag.To;
+}
+<partial name="_ArNav" />
+<form class="toolbar no-print" method="get">
+    <div><label class="form-label small mb-0">Từ ngày</label><input type="date" name="from" value="@f.Iso()" class="form-control form-control-sm" /></div>
+    <div><label class="form-label small mb-0">Đến ngày</label><input type="date" name="to" value="@t.Iso()" class="form-control form-control-sm" /></div>
+    <button class="btn btn-sm btn-outline-primary"><i class="bi bi-funnel"></i> Xem</button>
+    <button class="btn btn-sm btn-success ms-auto" name="export" value="true"><i class="bi bi-file-earmark-excel"></i> Excel</button>
+    <button type="button" class="btn btn-sm btn-light border" onclick="window.print()"><i class="bi bi-printer"></i> In</button>
+</form>
+<div class="print-paper">
+    <div class="small fw-semibold">@Cfg.Value.CompanyName</div>
+    <h4 class="text-center mb-0">BÁO CÁO TỔNG HỢP CÔNG NỢ PHẢI THU</h4>
+    <div class="text-center small mb-3">Từ ngày @f.ToDate() đến ngày @t.ToDate()</div>
+    <table class="table table-sm report-table" data-grid="off">
+        <thead><tr><th>Mã KH</th><th>Tên khách hàng</th><th class="num">Dư đầu kỳ</th><th class="num">Phát sinh Nợ</th><th class="num">Phát sinh Có</th><th class="num">Dư cuối kỳ</th><th class="no-print"></th></tr></thead><tbody>
+        @foreach (var r in Model) { <tr><td>@r.Code</td><td>@r.Name</td><td class="num">@r.Opening.ToMoney()</td><td class="num">@r.Debit.ToMoney()</td><td class="num">@r.Credit.ToMoney()</td><td class="num fw-semibold">@r.Closing.ToMoney()</td><td class="no-print"><a asp-controller="Receivables" asp-action="Transactions" asp-route-q="@r.Name" asp-route-from="@f.Iso()" asp-route-to="@t.Iso()">Giao dịch</a></td></tr> }
+        @if (!Model.Any()) { <tr><td colspan="7" class="text-center text-muted py-4">Không có phát sinh hoặc số dư công nợ phải thu trong kỳ.</td></tr> }
+        </tbody>
+        <tfoot><tr class="fw-bold"><td colspan="2">Tổng cộng</td><td class="num">@Model.Sum(r => r.Opening).ToMoney()</td><td class="num">@Model.Sum(r => r.Debit).ToMoney()</td><td class="num">@Model.Sum(r => r.Credit).ToMoney()</td><td class="num">@Model.Sum(r => r.Closing).ToMoney()</td><td class="no-print"></td></tr></tfoot>
+    </table>
+</div>

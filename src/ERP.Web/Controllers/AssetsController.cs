@@ -92,11 +92,30 @@ public class AssetsController : ErpControllerBase
     }
 
     [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = AppRoles.Accounting)]
-    public async Task<IActionResult> RunDepreciation(int year, int month)
+    public async Task<IActionResult> RunDepreciation(int year, int month, string? to)
     {
         var run = await _assets.RunDepreciationAsync(year, month);
         Success($"Đã trích khấu hao tháng {month:00}/{year}: {run.Lines.Count} tài sản, tổng {run.Total:N0} đ.");
-        return RedirectToAction(nameof(Index));
+        return to == "list" ? RedirectToAction(nameof(Depreciation), new { year }) : RedirectToAction(nameof(Index));
+    }
+
+    /// <summary>Giao dịch khấu hao tài sản cố định: các kỳ đã trích, trích kỳ mới, hủy kỳ gần nhất</summary>
+    public async Task<IActionResult> Depreciation(int? year)
+    {
+        var y = year ?? DateTime.Today.Year;
+        var last = await Db.DepreciationRuns.OrderByDescending(r => r.Year).ThenByDescending(r => r.Month).FirstOrDefaultAsync();
+        var next = last == null ? new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1) : new DateTime(last.Year, last.Month, 1).AddMonths(1);
+        ViewBag.Year = y; ViewBag.NextRun = next; ViewBag.LatestRunId = last?.Id;
+        ViewBag.Preview = (await Db.FixedAssets.ToListAsync()).Sum(a => AssetService.DepreciationFor(a, next.Year, next.Month));
+        return View(await Db.DepreciationRuns.Include(r => r.Lines).Where(r => r.Year == y).OrderByDescending(r => r.Month).ToListAsync());
+    }
+
+    [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = AppRoles.Accounting)]
+    public async Task<IActionResult> CancelDepreciation(int id, string reason)
+    {
+        try { await _assets.CancelRunAsync(id, reason); Success("Đã hủy kỳ khấu hao và đảo bút toán."); }
+        catch (BusinessException ex) { Error(ex.Message); }
+        return RedirectToAction(nameof(Depreciation));
     }
 
     [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = AppRoles.Accounting)]

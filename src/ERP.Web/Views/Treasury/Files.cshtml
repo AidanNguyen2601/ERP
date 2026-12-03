@@ -1,0 +1,21 @@
+@model List<ERP.Web.Models.Entities.FinanceFile>
+@using ERP.Web.Models.Entities
+@{
+    ViewData["Title"] = "Hồ sơ vay / tiền gửi"; bool canEdit = ViewBag.CanEdit; var kind = ViewBag.Kind as FinanceKind?; var status = ViewBag.Status as FinanceStatus?;
+}
+<partial name="_CashNav" />
+<form method="get" class="toolbar">
+    <div><label class="form-label small mb-0">Loại</label><select name="kind" class="form-select form-select-sm"><option value="">Tất cả</option>@foreach (FinanceKind k in Enum.GetValues(typeof(FinanceKind))) { <option value="@k" selected="@(kind == k)">@k.GetDisplayName()</option> }</select></div>
+    <div><label class="form-label small mb-0">Trạng thái</label><select name="status" class="form-select form-select-sm"><option value="">Tất cả</option>@foreach (FinanceStatus s in Enum.GetValues(typeof(FinanceStatus))) { <option value="@s" selected="@(status == s)">@s.GetDisplayName()</option> }</select></div>
+    <button class="btn btn-sm btn-outline-primary">Lọc</button>
+    @if (canEdit) { <a class="btn btn-sm btn-primary ms-auto" asp-action="FileCreate" asp-route-kind="Loan">+ Hồ sơ vay</a><a class="btn btn-sm btn-outline-primary" asp-action="FileCreate" asp-route-kind="Deposit">+ Hồ sơ tiền gửi</a> }
+</form>
+<div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0">
+    <thead><tr><th>Số hồ sơ</th><th>Loại</th><th>Ngân hàng</th><th>Số khế ước / sổ</th><th>Ngày bắt đầu</th><th>Đáo hạn</th><th class="num">Lãi suất</th><th class="num">Số tiền</th><th class="num">Dư nợ / số dư</th><th>Trạng thái</th></tr></thead><tbody>
+    @foreach (var f in Model)
+    {
+        <tr><td><a asp-action="FileDetails" asp-route-id="@f.Id">@f.Number</a></td><td><span class="badge @(f.IsLoan ? "bg-danger-subtle text-danger" : "bg-success-subtle text-success")">@f.Kind.GetDisplayName()</span></td><td class="small">@f.BankName @if (f.CreditContract != null) { <div class="text-muted">HĐTD @f.CreditContract.Number</div> }</td><td class="small">@f.Reference</td>
+            <td>@f.StartDate.ToDate()</td><td class="@(f.Status == FinanceStatus.Active && f.MaturityDate <= DateTime.Today.AddDays(30) ? "text-danger fw-semibold" : "")">@f.MaturityDate.ToDate()</td><td class="num">@f.InterestRate.ToPct()</td><td class="num">@f.Principal.ToMoney()</td><td class="num fw-semibold">@f.Outstanding.ToMoney()</td><td class="small">@f.Status.GetDisplayName()</td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="10" class="text-center text-muted py-4">Chưa có hồ sơ vay / tiền gửi.</td></tr> }
+    </tbody></table></div></div>

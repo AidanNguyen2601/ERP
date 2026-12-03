@@ -1,14 +1,19 @@
 @model List<Invoice>
 @{
     var dir = (InvoiceDirection)ViewBag.Direction; var sales = dir == InvoiceDirection.Sales;
-    ViewData["Title"] = sales ? "Hóa đơn bán ra" : "Hóa đơn mua vào";
+    var trade = ViewBag.Trade as InvoiceTrade?;
+    ViewData["Title"] = trade == InvoiceTrade.Import ? "Hóa đơn nhập khẩu" : trade == InvoiceTrade.Export ? "Hóa đơn xuất khẩu" : sales ? "Hóa đơn bán hàng" : "Hóa đơn mua hàng";
 }
 <div class="subnav">
-    <a class="@(sales ? "active" : "")" asp-action="Index" asp-route-direction="Sales">Hóa đơn bán ra</a>
-    <a class="@(!sales ? "active" : "")" asp-action="Index" asp-route-direction="Purchase">Hóa đơn mua vào</a>
+    <a class="@(sales && trade == InvoiceTrade.Domestic ? "active" : "")" asp-action="Index" asp-route-direction="Sales" asp-route-trade="Domestic">Hóa đơn bán hàng</a>
+    <a class="@(!sales && trade == InvoiceTrade.Domestic ? "active" : "")" asp-action="Index" asp-route-direction="Purchase" asp-route-trade="Domestic">Hóa đơn mua hàng</a>
+    <a class="@(trade == InvoiceTrade.Import ? "active" : "")" asp-action="Index" asp-route-direction="Purchase" asp-route-trade="Import">Hóa đơn nhập khẩu</a>
+    <a class="@(trade == InvoiceTrade.Export ? "active" : "")" asp-action="Index" asp-route-direction="Sales" asp-route-trade="Export">Hóa đơn xuất khẩu</a>
+    <a asp-controller="InvoiceCenter" asp-action="Series">Khai báo ký hiệu, mẫu</a>
+    <a asp-controller="InvoiceCenter" asp-action="Imports">Lịch sử nhập hóa đơn</a>
     <a asp-action="VatReport">Bảng kê thuế GTGT</a>
 </div>
-<form class="toolbar" method="get"><input type="hidden" name="direction" value="@dir" />
+<form class="toolbar" method="get"><input type="hidden" name="direction" value="@dir" />@if (trade != null) { <input type="hidden" name="trade" value="@trade" /> }
     <div><label class="form-label small mb-0">Từ ngày</label><input type="date" name="from" value="@(((DateTime)ViewBag.From).Iso())" class="form-control form-control-sm" /></div>
     <div><label class="form-label small mb-0">Đến ngày</label><input type="date" name="to" value="@(((DateTime)ViewBag.To).Iso())" class="form-control form-control-sm" /></div>
     <div><label class="form-label small mb-0">Trạng thái</label><select name="status" class="form-select form-select-sm"><option value="">-- Tất cả --</option>
@@ -16,7 +21,7 @@
     <div><label class="form-label small mb-0">Tìm</label><input name="q" value="@ViewBag.Q" class="form-control form-control-sm" placeholder="Số HĐ, đối tượng" /></div>
     <div class="form-check mb-1"><input type="checkbox" name="unpaid" value="true" class="form-check-input" id="unpaid" checked="@((bool)ViewBag.Unpaid)" /><label class="form-check-label small" for="unpaid">Chỉ HĐ còn nợ</label></div>
     <button class="btn btn-sm btn-outline-primary">Lọc</button>
-    @if (User.CanAccounting()) { <a class="btn btn-sm btn-primary ms-auto" asp-action="Create" asp-route-direction="@dir">+ @(sales ? "Hóa đơn dịch vụ" : "Hóa đơn chi phí / dịch vụ mua")</a> }
+    @if (User.CanAccounting()) { <a class="btn btn-sm btn-primary ms-auto" asp-action="Create" asp-route-direction="@dir" asp-route-trade="@(trade ?? InvoiceTrade.Domestic)">+ @(trade == InvoiceTrade.Import ? "Hóa đơn nhập khẩu" : trade == InvoiceTrade.Export ? "Hóa đơn xuất khẩu" : sales ? "Hóa đơn dịch vụ" : "Hóa đơn chi phí / dịch vụ mua")</a> }
 </form>
 <div class="card"><div class="card-body p-0"><div class="table-responsive"><table class="table table-sm table-hover mb-0">
     <thead><tr><th>Ngày</th><th>Ký hiệu – Số HĐ</th><th>Số CT</th><th>@(sales ? "Khách hàng" : "Nhà cung cấp")</th><th class="num">Tiền hàng</th><th class="num">Thuế GTGT</th><th class="num">Tổng tiền</th><th class="num">Còn nợ</th><th>Hạn TT</th><th>Trạng thái</th></tr></thead>

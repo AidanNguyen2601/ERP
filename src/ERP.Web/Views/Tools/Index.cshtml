@@ -1,5 +1,6 @@
 @model List<ToolItem>
 @{ ViewData["Title"] = "Công cụ dụng cụ"; var runs = (List<ToolAllocationRun>)ViewBag.Runs; var canPost = User.CanAccounting(); var t = DateTime.Today; }
+<partial name="_FaNav" />
 <div class="toolbar">
     <a class="btn btn-sm btn-light" asp-action="Index" asp-route-all="@(!(bool)ViewBag.All)">@(ViewBag.All ? "Chỉ CCDC đang phân bổ" : "Xem cả CCDC đã phân bổ hết / báo hỏng")</a>
     <a class="btn btn-sm btn-light" asp-action="Transfers"><i class="bi bi-arrow-left-right"></i> Điều chuyển TSCĐ</a>

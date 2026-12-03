@@ -1,5 +1,6 @@
 @model List<AssetTransfer>
 @{ ViewData["Title"] = "Điều chuyển tài sản cố định"; var bn = (Dictionary<int, string>)ViewBag.BranchNames; string B(int? id) => id != null && bn.TryGetValue(id.Value, out var n) ? n : ""; }
+<partial name="_FaNav" />
 @if (User.CanAccounting())
 {
     <div class="card mb-3"><div class="card-body">

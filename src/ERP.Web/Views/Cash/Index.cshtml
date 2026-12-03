@@ -1,18 +1,19 @@
 @model List<CashVoucher>
 @{
-    ViewData["Title"] = "Quỹ & tài khoản ngân hàng";
-    var accounts = (List<CashAccount>)ViewBag.Accounts; var bal = (Dictionary<int, decimal>)ViewBag.Balances; var canAcc = User.CanAccounting();
+    ViewData["Title"] = (string)ViewBag.PageTitle;
+    var accounts = (List<CashAccount>)ViewBag.Accounts; var bal = (Dictionary<int, decimal>)ViewBag.Balances; var canAcc = User.CanAccounting(); var acctType = ViewBag.AccountType as CashAccountType?;
 }
-<div class="subnav">
-    <a class="active" asp-action="Index">Quỹ & phiếu thu chi</a>
-    <a asp-action="Flow">Báo cáo & dự báo dòng tiền</a>
-    @if (canAcc)
-    {
-        <a asp-action="Create" asp-route-type="Receipt">+ Phiếu thu</a>
-        <a asp-action="Create" asp-route-type="Payment">+ Phiếu chi</a>
-        <a asp-action="Create" asp-route-type="Transfer">+ Chuyển tiền nội bộ</a>
-    }
-</div>
+<partial name="_CashNav" />
+@if (canAcc)
+{
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        <a class="btn btn-sm btn-outline-success" asp-action="Create" asp-route-type="Receipt" asp-route-accountType="Cash">+ Phiếu thu</a>
+        <a class="btn btn-sm btn-outline-danger" asp-action="Create" asp-route-type="Payment" asp-route-accountType="Cash">+ Phiếu chi</a>
+        <a class="btn btn-sm btn-outline-success" asp-action="Create" asp-route-type="Receipt" asp-route-accountType="Bank">+ Giấy báo có</a>
+        <a class="btn btn-sm btn-outline-danger" asp-action="Create" asp-route-type="Payment" asp-route-accountType="Bank">+ Giấy báo nợ</a>
+        <a class="btn btn-sm btn-outline-secondary" asp-action="Create" asp-route-type="Transfer">+ Chuyển tiền nội bộ</a>
+    </div>
+}
 <div class="row g-3 mb-3">
     @foreach (var a in accounts)
     {
@@ -30,6 +31,7 @@
         @foreach (CashVoucherType t in Enum.GetValues<CashVoucherType>()) { <option value="@t" selected="@(ViewBag.Type is CashVoucherType x && x == t)">@t.GetDisplayName()</option> }</select></div>
     <div><label class="form-label small mb-0">Quỹ / TK</label><select name="cashAccountId" class="form-select form-select-sm" asp-items="ViewBag.CashSelect"><option value="">-- Tất cả --</option></select></div>
     <div><label class="form-label small mb-0">Tìm</label><input name="q" value="@ViewBag.Q" class="form-control form-control-sm" /></div>
+    <div><label class="form-label small mb-0">Loại quỹ</label><select name="accountType" class="form-select form-select-sm"><option value="">Tất cả</option><option value="Cash" selected="@(acctType == CashAccountType.Cash)">Tiền mặt</option><option value="Bank" selected="@(acctType == CashAccountType.Bank)">Ngân hàng</option></select></div>
     <button class="btn btn-sm btn-outline-primary">Lọc</button>
 </form>
 <div class="card"><div class="card-body p-0"><div class="table-responsive"><table class="table table-sm table-hover mb-0">

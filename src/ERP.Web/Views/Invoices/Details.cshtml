@@ -57,6 +57,14 @@
     </div>
     <h3 class="mt-3 mb-0">HÓA ĐƠN GIÁ TRỊ GIA TĂNG</h3>
     <div class="text-center small mb-3">Ngày @Model.Date.Day tháng @Model.Date.Month năm @Model.Date.Year</div>
+    @if (Model.TradeType != InvoiceTrade.Domestic)
+    {
+        <div class="small mb-2 border rounded p-2">
+            <b>Hóa đơn @(Model.TradeType == InvoiceTrade.Import ? "nhập khẩu" : "xuất khẩu")</b> · Tờ khai hải quan: <b>@Model.CustomsDeclarationNo</b>@(Model.CustomsDate != null ? " ngày " + Model.CustomsDate.ToDate() : "")
+            @if (!string.IsNullOrWhiteSpace(Model.TradeCountry)) { <span> · @(Model.TradeType == InvoiceTrade.Import ? "Nước xuất xứ" : "Nước nhập khẩu"): @Model.TradeCountry</span> }
+            @if (!string.IsNullOrWhiteSpace(Model.Incoterms)) { <span> · Incoterms: @Model.Incoterms</span> }
+        </div>
+    }
     <div class="small mb-2">
         @if (sales) { <span>Tên đơn vị mua: <b>@Model.Partner?.Name</b> · MST: @Model.Partner?.TaxCode<br />Địa chỉ: @Model.Partner?.Address</span> }
         else { <span>Đơn vị mua: <b>@cfg.CompanyName</b> · MST: @cfg.CompanyTaxCode</span> }
