@@ -1,0 +1,51 @@
+@model ERP.Web.Models.Entities.QualityComplaint
+@using ERP.Web.Models.Entities
+@{
+    ViewData["Title"] = "Khiếu nại " + Model.Number; bool canEdit = ViewBag.CanEdit && Model.Status != ComplaintStatus.Closed; var notes = (List<SalesCreditNote>)ViewBag.Notes; var same = (List<QualityComplaint>)ViewBag.SameLot;
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+}
+<div class="card mb-3"><div class="card-body">
+    <div class="doc-head"><div><div class="fs-5 fw-semibold">@Model.Number – @Model.Customer?.Name <span class="badge bg-light text-dark border">@Model.Status.GetDisplayName()</span></div>
+        <div class="meta">@Model.Date.ToDate() · @Model.Item?.Code @Model.Item?.Name · Lô <b>@Model.LotNo</b> · @Model.DefectType.GetDisplayName() · Lỗi @Model.DefectQty.ToString("N0") / giao @Model.DeliveredQty.ToString("N0") (@Model.DefectRatePct.ToString("0.##")%)</div>
+        <div class="mt-1">@Model.Description</div></div>
+        <div class="actions">
+            @if (ViewBag.CanEdit && Model.Status != ComplaintStatus.Closed) { <a class="btn btn-sm btn-outline-primary" asp-action="Edit" asp-route-id="@Model.Id">Sửa</a> }
+            @if (canEdit && Model.Status is ComplaintStatus.New or ComplaintStatus.Investigating) {
+                <form asp-action="SetStatus" asp-route-id="@Model.Id" method="post" class="d-inline"><input type="hidden" name="status" value="@((int)ComplaintStatus.Resolved)" /><button class="btn btn-sm btn-success">Đã xử lý</button></form>
+                <form asp-action="SetStatus" asp-route-id="@Model.Id" method="post" class="d-inline" data-confirm="Từ chối khiếu nại (không phải lỗi của ta)?"><input type="hidden" name="status" value="@((int)ComplaintStatus.Rejected)" /><button class="btn btn-sm btn-outline-secondary">Từ chối</button></form> }
+            @if (canEdit && Model.Status == ComplaintStatus.Resolved) { <form asp-action="SetStatus" asp-route-id="@Model.Id" method="post" class="d-inline"><input type="hidden" name="status" value="@((int)ComplaintStatus.Closed)" /><button class="btn btn-sm btn-dark">Đóng</button></form> }
+            <a class="btn btn-sm btn-light" asp-action="Index">Danh sách</a></div></div>
+</div></div>
+@if (same.Any()) { <div class="alert alert-warning py-2">Lô <b>@Model.LotNo</b> còn bị khiếu nại ở: @foreach (var s in same) { <a asp-action="Details" asp-route-id="@s.Id" class="me-2">@s.Number (@s.Customer?.Name)</a> } – nhiều khách cùng phản ánh một lô thường là lỗi sản xuất hoặc nguyên liệu, không phải lỗi sử dụng.</div> }
+<div class="row g-3">
+    <div class="col-lg-6"><div class="card h-100"><div class="card-header d-flex">Truy vết lô @if (canEdit) { <form asp-action="Retrace" asp-route-id="@Model.Id" method="post" class="ms-auto"><button class="btn btn-sm btn-light py-0">Truy vết lại</button></form> }</div><div class="card-body">
+        @if (Model.ProductionOrder == null) { <div class="text-muted">Chưa truy vết được lô này (không nhập số lô hoặc lô không có trong dữ liệu truy xuất).</div> }
+        else
+        {
+            <div class="mb-2">Lệnh sản xuất: <a asp-controller="Production" asp-action="Details" asp-route-id="@Model.ProductionOrderId"><b>@Model.ProductionOrder.Number</b></a> · <a asp-controller="Trace" asp-action="Index" asp-route-lot="@Model.LotNo">Xem truy xuất đầy đủ</a></div>
+            <table class="table table-sm mb-0"><thead><tr><th>Vật tư</th><th>Lô</th><th>Nhà cung cấp</th></tr></thead><tbody>
+            @foreach (var l in Model.Lots.OrderBy(x => x.ItemCode)) { <tr><td>@l.ItemCode – @l.ItemName</td><td>@l.LotNo</td><td>@l.Supplier</td></tr> }
+            @if (!Model.Lots.Any()) { <tr><td colspan="3" class="text-muted">Lệnh chưa ghi nhận lô vật tư đã dùng.</td></tr> }
+            </tbody></table>
+        }
+    </div></div></div>
+    <div class="col-lg-6"><div class="card h-100"><div class="card-header">Điều tra và xử lý</div><div class="card-body">
+        @if (canEdit)
+        {
+            <form asp-action="Investigate" asp-route-id="@Model.Id" method="post" class="row g-2">
+                <div class="col-6"><label class="form-label small mb-0">Nhóm nguyên nhân</label><select name="cause" class="form-select form-select-sm">@foreach (var c in Enum.GetValues<ComplaintCause>()) { <option value="@((int)c)" selected="@(Model.Cause == c)">@c.GetDisplayName()</option> }</select></div>
+                <div class="col-6"><label class="form-label small mb-0">Cách xử lý với khách</label><select name="resolution" class="form-select form-select-sm">@foreach (var r in Enum.GetValues<ComplaintResolution>()) { <option value="@((int)r)" selected="@(Model.Resolution == r)">@r.GetDisplayName()</option> }</select></div>
+                <div class="col-12"><label class="form-label small mb-0">Nguyên nhân gốc</label><textarea name="rootCause" rows="2" class="form-control form-control-sm" maxlength="1000">@Model.RootCause</textarea></div>
+                <div class="col-12"><label class="form-label small mb-0">Hành động khắc phục, phòng ngừa</label><textarea name="correctiveAction" rows="2" class="form-control form-control-sm" maxlength="1000">@Model.CorrectiveAction</textarea></div>
+                <div class="col-6"><label class="form-label small mb-0">Giá trị thiệt hại (đ)</label><input name="lossAmount" value="@Model.LossAmount.ToString("0.##", inv)" class="form-control form-control-sm" inputmode="decimal" /></div>
+                <div class="col-6"><label class="form-label small mb-0">Chứng từ điều chỉnh giảm</label><select name="creditNoteId" class="form-select form-select-sm"><option value="">–</option>@foreach (var n in notes) { <option value="@n.Id" selected="@(Model.CreditNoteId == n.Id)">@n.Number – @n.Date.ToDate() – @n.Total.ToMoney()</option> }</select></div>
+                <div class="col-12"><button class="btn btn-sm btn-primary">Lưu kết quả</button> <a asp-controller="SalesCreditNotes" asp-action="Index" class="small ms-2">Danh sách hóa đơn điều chỉnh giảm</a></div>
+            </form>
+        }
+        else
+        {
+            <dl class="row mb-0"><dt class="col-4">Nhóm nguyên nhân</dt><dd class="col-8">@Model.Cause.GetDisplayName()</dd><dt class="col-4">Nguyên nhân gốc</dt><dd class="col-8">@Model.RootCause</dd><dt class="col-4">Khắc phục</dt><dd class="col-8">@Model.CorrectiveAction</dd><dt class="col-4">Xử lý với khách</dt><dd class="col-8">@Model.Resolution.GetDisplayName()</dd><dt class="col-4">Thiệt hại</dt><dd class="col-8">@Model.LossAmount.ToMoney()</dd>
+                <dt class="col-4">Chứng từ</dt><dd class="col-8">@if (Model.CreditNote != null) { <a asp-controller="SalesCreditNotes" asp-action="Details" asp-route-id="@Model.CreditNoteId">@Model.CreditNote.Number</a> }</dd></dl>
+        }
+    </div></div></div>
+</div>

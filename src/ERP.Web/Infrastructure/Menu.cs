@@ -282,6 +282,7 @@ public static class Menu
             new() { Key = "mfg-ordercheck", Title = "Cổng kiểm tra đơn hàng", Icon = "bi-shield-check", Controller = "MfgWorkflow", Action = "OrderCheck", Active = m => m.Is("MfgWorkflow", "OrderCheck") },
             new() { Key = "mfg-interplant", Title = "Liên nhà máy", Icon = "bi-building-gear", Controller = "MfgWorkflow", Action = "InterPlant", Active = m => m.Is("MfgWorkflow", "InterPlant") },
             new() { Key = "mfg-config", Title = "Cấu hình sản xuất", Icon = "bi-gear", Controller = "MfgSetup", Action = "Config", Active = m => m.Is("MfgSetup", "Config") },
+            new() { Key = "pack-complaints", Title = "Khiếu nại chất lượng", Icon = "bi-exclamation-octagon", Controller = "Complaints", Visible = u => u.InAny(AppRoles.FinanceView + "," + AppRoles.Sales + "," + AppRoles.Production + "," + AppRoles.Quality), Active = m => m.Is("Complaints") },
             new() { Key = "mfg-os-recon", Title = "Hao hụt vật tư gia công ngoài", Icon = "bi-clipboard-data", Controller = "MfgWorkflow", Action = "OutsourceRecon", Active = m => m.Is("MfgWorkflow", "OutsourceRecon") },
             new() { Key = "mfg-wip", Title = "WIP cuối tháng & kết chuyển GL", Icon = "bi-hourglass-split", Controller = "MfgWorkflow", Action = "Wip", Active = m => m.Is("MfgWorkflow", "Wip") },
         }},

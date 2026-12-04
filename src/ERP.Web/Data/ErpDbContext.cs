@@ -248,6 +248,8 @@ public class ErpDbContext : DbContext
     public DbSet<PackQuote> PackQuotes => Set<PackQuote>();
     public DbSet<PackPaperPrice> PackPaperPrices => Set<PackPaperPrice>();
     public DbSet<PackTool> PackTools => Set<PackTool>();
+    public DbSet<QualityComplaint> QualityComplaints => Set<QualityComplaint>();
+    public DbSet<QualityComplaintLot> QualityComplaintLots => Set<QualityComplaintLot>();
     public DbSet<PackToolUse> PackToolUses => Set<PackToolUse>();
     public DbSet<ApprovalRequest> ApprovalRequests => Set<ApprovalRequest>();
     public DbSet<ApprovalStep> ApprovalSteps => Set<ApprovalStep>();

@@ -321,6 +321,14 @@ public static class GuideCatalog
                 "Màn danh sách cảnh báo khuôn dùng quá 80% tuổi thọ, khuôn nằm không hơn 180 ngày và tiền khuôn khách chưa trả.",
                 "Báo giá lần sau chọn khuôn có sẵn thì tiền khuôn không cộng vào giá thùng."
             }),
+            T("pack-complaints", "Khiếu nại chất lượng", Q, "Tiếp nhận khiếu nại của khách, truy vết lô về lệnh sản xuất và lô giấy, xử lý và đóng.", "pack-complaints", new[]
+            {
+                "Khiếu nại mới: chọn khách hàng, sản phẩm, nhập số lô trên thùng hoặc phiếu giao, số lượng giao và lỗi, loại lỗi, mô tả. Khi lưu, hệ thống truy vết lô về lệnh sản xuất và các lô giấy đã dùng.",
+                "Nếu lô cũng bị khách khác phản ánh, trang chi tiết cảnh báo: thường là lỗi sản xuất hoặc nguyên liệu.",
+                "Điều tra: chọn nhóm nguyên nhân, ghi nguyên nhân gốc và hành động khắc phục; chọn cách xử lý (giao bù, trả hàng, giảm giá, không bồi thường) và ghi giá trị thiệt hại.",
+                "Trả hàng hoặc giảm giá: lập hóa đơn điều chỉnh giảm ở Bán hàng rồi gắn vào khiếu nại; chứng từ phải của cùng khách hàng.",
+                "Bấm Đã xử lý rồi Đóng. Thống kê lỗi theo loại và lô giấy bị khiếu nại nhiều lần nằm ở hai báo cáo cùng nhóm, dùng để đòi nhà cung cấp."
+            }),
             T("mo", "Lệnh sản xuất", Q, "Lập, phát hành, cấp vật tư, ghi sản lượng, hoàn thành.", "mo", new[]
             {
                 "Lập lệnh: chọn BOM/thành phẩm, số lượng, kho vật tư và kho thành phẩm, ngày dự kiến; MTS (nhập kho) hoặc MTO (theo đơn bán).",

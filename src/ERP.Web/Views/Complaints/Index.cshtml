@@ -1,0 +1,24 @@
+@model List<ERP.Web.Models.Entities.QualityComplaint>
+@using ERP.Web.Models.Entities
+@{ ViewData["Title"] = "Khiếu nại chất lượng"; bool canEdit = ViewBag.CanEdit; var st = (ComplaintStatus?)ViewBag.Status; }
+<div class="toolbar">
+    <form method="get" class="d-flex gap-1 flex-wrap">
+        <input name="q" value="@ViewBag.Q" class="form-control form-control-sm" style="width:200px" placeholder="Số, lô, khách, mô tả" />
+        <select name="customerId" class="form-select form-select-sm" style="width:200px" onchange="this.form.submit()"><option value="">Mọi khách hàng</option>@foreach (var c in ViewBag.Customers) { <option value="@c.Id" selected="@(ViewBag.CustomerId == c.Id)">@c.Name</option> }</select>
+        <select name="status" class="form-select form-select-sm" style="width:200px" onchange="this.form.submit()"><option value="">Mọi trạng thái</option>@foreach (var s in Enum.GetValues<ComplaintStatus>()) { <option value="@((int)s)" selected="@(st == s)">@s.GetDisplayName()</option> }</select>
+        <button class="btn btn-sm btn-outline-primary">Lọc</button>
+    </form>
+    <a class="btn btn-sm btn-light ms-auto" asp-controller="MfgWorkflow" asp-action="Complaints"><i class="bi bi-bar-chart"></i> Thống kê lỗi</a>
+    <a class="btn btn-sm btn-light" asp-controller="MfgWorkflow" asp-action="ComplaintLots"><i class="bi bi-boxes"></i> Lô giấy bị khiếu nại</a>
+    @if (canEdit) { <a class="btn btn-sm btn-primary" asp-action="Edit"><i class="bi bi-plus-lg"></i> Khiếu nại mới</a> }
+</div>
+<div class="card"><div class="card-body p-0"><div class="table-responsive"><table class="table table-sm mb-0">
+    <thead><tr><th>Số</th><th>Ngày</th><th>Khách hàng</th><th>Sản phẩm</th><th>Lô</th><th>Lệnh sản xuất</th><th>Loại lỗi</th><th class="num">Lỗi / giao</th><th class="num">Tỷ lệ</th><th>Trạng thái</th></tr></thead><tbody>
+    @foreach (var c in Model)
+    {
+        <tr><td><a asp-action="Details" asp-route-id="@c.Id">@c.Number</a></td><td>@c.Date.ToDate()</td><td>@c.Customer?.Name</td><td>@c.Item?.Code</td><td>@c.LotNo</td><td>@c.ProductionOrder?.Number</td><td>@c.DefectType.GetDisplayName()</td>
+            <td class="num">@c.DefectQty.ToString("N0") / @c.DeliveredQty.ToString("N0")</td><td class="num">@c.DefectRatePct.ToString("0.##")%</td>
+            <td><span class="badge @(c.Status switch { ComplaintStatus.Resolved or ComplaintStatus.Closed => "bg-success", ComplaintStatus.Rejected => "bg-secondary", ComplaintStatus.Investigating => "bg-info text-dark", _ => "bg-warning text-dark" })">@c.Status.GetDisplayName()</span></td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="10" class="text-center text-muted">Chưa có khiếu nại.</td></tr> }
+</tbody></table></div></div></div>

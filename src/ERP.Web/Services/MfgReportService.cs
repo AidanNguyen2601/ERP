@@ -205,6 +205,36 @@ public class MfgReportService
         return t;
     }
 
+    // ------------------------------------------------------------------ khiếu nại chất lượng
+    public async Task<ReportTable> ComplaintsAsync(AssetQuery q)
+    {
+        var t = New("Complaints", "THỐNG KÊ KHIẾU NẠI CHẤT LƯỢNG", "Khieu_nai_chat_luong", q, TFilter.Range); t.Sub.Add(Range(q));
+        t.Cols = new() { new("Loại lỗi", FieldKind.Text), new("Số khiếu nại", FieldKind.Qty), new("Số lượng lỗi", FieldKind.Qty), new("Số lượng giao", FieldKind.Qty), new("Tỷ lệ lỗi (%)", FieldKind.Percent), new("Thiệt hại", FieldKind.Money), new("Nguyên nhân chính", FieldKind.Text) };
+        var from = q.From.Date; var to = q.To.Date;
+        var rows = await _db.QualityComplaints.AsNoTracking().Where(c => c.Date >= from && c.Date <= to && c.Status != ComplaintStatus.Rejected).ToListAsync();
+        foreach (var g in rows.GroupBy(c => c.DefectType).OrderByDescending(g => g.Count()))
+        {
+            var delivered = g.Sum(c => c.DeliveredQty); var defect = g.Sum(c => c.DefectQty);
+            var cause = g.Where(c => c.Cause != ComplaintCause.Unknown).GroupBy(c => c.Cause).OrderByDescending(x => x.Count()).Select(x => x.Key.GetDisplayName()).FirstOrDefault() ?? "Chưa xác định";
+            t.Add(new object?[] { g.Key.GetDisplayName(), (decimal)g.Count(), defect, delivered, delivered > 0 ? Math.Round(defect / delivered * 100m, 2) : 0m, g.Sum(c => c.LossAmount), cause });
+        }
+        t.Totals = new object?[] { "Cộng", (decimal)rows.Count, rows.Sum(c => c.DefectQty), rows.Sum(c => c.DeliveredQty), null, rows.Sum(c => c.LossAmount), null };
+        t.Note = "Không tính khiếu nại đã từ chối. Thiệt hại là giá trị ghi ở từng khiếu nại (hàng trả lại, giao bù, giảm giá).";
+        return t;
+    }
+
+    public async Task<ReportTable> ComplaintLotsAsync(AssetQuery q)
+    {
+        var t = New("ComplaintLots", "LÔ NGUYÊN VẬT LIỆU GẮN VỚI KHIẾU NẠI", "Lo_nvl_khieu_nai", q, TFilter.Range); t.Sub.Add(Range(q));
+        t.Cols = new() { new("Vật tư", FieldKind.Text), new("Số lô", FieldKind.Text), new("Nhà cung cấp", FieldKind.Text), new("Số khiếu nại", FieldKind.Qty), new("Số lượng lỗi", FieldKind.Qty), new("Thiệt hại", FieldKind.Money) };
+        var hits = await new ComplaintService(_db, new TraceService(_db)).LotHitsAsync(q.From.Date, q.To.Date);
+        foreach (var h in hits) t.Add(new object?[] { h.ItemCode + " – " + h.ItemName, h.LotNo, h.Supplier, (decimal)h.Complaints, h.DefectQty, h.LossAmount }, null, h.Complaints >= 2 ? "bad" : "");
+        t.Totals = new object?[] { "Cộng", null, null, null, hits.Sum(h => h.DefectQty), hits.Sum(h => h.LossAmount) };
+        t.Note = "Lô giấy lấy từ truy vết lô thành phẩm bị khiếu nại. Dòng đỏ là lô có từ hai khiếu nại trở lên: căn cứ để kiểm tra lại hoặc khiếu nại nhà cung cấp. Một lô thành phẩm dùng nhiều lô giấy nên các lô dùng chung sẽ cùng xuất hiện.";
+        return t;
+    }
+
 }
 
-internal static class DecimalExt { public static double Clamp0(this double v) => v < 0 ? 0 : v; }
+internal static class DecimalExt
+ { public static double Clamp0(this double v) => v < 0 ? 0 : v; }
