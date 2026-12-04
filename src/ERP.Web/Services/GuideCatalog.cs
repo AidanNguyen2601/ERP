@@ -310,6 +310,7 @@ public static class GuideCatalog
                 "Khai báo giấy (định lượng, giá mua theo kg) và kiểu sóng ở Giấy và kiểu sóng carton; chỉnh đơn giá gia công ở Đơn giá gia công.",
                 "Lập báo giá: khách hàng, kích thước dài × rộng × cao, kiểu sóng, giấy mặt, giấy sóng, số màu in, bế, dán, số lượng, hao hụt, lợi nhuận, khuôn. Kết quả hiện ngay khi nhập.",
                 "Đánh dấu Đã gửi khách, Khách chấp nhận hoặc Không thành; có thể Sao chép để lập báo giá tương tự.",
+                "Biến động giá giấy: mỗi lần sửa đơn giá giấy được ghi lại; màn Biến động giá giấy tính lại các báo giá chưa chuyển đơn theo giá hiện hành, cho thấy lợi nhuận còn lại nếu giữ giá chào cũ và cho phép tính lại từng báo giá hoặc hàng loạt theo ngưỡng lệch.",
                 "Khách chấp nhận: bấm Tạo đơn bán để sinh thành phẩm, định mức (kg giấy trên một thùng, gắn mặt hàng kho cho từng loại giấy) và đơn bán nháp. Báo giá đã chuyển bị khóa."
             }),
             T("mo", "Lệnh sản xuất", Q, "Lập, phát hành, cấp vật tư, ghi sản lượng, hoàn thành.", "mo", new[]

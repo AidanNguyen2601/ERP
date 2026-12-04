@@ -9,7 +9,8 @@
         <select name="status" class="form-select form-select-sm" style="width:180px" onchange="this.form.submit()"><option value="">Mọi trạng thái</option>@foreach (var s in Enum.GetValues<PackQuoteStatus>()) { <option value="@((int)s)" selected="@(st == s)">@s.GetDisplayName()</option> }</select>
         <button class="btn btn-sm btn-outline-primary">Lọc</button>
     </form>
-    <a class="btn btn-sm btn-light ms-auto" asp-action="Config"><i class="bi bi-sliders"></i> Đơn giá gia công</a>
+    <a class="btn btn-sm btn-light ms-auto" asp-action="PriceWatch"><i class="bi bi-graph-up-arrow"></i> Biến động giá giấy</a>
+    <a class="btn btn-sm btn-light" asp-action="Config"><i class="bi bi-sliders"></i> Đơn giá gia công</a>
     <a class="btn btn-sm btn-light" asp-controller="PackSetup" asp-action="Crud" asp-route-key="papers"><i class="bi bi-layers"></i> Giấy</a>
     <a class="btn btn-sm btn-light" asp-controller="PackSetup" asp-action="Crud" asp-route-key="flutes"><i class="bi bi-soundwave"></i> Kiểu sóng</a>
     @if (canEdit) { <a class="btn btn-sm btn-primary" asp-action="Edit"><i class="bi bi-plus-lg"></i> Báo giá mới</a> }

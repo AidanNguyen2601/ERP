@@ -39,6 +39,11 @@ public class PackSetupController : CrudControllerBase
         {
             if (p.Gsm < 40 || p.Gsm > 600) return "Định lượng 40–600 g/m².";
             if (await Db.PackPapers.AnyAsync(x => x.Code == p.Code && x.Id != id)) return "Mã giấy đã tồn tại.";
+            if (id > 0 && await Db.PackPapers.AsNoTracking().Where(x => x.Id == id).Select(x => (decimal?)x.PricePerKg).FirstOrDefaultAsync() is { } oldPrice && oldPrice != p.PricePerKg)
+            {
+                Db.PackPaperPrices.Add(new PackPaperPrice { PaperId = id, Date = DateTime.Today, OldPrice = oldPrice, NewPrice = p.PricePerKg, ChangedBy = User.GetFullName() });
+                p.PriceDate = DateTime.Today;
+            }
         }
         if (entity is PackFlute f)
         {
@@ -61,8 +66,8 @@ public class PackSetupController : CrudControllerBase
 [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Director + "," + AppRoles.Accountant + "," + AppRoles.Sales + "," + AppRoles.Production)]
 public class PackQuotesController : ErpControllerBase
 {
-    private readonly PackagingService _svc; private readonly SettingsService _set;
-    public PackQuotesController(ErpDbContext db, PackagingService svc, SettingsService set) : base(db) { _svc = svc; _set = set; }
+    private readonly PackagingService _svc; private readonly SettingsService _set; private readonly PackagingPriceWatch _watch;
+    public PackQuotesController(ErpDbContext db, PackagingService svc, SettingsService set, PackagingPriceWatch watch) : base(db) { _svc = svc; _set = set; _watch = watch; }
     private bool CanEdit => User.InAny(AppRoles.SalesTeam + "," + AppRoles.Accountant);
 
     public async Task<IActionResult> Index(PackQuoteStatus? status, string? q)
@@ -163,6 +168,33 @@ public class PackQuotesController : ErpControllerBase
             return RedirectToAction("Edit", "SalesOrders", new { id = so.Id });
         }
         catch (BusinessException ex) { await tx.RollbackAsync(); Error(ex.Message); return RedirectToAction(nameof(Edit), new { id }); }
+    }
+
+    // ------------------------------------------------------------------ Biến động giá giấy
+    public async Task<IActionResult> PriceWatch(decimal threshold = 3)
+    {
+        ViewBag.Threshold = threshold; ViewBag.CanEdit = CanEdit;
+        ViewBag.Changes = await _watch.RecentChangesAsync();
+        return View(await _watch.DriftAsync());
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Reprice(int id, decimal threshold = 3)
+    {
+        if (!CanEdit) return Denied();
+        try { var q = await _watch.RepriceAsync(id); Success($"Đã tính lại {q.Number}: giá chào mới {q.UnitPrice.ToMoney()} đ/thùng."); }
+        catch (BusinessException ex) { Error(ex.Message); }
+        return RedirectToAction(nameof(PriceWatch), new { threshold });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> RepriceAll(decimal threshold = 3)
+    {
+        if (!CanEdit) return Denied();
+        var n = 0;
+        foreach (var d in await _watch.DriftAsync()) if (Math.Abs(d.CostChangePct) >= threshold) { try { await _watch.RepriceAsync(d.Quote.Id); n++; } catch (BusinessException) { } }
+        Success($"Đã tính lại {n} báo giá lệch từ {threshold:0.##}% trở lên.");
+        return RedirectToAction(nameof(PriceWatch), new { threshold });
     }
 
     // ------------------------------------------------------------------ Cấu hình đơn giá gia công

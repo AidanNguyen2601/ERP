@@ -126,4 +126,57 @@ public class PackagingTests
         await _f.PostAsync(sales, $"/PackQuotes/Edit/{q.Id}", "/PackQuotes/Convert", ("id", q.Id.ToString()));
         Assert.Equal(1, await _f.WithDbAsync(db => db.SalesOrders.CountAsync(s => s.Note != null && s.Note.Contains(q.Number))));
     }
+
+    private async Task<PackDrift> DriftOf(int quoteId)
+    {
+        using var sc = _f.Factory!.Services.CreateScope();
+        return (await sc.ServiceProvider.GetRequiredService<PackagingPriceWatch>().DriftAsync()).First(d => d.Quote.Id == quoteId);
+    }
+
+    [Fact]
+    public async Task PaperPriceChange_IsLogged_AndOpenQuotesDriftThenReprice()
+    {
+        if (!_f.Enabled) return;
+        var admin = await _f.LoginAsync("admin");
+        var (paper, quoteId, number) = await _f.WithDbAsync(async db =>
+        {
+            var liner = await db.PackPapers.AsNoTracking().FirstAsync(p => p.Role == PaperRole.Liner); var medium = await db.PackPapers.FirstAsync(p => p.Role == PaperRole.Medium);
+            var q = new PackQuote
+            {
+                Number = "BGB-T" + Guid.NewGuid().ToString("N")[..6], CustomerId = (await db.Partners.FirstAsync(p => p.IsCustomer)).Id, ProductName = "Thùng theo dõi giá", LengthMm = 400, WidthMm = 300, HeightMm = 250,
+                FluteId = (await db.PackFlutes.FirstAsync()).Id, LinerPaperId = liner.Id, MediumPaperId = medium.Id, Colors = 1, Glued = true, Quantity = 2000, WastePct = 5, MarginPct = 20
+            };
+            db.PackQuotes.Add(q); await db.SaveChangesAsync();
+            using var sc = _f.Factory!.Services.CreateScope();
+            await sc.ServiceProvider.GetRequiredService<PackagingService>().ComputeAsync(q); await db.SaveChangesAsync();   // lưu giá thành theo giá giấy hiện tại
+            return (liner, q.Id, q.Number);
+        });
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        var newPrice = Math.Round(paper.PricePerKg * 1.10m, 0);
+        var save = await _f.PostAsync(admin, "/PackSetup/Crud?key=papers", "/PackSetup/CrudSave", ("key", "papers"), ("id", paper.Id.ToString()), ("Code", paper.Code), ("Name", paper.Name), ("Role", ((int)paper.Role).ToString()),
+            ("Gsm", paper.Gsm.ToString(inv)), ("PricePerKg", newPrice.ToString(inv)), ("PriceDate", DateTime.Today.ToString("yyyy-MM-dd")), ("IsActive", "true"));
+        Assert.True(save.StatusCode is HttpStatusCode.Redirect or HttpStatusCode.OK, ErpFixture.ErrorText(await save.Content.ReadAsStringAsync()));
+        try
+        {
+            Assert.Equal(1, await _f.WithDbAsync(db => db.PackPaperPrices.CountAsync(h => h.PaperId == paper.Id && h.NewPrice == newPrice && h.OldPrice == paper.PricePerKg)));
+            var drift = await DriftOf(quoteId);
+            Assert.True(drift.CostChangePct > 0 && drift.MarginNowPct < 20);   // giá giấy tăng → giá thành tăng, lợi nhuận còn lại thấp hơn mục tiêu
+            Assert.Contains(number, await admin.GetStringAsync("/PackQuotes/PriceWatch"));
+
+            var re = await _f.PostAsync(admin, "/PackQuotes/PriceWatch", "/PackQuotes/Reprice", ("id", quoteId.ToString()));
+            Assert.True(re.StatusCode is HttpStatusCode.Redirect or HttpStatusCode.OK);
+            var after = await _f.WithDbAsync(async db => (await db.PackQuotes.FirstAsync(x => x.Id == quoteId)).UnitCost);
+            Assert.Equal(drift.NewCost, after);
+            Assert.Equal(0m, (await DriftOf(quoteId)).CostChangePct);
+        }
+        finally
+        {
+            await _f.WithDbAsync(async db =>
+            {
+                (await db.PackPapers.FindAsync(paper.Id))!.PricePerKg = paper.PricePerKg;
+                db.PackQuotes.RemoveRange(db.PackQuotes.Where(x => x.Id == quoteId)); db.PackPaperPrices.RemoveRange(db.PackPaperPrices.Where(h => h.PaperId == paper.Id));
+                await db.SaveChangesAsync(); return 0;
+            });
+        }
+    }
 }

@@ -158,3 +158,52 @@ public class PackagingService
         await db.SaveChangesAsync();
     }
 }
+
+/// <summary>Một báo giá còn mở bị lệch giá thành so với giá giấy hiện hành</summary>
+public record PackDrift(PackQuote Quote, decimal NewCost, decimal CostChangePct, decimal MarginNowPct);
+
+public class PackagingPriceWatch
+{
+    private readonly ErpDbContext _db; private readonly PackagingService _svc;
+    public PackagingPriceWatch(ErpDbContext db, PackagingService svc) { _db = db; _svc = svc; }
+
+    /// <summary>Các báo giá chưa chuyển đơn (nháp, đã gửi, đã chấp nhận), tính lại giá thành theo giá giấy hiện hành và so với giá thành đã lưu</summary>
+    public async Task<List<PackDrift>> DriftAsync()
+    {
+        var open = await _db.PackQuotes.Include(q => q.Customer).AsNoTracking().Where(q => q.Status != PackQuoteStatus.Converted && q.Status != PackQuoteStatus.Lost).OrderBy(q => q.Date).ToListAsync();
+        var res = new List<PackDrift>();
+        foreach (var q in open)
+        {
+            var copy = new PackQuote
+            {
+                LengthMm = q.LengthMm, WidthMm = q.WidthMm, HeightMm = q.HeightMm, FluteId = q.FluteId, LinerPaperId = q.LinerPaperId, MediumPaperId = q.MediumPaperId, Colors = q.Colors, DieCut = q.DieCut, Glued = q.Glued,
+                Quantity = q.Quantity, UseStageWaste = q.UseStageWaste, WastePct = q.WastePct, MarginPct = q.MarginPct, ToolingCost = q.ToolingCost
+            };
+            try
+            {
+                var c = await _svc.ComputeAsync(copy);
+                var chg = q.UnitCost == 0 ? 0 : Math.Round((c.UnitCost - q.UnitCost) / q.UnitCost * 100m, 2);
+                var margin = c.UnitCost == 0 ? 0 : Math.Round((q.UnitPrice - c.UnitCost) / c.UnitCost * 100m, 2);
+                res.Add(new PackDrift(q, c.UnitCost, chg, margin));
+            }
+            catch (BusinessException) { }
+        }
+        return res;
+    }
+
+    /// <summary>Tính lại báo giá theo giá giấy hiện hành, giữ nguyên tỷ lệ lợi nhuận → giá chào mới. Không áp dụng cho báo giá đã chuyển đơn.</summary>
+    public async Task<PackQuote> RepriceAsync(int id)
+    {
+        var q = await _db.PackQuotes.FindAsync(id) ?? throw new BusinessException("Không tìm thấy báo giá.");
+        if (q.Status == PackQuoteStatus.Converted) throw new BusinessException("Báo giá đã chuyển đơn bán, không tính lại.");
+        await _svc.ComputeAsync(q);
+        await _db.SaveChangesAsync();
+        return q;
+    }
+
+    public async Task<List<PackPaperPrice>> RecentChangesAsync(int days = 120)
+    {
+        var from = DateTime.Today.AddDays(-days);
+        return await _db.PackPaperPrices.Include(p => p.Paper).AsNoTracking().Where(p => p.Date >= from).OrderByDescending(p => p.Date).ThenByDescending(p => p.Id).ToListAsync();
+    }
+}

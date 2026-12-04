@@ -94,3 +94,15 @@ public class PackQuote
     public int? CreatedById { get; set; }
     [NotMapped] public decimal TotalPrice => Math.Round(UnitPrice * Quantity, 0);
 }
+
+/// <summary>Lịch sử giá mua giấy: mỗi lần đổi đơn giá ở danh mục giấy ghi một dòng để theo dõi biến động</summary>
+public class PackPaperPrice
+{
+    public int Id { get; set; }
+    public int PaperId { get; set; }
+    public PackPaper? Paper { get; set; }
+    [DataType(DataType.Date)] public DateTime Date { get; set; } = DateTime.Today;
+    public decimal OldPrice { get; set; }
+    public decimal NewPrice { get; set; }
+    [StringLength(100)] public string? ChangedBy { get; set; }
+}
