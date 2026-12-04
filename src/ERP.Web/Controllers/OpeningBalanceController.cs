@@ -69,7 +69,7 @@ public class OpeningBalanceController : ErpControllerBase
         return View(chk);
     }
 
-    [HttpPost, ValidateAntiForgeryToken]
+    [HttpPost, ValidateAntiForgeryToken, NoTransaction]
     public async Task<IActionResult> Commit(string token)
     {
         var path = TempPath(token ?? "");

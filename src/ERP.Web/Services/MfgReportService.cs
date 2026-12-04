@@ -183,6 +183,58 @@ public class MfgReportService
         if (snaps.Count > 0) t.PostActions.Add(("/MfgWorkflow/CarryOverWip", "Kết chuyển WIP vào sổ cái", "Hạch toán bút toán điều chỉnh TK 154 theo WIP đã chốt? Chỉ làm được một lần mỗi tháng.", args));
         return t;
     }
+    /// <summary>Đối chiếu hao hụt vật tư gia công ngoài (phiếu đã nhận đủ): thực dùng so với định mức, phần vượt mức cho phép và giá trị có thể đòi</summary>
+    public async Task<ReportTable> OutsourceReconAsync(AssetQuery q)
+    {
+        var t = New("OutsourceRecon", "ĐỐI CHIẾU HAO HỤT VẬT TƯ GIA CÔNG NGOÀI", "Hao_hut_gia_cong", q, TFilter.Range | TFilter.Vendor); t.Sub.Add(Range(q) + " · phiếu đã nhận đủ hàng");
+        t.Vendors = (await _db.Partners.Where(p => p.IsVendor).OrderBy(p => p.Code).Select(p => new { p.Id, p.Code, p.Name }).ToListAsync()).Select(p => (p.Id.ToString(), $"{p.Code} – {p.Name}")).ToList();
+        t.Cols = new() { new("Số phiếu", FieldKind.Text), new("Đơn vị gia công", FieldKind.Text), new("Công đoạn", FieldKind.Text), new("Vật tư", FieldKind.Text), new("Thực dùng", FieldKind.Qty), new("Nhu cầu theo định mức", FieldKind.Qty), new("Hao hụt", FieldKind.Qty), new("Hao hụt (%)", FieldKind.Percent), new("Cho phép (%)", FieldKind.Percent), new("Vượt mức", FieldKind.Qty), new("Giá trị vượt", FieldKind.Money) };
+        var from = q.From.Date; var to = q.To.Date;
+        var orders = await _db.OutsourceOrders.AsNoTracking().Include(o => o.Vendor).Include(o => o.Bom).ThenInclude(b => b!.Lines).Include(o => o.Materials).ThenInclude(m => m.Item)
+            .Where(o => o.Status == OutsourceStatus.Received && o.Date >= from && o.Date <= to && (q.VendorId == null || o.VendorId == q.VendorId)).AsSplitQuery().OrderBy(o => o.Vendor!.Name).ThenBy(o => o.Number).ToListAsync();
+        decimal excessTotal = 0;
+        foreach (var o in orders)
+            foreach (var r in OutsourceService.Reconcile(o))
+            {
+                t.Add(new object?[] { o.Number, o.Vendor?.Name, o.Stage == OutsourceStage.None ? "" : o.Stage.GetDisplayName(), r.Material.Item?.Code + " – " + r.Material.Item?.Name, r.NetUse, r.NetRequirement, r.Loss, r.LossPct, o.AllowedWastePct, r.ExcessQty, r.ExcessValue },
+                    $"/Outsource/Details/{o.Id}", r.ExcessQty > 0 ? "bad" : "");
+                excessTotal += r.ExcessValue;
+            }
+        t.Totals = new object?[] { "Tổng giá trị hao hụt vượt mức", null, null, null, null, null, null, null, null, null, excessTotal };
+        t.Note = "Hao hụt = vật tư thực dùng (giao − trả lại) − nhu cầu theo định mức chưa tính hao hụt. Dòng đỏ là hao hụt vượt mức cho phép của phiếu: giá trị này có thể thương lượng khấu trừ vào phí gia công.";
+        return t;
+    }
+
+    // ------------------------------------------------------------------ khiếu nại chất lượng
+    public async Task<ReportTable> ComplaintsAsync(AssetQuery q)
+    {
+        var t = New("Complaints", "THỐNG KÊ KHIẾU NẠI CHẤT LƯỢNG", "Khieu_nai_chat_luong", q, TFilter.Range); t.Sub.Add(Range(q));
+        t.Cols = new() { new("Loại lỗi", FieldKind.Text), new("Số khiếu nại", FieldKind.Qty), new("Số lượng lỗi", FieldKind.Qty), new("Số lượng giao", FieldKind.Qty), new("Tỷ lệ lỗi (%)", FieldKind.Percent), new("Thiệt hại", FieldKind.Money), new("Nguyên nhân chính", FieldKind.Text) };
+        var from = q.From.Date; var to = q.To.Date;
+        var rows = await _db.QualityComplaints.AsNoTracking().Where(c => c.Date >= from && c.Date <= to && c.Status != ComplaintStatus.Rejected).ToListAsync();
+        foreach (var g in rows.GroupBy(c => c.DefectType).OrderByDescending(g => g.Count()))
+        {
+            var delivered = g.Sum(c => c.DeliveredQty); var defect = g.Sum(c => c.DefectQty);
+            var cause = g.Where(c => c.Cause != ComplaintCause.Unknown).GroupBy(c => c.Cause).OrderByDescending(x => x.Count()).Select(x => x.Key.GetDisplayName()).FirstOrDefault() ?? "Chưa xác định";
+            t.Add(new object?[] { g.Key.GetDisplayName(), (decimal)g.Count(), defect, delivered, delivered > 0 ? Math.Round(defect / delivered * 100m, 2) : 0m, g.Sum(c => c.LossAmount), cause });
+        }
+        t.Totals = new object?[] { "Cộng", (decimal)rows.Count, rows.Sum(c => c.DefectQty), rows.Sum(c => c.DeliveredQty), null, rows.Sum(c => c.LossAmount), null };
+        t.Note = "Không tính khiếu nại đã từ chối. Thiệt hại là giá trị ghi ở từng khiếu nại (hàng trả lại, giao bù, giảm giá).";
+        return t;
+    }
+
+    public async Task<ReportTable> ComplaintLotsAsync(AssetQuery q)
+    {
+        var t = New("ComplaintLots", "LÔ NGUYÊN VẬT LIỆU GẮN VỚI KHIẾU NẠI", "Lo_nvl_khieu_nai", q, TFilter.Range); t.Sub.Add(Range(q));
+        t.Cols = new() { new("Vật tư", FieldKind.Text), new("Số lô", FieldKind.Text), new("Nhà cung cấp", FieldKind.Text), new("Số khiếu nại", FieldKind.Qty), new("Số lượng lỗi", FieldKind.Qty), new("Thiệt hại", FieldKind.Money) };
+        var hits = await new ComplaintService(_db, new TraceService(_db)).LotHitsAsync(q.From.Date, q.To.Date);
+        foreach (var h in hits) t.Add(new object?[] { h.ItemCode + " – " + h.ItemName, h.LotNo, h.Supplier, (decimal)h.Complaints, h.DefectQty, h.LossAmount }, null, h.Complaints >= 2 ? "bad" : "");
+        t.Totals = new object?[] { "Cộng", null, null, null, hits.Sum(h => h.DefectQty), hits.Sum(h => h.LossAmount) };
+        t.Note = "Lô giấy lấy từ truy vết lô thành phẩm bị khiếu nại. Dòng đỏ là lô có từ hai khiếu nại trở lên: căn cứ để kiểm tra lại hoặc khiếu nại nhà cung cấp. Một lô thành phẩm dùng nhiều lô giấy nên các lô dùng chung sẽ cùng xuất hiện.";
+        return t;
+    }
+
 }
 
-internal static class DecimalExt { public static double Clamp0(this double v) => v < 0 ? 0 : v; }
+internal static class DecimalExt
+ { public static double Clamp0(this double v) => v < 0 ? 0 : v; }

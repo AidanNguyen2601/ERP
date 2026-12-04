@@ -305,6 +305,30 @@ public static class GuideCatalog
                 "Thêm từng nguyên liệu với lượng định mức và tỷ lệ hao hụt; thêm công đoạn, trung tâm làm việc, thời gian chuẩn nếu có.",
                 "Kích hoạt BOM; khi đổi công thức hãy tạo phiên bản mới, không sửa lịch sử."
             }),
+            T("pack-quotes", "Báo giá bao bì theo quy cách", Q, "Tính tấm, trọng lượng giấy, giá thành và giá chào thùng carton; chuyển thành đơn bán và định mức.", "pack-quotes", new[]
+            {
+                "Khai báo giấy (định lượng, giá mua theo kg) và kiểu sóng ở Giấy và kiểu sóng carton; chỉnh đơn giá gia công ở Đơn giá gia công.",
+                "Lập báo giá: khách hàng, kích thước dài × rộng × cao, kiểu sóng, giấy mặt, giấy sóng, số màu in, bế, dán, số lượng, hao hụt, lợi nhuận, khuôn. Kết quả hiện ngay khi nhập.",
+                "Đánh dấu Đã gửi khách, Khách chấp nhận hoặc Không thành; có thể Sao chép để lập báo giá tương tự.",
+                "Biến động giá giấy: mỗi lần sửa đơn giá giấy được ghi lại; màn Biến động giá giấy tính lại các báo giá chưa chuyển đơn theo giá hiện hành, cho thấy lợi nhuận còn lại nếu giữ giá chào cũ và cho phép tính lại từng báo giá hoặc hàng loạt theo ngưỡng lệch.",
+                "Khách chấp nhận: bấm Tạo đơn bán để sinh thành phẩm, định mức (kg giấy trên một thùng, gắn mặt hàng kho cho từng loại giấy) và đơn bán nháp. Báo giá đã chuyển bị khóa."
+            }),
+            T("pack-tools", "Khuôn bế và bản in", Q, "Theo dõi khuôn của từng khách: tuổi thọ, số tấm đã chạy, cảnh báo, tiền khuôn chưa thu.", "pack-tools", new[]
+            {
+                "Báo giá có chi phí khuôn khi Tạo đơn bán sẽ tự sinh khuôn ở trạng thái Chờ làm, gắn khách hàng và sản phẩm; hoặc tạo tay bằng Khuôn mới.",
+                "Khi khuôn làm xong, chuyển sang Đang dùng, nhập tuổi thọ (số tấm) và vị trí lưu.",
+                "Hoàn thành lệnh sản xuất của sản phẩm sẽ tự cộng số tấm đã chạy vào khuôn đang dùng; có thể ghi tay ở chi tiết khuôn.",
+                "Màn danh sách cảnh báo khuôn dùng quá 80% tuổi thọ, khuôn nằm không hơn 180 ngày và tiền khuôn khách chưa trả.",
+                "Báo giá lần sau chọn khuôn có sẵn thì tiền khuôn không cộng vào giá thùng."
+            }),
+            T("pack-complaints", "Khiếu nại chất lượng", Q, "Tiếp nhận khiếu nại của khách, truy vết lô về lệnh sản xuất và lô giấy, xử lý và đóng.", "pack-complaints", new[]
+            {
+                "Khiếu nại mới: chọn khách hàng, sản phẩm, nhập số lô trên thùng hoặc phiếu giao, số lượng giao và lỗi, loại lỗi, mô tả. Khi lưu, hệ thống truy vết lô về lệnh sản xuất và các lô giấy đã dùng.",
+                "Nếu lô cũng bị khách khác phản ánh, trang chi tiết cảnh báo: thường là lỗi sản xuất hoặc nguyên liệu.",
+                "Điều tra: chọn nhóm nguyên nhân, ghi nguyên nhân gốc và hành động khắc phục; chọn cách xử lý (giao bù, trả hàng, giảm giá, không bồi thường) và ghi giá trị thiệt hại.",
+                "Trả hàng hoặc giảm giá: lập hóa đơn điều chỉnh giảm ở Bán hàng rồi gắn vào khiếu nại; chứng từ phải của cùng khách hàng.",
+                "Bấm Đã xử lý rồi Đóng. Thống kê lỗi theo loại và lô giấy bị khiếu nại nhiều lần nằm ở hai báo cáo cùng nhóm, dùng để đòi nhà cung cấp."
+            }),
             T("mo", "Lệnh sản xuất", Q, "Lập, phát hành, cấp vật tư, ghi sản lượng, hoàn thành.", "mo", new[]
             {
                 "Lập lệnh: chọn BOM/thành phẩm, số lượng, kho vật tư và kho thành phẩm, ngày dự kiến; MTS (nhập kho) hoặc MTO (theo đơn bán).",
@@ -338,9 +362,10 @@ public static class GuideCatalog
             }),
             T("outsource", "Gia công ngoài", A, "Giao nguyên vật liệu cho nhà gia công và nhận lại thành phẩm.", "outsource", new[]
             {
-                "Tạo phiếu gia công: nhà gia công, BOM, số lượng, phí gia công, kho xuất NVL, kho nhận, hạn nhận.",
+                "Tạo phiếu gia công: nhà gia công, BOM, công đoạn thuê ngoài (in, cán màng, bế, dán), hao hụt cho phép (%), số lượng, phí gia công, kho xuất NVL, kho nhận, hạn nhận.",
                 "Giao nguyên vật liệu — trạng thái chuyển sang Đã giao NVL.",
-                "Ghi nhận số lượng nhận theo từng đợt; xác nhận hoàn tất khi nhận đủ, theo dõi phần thiếu/hỏng."
+                "Ghi nhận số lượng nhận theo từng đợt; xác nhận hoàn tất khi nhận đủ, theo dõi phần thiếu/hỏng.",
+                "Nhận lại NVL dư từ nhà gia công (chỉ phần vượt nhu cầu còn lại). Khi nhận đủ hàng, phiếu hiện bảng đối chiếu hao hụt; báo cáo Hao hụt vật tư gia công ngoài (Sản xuất) tổng hợp theo nhà gia công, dòng đỏ là hao vượt mức cho phép kèm giá trị có thể khấu trừ vào phí."
             }),
             T("costing", "Giá thành sản phẩm", C, "Xem giá thành thực tế theo lệnh và thành phẩm.", "costing", new[]
             {

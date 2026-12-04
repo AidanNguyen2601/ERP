@@ -1,0 +1,28 @@
+@model List<ERP.Web.Models.Entities.PackTool>
+@using ERP.Web.Models.Entities
+@{
+    ViewData["Title"] = "Khuôn bế và bản in"; bool canEdit = ViewBag.CanEdit; var alerts = (List<ERP.Web.Services.PackToolService.Alert>)ViewBag.Alerts;
+}
+<div class="toolbar">
+    <form method="get" class="d-flex gap-1 flex-wrap">
+        <input name="q" value="@ViewBag.Q" class="form-control form-control-sm" style="width:200px" placeholder="Mã, tên, vị trí" />
+        <select name="customerId" class="form-select form-select-sm" style="width:200px" onchange="this.form.submit()"><option value="">Mọi khách hàng</option>@foreach (var c in ViewBag.Customers) { <option value="@c.Id" selected="@(ViewBag.CustomerId == c.Id)">@c.Name</option> }</select>
+        <select name="kind" class="form-select form-select-sm" style="width:150px" onchange="this.form.submit()"><option value="">Mọi loại</option>@foreach (var k in Enum.GetValues<PackToolKind>()) { <option value="@((int)k)" selected="@(ViewBag.Kind == k)">@k.GetDisplayName()</option> }</select>
+        <select name="status" class="form-select form-select-sm" style="width:150px" onchange="this.form.submit()"><option value="">Mọi trạng thái</option>@foreach (var s in Enum.GetValues<PackToolStatus>()) { <option value="@((int)s)" selected="@(ViewBag.Status == s)">@s.GetDisplayName()</option> }</select>
+        <button class="btn btn-sm btn-outline-primary">Lọc</button>
+    </form>
+    @if (canEdit) { <a class="btn btn-sm btn-primary ms-auto" asp-action="Edit"><i class="bi bi-plus-lg"></i> Khuôn mới</a> }
+</div>
+@if (alerts.Any()) { <div class="alert alert-warning py-2"><b>Cần chú ý (@alerts.Count)</b><ul class="mb-0">@foreach (var a in alerts) { <li><a asp-action="Details" asp-route-id="@a.Tool.Id">@a.Reason</a></li> }</ul></div> }
+<div class="card"><div class="card-body p-0"><div class="table-responsive"><table class="table table-sm mb-0">
+    <thead><tr><th>Mã</th><th>Tên</th><th>Loại</th><th>Khách hàng</th><th>Sản phẩm</th><th class="num">Giá trị</th><th class="num">Chưa thu</th><th style="width:170px">Tuổi thọ đã dùng</th><th>Vị trí</th><th>Trạng thái</th></tr></thead>
+    <tbody>
+    @foreach (var t in Model)
+    {
+        <tr><td><a asp-action="Details" asp-route-id="@t.Id">@t.Code</a></td><td>@t.Name</td><td>@t.Kind.GetDisplayName()</td><td>@t.Customer?.Name</td><td>@t.Item?.Code</td><td class="num">@t.Cost.ToMoney()</td><td class="num">@(t.UncollectedCost > 0 ? t.UncollectedCost.ToMoney() : "")</td>
+            <td>@if (t.LifeQty > 0) { <div class="progress" style="height:14px"><div class="progress-bar @(t.LifeUsedPct >= 100 ? "bg-danger" : t.LifeUsedPct >= 80 ? "bg-warning" : "bg-success")" style="width:@(Math.Min(100, t.LifeUsedPct).ToString("0"))%">@t.LifeUsedPct.ToString("0.#")%</div></div> } else { <span class="text-muted small">@t.UsedQty.ToString("N0") tấm</span> }</td>
+            <td>@t.Location</td><td><span class="badge @(t.Status switch { PackToolStatus.Active => "bg-success", PackToolStatus.Repair => "bg-warning text-dark", PackToolStatus.Retired => "bg-secondary", _ => "bg-light text-dark border" })">@t.Status.GetDisplayName()</span></td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="10" class="text-center text-muted">Chưa có khuôn. Khuôn được tạo tự động khi chuyển báo giá có chi phí khuôn thành đơn bán.</td></tr> }
+    </tbody>
+</table></div></div></div>

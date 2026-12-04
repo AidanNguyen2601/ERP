@@ -475,6 +475,7 @@ public class ProductionService
         po.Status = ProductionStatus.Completed;
         po.CompletedDate = date;
         foreach (var op in po.Operations.Where(x => x.Status != OperationStatus.Done)) { op.Status = OperationStatus.Done; op.FinishedAt = date; }
+        await PackToolService.LogProductionAsync(_db, po, completedQty, date, null);
         await _db.SaveChangesAsync();
     }
     /// <summary>Nhập kho thành phẩm. Hàng quản lý theo lô và có các mẻ đã gắn số lô thì nhập riêng từng lô (đúng số lượng đạt của mẻ); phần còn lại nhập lô mặc định. Phiếu cuối nhận phần giá trị còn lại để TK 154 về 0.</summary>

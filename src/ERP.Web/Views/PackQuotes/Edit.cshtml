@@ -1,0 +1,100 @@
+@model ERP.Web.Models.Entities.PackQuote
+@using ERP.Web.Models.Entities
+@{
+    ViewData["Title"] = Model.Id == 0 ? "Báo giá bao bì mới" : "Báo giá " + Model.Number;
+    bool canEdit = ViewBag.CanEdit; bool locked = Model.Status == PackQuoteStatus.Converted; bool ro = !canEdit || locked;
+    var flutes = (List<PackFlute>)ViewBag.Flutes; var papers = (List<PackPaper>)ViewBag.Papers; var customers = (IEnumerable<dynamic>)ViewBag.Customers;
+    string N(decimal v) => v.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture);
+}
+<div class="toolbar">
+    @if (Model.Id > 0)
+    {
+        <span class="badge bg-light text-dark border">@Model.Status.GetDisplayName()</span>
+        <a class="btn btn-sm btn-light" asp-action="Edit" asp-route-copyFrom="@Model.Id"><i class="bi bi-files"></i> Sao chép</a>
+        @if (canEdit && !locked)
+        {
+            <form asp-action="SetStatus" method="post" class="d-inline"><input type="hidden" name="id" value="@Model.Id" />
+                <button name="status" value="@((int)PackQuoteStatus.Sent)" class="btn btn-sm btn-outline-secondary">Đã gửi khách</button>
+                <button name="status" value="@((int)PackQuoteStatus.Won)" class="btn btn-sm btn-outline-success">Khách chấp nhận</button>
+                <button name="status" value="@((int)PackQuoteStatus.Lost)" class="btn btn-sm btn-outline-secondary">Không thành</button></form>
+            <form asp-action="Convert" method="post" class="d-inline" onsubmit="return confirm('Tạo thành phẩm, định mức và đơn bán nháp từ báo giá này?')"><input type="hidden" name="id" value="@Model.Id" /><button class="btn btn-sm btn-primary"><i class="bi bi-bag-plus"></i> Tạo đơn bán</button></form>
+        }
+        @if (Model.SalesOrderId != null) { <a class="btn btn-sm btn-outline-primary" asp-controller="SalesOrders" asp-action="Details" asp-route-id="@Model.SalesOrderId">Đơn bán</a> }
+    }
+    <a class="btn btn-sm btn-light ms-auto" asp-action="Index">Danh sách</a>
+</div>
+<form asp-action="Save" method="post" id="qf"><fieldset @(ro ? "disabled" : "")>
+    <input type="hidden" name="Id" value="@Model.Id" /><input type="hidden" name="Status" value="@((int)Model.Status)" />
+    <div class="row g-3">
+        <div class="col-lg-7"><div class="card"><div class="card-header">Quy cách sản phẩm</div><div class="card-body row g-2">
+            <div class="col-md-8"><label class="form-label small mb-0">Khách hàng</label><select name="CustomerId" class="form-select form-select-sm" required><option value="">— Chọn —</option>@foreach (var c in customers) { <option value="@c.Id" selected="@(Model.CustomerId == (int)c.Id)">@c.Code – @c.Name</option> }</select></div>
+            <div class="col-md-2"><label class="form-label small mb-0">Ngày</label><input type="date" name="Date" value="@Model.Date.Iso()" class="form-control form-control-sm" /></div>
+            <div class="col-md-2"><label class="form-label small mb-0">Hiệu lực đến</label><input type="date" name="ValidUntil" value="@Model.ValidUntil.Iso()" class="form-control form-control-sm" /></div>
+            <div class="col-12"><label class="form-label small mb-0">Tên sản phẩm</label><input name="ProductName" value="@Model.ProductName" class="form-control form-control-sm" required maxlength="200" /></div>
+            <div class="col-4"><label class="form-label small mb-0">Dài (mm)</label><input name="LengthMm" value="@N(Model.LengthMm)" class="form-control form-control-sm calc" inputmode="decimal" /></div>
+            <div class="col-4"><label class="form-label small mb-0">Rộng (mm)</label><input name="WidthMm" value="@N(Model.WidthMm)" class="form-control form-control-sm calc" inputmode="decimal" /></div>
+            <div class="col-4"><label class="form-label small mb-0">Cao (mm)</label><input name="HeightMm" value="@N(Model.HeightMm)" class="form-control form-control-sm calc" inputmode="decimal" /></div>
+            <div class="col-md-4"><label class="form-label small mb-0">Kiểu sóng</label><select name="FluteId" class="form-select form-select-sm calc" required><option value="">— Chọn —</option>@foreach (var f in flutes) { <option value="@f.Id" selected="@(Model.FluteId == f.Id)">@f.Code – @f.Name</option> }</select></div>
+            <div class="col-md-4"><label class="form-label small mb-0">Giấy mặt / đáy</label><select name="LinerPaperId" class="form-select form-select-sm calc" required><option value="">— Chọn —</option>@foreach (var p in papers.Where(p => p.Role == PaperRole.Liner)) { <option value="@p.Id" selected="@(Model.LinerPaperId == p.Id)">@p.Code – @p.Gsm.ToString("0")g · @p.PricePerKg.ToMoney()đ/kg</option> }</select></div>
+            <div class="col-md-4"><label class="form-label small mb-0">Giấy sóng</label><select name="MediumPaperId" class="form-select form-select-sm calc" required><option value="">— Chọn —</option>@foreach (var p in papers.Where(p => p.Role == PaperRole.Medium)) { <option value="@p.Id" selected="@(Model.MediumPaperId == p.Id)">@p.Code – @p.Gsm.ToString("0")g · @p.PricePerKg.ToMoney()đ/kg</option> }</select></div>
+            <div class="col-md-3"><label class="form-label small mb-0">Số màu in</label><input type="number" min="0" max="8" name="Colors" value="@Model.Colors" class="form-control form-control-sm calc" /></div>
+            <div class="col-md-3 pt-4"><div class="form-check"><input type="checkbox" class="form-check-input calc" name="DieCut" value="true" id="dc" @(Model.DieCut ? "checked" : "") /><input type="hidden" name="DieCut" value="false" /><label class="form-check-label small" for="dc">Bế</label></div></div>
+            <div class="col-md-3 pt-4"><div class="form-check"><input type="checkbox" class="form-check-input calc" name="Glued" value="true" id="gl" @(Model.Glued ? "checked" : "") /><input type="hidden" name="Glued" value="false" /><label class="form-check-label small" for="gl">Dán / ghim</label></div></div>
+            <div class="col-md-3"><label class="form-label small mb-0">Số lượng (thùng)</label><input name="Quantity" value="@N(Model.Quantity)" class="form-control form-control-sm calc" inputmode="decimal" /></div>
+            <div class="col-md-3"><label class="form-label small mb-0">Hao hụt nhập tay (%)</label><input name="WastePct" value="@N(Model.WastePct)" class="form-control form-control-sm calc" inputmode="decimal" /></div>
+            <div class="col-md-3 pt-4"><div class="form-check"><input type="checkbox" class="form-check-input calc" name="UseStageWaste" value="true" id="sw" @(Model.UseStageWaste ? "checked" : "") /><input type="hidden" name="UseStageWaste" value="false" /><label class="form-check-label small" for="sw">Hao hụt theo công đoạn</label></div></div>
+            <div class="col-md-3"><label class="form-label small mb-0">Lợi nhuận (%)</label><input name="MarginPct" value="@N(Model.MarginPct)" class="form-control form-control-sm calc" inputmode="decimal" /></div>
+            <div class="col-md-6"><label class="form-label small mb-0">Khuôn, bản in một lần (đ)</label><input name="ToolingCost" value="@N(Model.ToolingCost)" class="form-control form-control-sm calc" inputmode="decimal" /></div>
+            <div class="col-md-6"><label class="form-label small mb-0">Dùng lại khuôn / bản in đã có</label><select name="ToolId" class="form-select form-select-sm calc"><option value="">Không – làm khuôn mới (tính vào giá)</option>@foreach (var t in (List<PackTool>)ViewBag.Tools) { <option value="@t.Id" selected="@(Model.ToolId == t.Id)">@t.Code – @t.Name@(t.Customer != null ? "" : "")</option> }</select><div class="form-text">Chọn khuôn có sẵn thì không cộng chi phí khuôn vào giá.</div></div>
+            <div class="col-12"><label class="form-label small mb-0">Ghi chú</label><input name="Note" value="@Model.Note" class="form-control form-control-sm" maxlength="500" /></div>
+        </div></div></div>
+        <div class="col-lg-5"><div class="card"><div class="card-header">Kết quả tính <span class="small text-muted" id="calcMsg"></span></div><div class="card-body">
+            <table class="table table-sm mb-2" data-grid="off"><tbody>
+                <tr><td>Khổ tấm (dài × rộng, mm)</td><td class="num" id="r-sheet">@(Model.Id > 0 ? $"{Model.SheetLengthMm:0} × {Model.SheetWidthMm:0}" : "–")</td></tr>
+                <tr><td>Diện tích / thùng (m²)</td><td class="num" id="r-area">@(Model.Id > 0 ? Model.AreaM2.ToString("0.####") : "–")</td></tr>
+                <tr><td>Trọng lượng giấy / thùng (kg)</td><td class="num" id="r-kg">@(Model.Id > 0 ? Model.WeightKg.ToString("0.####") : "–")</td></tr>
+                <tr><td>Hao hụt áp dụng (%)</td><td class="num" id="r-waste">@(Model.Id > 0 ? Model.EffectiveWastePct.ToString("0.##") : "–")</td></tr>
+                <tr><td>Giấy (gồm hao hụt)</td><td class="num" id="r-material">@(Model.Id > 0 ? Model.MaterialCost.ToMoney() : "–")</td></tr>
+                <tr><td>Mực in</td><td class="num" id="r-ink">@(Model.Id > 0 ? Model.InkCost.ToMoney() : "–")</td></tr>
+                <tr><td>Gia công (chạy sóng, bế, dán)</td><td class="num" id="r-conv">@(Model.Id > 0 ? Model.ConversionCost.ToMoney() : "–")</td></tr>
+                <tr><td>Khuôn, bản in phân bổ</td><td class="num" id="r-tooling">@(Model.Id > 0 ? Model.ToolingPerUnit.ToMoney() : "–")</td></tr>
+                <tr class="fw-semibold"><td>Giá thành / thùng</td><td class="num" id="r-cost">@(Model.Id > 0 ? Model.UnitCost.ToMoney() : "–")</td></tr>
+                <tr class="fw-bold text-primary"><td>Giá chào / thùng</td><td class="num" id="r-price">@(Model.Id > 0 ? Model.UnitPrice.ToMoney() : "–")</td></tr>
+                <tr class="fw-bold"><td>Thành tiền (chưa VAT)</td><td class="num" id="r-total">@(Model.Id > 0 ? Model.TotalPrice.ToMoney() : "–")</td></tr>
+            </tbody></table>
+            @{ var rq = ViewBag.Req as ERP.Web.Services.PackagingService.PackRequirement; }
+            <div class="fw-semibold small mb-1">Nhu cầu giấy cho cả đơn (gồm hao hụt)</div>
+            <table class="table table-sm mb-2" data-grid="off"><tbody>
+                <tr><td>Số tấm cần chạy</td><td class="num" id="q-sheets">@(rq == null ? "–" : rq.Sheets.ToString("N0"))</td></tr>
+                <tr><td>Giấy mặt: kg · mét dài</td><td class="num"><span id="q-lkg">@(rq == null ? "–" : rq.LinerKg.ToString("N1"))</span> kg · <span id="q-lm">@(rq == null ? "–" : rq.LinerMeters.ToString("N0"))</span> m</td></tr>
+                <tr><td>Giấy sóng: kg · mét dài</td><td class="num"><span id="q-mkg">@(rq == null ? "–" : rq.MediumKg.ToString("N1"))</span> kg · <span id="q-mm">@(rq == null ? "–" : rq.MediumMeters.ToString("N0"))</span> m</td></tr>
+                <tr><td>Khổ cuộn cần mua (mm)</td><td class="num" id="q-w">@(rq == null ? "–" : rq.RollWidthMm.ToString("0"))</td></tr>
+            </tbody></table>
+            <div class="small text-muted">Tấm thùng rời: dài = 2×(D+R) + mép dán (@(((ERP.Web.Services.PackRates)ViewBag.Rates).GlueFlapMm.ToString("0")) mm); rộng = R + C + biên xén (@(((ERP.Web.Services.PackRates)ViewBag.Rates).TrimMm.ToString("0")) mm). Kết quả lưu theo giá giấy lúc lập báo giá; sửa đơn giá ở <a asp-action="Config">Đơn giá gia công</a>.</div>
+        </div></div></div>
+    </div>
+    @if (!ro) { <div class="mt-3"><button class="btn btn-primary btn-sm"><i class="bi bi-save"></i> Lưu báo giá</button></div> }
+</fieldset>@Html.AntiForgeryToken()</form>
+@if (locked) { <div class="alert alert-info small mt-3">Báo giá đã chuyển thành đơn bán nên bị khóa. Dùng Sao chép để lập báo giá mới.</div> }
+@section Scripts {
+<script>
+(function () {
+    var f = document.getElementById('qf'); if (!f) return; var timer;
+    function fmt(v) { return Number(v).toLocaleString('vi-VN'); }
+    function run() {
+        var d = new FormData(f);
+        fetch('@Url.Action("Calc")', { method: 'POST', body: d }).then(function (r) { return r.json(); }).then(function (j) {
+            var m = document.getElementById('calcMsg');
+            if (!j.ok) { m.textContent = j.error; return; } m.textContent = '';
+            document.getElementById('r-sheet').textContent = Math.round(j.sheetL) + ' × ' + Math.round(j.sheetW);
+            document.getElementById('r-area').textContent = j.area; document.getElementById('r-kg').textContent = j.kg;
+            document.getElementById('r-waste').textContent = j.waste;
+            document.getElementById('q-sheets').textContent = fmt(j.reqSheets); document.getElementById('q-lkg').textContent = fmt(j.reqLinerKg); document.getElementById('q-lm').textContent = fmt(j.reqLinerM);
+            document.getElementById('q-mkg').textContent = fmt(j.reqMediumKg); document.getElementById('q-mm').textContent = fmt(j.reqMediumM); document.getElementById('q-w').textContent = Math.round(j.rollW);
+            ['material', 'ink', 'conv', 'tooling', 'cost', 'price', 'total'].forEach(function (k) { document.getElementById('r-' + k).textContent = fmt(j[k]); });
+        }).catch(function () { });
+    }
+    f.querySelectorAll('.calc').forEach(function (e) { e.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 300); }); e.addEventListener('change', function () { clearTimeout(timer); timer = setTimeout(run, 300); }); });
+})();
+</script>
+}

@@ -204,6 +204,7 @@ public static class DbSeeder
     /// <summary>Danh mục mặc định + mọi giá trị đang dùng trong dữ liệu (chạy lại nhiều lần không trùng)</summary>
     private static async Task SeedCatalogsAsync(ErpDbContext db)
     {
+        await PackagingService.SeedAsync(db);
         var existing = await db.CatalogItems.ToListAsync();
         var units = new[] { "Cái", "Bộ", "Chiếc", "Tấm", "Thanh", "Cuộn", "Hộp", "Thùng", "Kg", "Tấn", "Lít", "Mét", "m²", "m³", "Lần", "Chuyến", "Tháng", "Giờ" }
             .Concat(await db.Items.Select(i => i.Unit).Distinct().ToListAsync())

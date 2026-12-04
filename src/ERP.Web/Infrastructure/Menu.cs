@@ -242,6 +242,10 @@ public static class Menu
         }},
         new() { Key = "mfg", Title = "Sản xuất", Icon = "bi-gear-wide-connected", Tint = "#f8fafc", Items = new MenuItem[]
         {
+            new() { Key = "pack-quotes", Title = "Báo giá bao bì theo quy cách", Icon = "bi-box-seam", Controller = "PackQuotes", Visible = u => u.InAny(AppRoles.FinanceView + "," + AppRoles.Sales + "," + AppRoles.Production), Active = m => m.Is("PackQuotes") && m.Action != "PriceWatch" },
+            new() { Key = "pack-pricewatch", Title = "Biến động giá giấy", Icon = "bi-graph-up-arrow", Controller = "PackQuotes", Action = "PriceWatch", Visible = u => u.InAny(AppRoles.FinanceView + "," + AppRoles.Sales + "," + AppRoles.Production), Active = m => m.Is("PackQuotes", "PriceWatch") },
+            new() { Key = "pack-tools", Title = "Khuôn bế và bản in", Icon = "bi-scissors", Controller = "PackTools", Visible = u => u.InAny(AppRoles.FinanceView + "," + AppRoles.Sales + "," + AppRoles.Production), Active = m => m.Is("PackTools") },
+            new() { Key = "pack-papers", Title = "Giấy và kiểu sóng carton", Icon = "bi-layers", Controller = "PackSetup", Action = "Crud", Route = new { key = "papers" }, Visible = u => u.InAny(AppRoles.FinanceView + "," + AppRoles.Sales + "," + AppRoles.Production + "," + AppRoles.Purchasing), Active = m => m.Is("PackSetup") },
             new() { Key = "mo", Title = "Lệnh sản xuất", Icon = "bi-tools", Controller = "Production", Active = m => m.Is("Production") && m.Action is not ("Mrp" or "Outputs" or "Variance") },
             new() { Key = "bom", Title = "Định mức (BOM)", Icon = "bi-diagram-3", Controller = "Boms", Active = m => m.Is("Boms") },
             new() { Key = "mps", Title = "Kế hoạch tổng thể (MPS)", Icon = "bi-calendar-range", Controller = "Mps", Active = m => m.Is("Mps") },
@@ -278,6 +282,8 @@ public static class Menu
             new() { Key = "mfg-ordercheck", Title = "Cổng kiểm tra đơn hàng", Icon = "bi-shield-check", Controller = "MfgWorkflow", Action = "OrderCheck", Active = m => m.Is("MfgWorkflow", "OrderCheck") },
             new() { Key = "mfg-interplant", Title = "Liên nhà máy", Icon = "bi-building-gear", Controller = "MfgWorkflow", Action = "InterPlant", Active = m => m.Is("MfgWorkflow", "InterPlant") },
             new() { Key = "mfg-config", Title = "Cấu hình sản xuất", Icon = "bi-gear", Controller = "MfgSetup", Action = "Config", Active = m => m.Is("MfgSetup", "Config") },
+            new() { Key = "pack-complaints", Title = "Khiếu nại chất lượng", Icon = "bi-exclamation-octagon", Controller = "Complaints", Visible = u => u.InAny(AppRoles.FinanceView + "," + AppRoles.Sales + "," + AppRoles.Production + "," + AppRoles.Quality), Active = m => m.Is("Complaints") },
+            new() { Key = "mfg-os-recon", Title = "Hao hụt vật tư gia công ngoài", Icon = "bi-clipboard-data", Controller = "MfgWorkflow", Action = "OutsourceRecon", Active = m => m.Is("MfgWorkflow", "OutsourceRecon") },
             new() { Key = "mfg-wip", Title = "WIP cuối tháng & kết chuyển GL", Icon = "bi-hourglass-split", Controller = "MfgWorkflow", Action = "Wip", Active = m => m.Is("MfgWorkflow", "Wip") },
         }},
         new() { Key = "mes", Title = "MES – điều hành sản xuất", Icon = "bi-cpu", Tint = "#f0f9ff", Items = new MenuItem[]

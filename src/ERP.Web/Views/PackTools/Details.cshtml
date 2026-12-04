@@ -1,0 +1,39 @@
+@model ERP.Web.Models.Entities.PackTool
+@using ERP.Web.Models.Entities
+@{
+    ViewData["Title"] = "Khuôn " + Model.Code; bool canEdit = ViewBag.CanEdit; var uses = (List<PackToolUse>)ViewBag.Uses; string? warn = ViewBag.Warning;
+}
+@if (warn != null) { <div class="alert alert-warning py-2">@warn</div> }
+<div class="card mb-3"><div class="card-body">
+    <div class="doc-head"><div><div class="fs-5 fw-semibold">@Model.Code – @Model.Name <span class="badge bg-light text-dark border">@Model.Status.GetDisplayName()</span></div>
+        <div class="meta">@Model.Kind.GetDisplayName() · Khách hàng <b>@Model.Customer?.Name</b> · Sản phẩm @Model.Item?.Code · Vị trí @Model.Location · Làm xong @Model.MadeDate.ToDate()</div>
+        @if (!string.IsNullOrWhiteSpace(Model.Note)) { <div>@Model.Note</div> }</div>
+        <div class="actions">
+            @if (canEdit) { <a class="btn btn-sm btn-outline-primary" asp-action="Edit" asp-route-id="@Model.Id">Sửa</a>
+                foreach (var s in Enum.GetValues<PackToolStatus>().Where(s => s != Model.Status)) { <form asp-action="SetStatus" asp-route-id="@Model.Id" method="post" class="d-inline"><input type="hidden" name="status" value="@((int)s)" /><button class="btn btn-sm btn-light">@s.GetDisplayName()</button></form> } }
+            <a class="btn btn-sm btn-light" asp-action="Index">Danh sách</a></div></div>
+    <table class="table table-sm mt-2 mb-0" style="max-width:520px">
+        <tr><td>Giá trị khuôn</td><td class="num">@Model.Cost.ToMoney()</td></tr>
+        <tr><td>Khách đã trả</td><td class="num">@Model.ChargedToCustomer.ToMoney()</td></tr>
+        <tr><td>Chưa thu của khách</td><td class="num">@Model.UncollectedCost.ToMoney()</td></tr>
+        <tr><td>Đã chạy / tuổi thọ</td><td class="num">@Model.UsedQty.ToString("N0") / @(Model.LifeQty > 0 ? Model.LifeQty.ToString("N0") + " (" + Model.LifeUsedPct.ToString("0.#") + "%)" : "không giới hạn")</td></tr>
+        <tr><td>Lần dùng gần nhất</td><td class="num">@Model.LastUsedAt.ToDate()</td></tr>
+    </table>
+</div></div>
+<div class="row g-3">
+    <div class="col-lg-8"><div class="card"><div class="card-header">Lịch sử sử dụng</div><div class="card-body p-0"><table class="table table-sm mb-0">
+        <thead><tr><th>Ngày</th><th class="num">Số tấm</th><th>Lệnh sản xuất</th><th>Ghi chú</th><th>Người ghi</th></tr></thead><tbody>
+        @foreach (var u in uses) { <tr><td>@u.Date.ToDate()</td><td class="num">@u.Qty.ToString("N0")</td><td>@u.OrderNumber</td><td>@u.Note</td><td>@u.CreatedBy</td></tr> }
+        @if (!uses.Any()) { <tr><td colspan="5" class="text-center text-muted py-3">Chưa có lần dùng nào.</td></tr> }
+    </tbody></table></div></div></div>
+    @if (canEdit && Model.Status == PackToolStatus.Active)
+    {
+        <div class="col-lg-4"><div class="card"><div class="card-header">Ghi nhận chạy máy</div><div class="card-body">
+            <form asp-action="AddUse" asp-route-id="@Model.Id" method="post" class="row g-2">
+                <div class="col-6"><label class="form-label small mb-0">Ngày</label><input type="date" name="date" value="@DateTime.Today.Iso()" class="form-control form-control-sm" /></div>
+                <div class="col-6"><label class="form-label small mb-0">Số tấm</label><input type="number" step="1" min="1" name="qty" class="form-control form-control-sm" required /></div>
+                <div class="col-12"><label class="form-label small mb-0">Ghi chú</label><input name="note" class="form-control form-control-sm" maxlength="200" /></div>
+                <div class="col-12"><button class="btn btn-sm btn-primary">Ghi nhận</button> <span class="small text-muted">Hoàn thành lệnh sản xuất sản phẩm này sẽ tự ghi.</span></div>
+            </form></div></div></div>
+    }
+</div>
