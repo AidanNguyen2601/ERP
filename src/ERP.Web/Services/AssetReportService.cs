@@ -7,7 +7,7 @@ using ERP.Web.Services.Reporting;
 namespace ERP.Web.Services;
 
 [Flags]
-public enum TFilter { None = 0, Range = 1, Month = 2, Year = 4, At = 8, Category = 16, Department = 32, Warehouse = 64, ItemSearch = 128 }
+public enum TFilter { None = 0, Range = 1, Month = 2, Year = 4, At = 8, Category = 16, Department = 32, Warehouse = 64, ItemSearch = 128, Vendor = 256, Customer = 512 }
 
 public record TCol(string Header, FieldKind Kind);
 public record FilterSelect(string Name, string Label, List<(string Value, string Text)> Options, string? Selected, bool All = false);
@@ -35,6 +35,8 @@ public class ReportTable
     public List<(string Value, string Text)> Categories { get; set; } = new();
     public List<string> Departments { get; set; } = new();
     public List<(string Value, string Text)> Warehouses { get; set; } = new();
+    public List<(string Value, string Text)> Vendors { get; set; } = new();
+    public List<(string Value, string Text)> Customers { get; set; } = new();
 
     public void Add(object?[] row, string? link = null, string style = "") { Rows.Add(row); Links.Add(link); Styles.Add(style); }
 }
@@ -51,15 +53,17 @@ public class AssetQuery
     public string? Type { get; set; }
     public string? GroupBy { get; set; }
     public int? WarehouseId { get; set; }
+    public int? VendorId { get; set; }
+    public int? CustomerId { get; set; }
     public string? ItemQuery { get; set; }
 
-    public static AssetQuery Create(DateTime? from, DateTime? to, int? year, int? month, DateTime? at, int? categoryId, string? department, string? type, string? groupBy, int? warehouseId = null, string? item = null)
+    public static AssetQuery Create(DateTime? from, DateTime? to, int? year, int? month, DateTime? at, int? categoryId, string? department, string? type, string? groupBy, int? warehouseId = null, string? item = null, int? vendorId = null, int? customerId = null)
     {
         var today = DateTime.Today; var t = (to ?? today).Date;
         return new AssetQuery
         {
             To = t, From = (from ?? new DateTime(t.Year, 1, 1)).Date, Year = year ?? today.Year, Month = month is >= 1 and <= 12 ? month.Value : today.Month, At = (at ?? today).Date,
-            CategoryId = categoryId, Department = string.IsNullOrWhiteSpace(department) ? null : department.Trim(), Type = type, GroupBy = groupBy, WarehouseId = warehouseId, ItemQuery = string.IsNullOrWhiteSpace(item) ? null : item.Trim()
+            CategoryId = categoryId, Department = string.IsNullOrWhiteSpace(department) ? null : department.Trim(), Type = type, GroupBy = groupBy, WarehouseId = warehouseId, VendorId = vendorId, CustomerId = customerId, ItemQuery = string.IsNullOrWhiteSpace(item) ? null : item.Trim()
         };
     }
 }

@@ -90,6 +90,20 @@ public static class DbSeeder
         if (!await db.Accounts.AnyAsync(a => a.Code == "1281"))
             db.Accounts.Add(new Account { Code = "1281", Name = "Tiền gửi có kỳ hạn", Type = AccountType.Asset, IsPostable = true, IsActive = true });
         await db.SaveChangesAsync();
+        // Danh mục bán hàng mặc định (chỉ thêm khi chưa có)
+        if (!await db.SalesTypes.AnyAsync())
+            db.SalesTypes.AddRange(new SalesType { Code = "LE", Name = "Bán lẻ", DefaultPaymentDays = 0 }, new SalesType { Code = "BUON", Name = "Bán buôn", DefaultPaymentDays = 30 }, new SalesType { Code = "DUAN", Name = "Bán dự án", DefaultPaymentDays = 45 }, new SalesType { Code = "XK", Name = "Bán xuất khẩu", DefaultPaymentDays = 30 });
+        if (!await db.PriceConditionTypes.AnyAsync())
+            db.PriceConditionTypes.AddRange(new PriceConditionType { Code = "PR00", Name = "Giá bán", Kind = ConditionKind.Price, Calc = ConditionCalc.Amount, Sequence = 10 }, new PriceConditionType { Code = "K007", Name = "Chiết khấu khách hàng", Kind = ConditionKind.Discount, Calc = ConditionCalc.Percent, Sequence = 20 },
+                new PriceConditionType { Code = "K004", Name = "Chiết khấu số lượng", Kind = ConditionKind.Discount, Calc = ConditionCalc.Percent, Sequence = 30 }, new PriceConditionType { Code = "KF00", Name = "Phụ phí vận chuyển", Kind = ConditionKind.Surcharge, Calc = ConditionCalc.Amount, Sequence = 40 },
+                new PriceConditionType { Code = "MWST", Name = "Thuế GTGT đầu ra", Kind = ConditionKind.Tax, Calc = ConditionCalc.Percent, Sequence = 90 });
+        if (!await db.PriceDataSources.AnyAsync())
+            db.PriceDataSources.AddRange(new PriceDataSource { Code = "STD", Name = "Giá bán chuẩn của hàng", Kind = PriceSourceKind.StandardPrice }, new PriceDataSource { Code = "COST", Name = "Giá vốn bình quân", Kind = PriceSourceKind.AverageCost },
+                new PriceDataSource { Code = "LASTPO", Name = "Giá mua gần nhất", Kind = PriceSourceKind.LastPurchase }, new PriceDataSource { Code = "FIX", Name = "Nhập tay trên chính sách", Kind = PriceSourceKind.Fixed });
+        if (!await db.PriceFormulas.AnyAsync())
+            db.PriceFormulas.AddRange(new PriceFormula { Code = "CK", Name = "Giá sau chiết khấu", Expression = "BASE * (1 - DISC / 100)", Description = "Giá cơ sở trừ chiết khấu %" }, new PriceFormula { Code = "COSTPLUS", Name = "Giá vốn cộng lãi", Expression = "ROUND(COST * (1 + MARKUP / 100), -3)", Description = "Giá vốn bình quân cộng tỷ lệ lãi (MARKUP %), làm tròn nghìn" },
+                new PriceFormula { Code = "PCT", Name = "Chiết khấu theo tỷ lệ chính sách", Expression = "MARKUP", Description = "Trả về giá trị tỷ lệ khai báo trên chính sách (dùng cho chính sách chiết khấu)" });
+        await db.SaveChangesAsync();
     }
 
     /// <summary>

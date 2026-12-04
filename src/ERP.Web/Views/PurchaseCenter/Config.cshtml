@@ -1,0 +1,23 @@
+@using ERP.Web.Controllers
+@{
+    string pg = ViewBag.Page; ViewData["Title"] = (string)ViewBag.Title2; var fields = (PurchaseCenterController.CfgField[])ViewBag.Fields; var vals = (Dictionary<string, string>)ViewBag.Values; bool canEdit = ViewBag.CanEdit;
+}
+<partial name="_PurchNav" />
+<div class="card" style="max-width:820px"><div class="card-header">@ViewData["Title"]</div><div class="card-body">
+    <div class="alert alert-info small">@ViewBag.Intro @if (ViewBag.Page == "Process") { <a asp-controller="Approvals" asp-action="Rules">Mở Quy tắc phê duyệt</a> }</div>
+    <form asp-action="SaveConfig" method="post" class="row g-3"><input type="hidden" name="page" value="@pg" /><fieldset @(canEdit ? "" : "disabled") class="row g-3 m-0">
+        @foreach (var f in fields)
+        {
+            <div class="@(f.Kind == "bool" ? "col-12" : "col-md-6")">
+            @switch (f.Kind)
+            {
+                case "bool": <div class="form-check"><input type="checkbox" class="form-check-input" name="@f.Key" value="true" id="@f.Key" @(vals[f.Key] == "true" ? "checked" : "") /><label class="form-check-label" for="@f.Key">@f.Label</label></div> break;
+                case "action": <label class="form-label small">@f.Label</label><select name="@f.Key" class="form-select form-select-sm"><option value="off" selected="@(vals[f.Key] == "off")">Không kiểm soát</option><option value="approve" selected="@(vals[f.Key] == "approve")">Phải Ban Giám đốc duyệt</option><option value="block" selected="@(vals[f.Key] == "block")">Chặn, không cho gửi duyệt</option></select> break;
+                default: <label class="form-label small">@f.Label</label><input name="@f.Key" type="number" min="0" max="1000" step="0.1" value="@vals[f.Key]" class="form-control form-control-sm" /> break;
+            }
+            @if (f.Hint != null) { <div class="form-text">@f.Hint</div> }
+            </div>
+        }
+        </fieldset>
+        @if (canEdit) { <div class="col-12"><button class="btn btn-primary btn-sm">Lưu cấu hình</button></div> }
+    </form></div></div>

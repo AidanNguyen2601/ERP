@@ -107,6 +107,8 @@ builder.Services.AddScoped<ERP.Web.Services.TreasuryService>();
 builder.Services.AddScoped<ERP.Web.Services.InvoiceCenterService>();
 builder.Services.AddScoped<ERP.Web.Services.StockCenterService>();
 builder.Services.AddScoped<ERP.Web.Services.StockReportTables>();
+builder.Services.AddScoped<ERP.Web.Services.PurchaseReportService>();
+builder.Services.AddScoped<ERP.Web.Services.SalesReportService>();
 builder.Services.AddScoped<ERP.Web.Services.JournalLookupService>();
 builder.Services.AddScoped<ERP.Web.Services.IntegrationService>();
 builder.Services.AddScoped<ERP.Web.Services.ActualCostService>();

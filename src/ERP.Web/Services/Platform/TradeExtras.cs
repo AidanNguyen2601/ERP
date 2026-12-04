@@ -69,7 +69,7 @@ public class RequisitionService
             if (left <= 0) continue;
             var item = l.Item ?? await _db.Items.FindAsync(l.ItemId);
             var price = priceByItem != null && priceByItem.TryGetValue(l.ItemId, out var p) ? p : l.EstimatedPrice > 0 ? l.EstimatedPrice : item!.AvgCost;
-            po.Lines.Add(new PurchaseOrderLine { ItemId = l.ItemId, Quantity = left, UnitPrice = price, VatRate = item!.VatRate });
+            po.Lines.Add(new PurchaseOrderLine { ItemId = l.ItemId, Quantity = left, UnitPrice = price, VatRate = item!.VatRate, EstimatedPrice = l.EstimatedPrice });
             l.OrderedQty += left;
         }
         if (!po.Lines.Any()) throw new BusinessException("Các dòng đã chọn đều đã được đặt hàng.");
@@ -315,7 +315,7 @@ public class PricingService
     private readonly ErpDbContext _db;
     public PricingService(ErpDbContext db) => _db = db;
 
-    public async Task<PriceResult> GetAsync(int itemId, int? partnerId, decimal qty, DateTime date, string currency = "VND")
+    public async Task<PriceResult> GetAsync(int itemId, int? partnerId, decimal qty, DateTime date, string currency = "VND", int? salesTypeId = null)
     {
         var item = await _db.Items.FindAsync(itemId) ?? throw new BusinessException("Không tìm thấy hàng hóa.");
         var partner = partnerId == null ? null : await _db.Partners.FindAsync(partnerId);
@@ -334,7 +334,52 @@ public class PricingService
             && (p.PartnerGroup == null || p.PartnerGroup == group) && p.MinQty <= qty).ToListAsync();
         var promo = promos.OrderByDescending(p => p.DiscountPct).FirstOrDefault();
         if (promo != null) { disc = Math.Min(100, disc + promo.DiscountPct); source += " + KM " + promo.Name; }
+        (price, disc, source) = await ApplyPoliciesAsync(item, qty, date, group, salesTypeId, price, disc, source);
         return new PriceResult(price, disc, source);
+    }
+
+    /// <summary>Chính sách giá: chính sách loại “giá bán” thay giá chuẩn khi không có bảng giá; chính sách loại “chiết khấu” cộng thêm vào chiết khấu. Giá cơ sở theo nguồn dữ liệu giá, tính qua công thức nếu có.</summary>
+    private async Task<(decimal Price, decimal Disc, string Source)> ApplyPoliciesAsync(Item item, decimal qty, DateTime date, string? partnerGroup, int? salesTypeId, decimal price, decimal disc, string source)
+    {
+        var policies = await (from p in _db.PricePolicies join c in _db.PriceConditionTypes on p.ConditionTypeId equals c.Id
+                              where p.IsActive && c.IsActive && p.ValidFrom <= date && (p.ValidTo == null || p.ValidTo >= date) && p.MinQty <= qty && (p.PartnerGroup == null || p.PartnerGroup == partnerGroup) && (p.SalesTypeId == null || p.SalesTypeId == salesTypeId) && (p.ItemType == null || p.ItemType == item.Type)
+                              select new { Policy = p, Cond = c }).ToListAsync();
+        if (policies.Count == 0) return (price, disc, source);
+        var sources = await _db.PriceDataSources.ToDictionaryAsync(s => s.Id); var formulas = await _db.PriceFormulas.ToDictionaryAsync(f => f.Id);
+        async Task<decimal> BaseAsync(PricePolicy p)
+        {
+            var kind = p.DataSourceId != null && sources.TryGetValue(p.DataSourceId.Value, out var s) ? s.Kind : PriceSourceKind.StandardPrice;
+            return kind switch
+            {
+                PriceSourceKind.AverageCost => item.AvgCost,
+                PriceSourceKind.Fixed => p.Value,
+                PriceSourceKind.LastPurchase => await _db.PurchaseOrderLines.Where(l => l.ItemId == item.Id && l.PurchaseOrder!.Status != PoStatus.Cancelled && l.PurchaseOrder.Status != PoStatus.Draft).OrderByDescending(l => l.PurchaseOrder!.Date).Select(l => (decimal?)l.UnitPrice).FirstOrDefaultAsync() ?? item.AvgCost,
+                _ => item.SalePrice
+            };
+        }
+        decimal Calc(PricePolicy p, decimal basePrice)
+        {
+            if (p.FormulaId != null && formulas.TryGetValue(p.FormulaId.Value, out var f) && f.IsActive)
+                return PriceFormulaEngine.Evaluate(f.Expression, new Dictionary<string, decimal> { ["BASE"] = basePrice, ["COST"] = item.AvgCost, ["QTY"] = qty, ["DISC"] = disc, ["MARKUP"] = p.Value });
+            return basePrice;
+        }
+        if (source.StartsWith("Giá bán chuẩn"))
+        {
+            var pp = policies.Where(x => x.Cond.Kind == ConditionKind.Price).OrderByDescending(x => x.Policy.Priority).ThenByDescending(x => x.Policy.PartnerGroup != null).ThenBy(x => x.Cond.Sequence).FirstOrDefault();
+            if (pp != null)
+            {
+                var b = await BaseAsync(pp.Policy);
+                var v = pp.Policy.FormulaId != null ? Calc(pp.Policy, b) : pp.Cond.Calc == ConditionCalc.Percent ? b * (1 + pp.Policy.Value / 100m) : pp.Policy.DataSourceId == null && pp.Policy.Value > 0 ? pp.Policy.Value : b;
+                if (v > 0) { price = Math.Round(v, 0); source = "Chính sách giá " + pp.Policy.Name; }
+            }
+        }
+        foreach (var d in policies.Where(x => x.Cond.Kind == ConditionKind.Discount).OrderBy(x => x.Cond.Sequence).ThenByDescending(x => x.Policy.Priority))
+        {
+            decimal pct = d.Policy.FormulaId != null ? Calc(d.Policy, price) : d.Cond.Calc == ConditionCalc.Percent ? d.Policy.Value : price > 0 ? d.Policy.Value * 100m / price : 0;
+            if (pct <= 0) continue;
+            disc = Math.Min(100, disc + Math.Round(pct, 2)); source += " + CK " + d.Policy.Name;
+        }
+        return (price, disc, source);
     }
 
     /// <summary>Áp dụng bảng giá và khuyến mại cho đơn bán nháp</summary>
@@ -344,7 +389,7 @@ public class PricingService
         var n = 0;
         foreach (var l in so.Lines)
         {
-            var r = await GetAsync(l.ItemId, so.CustomerId, l.Quantity, so.Date);
+            var r = await GetAsync(l.ItemId, so.CustomerId, l.Quantity, so.Date, "VND", so.SalesTypeId);
             if (l.UnitPrice != r.Price || l.DiscountPct != r.DiscountPct) { l.UnitPrice = r.Price; l.DiscountPct = r.DiscountPct; n++; }
         }
         SalesService.Recalc(so);

@@ -1,0 +1,34 @@
+@model List<ERP.Web.Models.Entities.Promotion>
+@using ERP.Web.Models.Entities
+@{
+    ViewData["Title"] = "Chiết khấu"; bool canEdit = ViewBag.CanEdit; var edit = ViewBag.Edit as Promotion; var items = (List<(int Id, string Text)>)ViewBag.Items; var groups = (List<string>)ViewBag.Groups;
+}
+<partial name="_SalesNav" />
+<div class="alert alert-info small">Chương trình chiết khấu / khuyến mại tự động cộng vào % chiết khấu của dòng đơn bán khi bấm “Áp dụng bảng giá” trên đơn nháp: theo mặt hàng (hoặc mọi mặt hàng), nhóm khách hàng, số lượng tối thiểu và thời gian hiệu lực.</div>
+<div class="row g-3">
+    <div class="col-xl-8"><div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0">
+        <thead><tr><th>Chương trình</th><th>Mặt hàng</th><th>Nhóm khách hàng</th><th class="num">Từ SL</th><th class="num">Chiết khấu</th><th>Hiệu lực</th><th>Trạng thái</th><th></th></tr></thead><tbody>
+        @foreach (var p in Model)
+        {
+            var expired = p.ValidTo != null && p.ValidTo < DateTime.Today;
+            <tr class="@(!p.IsActive || expired ? "text-muted" : "")"><td>@p.Name</td><td class="small">@(p.Item != null ? p.Item.Code + " – " + p.Item.Name : "Mọi mặt hàng")</td><td class="small">@(p.PartnerGroup ?? "Mọi nhóm")</td><td class="num">@p.MinQty.ToQty()</td><td class="num">@p.DiscountPct.ToPct()</td><td class="small">@p.ValidFrom.ToDate()@(p.ValidTo != null ? " – " + p.ValidTo.ToDate() : "")</td><td class="small">@(!p.IsActive ? "Ngừng" : expired ? "Hết hạn" : "Đang áp dụng")</td>
+                <td class="text-end text-nowrap">@if (canEdit) { <a class="btn btn-sm btn-outline-secondary py-0" asp-action="Discounts" asp-route-id="@p.Id">Sửa</a> <form asp-action="DiscountDelete" asp-route-id="@p.Id" method="post" class="d-inline" data-confirm="Xóa chương trình này?"><button class="btn btn-sm btn-outline-danger py-0">Xóa</button></form> }</td></tr>
+        }
+        @if (!Model.Any()) { <tr><td colspan="8" class="text-center text-muted py-4">Chưa có chương trình chiết khấu.</td></tr> }
+        </tbody></table></div></div></div>
+    @if (canEdit)
+    {
+        <div class="col-xl-4"><div class="card"><div class="card-header">@(edit == null ? "Thêm chương trình chiết khấu" : "Sửa chương trình")</div><div class="card-body">
+            <form asp-action="DiscountSave" method="post" class="row g-2"><input type="hidden" name="Id" value="@(edit?.Id ?? 0)" />
+                <div class="col-12"><label class="form-label small mb-0">Tên chương trình</label><input name="Name" value="@edit?.Name" class="form-control form-control-sm" required /></div>
+                <div class="col-12"><label class="form-label small mb-0">Mặt hàng</label><select name="ItemId" class="form-select form-select-sm"><option value="">-- Mọi mặt hàng --</option>@foreach (var i in items) { <option value="@i.Id" selected="@(edit?.ItemId == i.Id)">@i.Text</option> }</select></div>
+                <div class="col-6"><label class="form-label small mb-0">Nhóm khách hàng</label><input name="PartnerGroup" value="@edit?.PartnerGroup" list="grp" class="form-control form-control-sm" /><datalist id="grp">@foreach (var g in groups) { <option value="@g"></option> }</datalist></div>
+                <div class="col-3"><label class="form-label small mb-0">Từ SL</label><input name="MinQty" type="number" step="any" min="0" value="@(edit?.MinQty.Raw() ?? "0")" class="form-control form-control-sm" /></div>
+                <div class="col-3"><label class="form-label small mb-0">Chiết khấu %</label><input name="DiscountPct" type="number" step="0.01" min="0.01" max="100" value="@edit?.DiscountPct.Raw()" class="form-control form-control-sm" required /></div>
+                <div class="col-6"><label class="form-label small mb-0">Từ ngày</label><input name="ValidFrom" type="date" value="@((edit?.ValidFrom ?? DateTime.Today).Iso())" class="form-control form-control-sm" /></div>
+                <div class="col-6"><label class="form-label small mb-0">Đến ngày</label><input name="ValidTo" type="date" value="@(edit?.ValidTo?.Iso())" class="form-control form-control-sm" /></div>
+                <div class="col-12"><div class="form-check"><input type="checkbox" name="IsActive" value="true" class="form-check-input" id="dAct" @(edit == null || edit.IsActive ? "checked" : "") /><input type="hidden" name="IsActive" value="false" /><label class="form-check-label" for="dAct">Đang áp dụng</label></div></div>
+                <div class="col-12 d-flex gap-2"><button class="btn btn-sm btn-primary">Lưu</button>@if (edit != null) { <a class="btn btn-sm btn-light" asp-action="Discounts">Thêm mới</a> }</div>
+            </form></div></div></div>
+    }
+</div>

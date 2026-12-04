@@ -291,6 +291,8 @@ public class PurchaseOrderLine
     public decimal UnitPrice { get; set; }
     public int VatRate { get; set; }
     public decimal ReceivedQty { get; set; }
+    /// <summary>Đơn giá dự kiến trên đề nghị mua hàng khi đơn được lập từ đề nghị (để kiểm soát chênh lệch giá PR / PO)</summary>
+    public decimal EstimatedPrice { get; set; }
     public decimal InvoicedQty { get; set; }
     /// <summary>Số lượng đã trả lại nhà cung cấp khi CHƯA lập hóa đơn (giảm số lượng còn phải lập hóa đơn; phần đã có hóa đơn được cấn trừ công nợ)</summary>
     public decimal ReturnedQty { get; set; }

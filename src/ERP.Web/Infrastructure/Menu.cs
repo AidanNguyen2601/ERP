@@ -42,6 +42,8 @@ public class MenuGroup
 public static class Menu
 {
     private static bool Fin(ClaimsPrincipal u) => u.SeesFinance();
+    private static bool SalesV(ClaimsPrincipal u) => u.InAny(AppRoles.FinanceView + "," + AppRoles.Sales);
+    private static bool PurV(ClaimsPrincipal u) => u.InAny(AppRoles.FinanceView + "," + AppRoles.Purchasing + "," + AppRoles.Warehouse);
     private static bool Admin(ClaimsPrincipal u) => u.IsAdmin();
 
     public static readonly MenuItem Home = new()
@@ -185,12 +187,28 @@ public static class Menu
         }},
         new() { Key = "purchase", Title = "Mua hàng", Icon = "bi-cart3", Tint = "#fff1f2", Items = new MenuItem[]
         {
-            new() { Key = "pr", Title = "Đề nghị mua hàng", Icon = "bi-card-checklist", Controller = "Requisitions", Active = m => m.Is("Requisitions") },
+            new() { Key = "pur-pricehist", Title = "Lịch sử giá", Icon = "bi-graph-up", Controller = "PurchaseCenter", Action = "PriceHistory", Visible = u => u.InAny(AppRoles.FinanceView + "," + AppRoles.Purchasing + "," + AppRoles.Warehouse), Active = m => m.Is("PurchaseCenter", "PriceHistory") },
+            new() { Key = "pur-pricelist", Title = "Bảng giá mua", Icon = "bi-tags", Controller = "PurchasePricing", Visible = u => u.InAny(AppRoles.FinanceView + "," + AppRoles.Purchasing), Active = m => m.Is("PurchasePricing") },
+            new() { Key = "pr", Title = "Yêu cầu mua hàng", Icon = "bi-card-checklist", Controller = "Requisitions", Active = m => m.Is("Requisitions") },
             new() { Key = "rfq", Title = "Yêu cầu báo giá (RFQ)", Icon = "bi-envelope-paper", Controller = "Rfq", Visible = u => u.InAny(AppRoles.PurchaseTeam + "," + AppRoles.Accountant + "," + AppRoles.Director), Active = m => m.Is("Rfq") },
             new() { Key = "po", Title = "Đơn mua hàng", Icon = "bi-cart-plus", Controller = "PurchaseOrders", Active = m => m.Is("PurchaseOrders") },
+            new() { Key = "pur-receipts", Title = "Nhập hàng về kho", Icon = "bi-box-arrow-in-down", Controller = "PurchaseCenter", Action = "GoodsReceipts", Visible = PurV, Active = m => m.Is("PurchaseCenter", "GoodsReceipts") },
+            new() { Key = "pur-invoices", Title = "Hóa đơn mua hàng", Icon = "bi-receipt", Controller = "Invoices", Route = new { direction = "Purchase", trade = "Domestic" }, Visible = u => u.SeesFinance(), Active = m => false },
             new() { Key = "suppliers", Title = "Đánh giá nhà cung cấp", Icon = "bi-award", Controller = "Suppliers", Visible = u => u.InAny(AppRoles.PurchaseTeam + "," + AppRoles.Accountant + "," + AppRoles.Director + "," + AppRoles.Quality), Active = m => m.Is("Suppliers") },
             new() { Key = "match3", Title = "Đối chiếu 3 bên", Icon = "bi-check2-square", Controller = "Procurement", Action = "Match", Visible = u => u.InAny(AppRoles.PurchaseTeam + "," + AppRoles.Accountant + "," + AppRoles.Director + "," + AppRoles.Warehouse), Active = m => m.Is("Procurement", "Match") },
             new() { Key = "landed", Title = "Chi phí mua hàng", Icon = "bi-truck", Controller = "Procurement", Action = "LandedCosts", Visible = u => u.InAny(AppRoles.PurchaseTeam + "," + AppRoles.Accountant + "," + AppRoles.Director + "," + AppRoles.Warehouse), Active = m => m.Is("Procurement", "LandedCosts") },
+            new() { Key = "pur-cfg-process", Title = "Cấu hình quy trình", Icon = "bi-signpost-split", Controller = "PurchaseCenter", Action = "Process", Visible = PurV, Active = m => m.Is("PurchaseCenter", "Process") },
+            new() { Key = "pur-cfg-gr", Title = "Cấu hình luồng nhập kho tự động (GR)", Icon = "bi-lightning-charge", Controller = "PurchaseCenter", Action = "AutoReceive", Visible = PurV, Active = m => m.Is("PurchaseCenter", "AutoReceive") },
+            new() { Key = "pur-cfg-variance", Title = "Cấu hình tham số chênh lệch giá PR/PO", Icon = "bi-sliders", Controller = "PurchaseCenter", Action = "PriceVariance", Visible = PurV, Active = m => m.Is("PurchaseCenter", "PriceVariance") },
+            new() { Key = "pur-rpt-pr", Title = "Báo cáo yêu cầu mua hàng", Icon = "bi-bar-chart", Controller = "PurchaseCenter", Action = "Requisitions", Visible = PurV, Active = m => m.Is("PurchaseCenter", "Requisitions") },
+            new() { Key = "pur-rpt-journal", Title = "Nhật ký mua hàng", Icon = "bi-journal-text", Controller = "PurchaseCenter", Action = "Journal", Visible = PurV, Active = m => m.Is("PurchaseCenter", "Journal") },
+            new() { Key = "pur-rpt-receipts", Title = "Báo cáo nhập hàng về kho", Icon = "bi-bar-chart", Controller = "PurchaseCenter", Action = "ReceiptReport", Visible = PurV, Active = m => m.Is("PurchaseCenter", "ReceiptReport") },
+            new() { Key = "pur-rpt-exec", Title = "Báo cáo thực hiện đơn mua hàng", Icon = "bi-bar-chart", Controller = "PurchaseCenter", Action = "Execution", Visible = PurV, Active = m => m.Is("PurchaseCenter", "Execution") },
+            new() { Key = "pur-rpt-payable", Title = "Báo cáo chi tiết phải trả mua hàng", Icon = "bi-cash-coin", Controller = "PurchaseCenter", Action = "PayableDetail", Visible = PurV, Active = m => m.Is("PurchaseCenter", "PayableDetail") },
+            new() { Key = "pur-rpt-ledger", Title = "Sổ chi tiết mua hàng", Icon = "bi-journal-bookmark", Controller = "PurchaseCenter", Action = "Ledger", Visible = PurV, Active = m => m.Is("PurchaseCenter", "Ledger") },
+            new() { Key = "pur-rpt-byitem", Title = "Mua hàng theo mặt hàng và nhà cung cấp", Icon = "bi-table", Controller = "PurchaseCenter", Action = "ByItemVendor", Visible = PurV, Active = m => m.Is("PurchaseCenter", "ByItemVendor") },
+            new() { Key = "pur-rpt-stats", Title = "Thống kê giao dịch mua hàng", Icon = "bi-heart-pulse", Controller = "PurchaseCenter", Action = "Statistics", Visible = PurV, Active = m => m.Is("PurchaseCenter", "Statistics") },
+            new() { Key = "pur-rpt-variance", Title = "Báo cáo chênh lệch giá PR/PO", Icon = "bi-arrow-left-right", Controller = "PurchaseCenter", Action = "Variance", Visible = PurV, Active = m => m.Is("PurchaseCenter", "Variance") },
         }},
         new() { Key = "sales", Title = "Bán hàng", Icon = "bi-bag-check", Tint = "#fdf4ff", Items = new MenuItem[]
         {
@@ -198,10 +216,25 @@ public static class Menu
             new() { Key = "crm-service", Title = "Hỗ trợ khách hàng & bảo hành", Icon = "bi-headset", Controller = "Service", Action = "Tickets", Visible = u => u.InAny(AppRoles.SalesTeam + "," + AppRoles.Accountant + "," + AppRoles.Director), Active = m => m.Is("Service", "Tickets") || m.Is("Service", "Ticket") },
             new() { Key = "crm-campaign", Title = "Chiến dịch marketing", Icon = "bi-megaphone", Controller = "Service", Action = "Campaigns", Visible = u => u.InAny(AppRoles.SalesTeam + "," + AppRoles.Accountant + "," + AppRoles.Director), Active = m => m.Is("Service", "Campaigns") },
             new() { Key = "quotes", Title = "Báo giá bán hàng", Icon = "bi-file-earmark-text", Controller = "Quotes", Visible = u => u.InAny(AppRoles.SalesTeam + "," + AppRoles.Accountant + "," + AppRoles.Director), Active = m => m.Is("Quotes") },
-            new() { Key = "so", Title = "Đơn bán hàng", Icon = "bi-bag-check", Controller = "SalesOrders", Active = m => m.Is("SalesOrders") },
+            new() { Key = "so", Title = "Quản lý bán hàng", Icon = "bi-bag-check", Controller = "SalesOrders", Active = m => m.Is("SalesOrders") },
+            new() { Key = "sales-types", Title = "Loại bán hàng", Icon = "bi-table", Controller = "SalesSetup", Action = "Crud", Route = new { key = "types" }, Visible = SalesV, Active = m => m.Is("SalesSetup", "Crud") && m.QIs("key", "types") },
+            new() { Key = "sales-org", Title = "Cơ cấu tổ chức bán hàng", Icon = "bi-diagram-3", Controller = "SalesSetup", Action = "Crud", Route = new { key = "org" }, Visible = SalesV, Active = m => m.Is("SalesSetup", "Crud") && m.QIs("key", "org") },
+            new() { Key = "sales-groups", Title = "Nhóm bán hàng", Icon = "bi-people", Controller = "SalesSetup", Action = "Crud", Route = new { key = "groups" }, Visible = SalesV, Active = m => (m.Is("SalesSetup", "Crud") && m.QIs("key", "groups")) || m.Is("SalesSetup", "GroupMembers") },
+            new() { Key = "sales-customers", Title = "Danh mục khách hàng", Icon = "bi-person-badge", Controller = "Partners", Route = new { type = "customer" }, Visible = SalesV, Active = m => false },
+            new() { Key = "sales-deliveries", Title = "Lệnh giao hàng", Icon = "bi-truck", Controller = "SalesCenter", Action = "Deliveries", Visible = u => u.InAny(AppRoles.FinanceView + "," + AppRoles.Sales + "," + AppRoles.Warehouse), Active = m => m.Is("SalesCenter", "Deliveries") },
             new() { Key = "shipments", Title = "Giao hàng & vận chuyển", Icon = "bi-truck-flatbed", Controller = "Shipments", Visible = u => u.InAny(AppRoles.SalesTeam + "," + AppRoles.WarehouseTeam + "," + AppRoles.Accountant + "," + AppRoles.Director), Active = m => m.Is("Shipments") },
             new() { Key = "pricing", Title = "Bảng giá & khuyến mại", Icon = "bi-currency-dollar", Controller = "Pricing", Visible = u => u.InAny(AppRoles.SalesTeam + "," + AppRoles.Accountant + "," + AppRoles.Director), Active = m => m.Is("Pricing") },
             new() { Key = "commission", Title = "Hoa hồng & KPI bán hàng", Icon = "bi-graph-up", Controller = "Commission", Visible = u => u.InAny(AppRoles.SalesTeam + "," + AppRoles.Accountant + "," + AppRoles.Director), Active = m => m.Is("Commission") },
+            new() { Key = "price-conditions", Title = "Loại điều kiện giá", Icon = "bi-currency-dollar", Controller = "SalesSetup", Action = "Crud", Route = new { key = "conditions" }, Visible = SalesV, Active = m => m.Is("SalesSetup", "Crud") && m.QIs("key", "conditions") },
+            new() { Key = "price-sources", Title = "Nguồn dữ liệu giá", Icon = "bi-database", Controller = "SalesSetup", Action = "Crud", Route = new { key = "sources" }, Visible = SalesV, Active = m => m.Is("SalesSetup", "Crud") && m.QIs("key", "sources") },
+            new() { Key = "price-formulas", Title = "Thư viện công thức", Icon = "bi-calculator", Controller = "SalesSetup", Action = "Crud", Route = new { key = "formulas" }, Visible = SalesV, Active = m => m.Is("SalesSetup", "Crud") && m.QIs("key", "formulas") },
+            new() { Key = "price-policies", Title = "Chính sách giá", Icon = "bi-shield-check", Controller = "SalesSetup", Action = "Crud", Route = new { key = "policies" }, Visible = SalesV, Active = m => m.Is("SalesSetup", "Crud") && m.QIs("key", "policies") },
+            new() { Key = "price-standard", Title = "Bảng giá chuẩn", Icon = "bi-card-list", Controller = "SalesSetup", Action = "StandardPrices", Visible = SalesV, Active = m => m.Is("SalesSetup", "StandardPrices") },
+            new() { Key = "price-discounts", Title = "Chiết khấu", Icon = "bi-percent", Controller = "SalesSetup", Action = "Discounts", Visible = SalesV, Active = m => m.Is("SalesSetup", "Discounts") },
+            new() { Key = "sales-rpt-ar-item", Title = "Báo cáo công nợ phải thu theo mặt hàng", Icon = "bi-bar-chart", Controller = "SalesCenter", Action = "ReceivableByItem", Visible = SalesV, Active = m => m.Is("SalesCenter", "ReceivableByItem") },
+            new() { Key = "sales-rpt-salesperson", Title = "Báo cáo doanh số theo người bán hàng", Icon = "bi-bar-chart", Controller = "SalesCenter", Action = "BySalesperson", Visible = SalesV, Active = m => m.Is("SalesCenter", "BySalesperson") },
+            new() { Key = "sales-rpt-customer", Title = "Báo cáo doanh số theo khách hàng", Icon = "bi-bar-chart", Controller = "SalesCenter", Action = "ByCustomer", Visible = SalesV, Active = m => m.Is("SalesCenter", "ByCustomer") },
+            new() { Key = "sales-rpt-exec", Title = "Báo cáo thực hiện đơn bán hàng", Icon = "bi-bar-chart", Controller = "SalesCenter", Action = "Execution", Visible = SalesV, Active = m => m.Is("SalesCenter", "Execution") },
         }},
         new() { Key = "mfg", Title = "Sản xuất", Icon = "bi-gear-wide-connected", Tint = "#f8fafc", Items = new MenuItem[]
         {

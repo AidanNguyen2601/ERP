@@ -1,0 +1,24 @@
+@{
+    var c = ViewContext.RouteData.Values["controller"]?.ToString(); var a = ViewContext.RouteData.Values["action"]?.ToString(); var key = Context.Request.Query["key"].ToString();
+    string On(string ctl, params string[] acts) => c == ctl && (acts.Length == 0 || acts.Contains(a)) ? "active" : "";
+    string K(string k) => c == "SalesSetup" && a == "Crud" && key == k ? "active" : "";
+}
+<div class="subnav no-print">
+    <a class="@K("types")" asp-controller="SalesSetup" asp-action="Crud" asp-route-key="types">Loại bán hàng</a>
+    <a class="@K("org")" asp-controller="SalesSetup" asp-action="Crud" asp-route-key="org">Cơ cấu tổ chức bán hàng</a>
+    <a class="@K("groups")" asp-controller="SalesSetup" asp-action="Crud" asp-route-key="groups">Nhóm bán hàng</a>
+    <a asp-controller="Partners" asp-action="Index" asp-route-type="customer">Danh mục khách hàng</a>
+    <a class="@On("SalesOrders")" asp-controller="SalesOrders" asp-action="Index">Quản lý bán hàng</a>
+    <a class="@On("SalesCenter", "Deliveries")" asp-controller="SalesCenter" asp-action="Deliveries">Lệnh giao hàng</a>
+    <a class="@K("conditions")" asp-controller="SalesSetup" asp-action="Crud" asp-route-key="conditions">Loại điều kiện giá</a>
+    <a class="@K("sources")" asp-controller="SalesSetup" asp-action="Crud" asp-route-key="sources">Nguồn dữ liệu giá</a>
+    <a class="@K("formulas")" asp-controller="SalesSetup" asp-action="Crud" asp-route-key="formulas">Thư viện công thức</a>
+    <a class="@K("policies")" asp-controller="SalesSetup" asp-action="Crud" asp-route-key="policies">Chính sách giá</a>
+    <a class="@On("SalesSetup", "StandardPrices")" asp-controller="SalesSetup" asp-action="StandardPrices">Bảng giá chuẩn</a>
+    <a class="@On("Pricing")" asp-controller="Pricing" asp-action="Index">Bảng giá</a>
+    <a class="@On("SalesSetup", "Discounts")" asp-controller="SalesSetup" asp-action="Discounts">Chiết khấu</a>
+    <a class="@On("SalesCenter", "ReceivableByItem")" asp-controller="SalesCenter" asp-action="ReceivableByItem">Công nợ phải thu theo mặt hàng</a>
+    <a class="@On("SalesCenter", "BySalesperson")" asp-controller="SalesCenter" asp-action="BySalesperson">Doanh số theo người bán hàng</a>
+    <a class="@On("SalesCenter", "ByCustomer")" asp-controller="SalesCenter" asp-action="ByCustomer">Doanh số theo khách hàng</a>
+    <a class="@On("SalesCenter", "Execution")" asp-controller="SalesCenter" asp-action="Execution">Thực hiện đơn bán hàng</a>
+</div>

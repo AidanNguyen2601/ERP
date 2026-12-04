@@ -1,0 +1,22 @@
+@model List<ERP.Web.Models.Entities.PurchasePriceList>
+@{
+    ViewData["Title"] = "Bảng giá mua"; bool canEdit = ViewBag.CanEdit; bool all = ViewBag.All;
+}
+<partial name="_PurchNav" />
+<form method="get" class="toolbar">
+    <div><label class="form-label small mb-0">Nhà cung cấp</label><select name="vendorId" class="form-select form-select-sm" asp-items="ViewBag.Vendors"><option value="">Tất cả</option></select></div>
+    <div class="form-check mt-3"><input type="checkbox" class="form-check-input" name="all" value="true" id="all" checked="@all" /><label class="form-check-label small" for="all">Gồm bảng giá hết hiệu lực</label></div>
+    <button class="btn btn-sm btn-outline-primary">Lọc</button>
+    @if (canEdit) { <a class="btn btn-sm btn-primary ms-auto" asp-action="Edit">+ Bảng giá mua</a> }
+</form>
+<div class="alert alert-info small">Bảng giá mua lưu giá đã thỏa thuận với nhà cung cấp theo mặt hàng và bậc số lượng. Khi lập đơn mua để trống đơn giá, hệ thống lấy giá từ bảng giá; ở Cấu hình chênh lệch giá PR/PO có thể chặn hoặc bắt duyệt đơn có đơn giá vượt bảng giá.</div>
+<div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0">
+    <thead><tr><th>Mã</th><th>Tên bảng giá</th><th>Nhà cung cấp</th><th>Từ ngày</th><th>Đến ngày</th><th class="num">Số dòng giá</th><th>Trạng thái</th><th></th></tr></thead><tbody>
+    @foreach (var l in Model)
+    {
+        var expired = l.ValidTo != null && l.ValidTo < DateTime.Today;
+        <tr class="@(!l.IsActive || expired ? "text-muted" : "")"><td><a asp-action="Edit" asp-route-id="@l.Id">@l.Code</a></td><td>@l.Name</td><td class="small">@(l.Vendor?.Name ?? "Mọi nhà cung cấp")</td><td>@l.ValidFrom.ToDate()</td><td>@(l.ValidTo?.ToDate())</td><td class="num">@l.Lines.Count</td><td class="small">@(!l.IsActive ? "Ngừng áp dụng" : expired ? "Hết hiệu lực" : "Đang áp dụng")</td>
+            <td class="text-end">@if (canEdit) { <form asp-action="Delete" asp-route-id="@l.Id" method="post" class="d-inline" data-confirm="Xóa bảng giá này?"><button class="btn btn-sm btn-outline-danger py-0">Xóa</button></form> }</td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="8" class="text-center text-muted py-4">Chưa có bảng giá mua.</td></tr> }
+    </tbody></table></div></div>
