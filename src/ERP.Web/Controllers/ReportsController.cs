@@ -122,8 +122,9 @@ public class ReportsController : ErpControllerBase
     }
 
     [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = AppRoles.Accounting)]
-    public async Task<IActionResult> Close(int year, int month, bool withClosing = true)
+    public async Task<IActionResult> Close(int year, int month, [FromServices] MonthEndService monthEnd, bool withClosing = true)
     {
+        try { await monthEnd.EnsureReadyAsync(year, month); } catch (BusinessException ex) { Error(ex.Message); return RedirectToAction(nameof(Periods)); }
         await _periods.CloseAsync(year, month, withClosing);
         Success($"Đã khóa sổ kỳ {month:00}/{year}. Mọi chứng từ có ngày trong kỳ này sẽ không ghi sổ được.");
         return RedirectToAction(nameof(Periods));

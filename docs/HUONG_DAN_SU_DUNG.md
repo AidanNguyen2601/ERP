@@ -73,6 +73,8 @@ Các trang yêu cầu đăng nhập. Nếu thiếu menu hoặc nhận thông bá
 - **Quản lý chất lượng**: lập phiếu kiểm tra theo kế hoạch/tiêu chí; ghi kết quả và xử lý NCR theo phân công.
 - **Bảo dưỡng thiết bị**: quản lý thiết bị, kế hoạch/lịch, phiếu bảo dưỡng sửa chữa; cập nhật hoàn thành và chi phí để tra cứu lịch sử/KPI.
 - **Báo cáo**: chọn đúng kỳ, đơn vị/chi nhánh, kho hoặc bộ lọc trước khi xem/xuất. Dashboard và báo cáo động phụ thuộc dữ liệu đã nhập và quyền tài khoản.
+- **Chốt kỳ cuối tháng**: mở **Danh sách chốt kỳ cuối tháng** để kiểm tra chứng từ nháp, giá trung bình kho, phân bổ chi phí chung, chốt/kết chuyển WIP, khấu hao, đối chiếu công nợ trước khi khóa kỳ; có thể bật chế độ chặn khóa kỳ khi còn việc bắt buộc.
+- **Bảo mật**: quản trị đặt **Chính sách bảo mật** (mật khẩu, khóa tạm, phân tách nhiệm vụ); mỗi người có thể bật **Xác thực hai lớp**; trang **Sao lưu** có **Diễn tập phục hồi** để chắc chắn bản sao lưu dùng được.
 
 ## 4. Danh mục và quản trị
 

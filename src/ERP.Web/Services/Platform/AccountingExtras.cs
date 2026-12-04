@@ -336,7 +336,14 @@ public class CostingService
         if (pool <= 0) throw new BusinessException($"Không còn chi phí sản xuất chung tháng {month:00}/{year} để phân bổ (số dư TK 627 phát sinh trong tháng ≤ 0).");
         var orders = await _db.ProductionOrders.Where(p => p.Status == ProductionStatus.InProgress).ToListAsync();
         if (orders.Count == 0) throw new BusinessException("Không có lệnh sản xuất đang sản xuất (đã xuất NVL, chưa hoàn thành) để nhận phân bổ.");
-        var weights = orders.Select(o => basis == "qty" ? o.Quantity : o.MaterialCost).ToList();
+        Dictionary<int, decimal> coef = new();
+        if (basis == "coef")
+        {
+            var cos = await _db.CostObjects.Where(c => c.IsActive && c.ItemId != null).ToListAsync();
+            var cfs = await _db.AllocationCoefficients.Where(c => c.Year == year && (c.Month == month || c.Month == 0)).ToListAsync();
+            foreach (var c in cos) { var cf = cfs.Where(x => x.CostObjectId == c.Id).OrderByDescending(x => x.Month).FirstOrDefault(); if (cf != null) coef[c.ItemId!.Value] = cf.Coefficient; }
+        }
+        var weights = orders.Select(o => basis == "qty" ? o.Quantity : basis == "coef" ? o.Quantity * coef.GetValueOrDefault(o.ItemId, 1m) : o.MaterialCost).ToList();
         var sum = weights.Sum();
         if (sum <= 0) throw new BusinessException("Tiêu thức phân bổ bằng 0.");
         var wip = await _acc.RuleAsync(PostingCatalog.PrdWip);
@@ -349,7 +356,7 @@ public class CostingService
             lines.Add(new JLine(wip, part, 0, null, orders[i].Number));
         }
         lines.AddRange(await _acc.CreditByBalanceAsync("627", pool, end, await _acc.RuleAsync(PostingCatalog.PrdOverhead), "Phân bổ chi phí sản xuất chung"));
-        await _acc.PostAsync(end, $"Phân bổ chi phí sản xuất chung tháng {month:00}/{year} cho {orders.Count} lệnh sản xuất (tiêu thức {(basis == "qty" ? "số lượng" : "chi phí NVL")})",
+        await _acc.PostAsync(end, $"Phân bổ chi phí sản xuất chung tháng {month:00}/{year} cho {orders.Count} lệnh sản xuất (tiêu thức {(basis == "qty" ? "số lượng" : basis == "coef" ? "hệ số phân bổ" : "chi phí NVL")})",
             JournalSource.Production, $"PBSXC{month:00}{year % 100:00}", null, lines);
         await _db.SaveChangesAsync();
         return (pool, orders.Count);

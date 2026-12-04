@@ -10,6 +10,7 @@ namespace ERP.Web.Controllers;
 
 /// <summary>Giá thành: tập hợp chi phí NVL – nhân công – SXC, phân bổ chi phí SXC theo tiêu thức, giá thành theo lệnh / sản phẩm / đơn hàng so với định mức</summary>
 [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Accountant + "," + AppRoles.Director + "," + AppRoles.Production)]
+[SensitiveAccess("Giá thành / giá vốn")]
 public class CostingController : ErpControllerBase
 {
     private readonly CostingService _svc;

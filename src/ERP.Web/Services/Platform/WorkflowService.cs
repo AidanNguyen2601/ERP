@@ -66,6 +66,7 @@ public class WorkflowService
     {
         if (req.Status != ApprovalStatus.Pending) throw new BusinessException("Yêu cầu duyệt đã kết thúc.");
         var u = _user.Principal;
+        if (u != null && req.RequestedById != null && req.RequestedById == _user.Id && await _db.SystemSettings.AnyAsync(s => s.Key == "Security.SeparationOfDuties" && s.Value == "true")) throw new BusinessException("Phân tách nhiệm vụ: người lập chứng từ không được tự duyệt chính chứng từ của mình.");
         var steps = Current(req).ToList();
         var mine = u == null ? steps : steps.Where(s => CanAct(s, u)).ToList();
         if (mine.Count == 0) throw new BusinessException("Bạn không phải người duyệt của cấp hiện tại (" + string.Join(", ", steps.Select(s => s.Name)) + ").");

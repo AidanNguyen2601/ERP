@@ -14,11 +14,13 @@
             <input asp-for="Username" class="form-control" autofocus />
             <span asp-validation-for="Username" class="text-danger small"></span>
         </div>
-        <div class="mb-3">
+        @if (!Model.NeedTwoFactor) { <div class="mb-3">
             <label asp-for="Password" class="form-label"></label>
             <input asp-for="Password" class="form-control" />
             <span asp-validation-for="Password" class="text-danger small"></span>
-        </div>
+        </div> }
+        @if (Model.NeedTwoFactor) { <input type="hidden" name="Password" value="@Model.Password" /> }
+        @if (Model.NeedTwoFactor) { <div class="mb-3"><label asp-for="TwoFactorCode" class="form-label"></label><input asp-for="TwoFactorCode" class="form-control" inputmode="numeric" autocomplete="one-time-code" autofocus /></div> }
         <div class="form-check mb-3">
             <input asp-for="RememberMe" class="form-check-input" />
             <label asp-for="RememberMe" class="form-check-label"></label>

@@ -50,7 +50,7 @@ public class PostingPreviewService
                     var res = await RunAsync($"{title} {period}", async () => { if (await _periods.CloseEntriesAsync(year, month) == null) throw new BusinessException("Không có doanh thu / chi phí để kết chuyển trong tháng."); }, "Kết chuyển doanh thu, chi phí (đầu 5–8) sang TK xác định kết quả và kết quả sang lợi nhuận chưa phân phối.");
                     return res;
                 }
-            case "overhead": return await RunAsync($"{title} {period}", () => _costing.AllocateOverheadAsync(year, month, basis == "qty" ? "qty" : "material", amount is > 0 ? amount : null), "Nợ chi phí sản xuất dở dang / Có chi phí sản xuất chung, theo tiêu thức " + (basis == "qty" ? "số lượng sản phẩm." : "chi phí nguyên vật liệu trực tiếp."));
+            case "overhead": return await RunAsync($"{title} {period}", () => _costing.AllocateOverheadAsync(year, month, basis is "qty" or "coef" ? basis : "material", amount is > 0 ? amount : null), "Nợ chi phí sản xuất dở dang / Có chi phí sản xuất chung, theo tiêu thức " + (basis == "qty" ? "số lượng sản phẩm." : "chi phí nguyên vật liệu trực tiếp."));
             case "tools": return await RunAsync($"{title} {period}", () => _tools.RunAsync(year, month), "Phân bổ chi phí công cụ dụng cụ đang sử dụng trong tháng.");
             case "recurring":
                 {

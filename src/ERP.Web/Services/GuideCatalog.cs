@@ -566,6 +566,12 @@ public static class GuideCatalog
                 "Mở tài khoản hoặc dòng báo cáo để lần tới chứng từ chi tiết.",
                 "Chỉ lập báo cáo chính thức sau khi số liệu kỳ đã được chốt."
             }),
+            T("month-end", "Danh sách chốt kỳ cuối tháng", Q, "Một màn hình cho biết tháng đã làm đủ các bước chốt sổ hay chưa, trước khi khóa kỳ.", "month-end", new[]
+            {
+                "Kế toán → Danh sách chốt kỳ cuối tháng: chọn tháng; hệ thống kiểm tra chứng từ nháp, job giá trung bình kho, phân bổ chi phí sản xuất chung, chốt và kết chuyển WIP, khấu hao, đối chiếu công nợ, kết chuyển kết quả, khóa kỳ.",
+                "Việc nào “Chưa xong” bấm Mở để xử lý ngay ở phân hệ tương ứng; việc đánh dấu “bắt buộc” phải xong mới khóa kỳ được.",
+                "Quản trị / kế toán có thể bật “Chặn khóa kỳ khi còn việc bắt buộc chưa xong” — khi bật, nút khóa sổ ở Khóa sổ & kết chuyển sẽ từ chối nếu còn việc dở."
+            }),
             T("periods", "Khóa sổ và kết chuyển", Q, "Chốt kỳ kế toán, chặn sửa chứng từ.", "periods", new[]
             {
                 "Trước khi khóa: hoàn tất nhập liệu, chạy đối chiếu phân hệ – kế toán, kiểm tra tài khoản treo, công nợ, tồn kho, tiền, khấu hao.",
@@ -854,8 +860,16 @@ public static class GuideCatalog
             {
                 "Tạo bản sao lưu theo chính sách của tổ chức.",
                 "Tải bản sao lưu về nơi an toàn.",
-                "Thông báo hoàn tất không có nghĩa bản sao lưu đã được thử phục hồi — hãy thử định kỳ."
+                "Thông báo hoàn tất không có nghĩa bản sao lưu đã được thử phục hồi — bấm “Diễn tập phục hồi” cạnh bản sao lưu: hệ thống khôi phục vào cơ sở dữ liệu tạm, kiểm tra toàn vẹn rồi xóa.",
+                "Làm diễn tập ít nhất mỗi tháng; trang Sao lưu cảnh báo khi quá 30 ngày chưa diễn tập và hiển thị sẵn kịch bản phục hồi thật."
             }),
+            T("security", "Chính sách bảo mật, khóa tài khoản và xác thực hai lớp", Q, "Đặt độ mạnh mật khẩu, khóa tạm khi nhập sai, phân tách nhiệm vụ và bật mã xác thực hai lớp.", "security", new[]
+            {
+                "Quản trị mở Hệ thống → Chính sách bảo mật: đặt số ký tự tối thiểu, yêu cầu chữ hoa/thường/số, số lần nhập sai được phép và thời gian khóa tạm.",
+                "Bật “Phân tách nhiệm vụ” để người lập chứng từ không tự duyệt chứng từ của mình; xem danh sách tài khoản đang bị khóa và bấm Mở khóa khi cần.",
+                "Mỗi người dùng tự bật xác thực hai lớp ở menu tài khoản → Xác thực hai lớp: thêm khóa vào ứng dụng xác thực (Google/Microsoft Authenticator), nhập mã 6 số để xác nhận; từ lần sau đăng nhập cần thêm mã.",
+                "Mất điện thoại: quản trị bấm Đặt lại 2FA cho tài khoản đó. Màn hình lương, hồ sơ nhân sự và giá thành được ghi nhật ký truy cập, xem ở cuối trang Chính sách bảo mật."
+            }, "Nên bật 2FA cho Admin, Giám đốc và Kế toán trưởng trước tiên."),
             T("audit", "Nhật ký thao tác", A, "Tra ai làm gì, lúc nào.", "audit", new[]
             {
                 "Lọc theo thời gian, người dùng, loại thao tác.",

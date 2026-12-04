@@ -168,6 +168,26 @@ public class MfgCenterService
         return (orders.Count, total, await _acc.BalanceAsync("154", end));
     }
 
+    /// <summary>Kết chuyển WIP: điều chỉnh số dư TK 154 trên sổ cái về đúng giá trị dở dang theo lệnh đã chốt (chênh lệch đi vào TK 632); mỗi tháng một lần</summary>
+    public async Task<decimal> CarryOverWipAsync(int year, int month)
+    {
+        if (month is < 1 or > 12) throw new BusinessException("Tháng không hợp lệ.");
+        var end = new DateTime(year, month, 1).AddMonths(1).AddDays(-1);
+        var snaps = await _db.WipSnapshots.Where(w => w.Year == year && w.Month == month).ToListAsync();
+        if (snaps.Count == 0) throw new BusinessException("Chưa chốt WIP tháng này — hãy chốt WIP trước khi kết chuyển.");
+        var refNo = $"WIP{month:00}{year % 100:00}";
+        if (await _db.JournalEntries.AnyAsync(j => j.SourceRef == refNo && j.Source == JournalSource.Production)) throw new BusinessException("Tháng này đã kết chuyển WIP.");
+        var diff = await _acc.BalanceAsync("154", end) - snaps.Sum(s => s.Total);
+        if (Math.Abs(diff) < 1) throw new BusinessException("Số dư TK 154 đã khớp WIP theo lệnh, không cần kết chuyển.");
+        var wip = await _acc.RuleAsync(PostingCatalog.PrdWip); var cogs = await _acc.RuleAsync(PostingCatalog.SdCogs);
+        var amt = Math.Abs(Math.Round(diff, 0));
+        var lines = diff > 0 ? new[] { new JLine(cogs, amt, 0, null, "Kết chuyển chi phí dở dang"), new JLine(wip, 0, amt, null, "Kết chuyển chi phí dở dang") }
+                             : new[] { new JLine(wip, amt, 0, null, "Điều chỉnh WIP"), new JLine(cogs, 0, amt, null, "Điều chỉnh WIP") };
+        await _acc.PostAsync(end, $"Kết chuyển WIP tháng {month:00}/{year}: điều chỉnh TK 154 về giá trị dở dang theo lệnh", JournalSource.Production, refNo, null, lines);
+        await _db.SaveChangesAsync();
+        return diff;
+    }
+
     // ------------------------------------------------------------------ liên nhà máy
     public async Task TransferOrderAsync(int orderId, int toBranchId, string? reason)
     {

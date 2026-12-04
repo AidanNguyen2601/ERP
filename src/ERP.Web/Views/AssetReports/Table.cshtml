@@ -60,4 +60,5 @@
         }
     </table></div>
     @if (Model.Note != null) { <div class="small text-muted">@Model.Note</div> }
+    @if (Model.PostActions.Count > 0) { <div class="d-flex gap-2 mt-2">@foreach (var pa in Model.PostActions) { <form method="post" action="@pa.Url" data-confirm="@pa.Confirm">@Html.AntiForgeryToken()@foreach (var kv in pa.Args) { <input type="hidden" name="@kv.Key" value="@kv.Value" /> }<button class="btn btn-sm btn-primary">@pa.Text</button></form> }</div> }
 </div>

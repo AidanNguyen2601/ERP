@@ -20,7 +20,7 @@
         {
             <form asp-action="Allocate" method="post" class="d-flex gap-2 align-items-end" data-confirm="Phân bổ chi phí sản xuất chung cho các lệnh đang sản xuất?">
                 <input type="hidden" name="year" value="@y" /><input type="hidden" name="month" value="@m" />
-                <div><label class="form-label small mb-0">Tiêu thức</label><select name="basis" class="form-select form-select-sm"><option value="material">Chi phí NVL trực tiếp</option><option value="qty">Số lượng sản phẩm</option></select></div>
+                <div><label class="form-label small mb-0">Tiêu thức</label><select name="basis" class="form-select form-select-sm"><option value="material">Chi phí NVL trực tiếp</option><option value="qty">Số lượng sản phẩm</option><option value="coef">Số lượng × hệ số phân bổ</option></select></div>
                 <div><label class="form-label small mb-0">Số tiền phân bổ</label><input name="amount" type="number" step="1000" placeholder="@pool.ToMoney()" class="form-control form-control-sm" /></div>
                 <button class="btn btn-sm btn-primary">Phân bổ</button>
             </form> <a class="btn btn-sm btn-outline-secondary" asp-controller="Posting" asp-action="Period" asp-route-run="true" asp-route-type="overhead" asp-route-year="@ViewBag.Year" asp-route-month="@ViewBag.Month"><i class="bi bi-journal-check"></i> Xem trước bút toán</a>

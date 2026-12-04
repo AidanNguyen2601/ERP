@@ -85,6 +85,7 @@ public class ProductionController : ErpControllerBase
         if (model.OrderType == ProductionType.MakeToOrder && model.SalesOrderId == null) ModelState.AddModelError(nameof(model.SalesOrderId), "Sản xuất theo đơn hàng (MTO) phải chọn đơn bán liên quan.");
         ModelState.Remove(nameof(model.Number));
         if (!ModelState.IsValid) { await LoadFormAsync(model.BomId, model.SalesOrderId); return View("Form", model); }
+        if (model.MfgOrderTypeId != null && await Db.MfgOrderTypes.FindAsync(model.MfgOrderTypeId) is { } mt) { model.AutoBackflush = model.AutoBackflush || mt.AutoBackflush; if (model.Priority == OrderPriority.Normal) model.Priority = mt.DefaultPriority; }
         var po = await _svc.CreateAsync(model);
         if (release)
         {
@@ -322,6 +323,7 @@ public class ProductionController : ErpControllerBase
         ViewBag.Boms = new SelectList(await Db.Boms.Include(b => b.FinishedItem).Where(b => b.IsActive).OrderBy(b => b.Code)
             .Select(b => new { b.Id, Name = b.Code + " – " + b.FinishedItem!.Name + " (v" + b.VersionNo + ")" }).ToListAsync(), "Id", "Name", bomId);
         ViewBag.Whs = await WarehousesAsync();
+        ViewBag.OrderTypes = new SelectList(await Db.MfgOrderTypes.Where(t => t.IsActive).OrderBy(t => t.Code).Select(t => new { t.Id, Name = t.Code + " – " + t.Name }).ToListAsync(), "Id", "Name");
         ViewBag.SalesOrders = new SelectList(await Db.SalesOrders.Include(s => s.Customer).Where(s => s.Status == SoStatus.Draft || s.Status == SoStatus.Confirmed || s.Status == SoStatus.PartiallyDelivered)
             .OrderByDescending(s => s.Date).Select(s => new { s.Id, Name = s.Number + " – " + s.Customer!.Name }).ToListAsync(), "Id", "Name", soId);
     }
