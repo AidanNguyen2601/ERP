@@ -1,0 +1,28 @@
+@model List<ERP.Web.Models.Entities.PackQuote>
+@using ERP.Web.Models.Entities
+@{
+    ViewData["Title"] = "Báo giá bao bì"; bool canEdit = ViewBag.CanEdit; var st = (PackQuoteStatus?)ViewBag.Status;
+}
+<div class="toolbar">
+    <form method="get" class="d-flex gap-1 flex-wrap">
+        <input name="q" value="@ViewBag.Q" class="form-control form-control-sm" style="width:220px" placeholder="Số báo giá, sản phẩm, khách hàng" />
+        <select name="status" class="form-select form-select-sm" style="width:180px" onchange="this.form.submit()"><option value="">Mọi trạng thái</option>@foreach (var s in Enum.GetValues<PackQuoteStatus>()) { <option value="@((int)s)" selected="@(st == s)">@s.GetDisplayName()</option> }</select>
+        <button class="btn btn-sm btn-outline-primary">Lọc</button>
+    </form>
+    <a class="btn btn-sm btn-light ms-auto" asp-action="Config"><i class="bi bi-sliders"></i> Đơn giá gia công</a>
+    <a class="btn btn-sm btn-light" asp-controller="PackSetup" asp-action="Crud" asp-route-key="papers"><i class="bi bi-layers"></i> Giấy</a>
+    <a class="btn btn-sm btn-light" asp-controller="PackSetup" asp-action="Crud" asp-route-key="flutes"><i class="bi bi-soundwave"></i> Kiểu sóng</a>
+    @if (canEdit) { <a class="btn btn-sm btn-primary" asp-action="Edit"><i class="bi bi-plus-lg"></i> Báo giá mới</a> }
+</div>
+<div class="card"><div class="card-body p-0"><div class="table-responsive"><table class="table table-sm mb-0">
+    <thead><tr><th>Số</th><th>Ngày</th><th>Khách hàng</th><th>Sản phẩm</th><th>Kích thước (mm)</th><th class="num">Số lượng</th><th class="num">Giá thành/thùng</th><th class="num">Giá chào/thùng</th><th class="num">Thành tiền</th><th>Trạng thái</th></tr></thead>
+    <tbody>
+    @foreach (var q in Model)
+    {
+        <tr><td><a asp-action="Edit" asp-route-id="@q.Id">@q.Number</a></td><td>@q.Date.ToDate()</td><td>@q.Customer?.Name</td><td>@q.ProductName</td><td>@q.LengthMm.ToString("0")×@q.WidthMm.ToString("0")×@q.HeightMm.ToString("0")</td>
+            <td class="num">@q.Quantity.ToString("N0")</td><td class="num">@q.UnitCost.ToMoney()</td><td class="num">@q.UnitPrice.ToMoney()</td><td class="num">@q.TotalPrice.ToMoney()</td>
+            <td><span class="badge @(q.Status switch { PackQuoteStatus.Won or PackQuoteStatus.Converted => "bg-success", PackQuoteStatus.Lost => "bg-secondary", PackQuoteStatus.Sent => "bg-info text-dark", _ => "bg-light text-dark border" })">@q.Status.GetDisplayName()</span></td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="10" class="text-center text-muted">Chưa có báo giá.</td></tr> }
+    </tbody>
+</table></div></div></div>

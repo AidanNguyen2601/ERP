@@ -1,0 +1,103 @@
+using System.Net;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using ERP.Web.Data;
+using ERP.Web.Models.Entities;
+using ERP.Web.Services;
+using Xunit;
+
+namespace ERP.Tests;
+
+[Collection("erp")]
+public class PackagingTests
+{
+    private readonly ErpFixture _f;
+    public PackagingTests(ErpFixture f) => _f = f;
+
+    private static (PackQuote Q, PackPaper Liner, PackPaper Medium, PackFlute Flute) Sample() => (
+        new PackQuote { LengthMm = 400, WidthMm = 300, HeightMm = 250, Colors = 2, DieCut = false, Glued = true, Quantity = 1000, WastePct = 5, MarginPct = 20, ToolingCost = 500_000 },
+        new PackPaper { Role = PaperRole.Liner, Gsm = 150, PricePerKg = 14_000 }, new PackPaper { Role = PaperRole.Medium, Gsm = 100, PricePerKg = 9_500 },
+        new PackFlute { MediumLayers = 1, TakeUp = 1.42m });
+
+    [Fact]
+    public void Calc_SheetSize_Weight_AndCost_FollowTheFormula()
+    {
+        var (q, liner, medium, flute) = Sample();
+        var c = PackagingService.Calc(q, liner, medium, flute, PackRates.Default);
+        Assert.Equal(1435m, c.SheetLengthMm);   // 2×(400+300) + 35
+        Assert.Equal(560m, c.SheetWidthMm);     // 300 + 250 + 10
+        Assert.Equal(0.8036m, c.AreaM2);
+        Assert.InRange(c.LinerKg, 0.2410m, 0.2411m);    // 0,8036 × 2 lớp × 150 g
+        Assert.InRange(c.MediumKg, 0.1141m, 0.1142m);   // 0,8036 × 1 lớp × 100 g × 1,42
+        var material = (0.8036m * 2 * 150 / 1000 * 14_000 + 0.8036m * 100 * 1.42m / 1000 * 9_500) * 1.05m;
+        Assert.InRange(c.MaterialCost, Math.Round(material, 0) - 1, Math.Round(material, 0) + 1);
+        Assert.Equal(Math.Round(2 * 0.8036m * 1500, 0), c.InkCost);                                  // 2 màu
+        Assert.Equal(Math.Round(0.8036m * 2500 + 200, 0), c.ConversionCost);                        // chạy sóng + dán, không bế
+        Assert.Equal(500m, c.ToolingPerUnit);                                                         // 500.000 / 1.000
+        Assert.Equal(Math.Round(c.UnitCost * 1.2m, 0), c.UnitPrice);
+    }
+
+    [Fact]
+    public void Calc_MoreLayers_DieCut_AndMargin_RaiseCost()
+    {
+        var (q, liner, medium, flute) = Sample();
+        var baseCost = PackagingService.Calc(q, liner, medium, flute, PackRates.Default);
+        var five = PackagingService.Calc(q, liner, medium, new PackFlute { MediumLayers = 2, TakeUp = 1.37m }, PackRates.Default);
+        Assert.True(five.UnitCost > baseCost.UnitCost && five.WeightKg > baseCost.WeightKg);
+        q.DieCut = true; Assert.True(PackagingService.Calc(q, liner, medium, flute, PackRates.Default).ConversionCost > baseCost.ConversionCost);
+        q.DieCut = false; q.Colors = 0; Assert.Equal(0m, PackagingService.Calc(q, liner, medium, flute, PackRates.Default).InkCost);
+        q.Quantity = 10_000; Assert.True(PackagingService.Calc(q, liner, medium, flute, PackRates.Default).ToolingPerUnit < baseCost.ToolingPerUnit);   // số lượng lớn thì khuôn phân bổ ít hơn
+    }
+
+    [Fact]
+    public async Task Pages_Render_AndAreRestricted()
+    {
+        if (!_f.Enabled) return;
+        var admin = await _f.LoginAsync("admin");
+        foreach (var p in new[] { "/PackQuotes", "/PackQuotes/Edit", "/PackQuotes/Config", "/PackSetup/Crud?key=papers", "/PackSetup/Crud?key=flutes" })
+        { var r = await admin.GetAsync(p); Assert.True(r.StatusCode == HttpStatusCode.OK, $"{p} → {r.StatusCode} {ErpFixture.ErrorText(await r.Content.ReadAsStringAsync())}"); }
+        var c = await _f.LoginAsync("thukho");
+        foreach (var p in new[] { "/PackQuotes", "/PackQuotes/Config" }) Assert.NotEqual(HttpStatusCode.OK, (await c.GetAsync(p)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Save_ComputesAndPersists_ThenConvertCreatesItemBomAndOrder()
+    {
+        if (!_f.Enabled) return;
+        var sales = await _f.LoginAsync("kinhdoanh");
+        var (cust, liner, medium, flute) = await _f.WithDbAsync(async db => (
+            await db.Partners.FirstAsync(p => p.IsCustomer), await db.PackPapers.FirstAsync(p => p.Role == PaperRole.Liner), await db.PackPapers.FirstAsync(p => p.Role == PaperRole.Medium), await db.PackFlutes.FirstAsync()));
+        // gắn mặt hàng kho cho giấy để định mức có dòng
+        var mat = await _f.WithDbAsync(async db =>
+        {
+            var tag = Guid.NewGuid().ToString("N")[..6].ToUpper();
+            var a = new Item { Code = "GL" + tag, Name = "Giấy mặt thử", Type = ItemType.Material, Unit = "Kg" }; var b = new Item { Code = "GS" + tag, Name = "Giấy sóng thử", Type = ItemType.Material, Unit = "Kg" };
+            db.Items.AddRange(a, b); await db.SaveChangesAsync();
+            (await db.PackPapers.FindAsync(liner.Id))!.ItemId = a.Id; (await db.PackPapers.FindAsync(medium.Id))!.ItemId = b.Id; await db.SaveChangesAsync();
+            return (a.Id, b.Id);
+        });
+        var name = "Thùng thử " + Guid.NewGuid().ToString("N")[..5];
+        var save = await _f.PostAsync(sales, "/PackQuotes/Edit", "/PackQuotes/Save", ("Id", "0"), ("Status", "1"), ("CustomerId", cust.Id.ToString()), ("Date", DateTime.Today.ToString("yyyy-MM-dd")), ("ValidUntil", DateTime.Today.AddDays(10).ToString("yyyy-MM-dd")),
+            ("ProductName", name), ("LengthMm", "400"), ("WidthMm", "300"), ("HeightMm", "250"), ("FluteId", flute.Id.ToString()), ("LinerPaperId", liner.Id.ToString()), ("MediumPaperId", medium.Id.ToString()),
+            ("Colors", "2"), ("DieCut", "false"), ("Glued", "true"), ("Quantity", "1000"), ("WastePct", "5"), ("MarginPct", "20"), ("ToolingCost", "0"));
+        Assert.True(save.StatusCode is HttpStatusCode.Redirect or HttpStatusCode.OK, ErpFixture.ErrorText(await save.Content.ReadAsStringAsync()));
+        var q = await _f.WithDbAsync(db => db.PackQuotes.FirstOrDefaultAsync(x => x.ProductName == name));
+        Assert.NotNull(q); Assert.StartsWith("BGB", q!.Number); Assert.True(q.UnitPrice > q.UnitCost && q.UnitCost > 0); Assert.True(q.AreaM2 > 0);
+
+        var conv = await _f.PostAsync(sales, $"/PackQuotes/Edit/{q.Id}", "/PackQuotes/Convert", ("id", q.Id.ToString()));
+        Assert.True(conv.StatusCode is HttpStatusCode.Redirect or HttpStatusCode.OK, conv.StatusCode + " " + ErpFixture.ErrorText(await conv.Content.ReadAsStringAsync()));
+        await _f.WithDbAsync(async db =>
+        {
+            var done = await db.PackQuotes.FirstAsync(x => x.Id == q.Id);
+            Assert.Equal(PackQuoteStatus.Converted, done.Status); Assert.NotNull(done.ItemId); Assert.NotNull(done.SalesOrderId);
+            var bom = await db.Boms.Include(b => b.Lines).FirstAsync(b => b.FinishedItemId == done.ItemId);
+            Assert.Equal(2, bom.Lines.Count); Assert.Contains(bom.Lines, l => l.ItemId == mat.Item1 && l.Quantity > 0);
+            var so = await db.SalesOrders.Include(s => s.Lines).FirstAsync(s => s.Id == done.SalesOrderId);
+            Assert.Equal(PackQuoteStatus.Converted, done.Status); Assert.Equal(1000m, so.Lines.Single().Quantity); Assert.Equal(done.UnitPrice, so.Lines.Single().UnitPrice);
+            return 0;
+        });
+        // đã chuyển đơn thì chuyển lần hai bị từ chối (không tạo thêm đơn)
+        await _f.PostAsync(sales, $"/PackQuotes/Edit/{q.Id}", "/PackQuotes/Convert", ("id", q.Id.ToString()));
+        Assert.Equal(1, await _f.WithDbAsync(db => db.SalesOrders.CountAsync(s => s.Note != null && s.Note.Contains(q.Number))));
+    }
+}

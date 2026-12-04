@@ -242,6 +242,8 @@ public static class Menu
         }},
         new() { Key = "mfg", Title = "Sản xuất", Icon = "bi-gear-wide-connected", Tint = "#f8fafc", Items = new MenuItem[]
         {
+            new() { Key = "pack-quotes", Title = "Báo giá bao bì theo quy cách", Icon = "bi-box-seam", Controller = "PackQuotes", Visible = u => u.InAny(AppRoles.FinanceView + "," + AppRoles.Sales + "," + AppRoles.Production), Active = m => m.Is("PackQuotes") },
+            new() { Key = "pack-papers", Title = "Giấy và kiểu sóng carton", Icon = "bi-layers", Controller = "PackSetup", Action = "Crud", Route = new { key = "papers" }, Visible = u => u.InAny(AppRoles.FinanceView + "," + AppRoles.Sales + "," + AppRoles.Production + "," + AppRoles.Purchasing), Active = m => m.Is("PackSetup") },
             new() { Key = "mo", Title = "Lệnh sản xuất", Icon = "bi-tools", Controller = "Production", Active = m => m.Is("Production") && m.Action is not ("Mrp" or "Outputs" or "Variance") },
             new() { Key = "bom", Title = "Định mức (BOM)", Icon = "bi-diagram-3", Controller = "Boms", Active = m => m.Is("Boms") },
             new() { Key = "mps", Title = "Kế hoạch tổng thể (MPS)", Icon = "bi-calendar-range", Controller = "Mps", Active = m => m.Is("Mps") },

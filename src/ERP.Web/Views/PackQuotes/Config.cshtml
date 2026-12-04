@@ -1,0 +1,19 @@
+@{
+    ViewData["Title"] = "Đơn giá gia công bao bì"; var r = (ERP.Web.Services.PackRates)ViewBag.Rates; bool canSet = ViewBag.CanSet; decimal waste = ViewBag.Waste, margin = ViewBag.Margin;
+    string N(decimal v) => v.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture);
+}
+<div class="card" style="max-width:760px"><div class="card-header">Đơn giá gia công và quy ước tính thùng carton</div><div class="card-body">
+    <form asp-action="SaveConfig" method="post" class="row g-3"><fieldset @(canSet ? "" : "disabled") class="row g-3 m-0">
+        <div class="col-md-6"><label class="form-label small mb-0">Mép dán (mm)</label><input name="glueFlap" value="@N(r.GlueFlapMm)" class="form-control form-control-sm" /></div>
+        <div class="col-md-6"><label class="form-label small mb-0">Biên xén khổ rộng (mm)</label><input name="trim" value="@N(r.TrimMm)" class="form-control form-control-sm" /></div>
+        <div class="col-md-6"><label class="form-label small mb-0">Mực in: đ / m² / màu</label><input name="ink" value="@N(r.InkPerM2PerColor)" class="form-control form-control-sm" /></div>
+        <div class="col-md-6"><label class="form-label small mb-0">Chạy sóng + cắt: đ / m²</label><input name="conv" value="@N(r.ConvPerM2)" class="form-control form-control-sm" /></div>
+        <div class="col-md-6"><label class="form-label small mb-0">Bế: đ / thùng</label><input name="dieCut" value="@N(r.DieCutPerUnit)" class="form-control form-control-sm" /></div>
+        <div class="col-md-6"><label class="form-label small mb-0">Dán / ghim: đ / thùng</label><input name="glue" value="@N(r.GluePerUnit)" class="form-control form-control-sm" /></div>
+        <div class="col-md-6"><label class="form-label small mb-0">Hao hụt vật tư mặc định (%)</label><input name="waste" value="@N(waste)" class="form-control form-control-sm" /></div>
+        <div class="col-md-6"><label class="form-label small mb-0">Lợi nhuận mặc định (%)</label><input name="margin" value="@N(margin)" class="form-control form-control-sm" /></div>
+    </fieldset>
+        @if (canSet) { <div class="col-12"><button class="btn btn-primary btn-sm">Lưu</button> <a class="btn btn-light btn-sm" asp-action="Index">Quay lại</a></div> }
+    </form>
+    <hr /><div class="small text-muted">Giá giấy theo kg khai ở <a asp-controller="PackSetup" asp-action="Crud" asp-route-key="papers">Giấy làm thùng carton</a>. Đơn giá gia công là đơn giá bình quân của nhà máy; nên đối chiếu với giá thành thực tế ở báo cáo giá thành sản xuất mỗi quý.</div>
+</div></div>

@@ -129,6 +129,7 @@ builder.Services.AddScoped<ERP.Web.Services.ContractTermsService>();
 builder.Services.AddScoped<ERP.Web.Services.SecurityService>();
 builder.Services.AddScoped<ERP.Web.Services.MonthEndService>();
 builder.Services.AddScoped<ERP.Web.Services.OpeningBalanceService>();
+builder.Services.AddScoped<ERP.Web.Services.PackagingService>();
 builder.Services.AddScoped<ERP.Web.Services.ReportService>();
 builder.Services.AddScoped<ERP.Web.Services.WordMergeService>();
 builder.Services.AddSingleton<ERP.Web.Services.IDocxPdfConverter, ERP.Web.Services.LibreOfficeConverter>();

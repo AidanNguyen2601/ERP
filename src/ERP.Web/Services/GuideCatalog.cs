@@ -305,6 +305,13 @@ public static class GuideCatalog
                 "Thêm từng nguyên liệu với lượng định mức và tỷ lệ hao hụt; thêm công đoạn, trung tâm làm việc, thời gian chuẩn nếu có.",
                 "Kích hoạt BOM; khi đổi công thức hãy tạo phiên bản mới, không sửa lịch sử."
             }),
+            T("pack-quotes", "Báo giá bao bì theo quy cách", Q, "Tính tấm, trọng lượng giấy, giá thành và giá chào thùng carton; chuyển thành đơn bán và định mức.", "pack-quotes", new[]
+            {
+                "Khai báo giấy (định lượng, giá mua theo kg) và kiểu sóng ở Giấy và kiểu sóng carton; chỉnh đơn giá gia công ở Đơn giá gia công.",
+                "Lập báo giá: khách hàng, kích thước dài × rộng × cao, kiểu sóng, giấy mặt, giấy sóng, số màu in, bế, dán, số lượng, hao hụt, lợi nhuận, khuôn. Kết quả hiện ngay khi nhập.",
+                "Đánh dấu Đã gửi khách, Khách chấp nhận hoặc Không thành; có thể Sao chép để lập báo giá tương tự.",
+                "Khách chấp nhận: bấm Tạo đơn bán để sinh thành phẩm, định mức (kg giấy trên một thùng, gắn mặt hàng kho cho từng loại giấy) và đơn bán nháp. Báo giá đã chuyển bị khóa."
+            }),
             T("mo", "Lệnh sản xuất", Q, "Lập, phát hành, cấp vật tư, ghi sản lượng, hoàn thành.", "mo", new[]
             {
                 "Lập lệnh: chọn BOM/thành phẩm, số lượng, kho vật tư và kho thành phẩm, ngày dự kiến; MTS (nhập kho) hoặc MTO (theo đơn bán).",

@@ -36,6 +36,25 @@ public class OpeningBalanceTests
     }
 
     [Fact]
+    public async Task Stock_Upload_Preview_ThenCommit_WorksOverHttp()
+    {
+        if (!_f.Enabled) return;
+        var admin = await _f.LoginAsync("admin");
+        var tag = Guid.NewGuid().ToString("N")[..6].ToUpper();
+        await _f.WithDbAsync(async db => { db.Warehouses.Add(new Warehouse { Code = "KU" + tag, Name = "Kho thử tải lên" }); db.Items.Add(new Item { Code = "HU" + tag, Name = "Hàng thử tải lên", Type = ItemType.Material }); await db.SaveChangesAsync(); return 0; });
+        var csv = "Mã kho,Mã hàng,Số lượng,Đơn giá\n" + $"KU{tag},HU{tag},12,3000\n";
+        var tok = ErpFixture.Token(await admin.GetStringAsync("/OpeningBalance"));
+        var form = new MultipartFormDataContent { { new StringContent(tok), "__RequestVerificationToken" }, { new StringContent("stock"), "kind" }, { new StringContent("2000-01-01"), "date" }, { new StringContent("4111"), "account" },
+            { new ByteArrayContent(System.Text.Encoding.UTF8.GetBytes(csv)), "file", "ton.csv" } };
+        var prev = await admin.PostAsync("/OpeningBalance/Preview", form); var html = await prev.Content.ReadAsStringAsync();
+        Assert.True(prev.StatusCode == HttpStatusCode.OK, ErpFixture.ErrorText(html)); Assert.Contains("Ghi sổ 1 dòng", html);
+        var token = System.Text.RegularExpressions.Regex.Match(html, "name=\"token\" value=\"(\\w+)\"").Groups[1].Value; Assert.NotEmpty(token);
+        var commit = await _f.PostAsync(admin, "/OpeningBalance", "/OpeningBalance/Commit", ("token", token));
+        Assert.True(commit.StatusCode is HttpStatusCode.OK or HttpStatusCode.Redirect, ErpFixture.ErrorText(await commit.Content.ReadAsStringAsync()));
+        Assert.Equal(12m, await _f.WithDbAsync(db => db.StockLevels.Where(s => s.Item!.Code == "HU" + tag).SumAsync(s => s.Quantity)));
+    }
+
+    [Fact]
     public async Task Gl_Check_CatchesUnbalancedUnknownAndMissingPartner()
     {
         if (!_f.Enabled) return;

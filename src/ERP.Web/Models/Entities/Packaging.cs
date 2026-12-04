@@ -1,0 +1,93 @@
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+
+namespace ERP.Web.Models.Entities;
+
+public enum PaperRole
+{
+    [Display(Name = "Giấy mặt / đáy (liner)")] Liner = 1,
+    [Display(Name = "Giấy sóng (medium)")] Medium = 2
+}
+
+/// <summary>Loại giấy dùng làm thùng carton: định lượng và đơn giá mua theo kg; có thể gắn mặt hàng kho để sinh định mức</summary>
+public class PackPaper
+{
+    public int Id { get; set; }
+    [Required(ErrorMessage = "Nhập mã"), StringLength(30)][Display(Name = "Mã giấy")] public string Code { get; set; } = string.Empty;
+    [Required(ErrorMessage = "Nhập tên"), StringLength(150)][Display(Name = "Tên giấy")] public string Name { get; set; } = string.Empty;
+    [Display(Name = "Vai trò")] public PaperRole Role { get; set; } = PaperRole.Liner;
+    [Range(40, 600)][Display(Name = "Định lượng (g/m²)")] public decimal Gsm { get; set; } = 120;
+    [Range(0, 10_000_000)][Display(Name = "Đơn giá mua (đ/kg)")] public decimal PricePerKg { get; set; }
+    [Display(Name = "Mặt hàng kho (để sinh định mức)")] public int? ItemId { get; set; }
+    public Item? Item { get; set; }
+    [DataType(DataType.Date)][Display(Name = "Cập nhật giá ngày")] public DateTime PriceDate { get; set; } = DateTime.Today;
+    [Display(Name = "Đang dùng")] public bool IsActive { get; set; } = true;
+}
+
+/// <summary>Kiểu sóng carton: số lớp sóng và hệ số cuốn sóng (chiều dài giấy sóng / chiều dài tấm)</summary>
+public class PackFlute
+{
+    public int Id { get; set; }
+    [Required(ErrorMessage = "Nhập mã"), StringLength(10)][Display(Name = "Mã sóng")] public string Code { get; set; } = string.Empty;
+    [Required(ErrorMessage = "Nhập tên"), StringLength(100)][Display(Name = "Tên")] public string Name { get; set; } = string.Empty;
+    [Range(1, 3)][Display(Name = "Số lớp giấy sóng")] public int MediumLayers { get; set; } = 1;
+    [Range(1, 2.5)][Display(Name = "Hệ số cuốn sóng")] public decimal TakeUp { get; set; } = 1.4m;
+    [Display(Name = "Đang dùng")] public bool IsActive { get; set; } = true;
+    [NotMapped] public int TotalLayers => MediumLayers * 2 + 1;
+}
+
+public enum PackQuoteStatus
+{
+    [Display(Name = "Nháp")] Draft = 1,
+    [Display(Name = "Đã gửi khách")] Sent = 2,
+    [Display(Name = "Khách chấp nhận")] Won = 3,
+    [Display(Name = "Không thành")] Lost = 4,
+    [Display(Name = "Đã tạo đơn bán")] Converted = 5
+}
+
+/// <summary>Báo giá bao bì theo quy cách: kích thước, loại giấy, sóng, số màu in, gia công → tấm, trọng lượng, giá thành và giá chào</summary>
+public class PackQuote
+{
+    public int Id { get; set; }
+    [StringLength(30)][Display(Name = "Số báo giá")] public string Number { get; set; } = string.Empty;
+    [DataType(DataType.Date)][Display(Name = "Ngày")] public DateTime Date { get; set; } = DateTime.Today;
+    [DataType(DataType.Date)][Display(Name = "Hiệu lực đến")] public DateTime ValidUntil { get; set; } = DateTime.Today.AddDays(15);
+    [Required(ErrorMessage = "Chọn khách hàng")][Display(Name = "Khách hàng")] public int? CustomerId { get; set; }
+    public Partner? Customer { get; set; }
+    [Required(ErrorMessage = "Nhập tên sản phẩm"), StringLength(200)][Display(Name = "Tên sản phẩm")] public string ProductName { get; set; } = string.Empty;
+    [Range(10, 5000)][Display(Name = "Dài (mm)")] public decimal LengthMm { get; set; } = 400;
+    [Range(10, 5000)][Display(Name = "Rộng (mm)")] public decimal WidthMm { get; set; } = 300;
+    [Range(0, 5000)][Display(Name = "Cao (mm)")] public decimal HeightMm { get; set; } = 250;
+    [Required(ErrorMessage = "Chọn kiểu sóng")][Display(Name = "Kiểu sóng")] public int? FluteId { get; set; }
+    public PackFlute? Flute { get; set; }
+    [Required(ErrorMessage = "Chọn giấy mặt")][Display(Name = "Giấy mặt / đáy")] public int? LinerPaperId { get; set; }
+    public PackPaper? LinerPaper { get; set; }
+    [Required(ErrorMessage = "Chọn giấy sóng")][Display(Name = "Giấy sóng")] public int? MediumPaperId { get; set; }
+    public PackPaper? MediumPaper { get; set; }
+    [Range(0, 8)][Display(Name = "Số màu in")] public int Colors { get; set; }
+    [Display(Name = "Bế")] public bool DieCut { get; set; }
+    [Display(Name = "Dán / ghim thành hộp")] public bool Glued { get; set; } = true;
+    [Range(1, 100_000_000)][Display(Name = "Số lượng")] public decimal Quantity { get; set; } = 1000;
+    [Range(0, 100)][Display(Name = "Hao hụt vật tư (%)")] public decimal WastePct { get; set; } = 5;
+    [Range(0, 500)][Display(Name = "Lợi nhuận mong muốn (%)")] public decimal MarginPct { get; set; } = 15;
+    [Range(0, 100_000_000_000)][Display(Name = "Chi phí khuôn, bản in một lần")] public decimal ToolingCost { get; set; }
+    [Display(Name = "Trạng thái")] public PackQuoteStatus Status { get; set; } = PackQuoteStatus.Draft;
+    [StringLength(500)][Display(Name = "Ghi chú")] public string? Note { get; set; }
+
+    // Kết quả tính (lưu lại tại thời điểm lập để báo giá không đổi khi giá giấy đổi)
+    public decimal SheetLengthMm { get; set; }
+    public decimal SheetWidthMm { get; set; }
+    public decimal AreaM2 { get; set; }
+    public decimal WeightKg { get; set; }
+    public decimal MaterialCost { get; set; }
+    public decimal InkCost { get; set; }
+    public decimal ConversionCost { get; set; }
+    public decimal ToolingPerUnit { get; set; }
+    public decimal UnitCost { get; set; }
+    public decimal UnitPrice { get; set; }
+    public int? ItemId { get; set; }
+    public Item? Item { get; set; }
+    public int? SalesOrderId { get; set; }
+    public int? CreatedById { get; set; }
+    [NotMapped] public decimal TotalPrice => Math.Round(UnitPrice * Quantity, 0);
+}
