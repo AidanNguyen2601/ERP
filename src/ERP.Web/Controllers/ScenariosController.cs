@@ -100,6 +100,12 @@ public class ScenariosController : ErpControllerBase
                 Chips(await PosAsync(PoStatus.Received), await InvoicesAsync(InvoiceDirection.Purchase, InvoiceStatus.Draft), new[] { A("Hóa đơn mua vào", U("Index", "Invoices", new { direction = "Purchase" })) })),
             new("Thanh toán nhà cung cấp", "Lập phiếu chi: hệ thống tự cấn trừ công nợ theo hóa đơn (FIFO theo hạn), chặn chi vượt số dư quỹ.", R(AppRoles.Accountant),
                 Chips(await OpenInvoicesAsync(InvoiceDirection.Purchase), await VouchersAsync(CashVoucherType.Payment, CashPurpose.VendorPayment), new[] { A("Công nợ phải trả", U("Index", "Debts", new { kind = "ap" })), A("Lập phiếu chi", U("Create", "Cash", new { type = "Payment" })) })),
+            new("Bảng giá mua & lịch sử giá", "Khai báo bảng giá mua theo nhà cung cấp; mọi lần đổi giá được lưu lịch sử để so sánh khi đàm phán.", R(AppRoles.Purchasing),
+                Chips(new[] { A("Bảng giá mua", U("Index", "PurchasePricing")), A("Lịch sử giá", U("PriceHistory", "PurchaseCenter")) })),
+            new("Nhập hàng về kho & cấu hình quy trình", "Theo dõi các phiếu nhập từ đơn mua; cấu hình quy trình, luồng nhập kho tự động (GR) và ngưỡng chênh lệch giá giữa đề nghị mua và đơn mua.", R(AppRoles.Purchasing, AppRoles.Warehouse),
+                Chips(new[] { A("Nhập hàng về kho", U("GoodsReceipts", "PurchaseCenter")), A("Cấu hình quy trình", U("Process", "PurchaseCenter")), A("Luồng nhập kho tự động", U("AutoReceive", "PurchaseCenter")), A("Chênh lệch giá PR/PO", U("PriceVariance", "PurchaseCenter")) })),
+            new("Báo cáo mua hàng", "Báo cáo yêu cầu mua, thực hiện đơn mua, phải trả, sổ chi tiết, mua theo mặt hàng / nhà cung cấp và chênh lệch giá PR/PO; xuất Excel.", R(AppRoles.Purchasing, AppRoles.Accountant),
+                Chips(new[] { A("Báo cáo yêu cầu mua hàng", U("Requisitions", "PurchaseCenter")), A("Chênh lệch giá PR/PO", U("Variance", "PurchaseCenter")) })),
         });
 
     // ------------------------------------------------------------------ 2. Bán hàng
@@ -117,6 +123,10 @@ public class ScenariosController : ErpControllerBase
                 Chips(await SosAsync(SoStatus.Delivered), await InvoicesAsync(InvoiceDirection.Sales, InvoiceStatus.Draft), new[] { A("Hóa đơn bán ra", U("Index", "Invoices", new { direction = "Sales" })) })),
             new("Thu tiền & theo dõi công nợ", "Lập phiếu thu, tự cấn trừ hóa đơn; theo dõi tuổi nợ phải thu.", R(AppRoles.Accountant),
                 Chips(await OpenInvoicesAsync(InvoiceDirection.Sales), await VouchersAsync(CashVoucherType.Receipt, CashPurpose.CustomerReceipt), new[] { A("Công nợ phải thu", U("Index", "Debts", new { kind = "ar" })), A("Tuổi nợ", U("Aging", "Debts", new { kind = "ar" })) })),
+            new("Thiết lập bán hàng & chính sách giá", "Khai báo loại bán hàng, cơ cấu tổ chức và nhóm bán hàng; loại điều kiện giá, nguồn giá, công thức giá, chính sách giá, bảng giá chuẩn và chiết khấu để đơn bán tự lấy giá.", R(AppRoles.Sales),
+                Chips(new[] { A("Loại bán hàng", U("Crud", "SalesSetup", new { key = "types" })), A("Nhóm bán hàng", U("Crud", "SalesSetup", new { key = "groups" })), A("Công thức giá", U("Crud", "SalesSetup", new { key = "formulas" })), A("Chính sách giá", U("Crud", "SalesSetup", new { key = "policies" })), A("Bảng giá chuẩn", U("StandardPrices", "SalesSetup")), A("Chiết khấu", U("Discounts", "SalesSetup")) })),
+            new("Lệnh giao hàng & báo cáo bán hàng", "Theo dõi lệnh giao hàng từ đơn bán; báo cáo công nợ phải thu theo mặt hàng, doanh số theo người bán / khách hàng và thực hiện đơn bán.", R(AppRoles.Sales, AppRoles.Accountant),
+                Chips(new[] { A("Lệnh giao hàng", U("Deliveries", "SalesCenter")), A("Doanh số theo người bán", U("BySalesperson", "SalesCenter")), A("Doanh số theo khách hàng", U("ByCustomer", "SalesCenter")), A("Thực hiện đơn bán", U("Execution", "SalesCenter")) })),
         });
 
     // ------------------------------------------------------------------ 3. Sản xuất
@@ -134,6 +144,16 @@ public class ScenariosController : ErpControllerBase
                 Chips(await MosAsync(ProductionStatus.InProgress), await InspectionsAsync(QcStage.InProcess, QcStatus.Completed))),
             new("Hoàn thành & kiểm tra thành phẩm", "Nhập số lượng hoàn thành, nhân công, SXC thực tế → kết chuyển vào 154, nhập kho thành phẩm Nợ 155 / Có 154, tính giá thành đơn vị.", R(AppRoles.Production, AppRoles.Quality),
                 Chips(await MosAsync(ProductionStatus.Completed), await InspectionsAsync(QcStage.Final, QcStatus.Completed))),
+            new("Danh mục sản xuất", "Khai báo loại lệnh, loại trạm, công đoạn chuẩn, quy trình mẫu (áp vào BOM), quy cách sản phẩm và lịch làm việc nhà máy.", R(AppRoles.Production),
+                Chips(new[] { A("Loại lệnh sản xuất", U("Crud", "MfgSetup", new { key = "order-types" })), A("Công đoạn", U("Crud", "MfgSetup", new { key = "operations" })), A("Quy trình sản xuất", U("Routings", "MfgSetup")), A("Sản phẩm & quy cách", U("Specs", "MfgSetup")), A("Lịch làm việc nhà máy", U("Calendar", "MfgSetup")) })),
+            new("Yêu cầu sản xuất & xác nhận sản lượng", "Bộ phận bán hàng / kế hoạch lập yêu cầu, quản lý duyệt rồi lập lệnh; sản lượng ghi nhận được xác nhận trước khi hoàn thành lệnh nếu bật cấu hình bắt buộc.", R(AppRoles.Production),
+                Chips(new[] { A("Yêu cầu sản xuất", U("Requests", "MfgWorkflow")), A("Xác nhận sản xuất", U("Confirmations", "MfgWorkflow")), A("Cấu hình sản xuất", U("Config", "MfgSetup")) })),
+            new("Lệnh kế hoạch, giá thành kế hoạch & phân bổ", "Sinh lệnh kế hoạch theo nhu cầu và tham số hoạch định, chốt rồi phát hành thành lệnh sản xuất hoặc đề nghị mua; xem giá thành kế hoạch; khai báo đối tượng và hệ số phân bổ chi phí.", R(AppRoles.Production, AppRoles.Accountant),
+                Chips(new[] { A("Lệnh kế hoạch", U("PlannedOrders", "MfgWorkflow")), A("Tham số hoạch định", U("Crud", "MfgSetup", new { key = "planning-params" })), A("Giá thành kế hoạch", U("PlannedCost", "MfgWorkflow")), A("Hệ số phân bổ", U("Crud", "MfgSetup", new { key = "coefficients" })) })),
+            new("Điều độ, năng lực & liên nhà máy", "Báo cáo sản xuất, cảnh báo, so sánh kế hoạch – thực tế, lịch năng lực, tải công suất, tổ nhân công / tổ hợp, cổng kiểm tra đơn hàng và chuyển lệnh giữa các nhà máy.", R(AppRoles.Production),
+                Chips(new[] { A("Báo cáo sản xuất", U("Production", "MfgWorkflow")), A("Cảnh báo", U("Alerts", "MfgWorkflow")), A("Tải công suất", U("CapacityLoad", "MfgWorkflow")), A("Cổng kiểm tra đơn hàng", U("OrderCheck", "MfgWorkflow")), A("Liên nhà máy", U("InterPlant", "MfgWorkflow")) })),
+            new("WIP cuối tháng", "Chốt dở dang các lệnh đang chạy cuối tháng và đối chiếu với số dư TK 154.", R(AppRoles.Accountant, AppRoles.Production),
+                Chips(new[] { A("WIP cuối tháng", U("Wip", "MfgWorkflow")) })),
         });
 
     // ------------------------------------------------------------------ 4. Chất lượng
@@ -168,6 +188,10 @@ public class ScenariosController : ErpControllerBase
                 Chips(await InvDocsAsync(InvDocType.Adjustment), new[] { A("Lập phiếu kiểm kê", U("Create", "Inventory", new { type = "Adjustment" })) })),
             new("Thẻ kho", "Xem nhập – xuất – tồn và giá vốn từng lần của mặt hàng.", R(AppRoles.Warehouse, AppRoles.Accountant),
                 Chips((await Db.Items.Where(i => i.Type != ItemType.Service && i.IsActive).OrderBy(i => i.Code).Take(3).ToListAsync()).Select(i => new ScChip(i.Code, i.Name, U("StockCard", "Inventory", new { itemId = i.Id }))))),
+            new("Yêu cầu kho, cất hàng & lấy hàng", "Người cần hàng lập yêu cầu nhập / xuất / điều chuyển / kiểm kê; thủ kho xử lý bằng tác vụ cất hàng và lấy hàng theo vị trí.", R(AppRoles.Warehouse),
+                Chips(new[] { A("Yêu cầu nhập kho", U("Index", "WarehouseRequests", new { type = "Receipt" })), A("Cất hàng", U("Putaway", "WarehouseTasks")), A("Lấy hàng", U("Pick", "WarehouseTasks")) })),
+            new("Tham số kho & giá trung bình tháng", "Cài đặt tham số phân hệ kho; chạy job giá trung bình tháng trước khi khóa sổ.", R(AppRoles.Warehouse, AppRoles.Accountant),
+                Chips(new[] { A("Tham số kho", U("Settings", "StockCenter")), A("Job giá trung bình tháng", U("AvgCostJob", "StockCenter")) })),
         });
 
     // ------------------------------------------------------------------ 6. Tài sản cố định

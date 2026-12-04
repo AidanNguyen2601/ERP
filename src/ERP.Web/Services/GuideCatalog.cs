@@ -106,6 +106,30 @@ public static class GuideCatalog
                 "Chọn nhà cung cấp và kỳ đánh giá; nhập điểm 0–10 cho từng tiêu chí.",
                 "Ghi nhận xét và bằng chứng (ví dụ số phiếu kiểm tra, số lần giao trễ).",
                 "Dùng điểm để chọn nhà cung cấp khi làm RFQ — chỉ hữu ích khi tiêu chí áp dụng nhất quán."
+            }),
+            T("pur-price", "Bảng giá mua và lịch sử giá", C, "Lưu giá đã thỏa thuận với từng nhà cung cấp và theo dõi biến động giá.", "pur-pricelist", new[]
+            {
+                "Mua hàng → Bảng giá mua → Thêm: chọn nhà cung cấp, mặt hàng, đơn giá, hiệu lực từ ngày – đến ngày, số lượng tối thiểu nếu có.",
+                "Khi lập đơn mua, hệ thống gợi ý giá còn hiệu lực; mọi lần thay đổi giá được ghi lại trong Lịch sử giá.",
+                "Mở Lịch sử giá để so sánh giá theo thời gian hoặc giữa các nhà cung cấp trước khi đàm phán."
+            }, "Đóng hiệu lực dòng giá cũ thay vì sửa đè để giữ được lịch sử."),
+            T("pur-receipts", "Nhập hàng về kho từ đơn mua", C, "Theo dõi các phiếu nhập kho phát sinh từ đơn mua và hàng còn chờ về.", "pur-receipts", new[]
+            {
+                "Mua hàng → Nhập hàng về kho: lọc theo nhà cung cấp, kho, kỳ; xem phiếu đã nhập và phần còn thiếu so với đơn mua.",
+                "Bật “Luồng nhập kho tự động (GR)” ở Cấu hình để hệ thống tự tạo phiếu nhập khi đơn mua đạt điều kiện đã chọn.",
+                "Đối chiếu số lượng nhập với hóa đơn mua ở bước đối chiếu 3 bên."
+            }),
+            T("pur-config", "Cấu hình quy trình mua và chênh lệch giá PR/PO", A, "Chọn các bước bắt buộc trong quy trình mua và ngưỡng cảnh báo khi giá đặt cao hơn giá đề nghị.", "pur-cfg-process", new[]
+            {
+                "Mua hàng → Cấu hình quy trình: bật/tắt các bước (duyệt, hỏi giá, kiểm tra đầu vào) theo chính sách công ty.",
+                "Cấu hình tham số chênh lệch giá PR/PO: đặt tỷ lệ cho phép; vượt ngưỡng thì đơn mua bị cảnh báo hoặc phải duyệt thêm.",
+                "Xem Báo cáo chênh lệch giá PR/PO để biết các đơn vượt ngưỡng."
+            }),
+            T("pur-reports", "Báo cáo mua hàng", C, "Nhóm báo cáo: yêu cầu mua, nhật ký mua hàng, thực hiện đơn, phải trả, sổ chi tiết, theo mặt hàng/nhà cung cấp, thống kê.", "pur-rpt-exec", new[]
+            {
+                "Mua hàng → nhóm Báo cáo: chọn báo cáo, đặt kỳ, nhà cung cấp, mặt hàng, kho rồi bấm Xem.",
+                "Bấm tiêu đề hoặc số chứng từ để mở chứng từ gốc; bấm Xuất Excel để lưu bảng đang xem.",
+                "Báo cáo chi tiết phải trả giúp đối chiếu công nợ nhà cung cấp trước khi thanh toán."
             })
         }),
 
@@ -164,6 +188,30 @@ public static class GuideCatalog
                 "Khai báo quy tắc hoa hồng và mục tiêu KPI.",
                 "Chọn kỳ và xem doanh số, hoa hồng của từng nhân viên.",
                 "Đối chiếu trước khi chuyển sang tính lương."
+            }),
+            T("sales-setup", "Thiết lập bán hàng: loại bán, tổ chức, nhóm bán", A, "Khai báo các danh mục nền cho bán hàng trước khi lập đơn.", "sales-types", new[]
+            {
+                "Bán hàng → Loại bán hàng: khai báo các loại (bán buôn, bán lẻ, dự án…) kèm kho, tài khoản mặc định nếu cần.",
+                "Cơ cấu tổ chức bán hàng: dựng cây công ty/khu vực/chi nhánh bán; Nhóm bán hàng: gom người bán thành nhóm (bấm Thành viên để chọn).",
+                "Chọn loại bán và nhóm khi lập đơn bán để báo cáo doanh số tách đúng chiều."
+            }),
+            T("sales-pricing", "Chính sách giá, công thức giá và chiết khấu", C, "Hệ thống tự tính giá bán theo điều kiện giá, công thức và chiết khấu đã khai báo.", "price-policies", new[]
+            {
+                "Khai báo Loại điều kiện giá (ví dụ PR00 giá chuẩn) và Nguồn dữ liệu giá; tạo Công thức trong Thư viện công thức, ví dụ BASE * (1 - DISC / 100).",
+                "Tạo Chính sách giá: chọn đối tượng áp dụng, thứ tự điều kiện và công thức; nhập Bảng giá chuẩn theo mặt hàng.",
+                "Khai báo Chiết khấu theo khách/nhóm/số lượng; mở màn hình Tra cứu giá để kiểm tra giá ra cho một khách và mặt hàng cụ thể."
+            }, "Công thức sai cú pháp bị từ chối khi lưu; dùng nút kiểm tra để thử với giá trị mẫu."),
+            T("sales-deliveries", "Lệnh giao hàng", C, "Theo dõi và xử lý các lệnh giao phát sinh từ đơn bán.", "sales-deliveries", new[]
+            {
+                "Bán hàng → Lệnh giao hàng: lọc theo trạng thái, khách, kỳ; mở lệnh để xem dòng hàng và phần còn phải giao.",
+                "Thủ kho xác nhận xuất giao; hệ thống trừ tồn và cập nhật số lượng đã giao trên đơn bán.",
+                "Dùng báo cáo Thực hiện đơn bán hàng để xem đơn nào còn thiếu giao."
+            }),
+            T("sales-reports", "Báo cáo bán hàng", C, "Công nợ phải thu theo mặt hàng, doanh số theo người bán và khách hàng, thực hiện đơn bán.", "sales-rpt-salesperson", new[]
+            {
+                "Bán hàng → nhóm Báo cáo: chọn báo cáo, đặt kỳ, khách hàng, mặt hàng, người bán.",
+                "Báo cáo doanh số theo người bán dùng để tính hoa hồng và đánh giá kết quả; báo cáo theo khách hàng cho biết khách lớn và khách giảm doanh số.",
+                "Xuất Excel để gửi cho bộ phận liên quan."
             })
         }),
 
@@ -222,6 +270,30 @@ public static class GuideCatalog
                 "Chọn kho và ngày chốt.",
                 "Xem tồn chia theo nhóm tuổi.",
                 "Dùng kết quả để đề xuất xử lý; báo cáo này không thay thế kiểm kê."
+            }),
+            T("wh-requests", "Yêu cầu kho: nhập, xuất, điều chuyển, kiểm kê", C, "Người cần hàng gửi yêu cầu; thủ kho xử lý và lập phiếu tương ứng.", "wh-req-in", new[]
+            {
+                "Kho → Yêu cầu nhập kho / xuất kho / điều chuyển / kiểm kê → Thêm: chọn kho, mặt hàng, số lượng, ngày cần.",
+                "Người có thẩm quyền duyệt hoặc từ chối; yêu cầu đã duyệt được thủ kho chuyển thành phiếu kho hoặc tác vụ cất/lấy hàng.",
+                "Trạng thái yêu cầu cập nhật theo tiến độ xử lý; có thể hủy khi chưa xử lý."
+            }),
+            T("wh-putaway-pick", "Cất hàng và lấy hàng theo vị trí", C, "Hướng dẫn thủ kho đặt hàng vào đúng vị trí và lấy hàng theo thứ tự hợp lý.", "wh-putaway", new[]
+            {
+                "Kho → Cất hàng: chọn phiếu nhập cần cất, gán vị trí lưu kho và số lượng từng vị trí rồi xác nhận.",
+                "Kho → Lấy hàng: chọn phiếu xuất, hệ thống gợi ý vị trí cần lấy; xác nhận số lượng đã lấy.",
+                "Xem Quản lý lịch sử vị trí hàng hóa để biết hàng đã chuyển đến đâu và khi nào."
+            }, "Đặt vị trí ở Kho → Vị trí lưu kho trước khi dùng cất hàng."),
+            T("wh-reports", "Báo cáo nhập xuất tồn và bàn giao ca", C, "Báo cáo nhập – xuất – tồn theo kho, mặt hàng và biên bản bàn giao ca.", "stock-levels", new[]
+            {
+                "Kho → Báo cáo nhập xuất tồn: chọn kỳ, kho, nhóm hàng; xem tồn đầu, nhập, xuất, tồn cuối cả số lượng lẫn giá trị.",
+                "Cuối ca, thủ kho lập bàn giao ca ghi số liệu tồn và ghi chú cho người nhận ca.",
+                "Xuất Excel để đối chiếu với sổ kế toán."
+            }),
+            T("wh-settings", "Tham số kho và job giá trung bình tháng", A, "Thiết lập hành vi phân hệ kho và tính giá vốn trung bình theo tháng.", "wh-settings", new[]
+            {
+                "Kho → Cài đặt tham số phân hệ kho: bật/tắt các tùy chọn (kiểm soát tồn âm, theo lô, theo vị trí…).",
+                "Cuối tháng, chạy Job giá trung bình tháng để tính lại giá vốn bình quân cho kỳ rồi kiểm tra báo cáo giá trị tồn.",
+                "Chỉ chạy lại job khi chưa khóa sổ kỳ đó."
             })
         }),
 
@@ -275,6 +347,45 @@ public static class GuideCatalog
                 "Chọn kỳ và thành phẩm/lệnh cần xem.",
                 "Đối chiếu nguyên vật liệu, nhân công và chi phí chung.",
                 "Khi có dữ liệu MES, giá thành dùng chi phí thực tế từ giờ chạy máy và nhân công."
+            }),
+            T("mfg-catalog", "Danh mục sản xuất: loại lệnh, công đoạn, quy trình, quy cách", C, "Khai báo dữ liệu nền để lập lệnh và định mức nhanh, nhất quán.", "mfg-operations", new[]
+            {
+                "Sản xuất → Loại lệnh sản xuất, Loại trạm sản xuất, Công đoạn: khai báo mã, tên và thời gian chuẩn (chuẩn bị, chạy mỗi sản phẩm, số công nhân).",
+                "Quy trình sản xuất: dựng chuỗi công đoạn mẫu; mở một quy trình rồi “Áp vào BOM” để tạo công đoạn cho BOM chưa có.",
+                "Sản phẩm & quy cách: chọn sản phẩm, nhập các thông số kỹ thuật (kích thước, vật liệu, dung sai…).",
+                "Lịch làm việc nhà máy: đặt ngày làm trong tuần, số giờ mỗi ngày và các ngày ngoại lệ (nghỉ lễ, làm bù); lịch này được dùng để tính năng lực."
+            }),
+            T("mfg-request", "Yêu cầu sản xuất và xác nhận sản lượng", Q, "Từ nhu cầu đến lệnh sản xuất có kiểm soát, và xác nhận sản lượng trước khi hoàn thành.", "mfg-requests", new[]
+            {
+                "Sản xuất → Yêu cầu sản xuất → Thêm: chọn thành phẩm có BOM đang áp dụng, số lượng, ngày cần, mức ưu tiên và (nếu có) đơn bán liên quan.",
+                "Quản lý duyệt hoặc từ chối; yêu cầu đã duyệt bấm “Lập lệnh” để tạo lệnh sản xuất nháp theo BOM.",
+                "Sản xuất → Xác nhận sản xuất: chọn các dòng sản lượng đã ghi nhận và xác nhận.",
+                "Bật “Bắt buộc xác nhận sản lượng” ở Cấu hình sản xuất để chặn hoàn thành lệnh khi còn sản lượng chưa xác nhận."
+            }),
+            T("mfg-planned", "Lệnh kế hoạch và tham số hoạch định", C, "Hệ thống đề xuất lệnh sản xuất hoặc mua dựa trên nhu cầu, tồn và tham số.", "mfg-planned", new[]
+            {
+                "Khai báo Tham số hoạch định theo mặt hàng: thời gian chờ, tồn an toàn, quy tắc cỡ lô, bội số, phần trăm phế.",
+                "Sản xuất → Lệnh kế hoạch → “Sinh lệnh kế hoạch” để hệ thống đề xuất; xem lại, chốt (Firm) những dòng đồng ý.",
+                "Phát hành: hàng tự làm thành lệnh sản xuất nháp, hàng mua thành đề nghị mua nháp; dòng không cần thì hủy."
+            }, "Sinh lại lệnh kế hoạch sẽ giữ nguyên các dòng đã chốt."),
+            T("mfg-allocation", "Giá thành kế hoạch và hệ số phân bổ chi phí", A, "Xem giá thành định mức và khai báo cách chia chi phí chung cho đối tượng nhận.", "mfg-plancost", new[]
+            {
+                "Sản xuất → Giá thành kế hoạch: xem giá thành theo định mức của từng thành phẩm (NVL, nhân công, sản xuất chung).",
+                "Khai báo Đối tượng nhận phân bổ chi phí (sản phẩm, nhóm, xưởng) và Hệ số phân bổ theo tháng.",
+                "Định khoản GL dùng chung được khai báo ở Kế toán → Quy tắc định khoản."
+            }),
+            T("mfg-capacity", "Năng lực, điều độ và liên nhà máy", C, "Biết xưởng đang quá tải hay còn chỗ, và chuyển lệnh sang nhà máy khác khi cần.", "mfg-capload", new[]
+            {
+                "Lịch năng lực và Tải công suất: xem giờ khả dụng so với giờ cần theo trạm và theo ngày để phát hiện quá tải.",
+                "Tổ nhân công (bấm Thành viên để chọn người) và Tổ hợp sản xuất (máy – khuôn – tổ) làm căn cứ lập định mức khuôn–máy.",
+                "Cổng kiểm tra đơn hàng: xem lệnh/đơn thiếu vật tư hoặc trễ hạn trước khi phát hành.",
+                "Liên nhà máy: chọn lệnh và chi nhánh nhận, ghi lý do; lịch sử chuyển được lưu lại."
+            }),
+            T("mfg-reports", "Báo cáo, cảnh báo sản xuất và WIP cuối tháng", C, "Theo dõi kết quả, so sánh với kế hoạch và chốt dở dang cuối tháng.", "mfg-rpt", new[]
+            {
+                "Báo cáo sản xuất (MP), So sánh kế hoạch – thực tế và Cảnh báo: lọc theo kỳ, loại lệnh, mặt hàng; xuất Excel.",
+                "WIP cuối tháng: chọn tháng đã kết thúc, bấm chạy để chốt dở dang các lệnh đang thực hiện; so sánh với số dư TK 154.",
+                "Chạy lại cùng tháng sẽ thay thế kết quả cũ, không nhân đôi."
             })
         }),
 

@@ -29,6 +29,7 @@ Các trang yêu cầu đăng nhập. Nếu thiếu menu hoặc nhận thông bá
 3. Khi hàng đến, thủ kho ghi nhận phiếu nhận/nhập theo số lượng thực nhận. Nếu giao nhiều đợt, ghi từng đợt theo chức năng đơn mua.
 4. Kế toán đối chiếu đơn mua, phiếu nhận và hóa đơn tại **Đối chiếu 3 bên**/hóa đơn mua vào; chỉ ghi nhận phần khớp hoặc xử lý chênh lệch theo quy trình.
 5. Lập phiếu chi hoặc giao dịch ngân hàng để thanh toán; kiểm tra nhà cung cấp, tài khoản tiền, số tiền và hóa đơn được cấn trừ.
+6. Quản lý giá và báo cáo: lưu giá thỏa thuận tại **Bảng giá mua** (có **Lịch sử giá**); theo dõi **Nhập hàng về kho**; cấu hình quy trình, luồng nhập kho tự động và ngưỡng chênh lệch giá PR/PO ở nhóm **Cấu hình**; xem các **Báo cáo mua hàng** và xuất Excel.
 
 ### Bán hàng, giao hàng và thu tiền
 
@@ -37,6 +38,7 @@ Các trang yêu cầu đăng nhập. Nếu thiếu menu hoặc nhận thông bá
 3. Thủ kho/nhân viên giao nhận lập giao hàng, xác nhận số lượng thực xuất và kho. Việc xuất có thể làm thay đổi tồn và giá vốn.
 4. Kế toán lập hóa đơn bán ra từ đơn/giao hàng khi đủ căn cứ, rà soát thông tin khách hàng, mã số thuế, thuế suất và ngày hóa đơn.
 5. Khi nhận tiền, lập phiếu thu hoặc ghi nhận giao dịch ngân hàng, chọn khách hàng và phân bổ/cấn trừ đúng hóa đơn.
+6. Thiết lập giá và theo dõi: khai báo loại bán hàng, cơ cấu/nhóm bán hàng, loại điều kiện giá, công thức, chính sách giá, bảng giá chuẩn và chiết khấu; xử lý **Lệnh giao hàng**; xem báo cáo công nợ theo mặt hàng, doanh số theo người bán/khách hàng, thực hiện đơn bán.
 
 ### Kho: nhập, xuất, chuyển và kiểm kê
 
@@ -44,6 +46,7 @@ Các trang yêu cầu đăng nhập. Nếu thiếu menu hoặc nhận thông bá
 - Chuyển kho cần chọn kho đi/kho đến và xác nhận số lượng. Kiểm tra trạng thái nhận tại kho đích nếu quy trình có bước nhận.
 - Kiểm kê: mở **Kiểm kê kho**, chọn kho/phạm vi, nhập số đếm thực tế, rà soát chênh lệch rồi trình duyệt/ghi nhận điều chỉnh theo quyền.
 - Tra cứu **Tồn kho**, **Thẻ kho**, **Lô/serial & hạn dùng**, cảnh báo tồn và tuổi hàng để kiểm tra trước khi xuất hoặc đặt hàng.
+- **Yêu cầu kho** (nhập/xuất/điều chuyển/kiểm kê) → thủ kho xử lý bằng **Cất hàng**/**Lấy hàng** theo vị trí; xem **Lịch sử vị trí**, báo cáo nhập xuất tồn, bàn giao ca. Cuối tháng chạy **Job giá trung bình tháng** trước khi khóa sổ.
 
 ### Sản xuất và MES
 
@@ -52,6 +55,9 @@ Các trang yêu cầu đăng nhập. Nếu thiếu menu hoặc nhận thông bá
 3. Lập lệnh sản xuất, phát hành lệnh khi sẵn sàng. Ghi nhận xuất NVL, công đoạn/tiến độ và sản lượng thực tế tại phân hệ sản xuất hoặc màn hình xưởng MES.
 4. Ghi nhận hoàn thành/nhập thành phẩm và kiểm tra phế liệu, sai lệch định mức, truy xuất lô. Các bước ghi nhận thực tế có thể ảnh hưởng kho và giá thành.
 5. QC sử dụng kế hoạch/phiếu kiểm tra, ghi kết quả; hàng không đạt xử lý bằng hồ sơ NCR. SOP, hồ sơ lô điện tử, Andon và OEE nằm trong nhóm MES/chất lượng nếu tài khoản có quyền.
+6. Danh mục và kế hoạch: khai báo loại lệnh, loại trạm, công đoạn, quy trình, quy cách và lịch làm việc nhà máy; lập **Yêu cầu sản xuất** (duyệt rồi lập lệnh), sinh **Lệnh kế hoạch** theo tham số hoạch định rồi phát hành thành lệnh sản xuất hoặc đề nghị mua.
+7. **Xác nhận sản xuất** sản lượng (có thể bắt buộc trước khi hoàn thành lệnh); theo dõi tải công suất, cảnh báo, so sánh kế hoạch – thực tế; chuyển lệnh giữa nhà máy khi cần.
+8. Cuối tháng chạy **WIP cuối tháng** và đối chiếu TK 154.
 
 ### Kế toán, công nợ và kỳ kế toán
 
