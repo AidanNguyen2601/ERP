@@ -378,7 +378,7 @@ public static class GuideCatalog
             {
                 "Sản xuất → Giá thành kế hoạch: xem giá thành theo định mức của từng thành phẩm (NVL, nhân công, sản xuất chung).",
                 "Khai báo Đối tượng nhận phân bổ chi phí (sản phẩm, nhóm, xưởng) và Hệ số phân bổ theo tháng.",
-                "Định khoản GL dùng chung được khai báo ở Kế toán → Quy tắc định khoản."
+                "Khi chạy phân bổ chi phí sản xuất chung ở Giá thành, chọn tiêu thức “Số lượng × hệ số phân bổ” để dùng các hệ số này. Định khoản GL dùng chung được khai báo ở Kế toán → Quy tắc định khoản."
             }),
             T("mfg-capacity", "Năng lực, điều độ và liên nhà máy", C, "Biết xưởng đang quá tải hay còn chỗ, và chuyển lệnh sang nhà máy khác khi cần.", "mfg-capload", new[]
             {

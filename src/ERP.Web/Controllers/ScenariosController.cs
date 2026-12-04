@@ -106,6 +106,8 @@ public class ScenariosController : ErpControllerBase
                 Chips(new[] { A("Nhập hàng về kho", U("GoodsReceipts", "PurchaseCenter")), A("Cấu hình quy trình", U("Process", "PurchaseCenter")), A("Luồng nhập kho tự động", U("AutoReceive", "PurchaseCenter")), A("Chênh lệch giá PR/PO", U("PriceVariance", "PurchaseCenter")) })),
             new("Báo cáo mua hàng", "Báo cáo yêu cầu mua, thực hiện đơn mua, phải trả, sổ chi tiết, mua theo mặt hàng / nhà cung cấp và chênh lệch giá PR/PO; xuất Excel.", R(AppRoles.Purchasing, AppRoles.Accountant),
                 Chips(new[] { A("Báo cáo yêu cầu mua hàng", U("Requisitions", "PurchaseCenter")), A("Chênh lệch giá PR/PO", U("Variance", "PurchaseCenter")) })),
+            new("Giá khung và hạn mức theo hợp đồng", "Khai báo giá khung và hạn mức số lượng trong hợp đồng; đơn gắn hợp đồng tự lấy giá khung và bị chặn khi sai giá hoặc vượt hạn mức.", R(AppRoles.Purchasing),
+                Chips(new[] { A("Danh sách hợp đồng", U("Index", "Contracts")) })),
         });
 
     // ------------------------------------------------------------------ 2. Bán hàng
@@ -127,6 +129,8 @@ public class ScenariosController : ErpControllerBase
                 Chips(new[] { A("Loại bán hàng", U("Crud", "SalesSetup", new { key = "types" })), A("Nhóm bán hàng", U("Crud", "SalesSetup", new { key = "groups" })), A("Công thức giá", U("Crud", "SalesSetup", new { key = "formulas" })), A("Chính sách giá", U("Crud", "SalesSetup", new { key = "policies" })), A("Bảng giá chuẩn", U("StandardPrices", "SalesSetup")), A("Chiết khấu", U("Discounts", "SalesSetup")) })),
             new("Lệnh giao hàng & báo cáo bán hàng", "Theo dõi lệnh giao hàng từ đơn bán; báo cáo công nợ phải thu theo mặt hàng, doanh số theo người bán / khách hàng và thực hiện đơn bán.", R(AppRoles.Sales, AppRoles.Accountant),
                 Chips(new[] { A("Lệnh giao hàng", U("Deliveries", "SalesCenter")), A("Doanh số theo người bán", U("BySalesperson", "SalesCenter")), A("Doanh số theo khách hàng", U("ByCustomer", "SalesCenter")), A("Thực hiện đơn bán", U("Execution", "SalesCenter")) })),
+            new("Giá khung và hạn mức theo hợp đồng", "Khai báo giá khung và hạn mức số lượng trong hợp đồng; đơn gắn hợp đồng tự lấy giá khung và bị chặn khi sai giá hoặc vượt hạn mức.", R(AppRoles.Sales),
+                Chips(new[] { A("Danh sách hợp đồng", U("Index", "Contracts")) })),
         });
 
     // ------------------------------------------------------------------ 3. Sản xuất
@@ -154,6 +158,8 @@ public class ScenariosController : ErpControllerBase
                 Chips(new[] { A("Báo cáo sản xuất", U("Production", "MfgWorkflow")), A("Cảnh báo", U("Alerts", "MfgWorkflow")), A("Tải công suất", U("CapacityLoad", "MfgWorkflow")), A("Cổng kiểm tra đơn hàng", U("OrderCheck", "MfgWorkflow")), A("Liên nhà máy", U("InterPlant", "MfgWorkflow")) })),
             new("WIP cuối tháng", "Chốt dở dang các lệnh đang chạy cuối tháng và đối chiếu với số dư TK 154.", R(AppRoles.Accountant, AppRoles.Production),
                 Chips(new[] { A("WIP cuối tháng", U("Wip", "MfgWorkflow")) })),
+            new("Dự báo nhu cầu và kế hoạch tổng thể", "Dự báo số lượng bán từ lịch sử theo từng mặt hàng (tự chọn phương pháp), đổ vào kế hoạch tổng thể (MPS) đã trừ đơn đang mở, rồi đề xuất số lượng sản xuất.", R(AppRoles.Production),
+                Chips(new[] { A("Dự báo nhu cầu", U("Index", "Forecast")), A("Kế hoạch tổng thể (MPS)", U("Index", "Mps")) })),
         });
 
     // ------------------------------------------------------------------ 4. Chất lượng
@@ -223,6 +229,10 @@ public class ScenariosController : ErpControllerBase
                 Chips(new[] { A("Bảng cân đối phát sinh", U("TrialBalance", "Reports")), A("Kết quả kinh doanh", U("IncomeStatement", "Reports")), A("Cân đối kế toán", U("BalanceSheet", "Reports")), A("Sổ cái", U("Ledger", "Reports")) })),
             new("Kết chuyển & khóa sổ", "Kết chuyển 5xx–8xx sang 911 rồi 4212 và khóa kỳ; kỳ đã khóa chặn mọi chứng từ trong kỳ, chỉ Ban Giám đốc mở khóa.", R(AppRoles.Accountant, AppRoles.Director),
                 Chips(new[] { A("Khóa sổ & kết chuyển", U("Periods", "Reports")) })),
+            new("Danh sách chốt kỳ cuối tháng", "Trước khi khóa kỳ, mở danh sách chốt kỳ: chứng từ nháp, job giá trung bình kho, phân bổ chi phí chung, chốt và kết chuyển WIP, khấu hao, đối chiếu công nợ. Bật chế độ chặn để không khóa kỳ khi còn việc bắt buộc.", R(AppRoles.Accountant),
+                Chips(new[] { A("Danh sách chốt kỳ", U("Index", "MonthEnd")), A("Khóa sổ & kết chuyển", U("Periods", "Reports")), A("WIP cuối tháng", U("Wip", "MfgWorkflow")) })),
+            new("Vị thế ngoại tệ", "Xem tiền, phải thu, phải trả bằng ngoại tệ theo từng loại tiền và vị thế ròng; sau đó đánh giá lại tỷ giá cuối kỳ để ghi nhận chênh lệch.", R(AppRoles.Accountant),
+                Chips(new[] { A("Báo cáo vị thế ngoại tệ", U("Index", "FxPosition")), A("Đánh giá tỷ giá cuối kỳ", U("Index", "FxRevaluation")) })),
         });
 
     // ------------------------------------------------------------------ 8. Dòng tiền
@@ -238,6 +248,8 @@ public class ScenariosController : ErpControllerBase
                 Chips(new[] { A("Công nợ phải thu", U("Index", "Debts", new { kind = "ar" })), A("Công nợ phải trả", U("Index", "Debts", new { kind = "ap" })), A("Tuổi nợ phải thu", U("Aging", "Debts", new { kind = "ar" })) })),
             new("Báo cáo & dự báo dòng tiền", "Thu chi theo tháng và dự báo 8 tuần từ hóa đơn đến hạn.", R(AppRoles.Accountant, AppRoles.Director),
                 Chips(new[] { A("Báo cáo dòng tiền", U("Flow", "Cash")) })),
+            new("Quy tắc tự hạch toán sao kê ngân hàng", "Khai báo từ khóa (phí ngân hàng, lãi tiền gửi…) và tài khoản đối ứng; khi nhập sao kê hoặc Tự khớp, dòng chưa có phiếu mà trùng từ khóa được tự lập phiếu thu / chi.", R(AppRoles.Accountant),
+                Chips(new[] { A("Quy tắc tự hạch toán", U("Crud", "MidSetup", new { key = "bank-rules" })), A("Sao kê ngân hàng", U("Index", "Bank")) })),
         });
 
     // ------------------------------------------------------------------ 10. CRM
@@ -312,7 +324,9 @@ public class ScenariosController : ErpControllerBase
             new("Đối chiếu dữ liệu hóa đơn với cổng thuế", "Chọn khoảng ngày và chiều hóa đơn, nhập dữ liệu đối chiếu từ cổng thuế theo hướng dẫn trên màn hình. Xử lý các dòng thiếu hoặc khác thông tin trước khi lập tờ khai.", R(AppRoles.Accountant),
                 Chips(new[] { A("Đối chiếu hóa đơn", U("Match", "Tax")) })),
             new("Lập tờ khai VAT/CIT theo kỳ", "Chọn năm và kỳ kê khai, rà số liệu hệ thống và các chỉ tiêu cần nhập bổ sung. Xem lại số thuế phải nộp/khấu trừ trước khi ghi sổ; xuất XML VAT nếu cần nộp trên cổng thuế.", R(AppRoles.Accountant, AppRoles.Director),
-                Chips(new[] { A("Tờ khai VAT", U("Vat", "Tax")), A("XML VAT", U("VatXml", "Tax")), A("Tạm tính CIT", U("Cit", "Tax")) }))
+                Chips(new[] { A("Tờ khai VAT", U("Vat", "Tax")), A("XML VAT", U("VatXml", "Tax")), A("Tạm tính CIT", U("Cit", "Tax")) })),
+            new("Gửi lại hóa đơn điện tử chưa thành công", "Hóa đơn bán đã ghi sổ nhưng chưa phát hành điện tử (chưa gửi hoặc lỗi) được gom ở một màn hình; kiểm tra cấu hình nhà cung cấp rồi chọn và gửi lại hàng loạt trước khi kê khai.", R(AppRoles.Accountant),
+                Chips(new[] { A("Hóa đơn điện tử chưa gửi / lỗi", U("Outbox", "InvoiceCenter")), A("Cấu hình tích hợp (đầu ra)", U("Providers", "InvoiceCenter", new { direction = "out" })) })),
         });
 
     // ------------------------------------------------------------------ 15. Báo cáo
@@ -357,7 +371,13 @@ public class ScenariosController : ErpControllerBase
             new("Nạp danh mục ban đầu", "Chuẩn hóa mã hàng, khách hàng, nhà cung cấp, đơn vị tính, phòng ban và số dư/định mức trước khi nhập file. Tải mẫu Excel, kiểm tra dữ liệu hợp lệ rồi nhập; xử lý các dòng lỗi và đối chiếu tổng sau nhập.", R(AppRoles.Admin, AppRoles.Accountant),
                 Chips(new[] { A("Nhập dữ liệu Excel", U("Index", "Import")), A("Hàng hóa", U("Index", "Items")), A("Khách hàng", U("Index", "Partners", new { type = "customer" })), A("Nhà cung cấp", U("Index", "Partners", new { type = "vendor" })) })),
             new("Sao lưu và kiểm tra nhật ký", "Chạy sao lưu theo lịch triển khai, kiểm tra thời điểm và trạng thái bản sao lưu. Theo dõi nhật ký thao tác khi cần truy vết ai thay đổi dữ liệu hoặc cấu hình.", R(AppRoles.Admin, AppRoles.Director),
-                Chips(new[] { A("Sao lưu dữ liệu", U("Index", "Backup")), A("Nhật ký thao tác", U("Index", "Audit")) }))
+                Chips(new[] { A("Sao lưu dữ liệu", U("Index", "Backup")), A("Nhật ký thao tác", U("Index", "Audit")) })),
+            new("Chính sách bảo mật và xác thực hai lớp", "Đặt độ mạnh mật khẩu, số lần nhập sai và thời gian khóa tạm, phân tách nhiệm vụ; mở khóa tài khoản, đặt lại 2FA; xem nhật ký truy cập dữ liệu nhạy cảm. Mỗi người tự bật xác thực hai lớp ở menu tài khoản.", R(AppRoles.Admin),
+                Chips(new[] { A("Chính sách bảo mật", U("Index", "Security")), A("Xác thực hai lớp", U("TwoFactor", "Account")) })),
+            new("Ủy quyền duyệt và leo thang", "Người vắng mặt ủy quyền duyệt cho người khác; đặt số giờ nhắc và vai trò leo thang cho yêu cầu chờ quá lâu.", R(AppRoles.Admin, AppRoles.Director),
+                Chips(new[] { A("Ủy quyền & hạn duyệt", U("Index", "ApprovalExtras")), A("Quy tắc duyệt", U("Rules", "Approvals")) })),
+            new("Diễn tập phục hồi sao lưu", "Bấm Diễn tập phục hồi ở bản sao lưu: hệ thống khôi phục vào cơ sở dữ liệu tạm, kiểm tra toàn vẹn rồi xóa; làm ít nhất mỗi tháng.", R(AppRoles.Admin),
+                Chips(new[] { A("Sao lưu dữ liệu", U("Index", "Backup")) })),
         });
 
     // ------------------------------------------------------------------ 9. Tùy biến

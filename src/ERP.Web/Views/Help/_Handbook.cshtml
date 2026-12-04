@@ -211,13 +211,14 @@
     <h3 class="h6 mt-3" id="danh-muc-san-xuat">5.4. Danh mục sản xuất, yêu cầu sản xuất và xác nhận sản lượng</h3>
     <ol>
         <li>Khai báo <strong>Loại lệnh, Loại trạm, Công đoạn</strong>; dựng <strong>Quy trình sản xuất</strong> mẫu rồi áp vào BOM chưa có công đoạn; nhập <strong>Sản phẩm &amp; quy cách</strong> và <strong>Lịch làm việc nhà máy</strong> (ngày làm, số giờ, ngày nghỉ lễ).</li>
+        <li>Khi lập lệnh sản xuất trực tiếp, chọn <strong>Loại lệnh</strong> ở form để áp mặc định (tự trừ NVL, mức ưu tiên); trạm sản xuất cũng chọn được <strong>Loại trạm</strong>.</li>
         <li><strong>Yêu cầu sản xuất:</strong> chọn thành phẩm có BOM, số lượng, ngày cần, ưu tiên; quản lý duyệt, sau đó bấm Lập lệnh để tạo lệnh sản xuất nháp.</li>
         <li><strong>Xác nhận sản xuất:</strong> xác nhận các dòng sản lượng đã ghi. Bật <strong>Bắt buộc xác nhận</strong> ở Cấu hình sản xuất thì lệnh chỉ hoàn thành được khi hết sản lượng chưa xác nhận.</li>
     </ol>
     <h3 class="h6 mt-3" id="ke-hoach-nang-luc">5.5. Lệnh kế hoạch, giá thành kế hoạch, năng lực, liên nhà máy và WIP</h3>
     <ul>
         <li><strong>Tham số hoạch định &amp; Lệnh kế hoạch:</strong> đặt thời gian chờ, tồn an toàn, quy tắc cỡ lô, phế; sinh lệnh kế hoạch, chốt rồi phát hành thành lệnh sản xuất (hàng tự làm) hoặc đề nghị mua (hàng mua).</li>
-        <li><strong>Giá thành kế hoạch, đối tượng và hệ số phân bổ:</strong> xem giá thành định mức; khai báo đối tượng nhận chi phí và hệ số theo tháng.</li>
+        <li><strong>Giá thành kế hoạch, đối tượng và hệ số phân bổ:</strong> xem giá thành định mức; khai báo đối tượng nhận chi phí và hệ số theo tháng, rồi chọn tiêu thức “Số lượng × hệ số phân bổ” khi chạy phân bổ chi phí sản xuất chung ở Giá thành.</li>
         <li><strong>Năng lực và điều độ:</strong> Lịch năng lực, Tải công suất, Tổ nhân công, Tổ hợp sản xuất, Cổng kiểm tra đơn hàng, Báo cáo sản xuất, Cảnh báo và So sánh kế hoạch – thực tế.</li>
         <li><strong>Liên nhà máy:</strong> chuyển lệnh sang chi nhánh khác, có ghi lý do và lịch sử.</li>
         <li><strong>WIP cuối tháng:</strong> chốt dở dang các lệnh đang chạy của tháng đã kết thúc và đối chiếu số dư TK 154; chạy lại cùng tháng sẽ thay kết quả cũ.</li>
