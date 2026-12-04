@@ -104,7 +104,7 @@ public class PackagingTests
         var name = "Thùng thử " + Guid.NewGuid().ToString("N")[..5];
         var save = await _f.PostAsync(sales, "/PackQuotes/Edit", "/PackQuotes/Save", ("Id", "0"), ("Status", "1"), ("CustomerId", cust.Id.ToString()), ("Date", DateTime.Today.ToString("yyyy-MM-dd")), ("ValidUntil", DateTime.Today.AddDays(10).ToString("yyyy-MM-dd")),
             ("ProductName", name), ("LengthMm", "400"), ("WidthMm", "300"), ("HeightMm", "250"), ("FluteId", flute.Id.ToString()), ("LinerPaperId", liner.Id.ToString()), ("MediumPaperId", medium.Id.ToString()),
-            ("Colors", "2"), ("DieCut", "false"), ("Glued", "true"), ("Quantity", "1000"), ("UseStageWaste", "true"), ("WastePct", "5"), ("MarginPct", "20"), ("ToolingCost", "0"));
+            ("Colors", "2"), ("DieCut", "false"), ("Glued", "true"), ("Quantity", "1000"), ("UseStageWaste", "true"), ("WastePct", "5"), ("MarginPct", "20"), ("ToolingCost", "2000000"));
         Assert.True(save.StatusCode is HttpStatusCode.Redirect or HttpStatusCode.OK, ErpFixture.ErrorText(await save.Content.ReadAsStringAsync()));
         var q = await _f.WithDbAsync(db => db.PackQuotes.FirstOrDefaultAsync(x => x.ProductName == name));
         Assert.NotNull(q); Assert.StartsWith("BGB", q!.Number); Assert.True(q.UnitPrice > q.UnitCost && q.UnitCost > 0); Assert.True(q.AreaM2 > 0);
@@ -120,6 +120,7 @@ public class PackagingTests
             Assert.Equal(2, bom.Lines.Count); Assert.All(bom.Lines, l => Assert.InRange(l.ScrapPct, 13.0m, 13.2m)); Assert.Contains(bom.Lines, l => l.ItemId == mat.Item1 && l.Quantity > 0);
             var so = await db.SalesOrders.Include(s => s.Lines).FirstAsync(s => s.Id == done.SalesOrderId);
             Assert.Equal(PackQuoteStatus.Converted, done.Status); Assert.Equal(1000m, so.Lines.Single().Quantity); Assert.Equal(done.UnitPrice, so.Lines.Single().UnitPrice);
+            var tool = await db.PackTools.FirstAsync(t => t.QuoteId == done.Id); Assert.Equal(done.ToolId, tool.Id); Assert.Equal(2_000_000m, tool.Cost); Assert.Equal(done.ItemId, tool.ItemId); Assert.Equal(PackToolStatus.Planned, tool.Status); Assert.Equal(cust.Id, tool.CustomerId);
             return 0;
         });
         // đã chuyển đơn thì chuyển lần hai bị từ chối (không tạo thêm đơn)

@@ -84,6 +84,7 @@ public class PackQuotesController : ErpControllerBase
         ViewBag.Customers = await Db.Partners.Where(p => p.IsCustomer).OrderBy(p => p.Name).Select(p => new { p.Id, p.Code, p.Name }).ToListAsync();
         ViewBag.Flutes = await Db.PackFlutes.Where(f => f.IsActive).OrderBy(f => f.Code).ToListAsync();
         ViewBag.Papers = await Db.PackPapers.Where(p => p.IsActive).OrderBy(p => p.Code).ToListAsync();
+        ViewBag.Tools = await Db.PackTools.Where(t => t.Status != PackToolStatus.Retired).OrderBy(t => t.Code).ToListAsync();
         ViewBag.CanEdit = CanEdit;
     }
 
@@ -120,7 +121,7 @@ public class PackQuotesController : ErpControllerBase
             if (!ModelState.IsValid) throw new BusinessException(string.Join("; ", ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage).Where(e => !string.IsNullOrEmpty(e))));
             q.Date = m.Date; q.ValidUntil = m.ValidUntil; q.CustomerId = m.CustomerId; q.ProductName = m.ProductName.Trim(); q.LengthMm = m.LengthMm; q.WidthMm = m.WidthMm; q.HeightMm = m.HeightMm;
             q.FluteId = m.FluteId; q.LinerPaperId = m.LinerPaperId; q.MediumPaperId = m.MediumPaperId; q.Colors = m.Colors; q.DieCut = m.DieCut; q.Glued = m.Glued;
-            q.Quantity = m.Quantity; q.UseStageWaste = m.UseStageWaste; q.WastePct = m.WastePct; q.MarginPct = m.MarginPct; q.ToolingCost = m.ToolingCost; q.Note = m.Note;
+            q.Quantity = m.Quantity; q.UseStageWaste = m.UseStageWaste; q.WastePct = m.WastePct; q.MarginPct = m.MarginPct; q.ToolingCost = m.ToolingCost; q.ToolId = m.ToolId; q.Note = m.Note;
             await _svc.ComputeAsync(q);
             if (q.Id == 0) Db.PackQuotes.Add(q);
             await Db.SaveChangesAsync();

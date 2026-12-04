@@ -313,6 +313,14 @@ public static class GuideCatalog
                 "Biến động giá giấy: mỗi lần sửa đơn giá giấy được ghi lại; màn Biến động giá giấy tính lại các báo giá chưa chuyển đơn theo giá hiện hành, cho thấy lợi nhuận còn lại nếu giữ giá chào cũ và cho phép tính lại từng báo giá hoặc hàng loạt theo ngưỡng lệch.",
                 "Khách chấp nhận: bấm Tạo đơn bán để sinh thành phẩm, định mức (kg giấy trên một thùng, gắn mặt hàng kho cho từng loại giấy) và đơn bán nháp. Báo giá đã chuyển bị khóa."
             }),
+            T("pack-tools", "Khuôn bế và bản in", Q, "Theo dõi khuôn của từng khách: tuổi thọ, số tấm đã chạy, cảnh báo, tiền khuôn chưa thu.", "pack-tools", new[]
+            {
+                "Báo giá có chi phí khuôn khi Tạo đơn bán sẽ tự sinh khuôn ở trạng thái Chờ làm, gắn khách hàng và sản phẩm; hoặc tạo tay bằng Khuôn mới.",
+                "Khi khuôn làm xong, chuyển sang Đang dùng, nhập tuổi thọ (số tấm) và vị trí lưu.",
+                "Hoàn thành lệnh sản xuất của sản phẩm sẽ tự cộng số tấm đã chạy vào khuôn đang dùng; có thể ghi tay ở chi tiết khuôn.",
+                "Màn danh sách cảnh báo khuôn dùng quá 80% tuổi thọ, khuôn nằm không hơn 180 ngày và tiền khuôn khách chưa trả.",
+                "Báo giá lần sau chọn khuôn có sẵn thì tiền khuôn không cộng vào giá thùng."
+            }),
             T("mo", "Lệnh sản xuất", Q, "Lập, phát hành, cấp vật tư, ghi sản lượng, hoàn thành.", "mo", new[]
             {
                 "Lập lệnh: chọn BOM/thành phẩm, số lượng, kho vật tư và kho thành phẩm, ngày dự kiến; MTS (nhập kho) hoặc MTO (theo đơn bán).",

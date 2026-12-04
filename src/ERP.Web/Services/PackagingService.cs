@@ -75,7 +75,7 @@ public class PackagingService
         var material = (linerKg * liner.PricePerKg + mediumKg * medium.PricePerKg) * (1 + waste / 100m);
         var ink = q.Colors * area * r.InkPerM2PerColor;
         var conv = area * r.ConvPerM2 + (q.DieCut ? r.DieCutPerUnit : 0) + (q.Glued ? r.GluePerUnit : 0);
-        var tooling = q.Quantity > 0 ? q.ToolingCost / q.Quantity : 0;
+        var tooling = q.Quantity > 0 && q.ToolId == null ? q.ToolingCost / q.Quantity : 0;   // dùng lại khuôn đã có thì không tính khuôn mới
         var cost = material + ink + conv + tooling;
         return new PackCost(sheetL, sheetW, area, Math.Round(linerKg, 4), Math.Round(mediumKg, 4), Math.Round(material, 0), Math.Round(ink, 0), Math.Round(conv, 0), Math.Round(tooling, 0), Math.Round(cost, 0), Math.Round(cost * (1 + q.MarginPct / 100m), 0), waste);
     }
@@ -129,6 +129,8 @@ public class PackagingService
             Add(liner!, c.LinerKg); Add(medium!, c.MediumKg);
             if (bom.Lines.Any()) _db.Boms.Add(bom);
         }
+        if (q.ToolId != null) { var tl = await _db.PackTools.FindAsync(q.ToolId); if (tl != null && tl.ItemId == null) tl.ItemId = item.Id; }
+        else await new PackToolService(_db, _user).CreateFromQuoteAsync(q);
         var so = new SalesOrder
         {
             Date = DateTime.Today, CustomerId = q.CustomerId, WarehouseId = wh, DeliveryDate = DateTime.Today.AddDays(7), Status = SoStatus.Draft, CreatedById = _user.Id,

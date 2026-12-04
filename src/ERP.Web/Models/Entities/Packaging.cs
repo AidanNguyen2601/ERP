@@ -46,7 +46,7 @@ public enum PackQuoteStatus
 }
 
 /// <summary>Báo giá bao bì theo quy cách: kích thước, loại giấy, sóng, số màu in, gia công → tấm, trọng lượng, giá thành và giá chào</summary>
-public class PackQuote
+public partial class PackQuote
 {
     public int Id { get; set; }
     [StringLength(30)][Display(Name = "Số báo giá")] public string Number { get; set; } = string.Empty;
@@ -129,4 +129,62 @@ public partial class OutsourceMaterial
 {
     public decimal ReturnedQty { get; set; }
     public decimal ReturnedCost { get; set; }
+}
+
+public enum PackToolKind
+{
+    [Display(Name = "Khuôn bế")] DieCut = 1,
+    [Display(Name = "Bản in / kẽm in")] Plate = 2,
+    [Display(Name = "Khác")] Other = 9
+}
+
+public enum PackToolStatus
+{
+    [Display(Name = "Chờ làm")] Planned = 1,
+    [Display(Name = "Đang dùng")] Active = 2,
+    [Display(Name = "Đang sửa")] Repair = 3,
+    [Display(Name = "Ngừng dùng")] Retired = 4
+}
+
+/// <summary>Khuôn bế, bản in của từng sản phẩm / khách hàng: giá trị, tuổi thọ (số tấm), số tấm đã chạy, vị trí lưu</summary>
+public class PackTool
+{
+    public int Id { get; set; }
+    [Required(ErrorMessage = "Nhập mã"), StringLength(30)][Display(Name = "Mã khuôn")] public string Code { get; set; } = string.Empty;
+    [Required(ErrorMessage = "Nhập tên"), StringLength(200)][Display(Name = "Tên khuôn / bản in")] public string Name { get; set; } = string.Empty;
+    [Display(Name = "Loại")] public PackToolKind Kind { get; set; } = PackToolKind.DieCut;
+    [Display(Name = "Khách hàng")] public int? CustomerId { get; set; }
+    public Partner? Customer { get; set; }
+    [Display(Name = "Sản phẩm dùng khuôn")] public int? ItemId { get; set; }
+    public Item? Item { get; set; }
+    public int? QuoteId { get; set; }
+    [Range(0, 100_000_000_000)][Display(Name = "Giá trị khuôn (đ)")] public decimal Cost { get; set; }
+    [Range(0, 100_000_000_000)][Display(Name = "Khách đã trả tiền khuôn (đ)")] public decimal ChargedToCustomer { get; set; }
+    [Range(0, 1_000_000_000)][Display(Name = "Tuổi thọ (số tấm, 0 = không giới hạn)")] public decimal LifeQty { get; set; }
+    public decimal UsedQty { get; set; }
+    [StringLength(100)][Display(Name = "Vị trí lưu")] public string? Location { get; set; }
+    [Display(Name = "Trạng thái")] public PackToolStatus Status { get; set; } = PackToolStatus.Active;
+    [DataType(DataType.Date)][Display(Name = "Ngày làm xong")] public DateTime? MadeDate { get; set; } = DateTime.Today;
+    public DateTime? LastUsedAt { get; set; }
+    [StringLength(500)][Display(Name = "Ghi chú")] public string? Note { get; set; }
+    [NotMapped] public decimal LifeUsedPct => LifeQty <= 0 ? 0 : Math.Round(UsedQty / LifeQty * 100m, 1);
+    [NotMapped] public decimal UncollectedCost => Math.Max(0, Cost - ChargedToCustomer);
+}
+
+public class PackToolUse
+{
+    public int Id { get; set; }
+    public int ToolId { get; set; }
+    public PackTool? Tool { get; set; }
+    [DataType(DataType.Date)] public DateTime Date { get; set; } = DateTime.Today;
+    public decimal Qty { get; set; }
+    public int? ProductionOrderId { get; set; }
+    [StringLength(30)] public string? OrderNumber { get; set; }
+    [StringLength(200)] public string? Note { get; set; }
+    [StringLength(100)] public string? CreatedBy { get; set; }
+}
+
+public partial class PackQuote
+{
+    [Display(Name = "Dùng lại khuôn / bản in đã có")] public int? ToolId { get; set; }
 }

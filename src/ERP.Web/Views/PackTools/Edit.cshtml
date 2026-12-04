@@ -1,0 +1,20 @@
+@model ERP.Web.Models.Entities.PackTool
+@using ERP.Web.Models.Entities
+@{ ViewData["Title"] = Model.Id == 0 ? "Khuôn mới" : "Sửa khuôn " + Model.Code; }
+<form asp-action="Save" method="post" class="card"><div class="card-body"><input type="hidden" name="Id" value="@Model.Id" />
+    <div class="row g-2">
+        <div class="col-md-3"><label class="form-label small mb-0">Mã khuôn</label><input name="Code" value="@Model.Code" class="form-control form-control-sm" maxlength="30" required /></div>
+        <div class="col-md-6"><label class="form-label small mb-0">Tên khuôn / bản in</label><input name="Name" value="@Model.Name" class="form-control form-control-sm" maxlength="200" required /></div>
+        <div class="col-md-3"><label class="form-label small mb-0">Loại</label><select name="Kind" class="form-select form-select-sm">@foreach (var k in Enum.GetValues<PackToolKind>()) { <option value="@((int)k)" selected="@(Model.Kind == k)">@k.GetDisplayName()</option> }</select></div>
+        <div class="col-md-4"><label class="form-label small mb-0">Khách hàng</label><select name="CustomerId" class="form-select form-select-sm"><option value="">–</option>@foreach (var c in ViewBag.Customers) { <option value="@c.Id" selected="@(Model.CustomerId == c.Id)">@c.Code – @c.Name</option> }</select></div>
+        <div class="col-md-4"><label class="form-label small mb-0">Sản phẩm dùng khuôn</label><select name="ItemId" class="form-select form-select-sm"><option value="">–</option>@foreach (var i in ViewBag.Items) { <option value="@i.Id" selected="@(Model.ItemId == i.Id)">@i.Code – @i.Name</option> }</select></div>
+        <div class="col-md-4"><label class="form-label small mb-0">Trạng thái</label><select name="Status" class="form-select form-select-sm">@foreach (var s in Enum.GetValues<PackToolStatus>()) { <option value="@((int)s)" selected="@(Model.Status == s)">@s.GetDisplayName()</option> }</select></div>
+        <div class="col-md-3"><label class="form-label small mb-0">Giá trị khuôn (đ)</label><input name="Cost" value="@Model.Cost.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" class="form-control form-control-sm" inputmode="decimal" /></div>
+        <div class="col-md-3"><label class="form-label small mb-0">Khách đã trả tiền khuôn (đ)</label><input name="ChargedToCustomer" value="@Model.ChargedToCustomer.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" class="form-control form-control-sm" inputmode="decimal" /></div>
+        <div class="col-md-3"><label class="form-label small mb-0">Tuổi thọ (số tấm, 0 = không giới hạn)</label><input name="LifeQty" value="@Model.LifeQty.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" class="form-control form-control-sm" inputmode="decimal" /></div>
+        <div class="col-md-3"><label class="form-label small mb-0">Ngày làm xong</label><input type="date" name="MadeDate" value="@(Model.MadeDate?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
+        <div class="col-md-4"><label class="form-label small mb-0">Vị trí lưu</label><input name="Location" value="@Model.Location" class="form-control form-control-sm" maxlength="100" /></div>
+        <div class="col-md-8"><label class="form-label small mb-0">Ghi chú</label><input name="Note" value="@Model.Note" class="form-control form-control-sm" maxlength="500" /></div>
+    </div>
+    <div class="mt-3"><button class="btn btn-primary btn-sm">Lưu</button> <a class="btn btn-light btn-sm" asp-action="Index">Quay lại</a></div>
+</div></form>
