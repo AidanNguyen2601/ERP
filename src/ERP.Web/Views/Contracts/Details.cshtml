@@ -71,4 +71,29 @@
         <div class="col-md-1"><button class="btn btn-sm btn-primary w-100">Thêm</button></div>
     </form></div>
 }
+@{
+    var terms = (List<ContractLine>)ViewBag.Terms; var termUsed = (Dictionary<int, decimal>)ViewBag.TermUsed; bool canTerm = User.InAny(AppRoles.Admin + "," + AppRoles.Accountant + "," + AppRoles.Director + "," + AppRoles.Sales + "," + AppRoles.Purchasing);
+}
+<div class="card mt-3"><div class="card-header">Giá khung và hạn mức đặt hàng</div><div class="card-body">
+    <div class="small text-muted mb-2">Mặt hàng có dòng giá khung: đơn @(Model.Type == ContractType.Purchase ? "mua" : "bán") gắn hợp đồng này tự lấy đơn giá khung, không được sửa giá và không được đặt vượt hạn mức.</div>
+    <table class="table table-sm align-middle" data-grid="off"><thead><tr><th>Mặt hàng</th><th class="num">Đơn giá khung</th><th class="num">Hạn mức</th><th class="num">Đã đặt</th><th class="num">Còn lại</th><th>Ghi chú</th><th></th></tr></thead><tbody>
+    @foreach (var t in terms)
+    {
+        var u = termUsed.GetValueOrDefault(t.ItemId);
+        <tr><td>@t.Item?.Code – @t.Item?.Name</td><td class="num">@t.UnitPrice.ToMoney()</td><td class="num">@(t.MaxQty > 0 ? t.MaxQty.ToString("0.###") : "Không giới hạn")</td><td class="num">@u.ToString("0.###")</td><td class="num">@(t.MaxQty > 0 ? Math.Max(0, t.MaxQty - u).ToString("0.###") : "—")</td><td class="small">@t.Note</td>
+            <td class="text-end">@if (canTerm) { <form asp-action="DeleteTerm" asp-route-id="@t.Id" asp-route-contractId="@Model.Id" method="post" class="d-inline" data-confirm="Xóa dòng giá khung?"><button class="btn btn-sm btn-outline-danger py-0">Xóa</button></form> }</td></tr>
+    }
+    @if (!terms.Any()) { <tr><td colspan="7" class="text-center text-muted py-3">Chưa khai báo giá khung.</td></tr> }
+    </tbody></table>
+    @if (canTerm)
+    {
+        <form asp-action="SaveTerm" asp-route-id="@Model.Id" method="post" class="row g-2">
+            <div class="col-md-4"><select name="itemId" class="form-select form-select-sm" required><option value="">-- Mặt hàng --</option>@foreach (var i in (IEnumerable<dynamic>)ViewBag.TermItems) { <option value="@i.Id">@i.Code – @i.Name</option> }</select></div>
+            <div class="col-md-2"><input name="unitPrice" type="number" step="any" min="0" class="form-control form-control-sm" placeholder="Đơn giá khung" required /></div>
+            <div class="col-md-2"><input name="maxQty" type="number" step="any" min="0" class="form-control form-control-sm" placeholder="Hạn mức (0 = không)" /></div>
+            <div class="col-md-3"><input name="note" class="form-control form-control-sm" placeholder="Ghi chú" /></div>
+            <div class="col-md-1"><button class="btn btn-sm btn-primary w-100">Lưu</button></div>
+        </form>
+    }
+</div></div>
 </div>

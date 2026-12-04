@@ -264,6 +264,24 @@ public class BankService
             l.CashVoucherId = pick.Id; l.MatchType = "auto"; used.Add(pick.Id); n++;
         }
         await _db.SaveChangesAsync();
+        return n + await ApplyRulesAsync(statementId);
+    }
+
+    /// <summary>Áp quy tắc từ khóa cho các dòng sao kê chưa khớp: tự lập phiếu thu / chi rồi khớp. Trả về số dòng đã hạch toán</summary>
+    public async Task<int> ApplyRulesAsync(int statementId)
+    {
+        var rules = await _db.BankMatchRules.Where(r => r.IsActive).OrderBy(r => r.Priority).ThenBy(r => r.Id).ToListAsync();
+        if (rules.Count == 0) return 0;
+        var lines = await _db.BankStatementLines.Where(l => l.BankStatementId == statementId && l.CashVoucherId == null).OrderBy(l => l.Date).ToListAsync();
+        var n = 0;
+        foreach (var l in lines)
+        {
+            var text = ((l.Description ?? "") + " " + (l.Reference ?? "")).ToUpperInvariant();
+            var r = rules.FirstOrDefault(x => text.Contains(x.Keyword.ToUpperInvariant()) && (x.Direction == BankRuleDirection.Both || (x.Direction == BankRuleDirection.In && l.Amount > 0) || (x.Direction == BankRuleDirection.Out && l.Amount < 0)));
+            if (r == null || l.Amount == 0) continue;
+            try { await CreateVoucherAsync(l.Id, r.Purpose, r.PartnerId, r.CounterAccountId); l.MatchType = "rule"; await _db.SaveChangesAsync(); n++; }
+            catch (BusinessException) { /* dòng không hạch toán được (thiếu tài khoản đối ứng, kỳ đã khóa…) thì để người dùng xử lý tay */ }
+        }
         return n;
     }
 

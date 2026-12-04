@@ -75,6 +75,9 @@ Các trang yêu cầu đăng nhập. Nếu thiếu menu hoặc nhận thông bá
 - **Báo cáo**: chọn đúng kỳ, đơn vị/chi nhánh, kho hoặc bộ lọc trước khi xem/xuất. Dashboard và báo cáo động phụ thuộc dữ liệu đã nhập và quyền tài khoản.
 - **Chốt kỳ cuối tháng**: mở **Danh sách chốt kỳ cuối tháng** để kiểm tra chứng từ nháp, giá trung bình kho, phân bổ chi phí chung, chốt/kết chuyển WIP, khấu hao, đối chiếu công nợ trước khi khóa kỳ; có thể bật chế độ chặn khóa kỳ khi còn việc bắt buộc.
 - **Bảo mật**: quản trị đặt **Chính sách bảo mật** (mật khẩu, khóa tạm, phân tách nhiệm vụ); mỗi người có thể bật **Xác thực hai lớp**; trang **Sao lưu** có **Diễn tập phục hồi** để chắc chắn bản sao lưu dùng được.
+- **Phê duyệt và hợp đồng**: dùng **Ủy quyền & hạn duyệt** khi vắng mặt; khai báo **giá khung và hạn mức** trong hợp đồng để đơn mua/bán tự lấy giá và không vượt hạn mức.
+- **Ngân hàng, ngoại tệ, hóa đơn điện tử**: đặt **quy tắc tự hạch toán sao kê** theo từ khóa; xem **vị thế ngoại tệ**; gửi lại hóa đơn điện tử ở **Hóa đơn điện tử chưa gửi / lỗi**.
+- **Dự báo nhu cầu**: xem dự báo theo lịch sử bán và đổ vào kế hoạch tổng thể (MPS) trước khi đề xuất số lượng sản xuất.
 
 ## 4. Danh mục và quản trị
 

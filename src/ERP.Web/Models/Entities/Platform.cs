@@ -133,6 +133,8 @@ public class ApprovalStep
     [StringLength(150)] public string? ActedByName { get; set; }
     public DateTime? ActedAt { get; set; }
     [StringLength(500)] public string? Comment { get; set; }
+    public DateTime? RemindedAt { get; set; }
+    public DateTime? EscalatedAt { get; set; }
 }
 
 // =====================================================================

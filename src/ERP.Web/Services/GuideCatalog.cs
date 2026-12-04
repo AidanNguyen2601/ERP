@@ -348,6 +348,12 @@ public static class GuideCatalog
                 "Đối chiếu nguyên vật liệu, nhân công và chi phí chung.",
                 "Khi có dữ liệu MES, giá thành dùng chi phí thực tế từ giờ chạy máy và nhân công."
             }),
+            T("mfg-forecast", "Dự báo nhu cầu từ lịch sử bán", C, "Tự dự báo số lượng bán từng mặt hàng để làm đầu vào kế hoạch tổng thể.", "mfg-forecast", new[]
+            {
+                "Sản xuất → Dự báo nhu cầu: chọn số tháng lịch sử và số tháng dự báo; hệ thống tự chọn phương pháp (trung bình trượt, san bằng mũ, theo mùa) có sai số thấp nhất cho từng mặt hàng.",
+                "Cột Sai số càng thấp càng tin cậy; mặt hàng chưa đủ lịch sử hiển thị “Chưa đủ dữ liệu”.",
+                "Chọn kế hoạch tổng thể rồi bấm “Áp dự báo vào MPS”: cột Dự báo của kế hoạch được ghi đè bằng dự báo trừ đơn đang mở; sau đó bấm Đề xuất trong kế hoạch để tính số lượng sản xuất."
+            }),
             T("mfg-catalog", "Danh mục sản xuất: loại lệnh, công đoạn, quy trình, quy cách", C, "Khai báo dữ liệu nền để lập lệnh và định mức nhanh, nhất quán.", "mfg-operations", new[]
             {
                 "Sản xuất → Loại lệnh sản xuất, Loại trạm sản xuất, Công đoạn: khai báo mã, tên và thời gian chuẩn (chuẩn bị, chạy mỗi sản phẩm, số công nhân).",
@@ -572,6 +578,18 @@ public static class GuideCatalog
                 "Việc nào “Chưa xong” bấm Mở để xử lý ngay ở phân hệ tương ứng; việc đánh dấu “bắt buộc” phải xong mới khóa kỳ được.",
                 "Quản trị / kế toán có thể bật “Chặn khóa kỳ khi còn việc bắt buộc chưa xong” — khi bật, nút khóa sổ ở Khóa sổ & kết chuyển sẽ từ chối nếu còn việc dở."
             }),
+            T("inv-outbox", "Hóa đơn điện tử chưa gửi hoặc lỗi", C, "Gom các hóa đơn bán đã ghi sổ nhưng chưa phát hành hóa đơn điện tử thành công để gửi lại.", "inv-outbox", new[]
+            {
+                "Kế toán → Hóa đơn điện tử chưa gửi / lỗi: lọc theo kỳ, xem trạng thái (Chưa gửi / Lỗi gửi) và thông báo lỗi từng hóa đơn.",
+                "Kiểm tra cấu hình tích hợp nhà cung cấp (đầu ra) đã bật; chọn các dòng cần gửi rồi bấm “Gửi lại các hóa đơn đã chọn”.",
+                "Hóa đơn gửi thành công được cấp mã tra cứu và biến mất khỏi danh sách; hóa đơn lỗi giữ lại kèm lý do."
+            }),
+            T("fx-position", "Báo cáo vị thế ngoại tệ", A, "Tổng tiền, phải thu và phải trả bằng ngoại tệ theo loại tiền để biết rủi ro tỷ giá.", "fx-position", new[]
+            {
+                "Kế toán → Báo cáo vị thế ngoại tệ: chọn ngày; bảng liệt kê từng loại tiền với số ngoại tệ, tỷ giá, giá trị quy đổi và chênh lệch so với sổ sách.",
+                "Dòng vị thế ròng = tiền + phải thu − phải trả; dương nghĩa là tỷ giá giảm sẽ gây lỗ.",
+                "Sau khi xem, dùng Đánh giá tỷ giá cuối kỳ để ghi nhận chênh lệch vào kết quả kinh doanh."
+            }),
             T("periods", "Khóa sổ và kết chuyển", Q, "Chốt kỳ kế toán, chặn sửa chứng từ.", "periods", new[]
             {
                 "Trước khi khóa: hoàn tất nhập liệu, chạy đối chiếu phân hệ – kế toán, kiểm tra tài khoản treo, công nợ, tồn kho, tiền, khấu hao.",
@@ -648,11 +666,23 @@ public static class GuideCatalog
                 "Chọn mục đích, đối tượng, số tiền; phân bổ vào hóa đơn liên quan — không vượt số còn phải thu/trả.",
                 "Ghi sổ sau khi đối chiếu chứng từ; hủy phiếu đã ghi sổ phải ghi lý do và có thể tạo bút toán đảo."
             }),
+            T("bank-rules", "Quy tắc tự hạch toán dòng sao kê", C, "Phí ngân hàng, lãi tiền gửi… được tự lập phiếu theo từ khóa, không phải làm tay từng dòng.", "bank-rules", new[]
+            {
+                "Quỹ & ngân hàng → Quy tắc tự hạch toán sao kê → Thêm: nhập từ khóa trong nội dung (ví dụ PHI QUAN LY TK), chiều tiền, tài khoản đối ứng (ví dụ 6427) và thứ tự ưu tiên.",
+                "Khi nhập sao kê hoặc bấm Tự khớp: trước hết khớp với phiếu có sẵn; dòng nào còn lại mà nội dung có từ khóa sẽ được tự lập phiếu thu / chi và đánh dấu là “rule”.",
+                "Dòng không khớp quy tắc nào vẫn xử lý tay như trước (khớp phiếu hoặc lập phiếu từ dòng sao kê)."
+            }),
             T("bank-recon", "Đối chiếu sao kê ngân hàng", C, "Ghép giao dịch ngân hàng với phiếu thu/chi.", "bank-recon", new[]
             {
                 "Nhập hoặc tải giao dịch sao kê.",
                 "Hệ thống ghép theo ngày, số tiền, nội dung; xem dòng đã khớp và chưa khớp.",
                 "Xử lý phí/lãi hoặc giao dịch thiếu chứng từ theo quy trình kế toán."
+            }),
+            T("contract-terms", "Giá khung và hạn mức theo hợp đồng", C, "Hợp đồng nguyên tắc: cố định giá và giới hạn số lượng được đặt trong thời hạn hợp đồng.", "contracts", new[]
+            {
+                "Mở hợp đồng → mục Giá khung và hạn mức → chọn mặt hàng, đơn giá khung và hạn mức số lượng (0 = không giới hạn).",
+                "Khi lập đơn mua / bán gắn hợp đồng này: dòng chưa có giá tự lấy giá khung; nhập giá khác giá khung hoặc đặt vượt hạn mức thì hệ thống chặn và báo rõ mặt hàng.",
+                "Bảng giá khung hiển thị số đã đặt và số còn lại để theo dõi mức tiêu thụ hợp đồng."
             }),
             T("contracts", "Hợp đồng", C, "Ghi đối tác, thời hạn, giá trị và các mốc giao hàng/thanh toán.", "contracts", new[]
             {
@@ -870,6 +900,12 @@ public static class GuideCatalog
                 "Mỗi người dùng tự bật xác thực hai lớp ở menu tài khoản → Xác thực hai lớp: thêm khóa vào ứng dụng xác thực (Google/Microsoft Authenticator), nhập mã 6 số để xác nhận; từ lần sau đăng nhập cần thêm mã.",
                 "Mất điện thoại: quản trị bấm Đặt lại 2FA cho tài khoản đó. Màn hình lương, hồ sơ nhân sự và giá thành được ghi nhật ký truy cập, xem ở cuối trang Chính sách bảo mật."
             }, "Nên bật 2FA cho Admin, Giám đốc và Kế toán trưởng trước tiên."),
+            T("approval-delegation", "Ủy quyền duyệt và hạn xử lý", C, "Người vắng mặt ủy quyền cho người khác duyệt thay; yêu cầu để quá lâu được nhắc và leo thang.", "approval-extras", new[]
+            {
+                "Hệ thống → Ủy quyền & hạn duyệt → Thêm ủy quyền: chọn người nhận, khoảng ngày và lý do. Trong thời gian đó người nhận thấy và duyệt được các yêu cầu của người ủy quyền.",
+                "Quản trị đặt “Nhắc sau (giờ)” và vai trò leo thang: yêu cầu chờ quá số giờ này được nhắc người duyệt, rồi báo vai trò leo thang và cho vai trò đó duyệt thay.",
+                "Có thể bấm “Chạy nhắc / leo thang ngay”; hệ thống cũng tự kiểm tra mỗi giờ. Hủy ủy quyền khi đã quay lại làm việc."
+            }),
             T("audit", "Nhật ký thao tác", A, "Tra ai làm gì, lúc nào.", "audit", new[]
             {
                 "Lọc theo thời gian, người dùng, loại thao tác.",

@@ -1,0 +1,17 @@
+@model List<ERP.Web.Models.Entities.Invoice>
+@using ERP.Web.Models.Entities
+@{
+    ViewData["Title"] = "Hóa đơn điện tử chưa gửi / lỗi"; bool enabled = ViewBag.Enabled, can = ViewBag.CanRetry; DateTime f = ViewBag.From, t = ViewBag.To;
+}
+<div class="d-flex flex-wrap gap-2 align-items-center mb-3"><h1 class="h5 mb-0">Hóa đơn điện tử chưa gửi / lỗi</h1><span class="badge bg-light text-dark border">Nhà cung cấp: @ViewBag.Provider</span>
+    <form method="get" class="ms-auto d-flex gap-1"><input type="date" name="from" value="@f.ToString("yyyy-MM-dd")" class="form-control form-control-sm" /><input type="date" name="to" value="@t.ToString("yyyy-MM-dd")" class="form-control form-control-sm" /><button class="btn btn-sm btn-outline-primary">Lọc</button></form></div>
+@if (!enabled) { <div class="alert alert-warning">Chưa bật phát hành hóa đơn điện tử — bật ở <a asp-action="Providers" asp-route-direction="out">Cấu hình tích hợp nhà cung cấp (đầu ra)</a> rồi gửi lại các hóa đơn bên dưới.</div> }
+<form asp-action="Retry" method="post"><div class="card"><table class="table table-sm align-middle mb-0"><thead><tr><th style="width:30px"><input type="checkbox" onclick="document.querySelectorAll('.ob').forEach(c=>c.checked=this.checked)" /></th><th>Số HĐ</th><th>Ngày</th><th>Khách hàng</th><th class="num">Tổng tiền</th><th>Trạng thái</th><th>Thông báo</th></tr></thead><tbody>
+@foreach (var i in Model)
+{
+    <tr><td><input type="checkbox" class="ob" name="id" value="@i.Id" /></td><td><a asp-controller="Invoices" asp-action="Details" asp-route-id="@i.Id">@i.Number</a> <span class="small text-muted">@i.Series @i.InvoiceNo</span></td><td class="small">@i.Date.ToString("dd/MM/yyyy")</td><td class="small">@i.Partner?.Name</td><td class="num">@i.Total.ToMoney()</td>
+        <td>@if (i.EInvoiceStatus == EInvoiceStatus.Error) { <span class="badge bg-danger">Lỗi gửi</span> } else { <span class="badge bg-secondary">Chưa gửi</span> }</td><td class="small">@i.EInvoiceMessage</td></tr>
+}
+@if (!Model.Any()) { <tr><td colspan="7" class="text-center text-muted py-4">Không có hóa đơn nào chờ gửi.</td></tr> }
+</tbody></table></div>
+@if (can && Model.Any()) { <button class="btn btn-sm btn-primary mt-2">Gửi lại các hóa đơn đã chọn</button> }</form>

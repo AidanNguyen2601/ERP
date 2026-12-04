@@ -73,6 +73,36 @@ public class InvoiceCenterController : ErpControllerBase
         return RedirectToAction(nameof(Providers), new { direction = "in" });
     }
 
+
+    // ------------------------------------------------------------------ hàng chờ hóa đơn điện tử (chưa gửi / lỗi)
+    public async Task<IActionResult> Outbox([FromServices] EInvoiceService einv, DateTime? from, DateTime? to)
+    {
+        var t = (to ?? DateTime.Today).Date; var f = (from ?? t.AddMonths(-3)).Date;
+        ViewBag.Enabled = await einv.EnabledAsync(); ViewBag.Provider = await einv.ProviderNameAsync(); ViewBag.From = f; ViewBag.To = t;
+        var rows = await Db.Invoices.Include(i => i.Partner).AsNoTracking()
+            .Where(i => i.Direction == InvoiceDirection.Sales && i.Status == InvoiceStatus.Issued && (i.EInvoiceStatus == EInvoiceStatus.None || i.EInvoiceStatus == EInvoiceStatus.Error) && i.Date >= f && i.Date <= t && i.Series != "DK")
+            .OrderBy(i => i.Date).ThenBy(i => i.Id).ToListAsync();
+        ViewBag.CanRetry = User.InAny(AppRoles.Accounting);
+        return View(rows);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = AppRoles.Accounting)]
+    public async Task<IActionResult> Retry([FromServices] EInvoiceService einv, int[] id)
+    {
+        if (!await einv.EnabledAsync()) { Error("Chưa bật phát hành hóa đơn điện tử (Cấu hình tích hợp nhà cung cấp – đầu ra)."); return RedirectToAction(nameof(Outbox)); }
+        int ok = 0, fail = 0;
+        foreach (var i in id.Distinct())
+        {
+            var inv = await Db.Invoices.Include(x => x.Lines).ThenInclude(l => l.Item).Include(x => x.Partner).FirstOrDefaultAsync(x => x.Id == i && x.Direction == InvoiceDirection.Sales && x.Status == InvoiceStatus.Issued && (x.EInvoiceStatus == EInvoiceStatus.None || x.EInvoiceStatus == EInvoiceStatus.Error));
+            if (inv == null) continue;
+            try { await einv.IssueAsync(inv); ok++; }
+            catch (BusinessException ex) { inv.EInvoiceStatus = EInvoiceStatus.Error; inv.EInvoiceMessage = ex.Message.Length > 300 ? ex.Message[..300] : ex.Message; fail++; }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException) { inv.EInvoiceStatus = EInvoiceStatus.Error; inv.EInvoiceMessage = "Không kết nối được nhà cung cấp: " + ex.Message; fail++; }
+            await Db.SaveChangesAsync();
+        }
+        if (ok > 0) Success($"Đã gửi {ok} hóa đơn điện tử." + (fail > 0 ? $" {fail} hóa đơn còn lỗi." : "")); else if (fail > 0) Error($"{fail} hóa đơn gửi lỗi — xem thông báo từng dòng."); else Error("Chọn hóa đơn cần gửi.");
+        return RedirectToAction(nameof(Outbox));
+    }
     // ------------------------------------------------------------------ khai báo ký hiệu, mẫu hóa đơn
     public async Task<IActionResult> Series(int? id)
     {

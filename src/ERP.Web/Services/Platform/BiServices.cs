@@ -256,6 +256,7 @@ public class BiBackgroundService : BackgroundService
         }
     }
 
+    private static DateTime _lastSla = DateTime.MinValue;
     private async Task TickAsync(CancellationToken ct)
     {
         using var scope = _sf.CreateScope();
@@ -264,6 +265,7 @@ public class BiBackgroundService : BackgroundService
         await DailyDigestAsync(scope.ServiceProvider, db, now, ct);
         await AutoBackupAsync(scope.ServiceProvider, now);
         await DelayWatchAsync(scope.ServiceProvider, db, now);
+        if ((now - _lastSla).TotalMinutes >= 60) { _lastSla = now; await scope.ServiceProvider.GetRequiredService<WorkflowService>().RunSlaAsync(); }
         var due = await db.ReportSchedules.Include(s => s.SavedReport).Where(s => s.IsActive && s.NextRunAt <= now).ToListAsync(ct);
         var svc = scope.ServiceProvider.GetRequiredService<ReportScheduleService>();
         foreach (var s in due) await svc.RunAsync(s);

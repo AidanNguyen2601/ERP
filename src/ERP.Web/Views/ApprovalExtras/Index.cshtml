@@ -1,0 +1,34 @@
+@using ERP.Web.Models.Entities
+@{
+    ViewData["Title"] = "Ủy quyền & hạn duyệt"; var dels = (List<ApprovalDelegation>)ViewBag.Delegations; var users = (List<AppUser>)ViewBag.Users; int me = ViewBag.Me; bool adm = ViewBag.IsAdmin; int sla = ViewBag.Sla; string role = ViewBag.Role ?? ""; var overdue = (List<ApprovalRequest>)ViewBag.Overdue;
+}
+<div class="row g-3">
+<div class="col-lg-7"><div class="card"><div class="card-header">Ủy quyền duyệt</div><div class="card-body p-0"><table class="table table-sm align-middle mb-0"><thead><tr><th>Người ủy quyền</th><th>Người được ủy quyền</th><th>Từ</th><th>Đến</th><th>Lý do</th><th></th></tr></thead><tbody>
+@foreach (var d in dels)
+{
+    var active = d.IsActive && d.FromDate <= DateTime.Today && d.ToDate >= DateTime.Today;
+    <tr class="@(active ? "" : "text-muted")"><td>@d.FromUser?.FullName</td><td>@d.ToUser?.FullName</td><td class="small">@d.FromDate.ToString("dd/MM/yyyy")</td><td class="small">@d.ToDate.ToString("dd/MM/yyyy")</td><td class="small">@d.Note @if (active) { <span class="badge bg-success">đang hiệu lực</span> }</td>
+        <td class="text-end">@if (adm || d.FromUserId == me) { <form asp-action="DeleteDelegation" asp-route-id="@d.Id" method="post" class="d-inline" data-confirm="Hủy ủy quyền này?"><button class="btn btn-sm btn-outline-danger py-0">Hủy</button></form> }</td></tr>
+}
+@if (!dels.Any()) { <tr><td colspan="6" class="text-center text-muted py-3">Chưa có ủy quyền.</td></tr> }
+</tbody></table></div></div></div>
+<div class="col-lg-5"><div class="card mb-3"><div class="card-header">Thêm ủy quyền</div><div class="card-body"><form asp-action="SaveDelegation" method="post" class="row g-2">
+    @if (adm) { <div class="col-12"><label class="form-label small mb-0">Người ủy quyền</label><select name="fromUserId" class="form-select form-select-sm">@foreach (var u in users) { <option value="@u.Id" selected="@(u.Id == me)">@u.FullName</option> }</select></div> }
+    <div class="col-12"><label class="form-label small mb-0">Ủy quyền cho</label><select name="toUserId" class="form-select form-select-sm" required><option value="">--</option>@foreach (var u in users.Where(x => x.Id != me)) { <option value="@u.Id">@u.FullName (@AppRoles.DisplayName(u.Role))</option> }</select></div>
+    <div class="col-6"><label class="form-label small mb-0">Từ ngày</label><input type="date" name="fromDate" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control form-control-sm" /></div>
+    <div class="col-6"><label class="form-label small mb-0">Đến ngày</label><input type="date" name="toDate" value="@DateTime.Today.AddDays(7).ToString("yyyy-MM-dd")" class="form-control form-control-sm" /></div>
+    <div class="col-12"><input name="note" class="form-control form-control-sm" placeholder="Lý do (đi công tác, nghỉ phép…)" /></div>
+    <div class="col-12"><button class="btn btn-sm btn-primary">Lưu ủy quyền</button></div>
+</form></div></div>
+@if (adm)
+{
+    <div class="card"><div class="card-header">Hạn xử lý và leo thang</div><div class="card-body"><form asp-action="SaveSla" method="post" class="row g-2">
+        <div class="col-6"><label class="form-label small mb-0">Nhắc sau (giờ, 0 = tắt)</label><input type="number" name="hours" min="0" max="720" value="@sla" class="form-control form-control-sm" /></div>
+        <div class="col-6"><label class="form-label small mb-0">Leo thang tới vai trò</label><select name="role" class="form-select form-select-sm"><option value="">(Không leo thang)</option>@foreach (var r in AppRoles.All) { <option value="@r" selected="@(r == role)">@AppRoles.DisplayName(r)</option> }</select></div>
+        <div class="col-12 d-flex gap-2"><button class="btn btn-sm btn-primary">Lưu</button></div></form>
+        <form asp-action="RunSla" method="post" class="mt-2"><button class="btn btn-sm btn-outline-secondary">Chạy nhắc / leo thang ngay</button></form>
+        <div class="small text-muted mt-2">Hệ thống tự kiểm tra mỗi giờ. Yêu cầu chờ lâu hơn số giờ đặt sẽ được nhắc người duyệt, rồi báo vai trò leo thang và cho vai trò đó duyệt thay.</div>
+        @if (overdue.Any()) { <div class="small mt-2"><b>Đang quá hạn (@overdue.Count):</b> @string.Join(", ", overdue.Take(10).Select(o => o.DocNumber))</div> }
+    </div></div>
+}
+</div></div>
