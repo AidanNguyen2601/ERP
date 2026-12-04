@@ -353,6 +353,7 @@ public static class Menu
             new() { Key = "units", Title = "Đơn vị tính", Icon = "bi-rulers", Controller = "Catalogs", Route = new { type = "Unit" }, Active = m => m.Is("Catalogs") && (m.QIs("type", "Unit") || m.Q("type") == "") },
             new() { Key = "depts", Title = "Phòng ban / bộ phận", Icon = "bi-diagram-2", Controller = "Catalogs", Route = new { type = "Department" }, Active = m => m.Is("Catalogs") && m.QIs("type", "Department") },
             new() { Key = "import", Title = "Nhập danh mục từ Excel", Icon = "bi-file-earmark-arrow-up", Controller = "Import", Active = m => m.Is("Import") },
+            new() { Key = "opening-balance", Title = "Nạp số dư đầu kỳ", Icon = "bi-box-arrow-in-down", Controller = "OpeningBalance", Visible = Fin, Active = m => m.Is("OpeningBalance") },
         }},
         new() { Key = "system", Title = "Hệ thống", Icon = "bi-shield-lock", Tint = "#f1f5f9", Items = new MenuItem[]
         {

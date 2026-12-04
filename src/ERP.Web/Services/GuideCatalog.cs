@@ -851,6 +851,14 @@ public static class GuideCatalog
                 "Tải mẫu cột trong màn hình nhập; chuẩn hóa mã và đơn vị.",
                 "Xem trước và danh sách lỗi trước khi xác nhận.",
                 "Sửa dòng lỗi rồi nhập lại; không tải cùng một tệp nhiều lần."
+            }),
+            T("opening-balance", "Nạp số dư đầu kỳ", C, "Nạp tồn kho và số dư tài khoản, công nợ khi bắt đầu dùng hệ thống.", "opening-balance", new[]
+            {
+                "Làm sau khi đã nhập danh mục. Thứ tự: tồn kho đầu kỳ trước, rồi số dư tài khoản (không gồm hàng tồn kho đã nạp).",
+                "Chọn ngày đầu kỳ, tải file mẫu, điền và tải lên: hệ thống kiểm tra từng dòng và chưa ghi gì.",
+                "Số dư tài khoản phải cân Nợ = Có; tài khoản công nợ (131, 331…) phải có Mã đối tượng. Chênh lệch chỉ được đưa vào tài khoản cân đối nếu bạn chọn.",
+                "Xem bảng đối chiếu giá trị tồn với sổ cái, tích xác nhận rồi ghi. Mỗi loại chỉ nạp được một lần; muốn nạp lại phải hủy chứng từ cũ.",
+                "Xong, đối chiếu bảng cân đối số phát sinh với sổ sách cũ trước khi nhập chứng từ mới."
             })
         }),
 
