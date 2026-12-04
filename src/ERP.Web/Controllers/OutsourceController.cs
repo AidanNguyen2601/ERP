@@ -17,7 +17,7 @@ public class OutsourceController : ErpControllerBase
     private bool CanStock => User.InAny(AppRoles.ProductionTeam + "," + AppRoles.Warehouse);
 
     private Task<OutsourceOrder?> LoadAsync(int id) => Db.OutsourceOrders.Include(o => o.Vendor).Include(o => o.Item).Include(o => o.Bom).Include(o => o.MaterialWarehouse).Include(o => o.ReceiveWarehouse)
-        .Include(o => o.ProductionOrder).Include(o => o.Materials).ThenInclude(m => m.Item).Include(o => o.Receipts).ThenInclude(r => r.Invoice).Include(o => o.Receipts).ThenInclude(r => r.InventoryDoc)
+        .Include(o => o.ProductionOrder).Include(o => o.Bom).ThenInclude(b => b!.Lines).Include(o => o.Materials).ThenInclude(m => m.Item).Include(o => o.Receipts).ThenInclude(r => r.Invoice).Include(o => o.Receipts).ThenInclude(r => r.InventoryDoc)
         .AsSplitQuery().FirstOrDefaultAsync(o => o.Id == id);
 
     public async Task<IActionResult> Index(OutsourceStatus? status)
@@ -76,6 +76,16 @@ public class OutsourceController : ErpControllerBase
         var o = await LoadAsync(id) ?? throw new BusinessException("Không tìm thấy phiếu.");
         var rc = await _svc.ReceiveAsync(o, date ?? DateTime.Today, qty, series, invoiceNo);
         Success($"Đã nhận {qty.ToQty()} {o.Item?.Unit} nhập kho, giá trị {(rc.MaterialAmount + rc.FeeAmount).ToMoney()} đ (NVL {rc.MaterialAmount.ToMoney()} + phí gia công {rc.FeeAmount.ToMoney()})." + (rc.InvoiceId != null ? " Đã lập hóa đơn mua phí gia công ở trạng thái nháp – nhập số hóa đơn và ghi sổ." : ""));
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> ReturnMaterial(int id, int itemId, decimal qty, DateTime? date)
+    {
+        if (!CanStock) return Denied();
+        var o = await LoadAsync(id) ?? throw new BusinessException("Không tìm thấy phiếu.");
+        var doc = await _svc.ReturnMaterialAsync(o, date ?? DateTime.Today, itemId, qty);
+        Success($"Đã nhận lại NVL dư, phiếu kho {doc.Number}, giá trị {doc.Lines.Sum(x => x.Amount).ToMoney()} đ.");
         return RedirectToAction(nameof(Details), new { id });
     }
 

@@ -183,6 +183,28 @@ public class MfgReportService
         if (snaps.Count > 0) t.PostActions.Add(("/MfgWorkflow/CarryOverWip", "Kết chuyển WIP vào sổ cái", "Hạch toán bút toán điều chỉnh TK 154 theo WIP đã chốt? Chỉ làm được một lần mỗi tháng.", args));
         return t;
     }
+    /// <summary>Đối chiếu hao hụt vật tư gia công ngoài (phiếu đã nhận đủ): thực dùng so với định mức, phần vượt mức cho phép và giá trị có thể đòi</summary>
+    public async Task<ReportTable> OutsourceReconAsync(AssetQuery q)
+    {
+        var t = New("OutsourceRecon", "ĐỐI CHIẾU HAO HỤT VẬT TƯ GIA CÔNG NGOÀI", "Hao_hut_gia_cong", q, TFilter.Range | TFilter.Vendor); t.Sub.Add(Range(q) + " · phiếu đã nhận đủ hàng");
+        t.Vendors = (await _db.Partners.Where(p => p.IsVendor).OrderBy(p => p.Code).Select(p => new { p.Id, p.Code, p.Name }).ToListAsync()).Select(p => (p.Id.ToString(), $"{p.Code} – {p.Name}")).ToList();
+        t.Cols = new() { new("Số phiếu", FieldKind.Text), new("Đơn vị gia công", FieldKind.Text), new("Công đoạn", FieldKind.Text), new("Vật tư", FieldKind.Text), new("Thực dùng", FieldKind.Qty), new("Nhu cầu theo định mức", FieldKind.Qty), new("Hao hụt", FieldKind.Qty), new("Hao hụt (%)", FieldKind.Percent), new("Cho phép (%)", FieldKind.Percent), new("Vượt mức", FieldKind.Qty), new("Giá trị vượt", FieldKind.Money) };
+        var from = q.From.Date; var to = q.To.Date;
+        var orders = await _db.OutsourceOrders.AsNoTracking().Include(o => o.Vendor).Include(o => o.Bom).ThenInclude(b => b!.Lines).Include(o => o.Materials).ThenInclude(m => m.Item)
+            .Where(o => o.Status == OutsourceStatus.Received && o.Date >= from && o.Date <= to && (q.VendorId == null || o.VendorId == q.VendorId)).AsSplitQuery().OrderBy(o => o.Vendor!.Name).ThenBy(o => o.Number).ToListAsync();
+        decimal excessTotal = 0;
+        foreach (var o in orders)
+            foreach (var r in OutsourceService.Reconcile(o))
+            {
+                t.Add(new object?[] { o.Number, o.Vendor?.Name, o.Stage == OutsourceStage.None ? "" : o.Stage.GetDisplayName(), r.Material.Item?.Code + " – " + r.Material.Item?.Name, r.NetUse, r.NetRequirement, r.Loss, r.LossPct, o.AllowedWastePct, r.ExcessQty, r.ExcessValue },
+                    $"/Outsource/Details/{o.Id}", r.ExcessQty > 0 ? "bad" : "");
+                excessTotal += r.ExcessValue;
+            }
+        t.Totals = new object?[] { "Tổng giá trị hao hụt vượt mức", null, null, null, null, null, null, null, null, null, excessTotal };
+        t.Note = "Hao hụt = vật tư thực dùng (giao − trả lại) − nhu cầu theo định mức chưa tính hao hụt. Dòng đỏ là hao hụt vượt mức cho phép của phiếu: giá trị này có thể thương lượng khấu trừ vào phí gia công.";
+        return t;
+    }
+
 }
 
 internal static class DecimalExt { public static double Clamp0(this double v) => v < 0 ? 0 : v; }

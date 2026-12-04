@@ -33,6 +33,7 @@ public class MfgWorkflowController : ErpControllerBase
     // ------------------------------------------------------------------ báo cáo
     public async Task<IActionResult> Production(DateTime? from, DateTime? to, string? type, string? item, bool export = false) => Show(await _rpt.ProductionAsync(Q(from, to, null, null, null, type, item)), export);
     public async Task<IActionResult> PlanVsActual(DateTime? from, DateTime? to, bool export = false) => Show(await _rpt.PlanVsActualAsync(Q(from, to, null, null, null, null, null)), export);
+    public async Task<IActionResult> OutsourceRecon(DateTime? from, DateTime? to, int? vendorId, bool export = false) => Show(await _rpt.OutsourceReconAsync(AssetQuery.Create(from ?? DateTime.Today.AddMonths(-3), to, null, null, null, null, null, null, null, null, null, vendorId)), export);
     public async Task<IActionResult> Alerts(bool export = false) => Show(await _rpt.AlertsAsync(Q(null, null, null, null, null, null, null)), export);
     public async Task<IActionResult> CapacityCalendar(DateTime? from, DateTime? to, bool export = false) => Show(await _rpt.CapacityCalendarAsync(Q(from, to ?? (from ?? new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1)).AddMonths(1).AddDays(-1), null, null, null, null, null)), export);
     public async Task<IActionResult> CapacityLoad(DateTime? from, DateTime? to, bool export = false) => Show(await _rpt.CapacityLoadAsync(Q(from, to ?? (from ?? new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1)).AddMonths(1).AddDays(-1), null, null, null, null, null)), export);

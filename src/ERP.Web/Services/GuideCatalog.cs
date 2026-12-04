@@ -346,9 +346,10 @@ public static class GuideCatalog
             }),
             T("outsource", "Gia công ngoài", A, "Giao nguyên vật liệu cho nhà gia công và nhận lại thành phẩm.", "outsource", new[]
             {
-                "Tạo phiếu gia công: nhà gia công, BOM, số lượng, phí gia công, kho xuất NVL, kho nhận, hạn nhận.",
+                "Tạo phiếu gia công: nhà gia công, BOM, công đoạn thuê ngoài (in, cán màng, bế, dán), hao hụt cho phép (%), số lượng, phí gia công, kho xuất NVL, kho nhận, hạn nhận.",
                 "Giao nguyên vật liệu — trạng thái chuyển sang Đã giao NVL.",
-                "Ghi nhận số lượng nhận theo từng đợt; xác nhận hoàn tất khi nhận đủ, theo dõi phần thiếu/hỏng."
+                "Ghi nhận số lượng nhận theo từng đợt; xác nhận hoàn tất khi nhận đủ, theo dõi phần thiếu/hỏng.",
+                "Nhận lại NVL dư từ nhà gia công (chỉ phần vượt nhu cầu còn lại). Khi nhận đủ hàng, phiếu hiện bảng đối chiếu hao hụt; báo cáo Hao hụt vật tư gia công ngoài (Sản xuất) tổng hợp theo nhà gia công, dòng đỏ là hao vượt mức cho phép kèm giá trị có thể khấu trừ vào phí."
             }),
             T("costing", "Giá thành sản phẩm", C, "Xem giá thành thực tế theo lệnh và thành phẩm.", "costing", new[]
             {

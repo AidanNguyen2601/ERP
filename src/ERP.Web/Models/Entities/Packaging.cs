@@ -106,3 +106,27 @@ public class PackPaperPrice
     public decimal NewPrice { get; set; }
     [StringLength(100)] public string? ChangedBy { get; set; }
 }
+
+public enum OutsourceStage
+{
+    [Display(Name = "Không phân loại")] None = 0,
+    [Display(Name = "In")] Print = 1,
+    [Display(Name = "Cán màng / phủ")] Laminate = 2,
+    [Display(Name = "Bế")] DieCut = 3,
+    [Display(Name = "Dán / ghim")] Glue = 4,
+    [Display(Name = "Khác")] Other = 9
+}
+
+/// <summary>Bổ sung cho phiếu gia công ngoài: công đoạn thuê ngoài và mức hao hụt vật tư cho phép của đơn vị gia công</summary>
+public partial class OutsourceOrder
+{
+    [Display(Name = "Công đoạn thuê ngoài")] public OutsourceStage Stage { get; set; }
+    [Range(0, 100)][Display(Name = "Hao hụt cho phép (%)")] public decimal AllowedWastePct { get; set; } = 3;
+}
+
+/// <summary>Vật tư đã nhận lại từ đơn vị gia công (dư không dùng hết)</summary>
+public partial class OutsourceMaterial
+{
+    public decimal ReturnedQty { get; set; }
+    public decimal ReturnedCost { get; set; }
+}

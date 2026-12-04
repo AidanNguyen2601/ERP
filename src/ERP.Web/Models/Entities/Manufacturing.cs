@@ -172,7 +172,7 @@ public class MpsLine
 // ---------------------------------------------------------------------
 //  Gia công ngoài
 // ---------------------------------------------------------------------
-public class OutsourceOrder : IBranchOwned
+public partial class OutsourceOrder : IBranchOwned
 {
     public int Id { get; set; }
     public int? BranchId { get; set; }
@@ -206,7 +206,7 @@ public class OutsourceOrder : IBranchOwned
     [NotMapped] public decimal FeeTotal => Math.Round(Quantity * FeePerUnit, 0);
 }
 
-public class OutsourceMaterial
+public partial class OutsourceMaterial
 {
     public int Id { get; set; }
     public int OutsourceOrderId { get; set; }

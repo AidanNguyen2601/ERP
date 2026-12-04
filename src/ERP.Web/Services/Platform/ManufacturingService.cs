@@ -428,7 +428,7 @@ public class OutsourceService
         if (o.Status != OutsourceStatus.Sent) throw new BusinessException("Phiếu chưa giao NVL hoặc đã nhận đủ.");
         var remaining = o.Quantity - o.ReceivedQty;
         if (qty <= 0 || qty > remaining) throw new BusinessException($"Số lượng nhận phải từ 0 đến {remaining.ToQty()} (còn lại).");
-        var matPer = o.MaterialCost / o.Quantity;
+        var matPer = (o.MaterialCost - o.Receipts.Sum(r => r.MaterialAmount)) / remaining;
         // Lần nhận cuối lấy phần giá trị NVL còn lại để TK 154 về đúng 0 (không dư do làm tròn)
         var matAmount = qty == remaining ? o.MaterialCost - o.Receipts.Sum(r => r.MaterialAmount) : Math.Round(matPer * qty, 0);
         var fee = Math.Round(o.FeePerUnit * qty, 0);
@@ -460,6 +460,50 @@ public class OutsourceService
         if (o.ReceivedQty >= o.Quantity) o.Status = OutsourceStatus.Received;
         await _db.SaveChangesAsync();
         return rc;
+    }
+
+
+    /// <summary>
+    /// Nhận lại NVL dư từ đơn vị gia công: nhập kho (Nợ 15x / Có 154) theo đúng giá đã giao, giảm giá trị NVL của phiếu.
+    /// Chỉ trả được phần vượt nhu cầu của số lượng còn phải nhận.
+    /// </summary>
+    public async Task<InventoryDoc> ReturnMaterialAsync(OutsourceOrder o, DateTime date, int itemId, decimal qty)
+    {
+        if (o.Status != OutsourceStatus.Sent) throw new BusinessException("Chỉ nhận lại NVL dư khi phiếu đã giao NVL và chưa nhận đủ hàng.");
+        var m = o.Materials.FirstOrDefault(x => x.ItemId == itemId) ?? throw new BusinessException("Mặt hàng không có trong phiếu gia công.");
+        var stillNeeded = m.Quantity / o.Quantity * (o.Quantity - o.ReceivedQty);
+        var max = Math.Round(m.Quantity - m.ReturnedQty - stillNeeded, 3);
+        if (qty <= 0 || qty > max) throw new BusinessException($"Số lượng trả lại phải từ 0 đến {Math.Max(0, max).ToQty()} (phần vượt nhu cầu còn lại của đơn vị gia công).");
+        var unitCost = m.Quantity == 0 ? 0 : m.Cost / m.Quantity;
+        var doc = await _inv.CreateAndPostAsync(InvDocType.Receipt, date, o.MaterialWarehouseId!.Value, DocOrigin.Outsource, o.Number, o.Id, o.VendorId,
+            $"Nhận lại NVL dư từ gia công ngoài {o.Number}", new[] { (itemId, qty, unitCost) }, _user.Id);
+        var amount = doc.Lines.Sum(x => x.Amount);
+        m.ReturnedQty += qty; m.ReturnedCost += amount; o.MaterialCost -= amount;
+        await _db.SaveChangesAsync();
+        return doc;
+    }
+
+    public record Recon(OutsourceMaterial Material, decimal Sent, decimal Returned, decimal NetUse, decimal NetRequirement, decimal Loss, decimal LossPct, decimal AllowedQty, decimal ExcessQty, decimal ExcessValue);
+
+    /// <summary>
+    /// Đối chiếu hao hụt của phiếu đã nhận đủ: vật tư thực dùng (giao − trả lại) so với nhu cầu theo định mức chưa tính hao hụt;
+    /// phần hao vượt mức cho phép × giá vốn là giá trị có thể đòi đơn vị gia công.
+    /// </summary>
+    public static List<Recon> Reconcile(OutsourceOrder o)
+    {
+        var res = new List<Recon>();
+        foreach (var m in o.Materials)
+        {
+            var line = o.Bom?.Lines.FirstOrDefault(l => l.ItemId == m.ItemId);
+            var req = line != null && o.Bom != null && o.Bom.OutputQuantity > 0 ? Math.Round(line.Quantity * o.Quantity / o.Bom.OutputQuantity, 3) : m.Quantity;
+            var net = m.Quantity - m.ReturnedQty;
+            var loss = Math.Round(net - req, 3);
+            var allowed = Math.Round(req * o.AllowedWastePct / 100m, 3);
+            var excess = Math.Max(0, Math.Round(loss - allowed, 3));
+            var unit = m.Quantity == 0 ? 0 : m.Cost / m.Quantity;
+            res.Add(new Recon(m, m.Quantity, m.ReturnedQty, net, req, loss, req == 0 ? 0 : Math.Round(loss / req * 100m, 2), allowed, excess, Math.Round(excess * unit, 0)));
+        }
+        return res;
     }
 
     public async Task CancelAsync(OutsourceOrder o)

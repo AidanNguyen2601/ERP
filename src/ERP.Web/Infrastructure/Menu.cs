@@ -281,6 +281,7 @@ public static class Menu
             new() { Key = "mfg-ordercheck", Title = "Cổng kiểm tra đơn hàng", Icon = "bi-shield-check", Controller = "MfgWorkflow", Action = "OrderCheck", Active = m => m.Is("MfgWorkflow", "OrderCheck") },
             new() { Key = "mfg-interplant", Title = "Liên nhà máy", Icon = "bi-building-gear", Controller = "MfgWorkflow", Action = "InterPlant", Active = m => m.Is("MfgWorkflow", "InterPlant") },
             new() { Key = "mfg-config", Title = "Cấu hình sản xuất", Icon = "bi-gear", Controller = "MfgSetup", Action = "Config", Active = m => m.Is("MfgSetup", "Config") },
+            new() { Key = "mfg-os-recon", Title = "Hao hụt vật tư gia công ngoài", Icon = "bi-clipboard-data", Controller = "MfgWorkflow", Action = "OutsourceRecon", Active = m => m.Is("MfgWorkflow", "OutsourceRecon") },
             new() { Key = "mfg-wip", Title = "WIP cuối tháng & kết chuyển GL", Icon = "bi-hourglass-split", Controller = "MfgWorkflow", Action = "Wip", Active = m => m.Is("MfgWorkflow", "Wip") },
         }},
         new() { Key = "mes", Title = "MES – điều hành sản xuất", Icon = "bi-cpu", Tint = "#f0f9ff", Items = new MenuItem[]
