@@ -11,6 +11,7 @@ namespace ERP.Web.Controllers;
 
 /// <summary>Nhân sự – tiền lương: danh mục nhân viên, chấm công, bảng lương và hạch toán lương tự động</summary>
 [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Accountant + "," + AppRoles.Director)]
+[SensitiveAccess("Lương")]
 public class PayrollController : ErpControllerBase
 {
     private readonly PayrollService _payroll; private readonly CodeService _codes; private readonly DuplicateService _dup; private readonly HrService _hr;

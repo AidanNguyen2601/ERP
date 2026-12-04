@@ -92,6 +92,13 @@
         <li>Phần chi phí phân bổ được cộng vào giá trị hàng còn trong kho; phần hàng đã xuất có thể đi vào giá vốn. Kiểm tra đối tượng, hóa đơn dịch vụ và dòng hàng trước khi ghi nhận.</li>
     </ol>
     <figure class="guide-shot card p-2 my-3"><a href="~/images/help/purchase-invoice-create.png" asp-append-version="true" target="_blank" rel="noopener" title="Mở ảnh kích thước đầy đủ"><img class="img-fluid rounded guide-shot-img" loading="lazy" decoding="async" src="~/images/help/purchase-invoice-create.png" asp-append-version="true" alt="Biểu mẫu ghi nhận hóa đơn mua dịch vụ hoặc chi phí"></a><figcaption class="small text-muted px-2 pt-2">Ảnh 4. Hóa đơn mua trực tiếp chỉ dùng cho dịch vụ/chi phí; hàng tồn kho cần tạo từ đơn mua và nhận hàng.</figcaption></figure>
+    <h3 class="h6 mt-3" id="gia-mua-nhap-kho">2.5. Bảng giá mua, nhập hàng về kho và báo cáo mua hàng</h3>
+    <ul>
+        <li><strong>Bảng giá mua / Lịch sử giá:</strong> lưu giá đã thỏa thuận theo nhà cung cấp, thời gian hiệu lực; mọi thay đổi được ghi lại để so sánh. Đóng hiệu lực dòng cũ thay vì sửa đè.</li>
+        <li><strong>Nhập hàng về kho:</strong> theo dõi phiếu nhập phát sinh từ đơn mua và phần còn chờ về. <strong>Cấu hình luồng nhập kho tự động (GR)</strong> cho phép hệ thống tự tạo phiếu nhập khi đủ điều kiện.</li>
+        <li><strong>Cấu hình quy trình / chênh lệch giá PR-PO:</strong> bật các bước bắt buộc và đặt ngưỡng cảnh báo khi giá đặt cao hơn giá đề nghị.</li>
+        <li><strong>Báo cáo mua hàng:</strong> yêu cầu mua, nhật ký, thực hiện đơn, phải trả, sổ chi tiết, theo mặt hàng/nhà cung cấp, chênh lệch giá; đều xuất được Excel.</li>
+    </ul>
     <div class="alert alert-warning mb-0"><strong>Vai trò thường tham gia:</strong> người đề nghị tạo nhu cầu; Mua hàng làm RFQ/đơn mua; Ban Giám đốc duyệt đơn vượt ngưỡng; Thủ kho xác nhận hàng thực nhận; Kế toán đối chiếu hóa đơn và ghi nhận thanh toán. Quyền thực tế phụ thuộc ma trận quyền.</div>
 </div></section>
 
@@ -125,6 +132,13 @@
         <li>Hàng bán trả lại/giảm giá dùng mục tương ứng, liên kết chứng từ bán gốc và nhập đúng lượng/giá/thuế điều chỉnh. Không sửa trực tiếp chứng từ đã phát hành.</li>
     </ol>
     <figure class="guide-shot card p-2 my-3"><a href="~/images/help/sales-invoice-create.png" asp-append-version="true" target="_blank" rel="noopener" title="Mở ảnh kích thước đầy đủ"><img class="img-fluid rounded guide-shot-img" loading="lazy" decoding="async" src="~/images/help/sales-invoice-create.png" asp-append-version="true" alt="Biểu mẫu lập hóa đơn bán dịch vụ"></a><figcaption class="small text-muted px-2 pt-2">Ảnh 6. Hóa đơn bán trực tiếp cho dịch vụ. Hóa đơn hàng hóa được tạo từ đơn bán/giao hàng để lấy đúng lượng đã giao.</figcaption></figure>
+    <h3 class="h6 mt-3" id="chinh-sach-gia">3.4. Thiết lập bán hàng, chính sách giá, lệnh giao hàng và báo cáo</h3>
+    <ul>
+        <li><strong>Loại bán hàng, cơ cấu tổ chức, nhóm bán hàng:</strong> danh mục nền để phân tích doanh số theo chiều bán.</li>
+        <li><strong>Giá bán tự động:</strong> khai báo loại điều kiện giá, nguồn giá, công thức (ví dụ <code>BASE * (1 - DISC / 100)</code>), chính sách giá, bảng giá chuẩn và chiết khấu; dùng màn hình tra cứu giá để kiểm tra kết quả. Công thức sai cú pháp bị từ chối khi lưu.</li>
+        <li><strong>Lệnh giao hàng:</strong> xử lý phần còn phải giao của đơn bán; xác nhận xuất làm giảm tồn và cập nhật số đã giao.</li>
+        <li><strong>Báo cáo:</strong> công nợ phải thu theo mặt hàng, doanh số theo người bán và khách hàng, thực hiện đơn bán hàng; xuất Excel.</li>
+    </ul>
 </div></section>
 
 <section class="card mb-3 guide-section" id="kho" data-guide="kho nhập xuất chuyển kho điều chỉnh kiểm kê tồn thẻ kho lô serial hạn dùng pallet vị trí barcode mã vạch">
@@ -154,6 +168,13 @@
         <li><strong>Lô/serial & hạn dùng:</strong> tra lô, hạn, trạng thái giữ hàng và truy xuất nguồn gốc. Chọn đúng lô khi xuất theo quy định FIFO/hạn dùng nội bộ.</li>
         <li><strong>Vị trí, pallet, in tem:</strong> cập nhật vị trí lưu trữ và mã tem đúng với hàng thực tế; kiểm tra mã trước khi in/quét hàng loạt.</li>
         <li><strong>Tuổi hàng:</strong> xem hàng nằm kho lâu để phối hợp xử lý; báo cáo không thay thế xác nhận kiểm kê.</li>
+    </ul>
+    <h3 class="h6 mt-3" id="yeu-cau-kho">4.4. Yêu cầu kho, cất hàng, lấy hàng và tham số kho</h3>
+    <ul>
+        <li><strong>Yêu cầu nhập / xuất / điều chuyển / kiểm kê:</strong> người cần hàng lập yêu cầu, người có quyền duyệt, thủ kho xử lý thành phiếu hoặc tác vụ.</li>
+        <li><strong>Cất hàng và lấy hàng:</strong> gán vị trí khi cất, lấy theo gợi ý vị trí; <strong>Lịch sử vị trí</strong> cho biết hàng đã chuyển đến đâu. Cần khai báo Vị trí lưu kho trước.</li>
+        <li><strong>Báo cáo nhập xuất tồn và bàn giao ca:</strong> số lượng và giá trị theo kỳ, kho, nhóm hàng; biên bản bàn giao ca cuối ca.</li>
+        <li><strong>Cài đặt tham số kho và Job giá trung bình tháng:</strong> cuối tháng chạy job để tính lại giá vốn bình quân; chỉ chạy lại khi kỳ chưa khóa.</li>
     </ul>
 </div></section>
 
@@ -187,6 +208,21 @@
         <li>Kiểm tra danh sách vật tư/chi phí dự kiến, sau đó giao NVL cho nhà gia công. Trạng thái chuyển từ Nháp sang Đã giao NVL.</li>
         <li>Khi nhận, ghi số lượng thực nhận theo từng đợt và xác nhận hoàn tất khi nhận đủ. Theo dõi phần thiếu/hỏng và chi phí gia công trước khi đóng hồ sơ.</li>
     </ol>
+    <h3 class="h6 mt-3" id="danh-muc-san-xuat">5.4. Danh mục sản xuất, yêu cầu sản xuất và xác nhận sản lượng</h3>
+    <ol>
+        <li>Khai báo <strong>Loại lệnh, Loại trạm, Công đoạn</strong>; dựng <strong>Quy trình sản xuất</strong> mẫu rồi áp vào BOM chưa có công đoạn; nhập <strong>Sản phẩm &amp; quy cách</strong> và <strong>Lịch làm việc nhà máy</strong> (ngày làm, số giờ, ngày nghỉ lễ).</li>
+        <li>Khi lập lệnh sản xuất trực tiếp, chọn <strong>Loại lệnh</strong> ở form để áp mặc định (tự trừ NVL, mức ưu tiên); trạm sản xuất cũng chọn được <strong>Loại trạm</strong>.</li>
+        <li><strong>Yêu cầu sản xuất:</strong> chọn thành phẩm có BOM, số lượng, ngày cần, ưu tiên; quản lý duyệt, sau đó bấm Lập lệnh để tạo lệnh sản xuất nháp.</li>
+        <li><strong>Xác nhận sản xuất:</strong> xác nhận các dòng sản lượng đã ghi. Bật <strong>Bắt buộc xác nhận</strong> ở Cấu hình sản xuất thì lệnh chỉ hoàn thành được khi hết sản lượng chưa xác nhận.</li>
+    </ol>
+    <h3 class="h6 mt-3" id="ke-hoach-nang-luc">5.5. Lệnh kế hoạch, giá thành kế hoạch, năng lực, liên nhà máy và WIP</h3>
+    <ul>
+        <li><strong>Tham số hoạch định &amp; Lệnh kế hoạch:</strong> đặt thời gian chờ, tồn an toàn, quy tắc cỡ lô, phế; sinh lệnh kế hoạch, chốt rồi phát hành thành lệnh sản xuất (hàng tự làm) hoặc đề nghị mua (hàng mua).</li>
+        <li><strong>Giá thành kế hoạch, đối tượng và hệ số phân bổ:</strong> xem giá thành định mức; khai báo đối tượng nhận chi phí và hệ số theo tháng, rồi chọn tiêu thức “Số lượng × hệ số phân bổ” khi chạy phân bổ chi phí sản xuất chung ở Giá thành.</li>
+        <li><strong>Năng lực và điều độ:</strong> Lịch năng lực, Tải công suất, Tổ nhân công, Tổ hợp sản xuất, Cổng kiểm tra đơn hàng, Báo cáo sản xuất, Cảnh báo và So sánh kế hoạch – thực tế.</li>
+        <li><strong>Liên nhà máy:</strong> chuyển lệnh sang chi nhánh khác, có ghi lý do và lịch sử.</li>
+        <li><strong>WIP cuối tháng:</strong> chốt dở dang các lệnh đang chạy của tháng đã kết thúc và đối chiếu số dư TK 154; chạy lại cùng tháng sẽ thay kết quả cũ.</li>
+    </ul>
 </div></section>
 
 <section class="card mb-3 guide-section" id="ke-toan" data-guide="kế toán chứng từ bút toán nợ có công nợ phải thu phải trả tuổi nợ sao kê thu chi chuyển tiền ngân hàng tài sản khấu hao thuế báo cáo kết chuyển khóa sổ">
@@ -229,6 +265,18 @@
         <li>Chọn đúng khoảng ngày trên cân đối phát sinh, sổ cái/sổ chi tiết, kết quả kinh doanh hoặc bảng cân đối kế toán. Mở tài khoản/dòng báo cáo để lần tới chứng từ chi tiết.</li>
         <li>Trước khóa kỳ: hoàn thành nhập liệu, chạy đối chiếu phân hệ – kế toán, kiểm tra tài khoản treo, công nợ, tồn kho, tiền, khấu hao và cân đối phát sinh.</li>
         <li>Xem bút toán kết chuyển dự kiến, xác nhận kỳ và kết chuyển theo quyền. Khóa sổ sẽ chặn chứng từ thuộc kỳ; mở khóa cần quyền quản lý và lý do. Lập báo cáo tài chính sau khi số liệu được chốt.</li>
+    </ol>
+    <h3 class="h6 mt-3" id="chot-ky-cuoi-thang">6.6. Danh sách chốt kỳ cuối tháng</h3>
+    <ol>
+        <li>Mở <strong>Kế toán → Danh sách chốt kỳ cuối tháng</strong>, chọn tháng. Hệ thống kiểm tra: chứng từ nháp, job giá trung bình kho, phân bổ chi phí sản xuất chung, chốt và kết chuyển WIP, khấu hao tài sản, đối chiếu công nợ, kết chuyển kết quả kinh doanh và khóa kỳ.</li>
+        <li>Việc nào <em>Chưa xong</em> bấm <strong>Mở</strong> để xử lý. Việc đánh dấu <em>bắt buộc</em> phải xong mới khóa kỳ được khi bật tùy chọn “Chặn khóa kỳ khi còn việc bắt buộc”.</li>
+    </ol>
+    <h3 class="h6 mt-3" id="nap-so-du-dau-ky">6.7. Nạp số dư đầu kỳ khi bắt đầu dùng hệ thống</h3>
+    <ol>
+        <li>Nhập danh mục trước (tài khoản, đối tượng, kho, hàng hóa) ở <strong>Danh mục → Nhập danh mục từ Excel</strong>.</li>
+        <li>Mở <strong>Danh mục → Nạp số dư đầu kỳ</strong>. Nạp <em>tồn kho</em> trước (Mã kho, Mã hàng, Số lượng, Đơn giá; đối ứng 4111), sau đó nạp <em>số dư tài khoản</em> (Số hiệu TK, Dư Nợ, Dư Có, Mã đối tượng) không gồm hàng tồn kho đã nạp.</li>
+        <li>Mỗi file được kiểm tra trước, chưa ghi: lỗi từng dòng, tổng Nợ phải bằng tổng Có, tài khoản công nợ phải có đối tượng, bảng đối chiếu giá trị tồn với sổ cái. Chỉ ghi được khi hết lỗi và đã tích xác nhận.</li>
+        <li>Mỗi loại chỉ nạp một lần; muốn nạp lại phải hủy chứng từ cũ. Sau khi nạp, đối chiếu bảng cân đối số phát sinh với sổ sách cũ rồi mới nhập chứng từ mới.</li>
     </ol>
 </div></section>
 
@@ -316,6 +364,21 @@
         <li><strong>Sao lưu và nhật ký:</strong> quản trị viên chạy/kiểm tra sao lưu theo chính sách lưu trữ của tổ chức; dùng nhật ký để tra thời gian, người thao tác và chứng từ liên quan. Không coi thông báo hoàn tất là xác nhận bản sao lưu đã phục hồi được.</li>
     </ul>
     <div class="alert alert-warning mb-0">Tài khoản/mật khẩu demo trong source chỉ dành cho môi trường thử nghiệm. Hệ thống thật cần tài khoản riêng và mật khẩu đã thay đổi; không đưa thông tin đăng nhập vào hướng dẫn hoặc ảnh chụp màn hình.</div>
+    <h3 class="h6 mt-3" id="bao-mat">Bảo mật tài khoản và sao lưu</h3>
+    <ul>
+        <li><strong>Chính sách bảo mật</strong> (quản trị): độ dài và độ phức tạp mật khẩu, khóa tạm khi nhập sai, hạn đổi mật khẩu, phân tách nhiệm vụ (người lập không tự duyệt); mở khóa tài khoản, đặt lại 2FA; xem nhật ký truy cập màn hình lương, hồ sơ nhân sự, giá thành.</li>
+        <li><strong>Xác thực hai lớp:</strong> từng người tự bật ở menu tài khoản bằng ứng dụng xác thực; đăng nhập sau đó cần thêm mã 6 số.</li>
+        <li><strong>Sao lưu:</strong> ngoài sao lưu và kiểm tra tệp, dùng <strong>Diễn tập phục hồi</strong> để khôi phục thử vào cơ sở dữ liệu tạm; làm ít nhất mỗi tháng.</li>
+    </ul>
+    <h3 class="h6 mt-3" id="tinh-nang-bo-sung">Phê duyệt, hợp đồng, ngân hàng, ngoại tệ và dự báo</h3>
+    <ul>
+        <li><strong>Ủy quyền &amp; hạn duyệt:</strong> ủy quyền duyệt khi vắng mặt theo khoảng ngày; quản trị đặt số giờ nhắc và vai trò leo thang cho yêu cầu chờ quá lâu.</li>
+        <li><strong>Hợp đồng – giá khung:</strong> khai báo giá khung và hạn mức theo mặt hàng; đơn mua / bán gắn hợp đồng tự lấy giá khung và bị chặn khi sai giá hoặc vượt hạn mức.</li>
+        <li><strong>Sao kê ngân hàng:</strong> quy tắc theo từ khóa tự lập phiếu cho phí ngân hàng, lãi tiền gửi khi tự khớp.</li>
+        <li><strong>Hóa đơn điện tử chưa gửi / lỗi:</strong> gom và gửi lại hàng loạt các hóa đơn bán chưa phát hành điện tử thành công.</li>
+        <li><strong>Vị thế ngoại tệ:</strong> tổng hợp tiền, phải thu, phải trả bằng ngoại tệ theo loại tiền và vị thế ròng.</li>
+        <li><strong>Dự báo nhu cầu:</strong> dự báo thống kê theo lịch sử bán, đổ vào kế hoạch tổng thể (MPS) rồi đề xuất số lượng sản xuất.</li>
+    </ul>
 </div></section>
 
 <section class="card mb-3 guide-section" id="loi-thuong-gap" data-guide="lỗi sự cố không đăng nhập không thấy menu lưu lỗi kỳ khóa tồn công nợ số dư help hỗ trợ">

@@ -55,6 +55,58 @@ public class WorkflowService
     public static bool CanAct(ApprovalStep s, ClaimsPrincipal u) =>
         s.Status == ApprovalStatus.Pending && (u.IsAdmin() || (s.ApproverUserId.HasValue ? s.ApproverUserId == u.GetUserId() : !string.IsNullOrEmpty(s.ApproverRole) && u.IsInRole(s.ApproverRole)));
 
+    /// <summary>Người dùng có quyền xử lý bước này không: theo quy tắc, theo ủy quyền đang hiệu lực, hoặc vai trò leo thang khi bước đã quá hạn</summary>
+    public async Task<bool> CanActAsync(ApprovalStep s, ClaimsPrincipal u)
+    {
+        if (CanAct(s, u)) return true;
+        if (s.Status != ApprovalStatus.Pending) return false;
+        var me = u.GetUserId(); var today = DateTime.Today;
+        if (s.EscalatedAt != null)
+        {
+            var role = await _db.SystemSettings.Where(x => x.Key == EscalateRoleKey).Select(x => x.Value).FirstOrDefaultAsync();
+            if (!string.IsNullOrEmpty(role) && u.IsInRole(role)) return true;
+        }
+        var from = await _db.ApprovalDelegations.Where(d => d.IsActive && d.ToUserId == me && d.FromDate <= today && d.ToDate >= today).Select(d => d.FromUserId).ToListAsync();
+        if (from.Count == 0) return false;
+        if (s.ApproverUserId.HasValue) return from.Contains(s.ApproverUserId.Value);
+        if (string.IsNullOrEmpty(s.ApproverRole)) return false;
+        return await _db.Users.AnyAsync(x => from.Contains(x.Id) && x.Role == s.ApproverRole);
+    }
+
+    public const string SlaHoursKey = "Approval.SlaHours", EscalateRoleKey = "Approval.EscalateRole";
+
+    /// <summary>Quá hạn xử lý (theo giờ SLA cấu hình): nhắc người duyệt, rồi báo vai trò leo thang và cho phép vai trò đó duyệt. Trả về (số nhắc, số leo thang)</summary>
+    public async Task<(int Reminded, int Escalated)> RunSlaAsync()
+    {
+        var sla = (int)await DecSettingAsync(SlaHoursKey); if (sla <= 0) return (0, 0);
+        var role = await _db.SystemSettings.Where(x => x.Key == EscalateRoleKey).Select(x => x.Value).FirstOrDefaultAsync();
+        var now = DateTime.Now; int rem = 0, esc = 0;
+        var pending = await _db.ApprovalRequests.Include(r => r.Steps).Where(r => r.Status == ApprovalStatus.Pending).ToListAsync();
+        foreach (var r in pending)
+        {
+            var since = r.Steps.Where(x => x.Level < r.CurrentLevel && x.ActedAt != null).Select(x => x.ActedAt).Max() ?? r.RequestedAt;
+            if ((now - since).TotalHours < sla) continue;
+            var cur = Current(r).ToList();
+            if (cur.Count == 0) continue;
+            if (cur.All(s => s.RemindedAt != null && (now - s.RemindedAt.Value).TotalHours < 24 && (s.EscalatedAt != null || string.IsNullOrEmpty(role)))) continue;
+            await _notify.NotifyAsync(cur.Select(s => s.ApproverRole), cur.FirstOrDefault(s => s.ApproverUserId != null)?.ApproverUserId,
+                $"Quá hạn duyệt: {r.DocType.GetDisplayName()} {r.DocNumber}", $"Chờ duyệt hơn {sla} giờ · {r.Amount:N0} đ", "/Approvals", "danger", "Phê duyệt");
+            foreach (var s in cur) s.RemindedAt = now;
+            rem++;
+            if (!string.IsNullOrEmpty(role) && cur.Any(s => s.EscalatedAt == null))
+            {
+                foreach (var s in cur) s.EscalatedAt ??= now;
+                await _notify.NotifyAsync(new[] { role }, null, $"Leo thang duyệt: {r.DocType.GetDisplayName()} {r.DocNumber}", $"Đã quá {sla} giờ chưa được duyệt — bạn có thể duyệt thay · {r.Amount:N0} đ", "/Approvals", "danger", "Phê duyệt");
+                esc++;
+            }
+        }
+        await _db.SaveChangesAsync();
+        return (rem, esc);
+    }
+
+    private async Task<decimal> DecSettingAsync(string key) =>
+        decimal.TryParse(await _db.SystemSettings.Where(x => x.Key == key).Select(x => x.Value).FirstOrDefaultAsync(), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var d) ? d : 0;
+
     public static IEnumerable<ApprovalStep> Current(ApprovalRequest r) => r.Steps.Where(s => s.Level == r.CurrentLevel && s.Status == ApprovalStatus.Pending);
 
     public static string Describe(ApprovalRequest r) =>
@@ -66,8 +118,9 @@ public class WorkflowService
     {
         if (req.Status != ApprovalStatus.Pending) throw new BusinessException("Yêu cầu duyệt đã kết thúc.");
         var u = _user.Principal;
+        if (u != null && req.RequestedById != null && req.RequestedById == _user.Id && await _db.SystemSettings.AnyAsync(s => s.Key == "Security.SeparationOfDuties" && s.Value == "true")) throw new BusinessException("Phân tách nhiệm vụ: người lập chứng từ không được tự duyệt chính chứng từ của mình.");
         var steps = Current(req).ToList();
-        var mine = u == null ? steps : steps.Where(s => CanAct(s, u)).ToList();
+        var mine = new List<ApprovalStep>(); if (u == null) mine = steps; else foreach (var st in steps) if (await CanActAsync(st, u)) mine.Add(st);
         if (mine.Count == 0) throw new BusinessException("Bạn không phải người duyệt của cấp hiện tại (" + string.Join(", ", steps.Select(s => s.Name)) + ").");
         foreach (var s in u == null ? req.Steps.Where(x => x.Status == ApprovalStatus.Pending).ToList() : mine.Take(1).ToList())
         {
@@ -98,6 +151,6 @@ public class WorkflowService
     public async Task<List<ApprovalRequest>> InboxAsync(ClaimsPrincipal u)
     {
         var pending = await _db.ApprovalRequests.Include(r => r.Steps).Include(r => r.RequestedBy).Where(r => r.Status == ApprovalStatus.Pending).OrderBy(r => r.RequestedAt).ToListAsync();
-        return pending.Where(r => Current(r).Any(s => CanAct(s, u))).ToList();
+        var res = new List<ApprovalRequest>(); foreach (var r in pending) { foreach (var s in Current(r)) if (await CanActAsync(s, u)) { res.Add(r); break; } } return res;
     }
 }

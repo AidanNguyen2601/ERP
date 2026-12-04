@@ -1,3 +1,4 @@
+using ERP.Web.Services;
 using ERP.Web.Data;
 using ERP.Web.Infrastructure;
 using ERP.Web.Models.Entities;
@@ -53,6 +54,7 @@ public class UsersController : Controller
             ModelState.AddModelError(nameof(vm.Username), "Tên đăng nhập đã tồn tại");
         if (vm.Id == 0 && string.IsNullOrWhiteSpace(vm.Password))
             ModelState.AddModelError(nameof(vm.Password), "Vui lòng nhập mật khẩu");
+        if (!string.IsNullOrWhiteSpace(vm.Password) && await HttpContext.RequestServices.GetRequiredService<SecurityService>().PasswordErrorAsync(vm.Password, vm.Username) is { } pwErr) ModelState.AddModelError(nameof(vm.Password), pwErr);
         if (vm.Id == User.GetUserId() && (!vm.IsActive || vm.Role != AppRoles.Admin))
             ModelState.AddModelError(string.Empty, "Không thể tự khóa hoặc hạ quyền tài khoản đang đăng nhập.");
         if (!ModelState.IsValid)
@@ -76,7 +78,7 @@ public class UsersController : Controller
         user.IsActive = vm.IsActive;
         user.EmployeeId = vm.EmployeeId;
         user.BranchId = vm.BranchId; user.AllBranches = vm.AllBranches || vm.BranchId == null; user.Language = vm.Language is "en" ? "en" : "vi";
-        if (!string.IsNullOrWhiteSpace(vm.Password)) user.PasswordHash = _hasher.HashPassword(user, vm.Password);
+        if (!string.IsNullOrWhiteSpace(vm.Password)) { user.PasswordHash = _hasher.HashPassword(user, vm.Password); user.PasswordChangedAt = DateTime.Now; }
         await _db.SaveChangesAsync();
         TempData["Success"] = $"Đã lưu tài khoản {user.Username}.";
         return RedirectToAction(nameof(Index));

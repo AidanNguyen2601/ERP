@@ -1,0 +1,18 @@
+@{
+    ViewData["Title"] = "Xác thực hai lớp"; bool enabled = ViewBag.Enabled;
+}
+<div class="card" style="max-width:640px"><div class="card-header">Xác thực hai lớp (2FA)</div><div class="card-body">
+@if (!enabled)
+{
+    <p class="small">Dùng ứng dụng xác thực (Google Authenticator, Microsoft Authenticator, Authy…) để sinh mã 6 số mỗi lần đăng nhập.</p>
+    <ol class="small"><li>Trong ứng dụng, chọn thêm tài khoản → nhập khóa thủ công (loại theo thời gian).</li><li>Nhập khóa bên dưới, rồi nhập mã 6 số ứng dụng hiển thị để xác nhận.</li></ol>
+    <div class="mb-2"><label class="form-label small mb-0">Khóa bí mật</label><input class="form-control font-monospace" readonly value="@ViewBag.Secret" /></div>
+    <div class="mb-3"><label class="form-label small mb-0">Đường dẫn cấu hình (otpauth)</label><input class="form-control form-control-sm font-monospace" readonly value="@ViewBag.Uri" /></div>
+    <form asp-action="EnableTwoFactor" method="post" class="d-flex gap-2"><input name="code" class="form-control" style="max-width:160px" placeholder="Mã 6 số" inputmode="numeric" autocomplete="one-time-code" required /><button class="btn btn-primary">Bật 2FA</button></form>
+}
+else
+{
+    <div class="alert alert-success">Xác thực hai lớp đang <b>bật</b> cho tài khoản của bạn.</div>
+    <form asp-action="DisableTwoFactor" method="post" class="row g-2" data-confirm="Tắt xác thực hai lớp?"><div class="col-md-5"><input type="password" name="password" class="form-control" placeholder="Mật khẩu hiện tại" required /></div><div class="col-md-4"><input name="code" class="form-control" placeholder="Mã 6 số" inputmode="numeric" required /></div><div class="col-md-3"><button class="btn btn-outline-danger w-100">Tắt 2FA</button></div></form>
+}
+</div></div>

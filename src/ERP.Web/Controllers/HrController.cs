@@ -13,6 +13,7 @@ namespace ERP.Web.Controllers;
 
 /// <summary>Nhân sự: hồ sơ, hợp đồng, ca và chấm công ngày, nghỉ phép, thành phần lương – thưởng – lương sản phẩm, bảo hiểm và quyết toán thuế TNCN</summary>
 [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Accountant + "," + AppRoles.Director)]
+[SensitiveAccess("Hồ sơ nhân sự")]
 public class HrController : ErpControllerBase
 {
     private readonly HrService _hr; private readonly PayrollService _payroll;

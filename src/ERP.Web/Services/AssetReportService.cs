@@ -30,6 +30,8 @@ public class ReportTable
     public TFilter Filters { get; set; }
     public List<FilterSelect> Selects { get; set; } = new();
     public string? Note { get; set; }
+    /// <summary>Nút thao tác POST hiển thị dưới bảng (đường dẫn, nhãn, câu hỏi xác nhận, tham số ẩn)</summary>
+    public List<(string Url, string Text, string Confirm, Dictionary<string, string> Args)> PostActions { get; set; } = new();
     public string ExportName { get; set; } = "Bao_cao";
     public AssetQuery Query { get; set; } = new();
     public List<(string Value, string Text)> Categories { get; set; } = new();

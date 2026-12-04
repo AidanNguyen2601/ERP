@@ -48,6 +48,14 @@ public class MfgWorkflowController : ErpControllerBase
         return RedirectToAction(nameof(Wip), new { year, month });
     }
 
+    [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = AppRoles.Admin + "," + AppRoles.Accountant)]
+    public async Task<IActionResult> CarryOverWip(int year, int month)
+    {
+        try { var d = await _svc.CarryOverWipAsync(year, month); Success($"Đã kết chuyển WIP tháng {month:00}/{year}: chênh lệch {d.ToMoney()} đ giữa TK 154 và WIP theo lệnh."); }
+        catch (BusinessException ex) { Error(ex.Message); }
+        return RedirectToAction(nameof(Wip), new { year, month });
+    }
+
     // ------------------------------------------------------------------ yêu cầu sản xuất
     public async Task<IActionResult> Requests(ProdRequestStatus? status, DateTime? from, DateTime? to)
     {

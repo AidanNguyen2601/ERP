@@ -46,9 +46,34 @@ public class ContractsController : ErpControllerBase
         ViewBag.SalesOrders = c.Type == ContractType.Sale ? await Db.SalesOrders.Where(o => o.ContractId == id).OrderBy(o => o.Date).ToListAsync() : new List<SalesOrder>();
         ViewBag.PurchaseOrders = c.Type == ContractType.Purchase ? await Db.PurchaseOrders.Where(o => o.ContractId == id).OrderBy(o => o.Date).ToListAsync() : new List<PurchaseOrder>();
         var invIds = ((List<Invoice>)ViewBag.Invoices).Select(i => i.Id).ToList();
+        ViewBag.Terms = await Db.ContractLines.Include(t => t.Item).Where(t => t.ContractId == id).OrderBy(t => t.Item!.Code).ToListAsync();
+        ViewBag.TermUsed = await HttpContext.RequestServices.GetRequiredService<ContractTermsService>().UsedAsync(id, c.Type == ContractType.Purchase);
+        ViewBag.TermItems = await Db.Items.Where(i => i.IsActive).OrderBy(i => i.Code).Select(i => new { i.Id, i.Code, i.Name }).ToListAsync();
         ViewBag.Milestones = await Db.ContractMilestones.Where(x => x.ContractId == id).OrderBy(x => x.DueDate).ToListAsync();
         ViewBag.Payments = await Db.PaymentAllocations.Include(a => a.CashVoucher).Include(a => a.Invoice).Where(a => invIds.Contains(a.InvoiceId) && a.CashVoucher!.Status == DocStatus.Posted).OrderBy(a => a.CashVoucher!.Date).ToListAsync();
         return View(c);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveTerm(int id, int itemId, decimal unitPrice, decimal maxQty, string? note)
+    {
+        if (!CanEdit) return Denied();
+        if (!await Db.Items.AnyAsync(i => i.Id == itemId)) { Error("Chọn mặt hàng."); return RedirectToAction(nameof(Details), new { id }); }
+        if (unitPrice < 0 || maxQty < 0) { Error("Đơn giá và hạn mức không âm."); return RedirectToAction(nameof(Details), new { id }); }
+        var t = await Db.ContractLines.FirstOrDefaultAsync(x => x.ContractId == id && x.ItemId == itemId);
+        if (t == null) { t = new ContractLine { ContractId = id, ItemId = itemId }; Db.ContractLines.Add(t); }
+        t.UnitPrice = unitPrice; t.MaxQty = maxQty; t.Note = note;
+        await Db.SaveChangesAsync(); Success("Đã lưu giá khung.");
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteTerm(int id, int contractId)
+    {
+        if (!CanEdit) return Denied();
+        var t = await Db.ContractLines.FirstOrDefaultAsync(x => x.Id == id && x.ContractId == contractId);
+        if (t != null) { Db.ContractLines.Remove(t); await Db.SaveChangesAsync(); Success("Đã xóa dòng giá khung."); }
+        return RedirectToAction(nameof(Details), new { id = contractId });
     }
 
     [HttpPost, ValidateAntiForgeryToken]

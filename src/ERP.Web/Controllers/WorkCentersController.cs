@@ -16,6 +16,7 @@ public class WorkCentersController : ErpControllerBase
     public async Task<IActionResult> Index(int? edit)
     {
         ViewBag.CanEdit = CanEdit;
+        ViewBag.StationTypes = await Db.WorkCenterTypes.Where(t => t.IsActive).OrderBy(t => t.Code).ToListAsync();
         ViewBag.Edit = edit == null ? new WorkCenter() : await Db.WorkCenters.FindAsync(edit) ?? new WorkCenter();
         ViewBag.Parents = new Microsoft.AspNetCore.Mvc.Rendering.SelectList(await Db.WorkCenters.Where(w => w.Kind == ResourceKind.Workshop || w.Kind == ResourceKind.Line).OrderBy(w => w.Code).Select(w => new { w.Id, Name = w.Code + " – " + w.Name }).ToListAsync(), "Id", "Name", (ViewBag.Edit as WorkCenter)?.ParentId);
         ViewBag.Equip = (await Db.Equipments.Where(e => e.WorkCenterId != null).ToListAsync()).GroupBy(e => e.WorkCenterId!.Value).ToDictionary(g => g.Key, g => string.Join(", ", g.Select(e => e.Code)));
@@ -40,7 +41,7 @@ public class WorkCentersController : ErpControllerBase
         if (w.Id == 0) Db.WorkCenters.Add(w);
         w.Code = model.Code; w.Name = model.Name.Trim(); w.Department = model.Department; w.HoursPerDay = model.HoursPerDay; w.Efficiency = model.Efficiency; w.Workers = Math.Max(1, model.Workers);
         w.Kind = Enum.IsDefined(model.Kind) ? model.Kind : ResourceKind.Line; w.ParentId = model.ParentId == w.Id ? null : model.ParentId; w.SetupMinutes = Math.Max(0, model.SetupMinutes); w.CleaningMinutes = Math.Max(0, model.CleaningMinutes); w.AltGroup = string.IsNullOrWhiteSpace(model.AltGroup) ? null : model.AltGroup.Trim().ToUpperInvariant();
-        w.LaborRatePerHour = model.LaborRatePerHour; w.OverheadRatePerHour = model.OverheadRatePerHour; w.UnitsPerHour = model.UnitsPerHour; w.IsActive = model.IsActive;
+        w.LaborRatePerHour = model.LaborRatePerHour; w.OverheadRatePerHour = model.OverheadRatePerHour; w.UnitsPerHour = model.UnitsPerHour; w.IsActive = model.IsActive; w.TypeId = model.TypeId;
         await Db.SaveChangesAsync();
         Success($"Đã lưu trung tâm sản xuất {w.Code}.");
         return RedirectToAction(nameof(Index));

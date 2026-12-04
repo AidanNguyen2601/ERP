@@ -187,6 +187,7 @@ public class ErpDbContext : DbContext
     public DbSet<WorkshopAccess> WorkshopAccesses => Set<WorkshopAccess>();
     public DbSet<ScheduleChange> ScheduleChanges => Set<ScheduleChange>();
     public DbSet<ERP.Web.Services.BackupRecord> BackupRecords => Set<ERP.Web.Services.BackupRecord>();
+    public DbSet<ERP.Web.Services.BackupDrill> BackupDrills => Set<ERP.Web.Services.BackupDrill>();
     public DbSet<Lead> Leads => Set<Lead>();
     public DbSet<Opportunity> Opportunities => Set<Opportunity>();
     public DbSet<CrmActivity> CrmActivities => Set<CrmActivity>();
@@ -239,6 +240,9 @@ public class ErpDbContext : DbContext
     public DbSet<Branch> Branches => Set<Branch>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<ApprovalRule> ApprovalRules => Set<ApprovalRule>();
+    public DbSet<ApprovalDelegation> ApprovalDelegations => Set<ApprovalDelegation>();
+    public DbSet<BankMatchRule> BankMatchRules => Set<BankMatchRule>();
+    public DbSet<ContractLine> ContractLines => Set<ContractLine>();
     public DbSet<ApprovalRequest> ApprovalRequests => Set<ApprovalRequest>();
     public DbSet<ApprovalStep> ApprovalSteps => Set<ApprovalStep>();
     public DbSet<CodeRule> CodeRules => Set<CodeRule>();

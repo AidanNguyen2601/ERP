@@ -1,0 +1,31 @@
+@using ERP.Web.Models.Entities
+@{
+    ViewData["Title"] = "Chính sách bảo mật"; var p = ((int MinLength, bool Complex, int MaxFailed, int LockMinutes, bool Sod, int ExpiryDays))ViewBag.Policy; var users = (List<AppUser>)ViewBag.Users; var logs = (List<AuditLog>)ViewBag.Sensitive; int fails = ViewBag.Failures;
+}
+<div class="row g-3">
+<div class="col-lg-5"><div class="card"><div class="card-header">Chính sách</div><div class="card-body">
+    <form asp-action="Save" method="post" class="row g-2">
+        <div class="col-6"><label class="form-label small mb-0">Mật khẩu tối thiểu (ký tự)</label><input type="number" name="minLength" value="@p.MinLength" class="form-control form-control-sm" /></div>
+        <div class="col-6"><label class="form-label small mb-0">Hạn đổi mật khẩu (ngày, 0 = không)</label><input type="number" name="expiryDays" value="@p.ExpiryDays" class="form-control form-control-sm" /></div>
+        <div class="col-6"><label class="form-label small mb-0">Khóa sau số lần nhập sai (0 = không khóa)</label><input type="number" name="maxFailed" value="@p.MaxFailed" class="form-control form-control-sm" /></div>
+        <div class="col-6"><label class="form-label small mb-0">Thời gian khóa (phút)</label><input type="number" name="lockMinutes" value="@p.LockMinutes" class="form-control form-control-sm" /></div>
+        <div class="col-12"><div class="form-check"><input type="checkbox" class="form-check-input" id="cx" name="complex" value="true" @(p.Complex ? "checked" : "") /><input type="hidden" name="complex" value="false" /><label class="form-check-label small" for="cx">Bắt buộc có chữ hoa, chữ thường và chữ số</label></div></div>
+        <div class="col-12"><div class="form-check"><input type="checkbox" class="form-check-input" id="sd" name="sod" value="true" @(p.Sod ? "checked" : "") /><input type="hidden" name="sod" value="false" /><label class="form-check-label small" for="sd">Phân tách nhiệm vụ: người lập chứng từ không được tự duyệt</label></div></div>
+        <div class="col-12"><button class="btn btn-sm btn-primary">Lưu chính sách</button></div>
+    </form>
+    <div class="small text-muted mt-3">Đăng nhập thất bại 30 ngày qua: <b>@fails</b> lần. Xác thực hai lớp do từng người dùng tự bật ở menu tài khoản.</div>
+</div></div></div>
+<div class="col-lg-7"><div class="card"><div class="card-header">Tài khoản</div><div class="card-body p-0"><table class="table table-sm align-middle mb-0"><thead><tr><th>Tài khoản</th><th>Vai trò</th><th>2FA</th><th>Trạng thái</th><th></th></tr></thead><tbody>
+@foreach (var u in users)
+{
+    var locked = u.LockoutUntil != null && u.LockoutUntil > DateTime.Now;
+    <tr><td>@u.Username <span class="text-muted small">@u.FullName</span></td><td class="small">@AppRoles.DisplayName(u.Role)</td><td>@(u.TwoFactorEnabled ? "Bật" : "—")</td>
+        <td>@if (!u.IsActive) { <span class="badge bg-secondary">Ngưng</span> } else if (locked) { <span class="badge bg-danger">Khóa đến @u.LockoutUntil?.ToString("HH:mm")</span> } else { <span class="badge bg-success">Hoạt động</span> }</td>
+        <td class="text-end text-nowrap">@if (locked || u.FailedLoginCount > 0) { <form asp-action="Unlock" asp-route-id="@u.Id" method="post" class="d-inline"><button class="btn btn-sm btn-outline-primary py-0">Mở khóa</button></form> } @if (u.TwoFactorEnabled) { <form asp-action="ResetTwoFactor" asp-route-id="@u.Id" method="post" class="d-inline" data-confirm="Tắt 2FA của tài khoản này?"><button class="btn btn-sm btn-outline-danger py-0">Đặt lại 2FA</button></form> }</td></tr>
+}
+</tbody></table></div></div></div>
+<div class="col-12"><div class="card"><div class="card-header">Truy cập dữ liệu nhạy cảm gần đây (lương, hồ sơ nhân sự, giá thành)</div><div class="card-body p-0"><table class="table table-sm mb-0"><thead><tr><th>Thời điểm</th><th>Người dùng</th><th>Khu vực</th><th>Màn hình</th><th>IP</th></tr></thead><tbody>
+@foreach (var a in logs) { <tr><td class="small">@a.At.ToString("dd/MM/yyyy HH:mm:ss")</td><td>@a.UserName</td><td>@a.EntityName</td><td class="small">@a.DocNumber</td><td class="small">@a.Ip</td></tr> }
+@if (!logs.Any()) { <tr><td colspan="5" class="text-center text-muted py-3">Chưa có truy cập nào được ghi nhận.</td></tr> }
+</tbody></table></div></div></div>
+</div>

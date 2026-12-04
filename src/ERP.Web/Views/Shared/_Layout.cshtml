@@ -110,6 +110,7 @@
                     <ul class="dropdown-menu dropdown-menu-end">
                         <li><a class="dropdown-item" asp-controller="Preferences" asp-action="Index"><i class="bi bi-palette me-2"></i>@Lang.T(Context, "Cấu hình giao diện")</a></li>
                         <li><a class="dropdown-item" asp-controller="Account" asp-action="ChangePassword"><i class="bi bi-key me-2"></i>@Lang.T(Context, "Đổi mật khẩu")</a></li>
+                        <li><a class="dropdown-item" asp-controller="Account" asp-action="TwoFactor"><i class="bi bi-shield-lock me-2"></i>@Lang.T(Context, "Xác thực hai lớp")</a></li>
                         <li><hr class="dropdown-divider" /></li>
                         <li><form asp-controller="Account" asp-action="Logout" method="post"><button class="dropdown-item text-danger"><i class="bi bi-box-arrow-right me-2"></i>@Lang.T(Context, "Đăng xuất")</button></form></li>
                     </ul>

@@ -67,7 +67,7 @@ public class BankController : ErpControllerBase
     public async Task<IActionResult> AutoMatch(int id)
     {
         var n = await _bank.AutoMatchAsync(id);
-        Success($"Đã tự khớp thêm {n} dòng.");
+        Success($"Đã tự khớp / hạch toán thêm {n} dòng.");
         return RedirectToAction(nameof(Details), new { id });
     }
 

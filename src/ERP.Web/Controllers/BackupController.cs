@@ -23,6 +23,7 @@ public class BackupController : ErpControllerBase
         ViewBag.KeepDays = await _svc.KeepDaysAsync();
         ViewBag.Expired = await _svc.ExpiredAsync();
         ViewBag.PruneError = await _set.GetAsync("Backup.PruneError");
+        ViewBag.Drills = await Db.BackupDrills.OrderByDescending(d => d.At).Take(10).ToListAsync(); ViewBag.LastGood = await _svc.LastGoodDrillAsync();
         return View(await Db.BackupRecords.OrderByDescending(b => b.CreatedAt).Take(50).ToListAsync());
     }
 
@@ -35,6 +36,14 @@ public class BackupController : ErpControllerBase
         return RedirectToAction(nameof(Index));
     }
 
+
+    [HttpPost, ValidateAntiForgeryToken, NoTransaction]
+    public async Task<IActionResult> Drill(int id)
+    {
+        var d = await _svc.DrillAsync(id, User.GetFullName());
+        if (d.Success) Success(d.Detail ?? "Diễn tập phục hồi thành công."); else Error(d.Detail ?? "Diễn tập phục hồi thất bại.");
+        return RedirectToAction(nameof(Index));
+    }
     [HttpPost, ValidateAntiForgeryToken, NoTransaction]
     public async Task<IActionResult> Prune()
     {

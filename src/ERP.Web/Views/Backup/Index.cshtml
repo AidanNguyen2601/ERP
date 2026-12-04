@@ -31,13 +31,23 @@
         }
     </div>
     <div class="col-lg-8"><div class="card"><div class="card-header">Lịch sử sao lưu</div><div class="card-body p-0"><table class="table table-sm mb-0">
-        <thead><tr><th>Thời gian</th><th>Tệp</th><th>Kiểu</th><th>Kết quả</th><th class="num">Thời gian chạy</th></tr></thead><tbody>
+        <thead><tr><th>Thời gian</th><th>Tệp</th><th>Kiểu</th><th>Kết quả</th><th class="num">Thời gian chạy</th><th></th></tr></thead><tbody>
         @foreach (var b in Model)
         {
             <tr><td class="small text-nowrap">@b.CreatedAt.ToString("dd/MM/yyyy HH:mm")</td><td class="small">@b.FilePath</td><td class="small">@(b.Automatic ? "Tự động" : b.CreatedBy)</td>
                 <td>@if (b.DeletedAt != null) { <span class="badge bg-secondary">Đã xóa tệp</span> } else if (b.Success) { <span class="badge bg-success">Thành công</span> @if (b.Verified) { <span class="badge bg-light text-dark border">Đã kiểm tra</span> } } else { <span class="badge bg-danger">Lỗi</span> }@if (b.Error != null) { <div class="small text-muted">@b.Error</div> }</td>
-                <td class="num small">@((b.DurationMs / 1000.0).ToString("0.0")) s</td></tr>
+                <td class="num small">@((b.DurationMs / 1000.0).ToString("0.0")) s</td><td class="text-end">@if (b.Success && b.DeletedAt == null) { <form asp-action="Drill" asp-route-id="@b.Id" method="post" class="d-inline" data-confirm="Khôi phục bản sao lưu này vào cơ sở dữ liệu tạm để kiểm tra? Dữ liệu đang chạy không bị ảnh hưởng."><button class="btn btn-sm btn-outline-secondary py-0">Diễn tập phục hồi</button></form> }</td></tr>
         }
-        @if (!Model.Any()) { <tr><td colspan="5" class="text-center text-muted py-3">Chưa có lần sao lưu nào.</td></tr> }
+        @if (!Model.Any()) { <tr><td colspan="6" class="text-center text-muted py-3">Chưa có lần sao lưu nào.</td></tr> }
     </tbody></table></div></div></div>
+    <div class="col-12"><div class="card"><div class="card-header">Diễn tập phục hồi</div><div class="card-body">
+        @{ var last = ViewBag.LastGood as ERP.Web.Services.BackupDrill; var drills = (List<ERP.Web.Services.BackupDrill>)ViewBag.Drills; var top = Model.FirstOrDefault(b => b.Success && b.DeletedAt == null); }
+        @if (last == null) { <div class="alert alert-warning py-2">Chưa từng diễn tập phục hồi. Bản sao lưu chưa được thử khôi phục thì chưa chắc dùng được — hãy diễn tập ít nhất mỗi tháng.</div> }
+        else if (last.At < DateTime.Now.AddDays(-30)) { <div class="alert alert-warning py-2">Lần diễn tập thành công gần nhất là @last.At.ToString("dd/MM/yyyy") — đã quá 30 ngày.</div> }
+        else { <div class="alert alert-success py-2">Lần diễn tập thành công gần nhất: @last.At.ToString("dd/MM/yyyy HH:mm") (@last.RunBy).</div> }
+        <div class="small text-muted mb-2">Diễn tập khôi phục tệp .bak vào một cơ sở dữ liệu tạm cùng máy chủ, chạy DBCC CHECKDB, đối chiếu số dòng một số bảng chính rồi xóa cơ sở dữ liệu tạm. Cần tài khoản SQL có quyền RESTORE / tạo cơ sở dữ liệu.</div>
+        @if (drills.Any()) { <table class="table table-sm"><thead><tr><th>Thời gian</th><th>Người chạy</th><th>Kết quả</th><th>Chi tiết</th></tr></thead><tbody>
+            @foreach (var d in drills) { <tr><td class="small text-nowrap">@d.At.ToString("dd/MM/yyyy HH:mm")</td><td class="small">@d.RunBy</td><td>@if (d.Success) { <span class="badge bg-success">Đạt</span> } else { <span class="badge bg-danger">Lỗi</span> }</td><td class="small">@d.Detail</td></tr> }</tbody></table> }
+        @if (top != null) { <div class="small fw-semibold mt-2">Kịch bản phục hồi thật (quản trị SQL chạy khi cần) — theo bản mới nhất:</div><pre class="small bg-light p-2 mb-0" style="white-space:pre-wrap">@ERP.Web.Services.BackupService.RestoreScript((string)ViewBag.Db, top.FilePath)</pre> }
+    </div></div></div>
 </div>

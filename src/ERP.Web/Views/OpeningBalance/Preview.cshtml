@@ -1,0 +1,48 @@
+@model ERP.Web.Services.OpenCheck
+@{
+    var gl = (string)ViewBag.Kind == "gl"; var cols = gl ? ERP.Web.Services.OpeningBalanceService.GlColumns : ERP.Web.Services.OpeningBalanceService.StockColumns;
+    ViewData["Title"] = "Kiểm tra số dư đầu kỳ: " + (gl ? "số dư tài khoản" : "tồn kho");
+    int errs = Model.Rows.Count(r => r.Errors.Any()), warns = Model.Rows.Count(r => r.Warnings.Any());
+}
+<div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+    <span class="badge bg-light text-dark border">@ViewBag.FileName</span>
+    <span class="badge bg-secondary">@Model.Rows.Count dòng</span>
+    <span class="badge bg-light text-dark border">Ngày @(((DateTime)ViewBag.Date).ToString("dd/MM/yyyy"))</span>
+    @if (errs > 0) { <span class="badge bg-danger">Dòng lỗi @errs</span> }
+    @if (warns > 0) { <span class="badge bg-warning text-dark">Cảnh báo @warns</span> }
+    @foreach (var t in Model.Totals) { <span class="badge bg-info text-dark">@t.Label: @t.Value.ToString("N0")</span> }
+</div>
+@foreach (var p in Model.Problems) { <div class="alert alert-danger small py-2 mb-2">@p</div> }
+@if (Model.Recon.Any())
+{
+    <div class="card mb-2"><div class="card-header small">Đối chiếu giá trị tồn sắp nạp với sổ cái (đến ngày số dư)</div><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off">
+        <thead><tr><th>TK kho</th><th class="text-end">Số dư sổ cái hiện có</th><th class="text-end">Giá trị tồn trong file</th></tr></thead>
+        <tbody>@foreach (var r in Model.Recon) { <tr><td>@r.Account</td><td class="text-end">@r.Ledger.ToString("N0")</td><td class="text-end">@r.Stock.ToString("N0")</td></tr> }</tbody>
+    </table></div><div class="card-footer small text-muted">Đối ứng nạp vào TK đã chọn. Nếu số dư tài khoản kho đã có trong file số dư tài khoản thì sau khi nạp tồn sẽ bị tính hai lần – chỉ nạp một trong hai.</div></div>
+}
+@if (Model.Ok)
+{
+    <form asp-action="Commit" method="post" class="card card-body mb-3 d-flex flex-row flex-wrap gap-3 align-items-center">
+        <input type="hidden" name="token" value="@ViewBag.Token" />
+        <div class="form-check"><input class="form-check-input" type="checkbox" id="ok" required /><label class="form-check-label small" for="ok">Tôi đã đối chiếu với sổ sách cũ và xác nhận ghi sổ (không hoàn tác từng dòng; chỉ hủy được toàn bộ chứng từ)</label></div>
+        <button class="btn btn-primary btn-sm"><i class="bi bi-check2-all"></i> Ghi sổ @Model.Rows.Count dòng</button>
+        <a asp-action="Index" class="btn btn-light btn-sm">Hủy</a>
+    </form>
+}
+else
+{
+    <div class="alert alert-warning small">Chưa ghi được. Sửa file theo các lỗi bên dưới rồi tải lên lại. <a asp-action="Index">Quay lại</a></div>
+}
+<div class="card"><div class="card-body p-0"><div class="table-responsive"><table class="table table-sm mb-0" data-grid="off">
+    <thead><tr><th>Dòng</th><th>Kết quả kiểm tra</th>@foreach (var c in cols) { <th class="small">@c</th> }</tr></thead>
+    <tbody>
+    @foreach (var r in Model.Rows.OrderByDescending(r => r.Errors.Any()).ThenByDescending(r => r.Warnings.Any()).ThenBy(r => r.Line).Take(500))
+    {
+        <tr class="@(r.Errors.Any() ? "table-danger" : r.Warnings.Any() ? "table-warning" : "")">
+            <td>@r.Line</td>
+            <td class="small">@if (r.Errors.Any()) { <span class="text-danger">@string.Join("; ", r.Errors)</span> } else if (r.Warnings.Any()) { <span>@string.Join("; ", r.Warnings)</span> } else { <span class="text-success">Hợp lệ</span> }</td>
+            @foreach (var c in cols) { <td class="small">@ERP.Web.Infrastructure.TabularReader.Get(r.Values, c)</td> }
+        </tr>
+    }
+    </tbody>
+</table></div></div>@if (Model.Rows.Count > 500) { <div class="card-footer small text-muted">Hiển thị 500 dòng đầu (lỗi và cảnh báo xếp trước).</div> }</div>

@@ -86,6 +86,7 @@ public class PurchaseOrdersController : ErpControllerBase
         if (lines.GroupBy(l => l.ItemId).Any(g => g.Count() > 1)) ModelState.AddModelError("", "Mỗi mặt hàng chỉ một dòng.");
         var settings = HttpContext.RequestServices.GetRequiredService<SettingsService>();
         if (form.Id == 0 && await settings.BoolAsync("Purchase.RequireRequisition")) ModelState.AddModelError("", "Cấu hình quy trình bắt buộc lập đơn mua từ đề nghị mua hàng đã duyệt – tạo đơn từ đề nghị mua.");
+        if (await HttpContext.RequestServices.GetRequiredService<ContractTermsService>().ApplyAsync(form.ContractId, true, form.Id, lines) is { } contractErr) ModelState.AddModelError("", contractErr);
         if (!ModelState.IsValid) { await FormDataAsync(form); return View("Form", form); }
 
         PurchaseOrder po;

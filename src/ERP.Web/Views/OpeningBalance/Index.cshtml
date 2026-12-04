@@ -1,0 +1,31 @@
+@{ ViewData["Title"] = "Nạp số dư đầu kỳ"; }
+<div class="alert alert-info small mb-3">
+    Thứ tự nên làm: <b>(1)</b> nhập danh mục (tài khoản, khách hàng, nhà cung cấp, kho, hàng hóa) ở <a asp-controller="Import" asp-action="Index">Nhập danh mục từ Excel</a>;
+    <b>(2)</b> nạp <b>tồn kho đầu kỳ</b>; <b>(3)</b> nạp <b>số dư tài khoản</b> (không gồm hàng tồn kho đã nạp ở bước 2);
+    <b>(4)</b> đối chiếu <a asp-controller="Reports" asp-action="TrialBalance">bảng cân đối số phát sinh</a> với sổ sách cũ rồi mới bắt đầu nhập chứng từ mới.
+    Mỗi file đều được <b>kiểm tra trước, chưa ghi</b>; chỉ ghi khi không còn lỗi.
+</div>
+<div class="row g-3">
+    <div class="col-lg-6"><div class="card h-100"><div class="card-body">
+        <h6><i class="bi bi-journal-bookmark text-primary me-1"></i>Số dư tài khoản và công nợ</h6>
+        <div class="small text-muted mb-2">Cột: Số hiệu TK · Dư Nợ · Dư Có · Mã đối tượng (bắt buộc với 131, 331…) · Diễn giải. Tổng Nợ phải bằng tổng Có. Ghi thành một bút toán nguồn "Số dư đầu kỳ".</div>
+        <form asp-action="Preview" method="post" enctype="multipart/form-data" class="row g-2">
+            <input type="hidden" name="kind" value="gl" />
+            <div class="col-6"><label class="form-label small mb-0">Ngày số dư (ngày đầu kỳ)</label><input type="date" name="date" class="form-control form-control-sm" value="@(new DateTime(DateTime.Today.Year, 1, 1).ToString("yyyy-MM-dd"))" required /></div>
+            <div class="col-6"><label class="form-label small mb-0">TK cân đối chênh lệch (tùy chọn)</label><input name="account" class="form-control form-control-sm" placeholder="VD 4111 – để trống nếu file đã cân" /></div>
+            <div class="col-12"><input type="file" name="file" accept=".xlsx,.csv,.txt" class="form-control form-control-sm" required /></div>
+            <div class="col-12 d-flex gap-2 align-items-center"><button class="btn btn-sm btn-primary"><i class="bi bi-upload"></i> Kiểm tra</button><a class="small" asp-action="Template" asp-route-kind="gl"><i class="bi bi-download"></i> Tải file mẫu</a></div>
+        </form>
+    </div></div></div>
+    <div class="col-lg-6"><div class="card h-100"><div class="card-body">
+        <h6><i class="bi bi-box-seam text-primary me-1"></i>Tồn kho đầu kỳ</h6>
+        <div class="small text-muted mb-2">Cột: Mã kho · Mã hàng · Số lượng · Đơn giá. Mỗi kho ghi một phiếu nhập kho; giá vốn bình quân lấy theo đơn giá. Hệ thống đối chiếu giá trị tồn với sổ cái.</div>
+        <form asp-action="Preview" method="post" enctype="multipart/form-data" class="row g-2">
+            <input type="hidden" name="kind" value="stock" />
+            <div class="col-6"><label class="form-label small mb-0">Ngày tồn đầu kỳ</label><input type="date" name="date" class="form-control form-control-sm" value="@(new DateTime(DateTime.Today.Year, 1, 1).ToString("yyyy-MM-dd"))" required /></div>
+            <div class="col-6"><label class="form-label small mb-0">TK đối ứng (có)</label><input name="account" class="form-control form-control-sm" value="4111" required /></div>
+            <div class="col-12"><input type="file" name="file" accept=".xlsx,.csv,.txt" class="form-control form-control-sm" required /></div>
+            <div class="col-12 d-flex gap-2 align-items-center"><button class="btn btn-sm btn-primary"><i class="bi bi-upload"></i> Kiểm tra</button><a class="small" asp-action="Template" asp-route-kind="stock"><i class="bi bi-download"></i> Tải file mẫu</a></div>
+        </form>
+    </div></div></div>
+</div>

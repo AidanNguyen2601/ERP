@@ -24,6 +24,18 @@ public class BackupRecord
 /// Sao lưu cơ sở dữ liệu bằng lệnh BACKUP DATABASE (tệp ghi trên máy chủ SQL Server, thư mục lấy từ cài đặt Backup.Path),
 /// kiểm tra lại bằng RESTORE VERIFYONLY và lưu lịch sử. Tài khoản kết nối cần quyền sao lưu (db_owner / db_backupoperator).
 /// </summary>
+
+/// <summary>Lần diễn tập phục hồi: khôi phục tệp sao lưu vào cơ sở dữ liệu tạm, kiểm tra toàn vẹn rồi xóa</summary>
+public class BackupDrill
+{
+    public int Id { get; set; }
+    public int BackupRecordId { get; set; }
+    public bool Success { get; set; }
+    [System.ComponentModel.DataAnnotations.StringLength(1000)] public string? Detail { get; set; }
+    [System.ComponentModel.DataAnnotations.StringLength(150)] public string? RunBy { get; set; }
+    public DateTime At { get; set; } = DateTime.Now;
+    public int DurationMs { get; set; }
+}
 public class BackupService
 {
     private readonly ErpDbContext _db;
@@ -101,4 +113,63 @@ public class BackupService
     }
 
     private static string Trim(string s) => s.Length > 480 ? s[..480] : s;
+
+    // ------------------------------------------------------------------ Diễn tập phục hồi
+    private static readonly string[] DrillTables = { "Users", "Items", "JournalEntries", "InventoryDocs", "Invoices" };
+
+    /// <summary>Khôi phục tệp sao lưu vào cơ sở dữ liệu tạm, chạy DBCC CHECKDB, đối chiếu số dòng một số bảng chính rồi xóa cơ sở dữ liệu tạm</summary>
+    public async Task<BackupDrill> DrillAsync(int recordId, string? by)
+    {
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        var rec = await _db.BackupRecords.FindAsync(recordId);
+        var drill = new BackupDrill { BackupRecordId = recordId, RunBy = by };
+        var src = _db.Database.GetDbConnection().Database; var tmp = $"{src}_drill_{DateTime.Now:HHmmss}";
+        var created = false;
+        try
+        {
+            if (rec == null || !rec.Success || rec.DeletedAt != null) throw new InvalidOperationException("Chỉ diễn tập với bản sao lưu thành công và chưa bị xóa tệp.");
+            if (rec.FilePath.Contains('\'') || tmp.Contains(']')) throw new InvalidOperationException("Đường dẫn hoặc tên cơ sở dữ liệu không hợp lệ.");
+            var conn = _db.Database.GetDbConnection(); if (conn.State != System.Data.ConnectionState.Open) await conn.OpenAsync();
+            string dataPath; var files = new List<(string Logical, string Type)>();
+            using (var cmd = conn.CreateCommand()) { cmd.CommandText = "SELECT CONVERT(nvarchar(500), SERVERPROPERTY('InstanceDefaultDataPath'))"; dataPath = (await cmd.ExecuteScalarAsync())?.ToString() ?? ""; }
+            using (var cmd = conn.CreateCommand())
+            {
+                cmd.CommandText = $"RESTORE FILELISTONLY FROM DISK = N'{rec.FilePath}'"; cmd.CommandTimeout = 300;
+                using var rd = await cmd.ExecuteReaderAsync(); while (await rd.ReadAsync()) files.Add((rd.GetString(0), rd.GetString(2)));
+            }
+            const char Bs = (char)92;
+            if (string.IsNullOrWhiteSpace(dataPath)) { var d = rec.FilePath.LastIndexOfAny(new[] { '/', Bs }); dataPath = d > 0 ? rec.FilePath[..(d + 1)] : "/var/opt/mssql/data/"; }
+            if (!dataPath.EndsWith('/') && !dataPath.EndsWith(Bs)) dataPath += dataPath.Contains(Bs) ? Bs.ToString() : "/";
+            var moves = string.Join(", ", files.Select((f, i) => $"MOVE N'{f.Logical.Replace("'", "''")}' TO N'{dataPath}{tmp}_{i}{(f.Type == "L" ? ".ldf" : ".mdf")}'"));
+            await _db.Database.ExecuteSqlRawAsync($"RESTORE DATABASE [{tmp}] FROM DISK = N'{rec.FilePath}' WITH {moves}, REPLACE, CHECKSUM", new object[0]);
+            created = true;
+            await _db.Database.ExecuteSqlRawAsync($"DBCC CHECKDB ([{tmp}]) WITH NO_INFOMSGS");
+            var parts = new List<string>();
+            foreach (var t in DrillTables)
+            {
+                using var cmd = conn.CreateCommand(); cmd.CommandText = $"SELECT (SELECT COUNT(*) FROM [{tmp}].dbo.[{t}]), (SELECT COUNT(*) FROM [{src}].dbo.[{t}])";
+                using var rd = await cmd.ExecuteReaderAsync(); if (await rd.ReadAsync()) parts.Add($"{t}: {rd.GetInt32(0)} (hiện tại {rd.GetInt32(1)})");
+            }
+            drill.Success = true; drill.Detail = "Khôi phục và kiểm tra toàn vẹn thành công. Số dòng trong bản sao lưu: " + string.Join("; ", parts);
+        }
+        catch (Exception ex) { drill.Success = false; drill.Detail = Trim("Diễn tập phục hồi thất bại: " + ex.Message); }
+        finally
+        {
+            if (created)
+            {
+                try { await _db.Database.ExecuteSqlRawAsync($"ALTER DATABASE [{tmp}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [{tmp}]"); }
+                catch (Exception dx) { drill.Detail = Trim((drill.Detail ?? "") + " Chưa xóa được cơ sở dữ liệu tạm " + tmp + ": " + dx.Message); }
+            }
+        }
+        drill.DurationMs = (int)sw.ElapsedMilliseconds;
+        _db.BackupDrills.Add(drill); await _db.SaveChangesAsync();
+        return drill;
+    }
+
+    /// <summary>Lần diễn tập thành công gần nhất (null nếu chưa từng)</summary>
+    public Task<BackupDrill?> LastGoodDrillAsync() => _db.BackupDrills.Where(d => d.Success).OrderByDescending(d => d.At).FirstOrDefaultAsync();
+
+    /// <summary>Kịch bản phục hồi mẫu cho một bản sao lưu (hiển thị để quản trị SQL làm theo)</summary>
+    public static string RestoreScript(string db, string file) =>
+        $"-- 1. Ngắt người dùng và khôi phục (CHẠY TRÊN MÁY CHỦ SQL, sau khi đã dừng ứng dụng)\nALTER DATABASE [{db}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE;\nRESTORE DATABASE [{db}] FROM DISK = N'{file}' WITH REPLACE, CHECKSUM;\nALTER DATABASE [{db}] SET MULTI_USER;\n-- 2. Kiểm tra\nDBCC CHECKDB ([{db}]) WITH NO_INFOMSGS;";
 }

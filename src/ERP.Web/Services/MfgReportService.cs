@@ -178,6 +178,9 @@ public class MfgReportService
         var end = new DateTime(q.Year, q.Month, 1).AddMonths(1).AddDays(-1); var gl = await _acc.BalanceAsync("154", end); var total = snaps.Sum(s => s.Total);
         t.Totals = new object?[] { "Tổng WIP theo lệnh", null, null, null, snaps.Sum(s => s.Material), snaps.Sum(s => s.Labor), snaps.Sum(s => s.Overhead), total };
         t.Note = snaps.Count == 0 ? "Chưa chốt WIP tháng này – dùng nút “Chốt WIP” để lưu số liệu các lệnh đang sản xuất." : $"Số dư TK 154 trên sổ cái cuối tháng: {gl.ToMoney()} đ · chênh lệch so với WIP theo lệnh: {(gl - total).ToMoney()} đ (phần chênh có thể do chi phí chưa phân bổ cho lệnh hoặc lệnh đã hoàn thành sau ngày chốt).";
+        var args = new Dictionary<string, string> { ["year"] = q.Year.ToString(), ["month"] = q.Month.ToString() };
+        t.PostActions.Add(("/MfgWorkflow/RunWip", "Chốt WIP tháng này", "Chốt (hoặc chốt lại) WIP tháng này?", args));
+        if (snaps.Count > 0) t.PostActions.Add(("/MfgWorkflow/CarryOverWip", "Kết chuyển WIP vào sổ cái", "Hạch toán bút toán điều chỉnh TK 154 theo WIP đã chốt? Chỉ làm được một lần mỗi tháng.", args));
         return t;
     }
 }

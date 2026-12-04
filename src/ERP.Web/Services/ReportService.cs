@@ -66,18 +66,23 @@ public class ReportService
     {
         var opening = await _acc.BalanceAsync(accountPrefix, from.AddDays(-1), partnerId);
         var f = from.Date; var t = to.Date;
-        var q = _acc.PostedLines().Include(l => l.JournalEntry).Include(l => l.Account).Include(l => l.Partner)
-            .Where(l => l.Account!.Code.StartsWith(accountPrefix) && l.JournalEntry!.Date >= f && l.JournalEntry.Date <= t);
-        if (partnerId.HasValue) q = q.Where(l => l.PartnerId == partnerId);
-        var lines = await q.ToListAsync();
-        var entryIds = lines.Select(l => l.JournalEntryId).Distinct().ToList();
-        // TK đối ứng đã tách (lưu khi ghi sổ): mỗi dòng kèm các TK đối ứng và số tiền; chưa có thì lấy các TK phía ngược lại trong cùng bút toán
-        var lineIds = lines.Select(l => l.Id).ToList();
-        var stored = (await _db.JournalLineCounters.AsNoTracking().Where(x => lineIds.Contains(x.JournalLineId)).ToListAsync()).GroupBy(x => x.JournalLineId).ToDictionary(g => g.Key, g => g.ToList());
+        var filtered = _acc.PostedLines().Where(l => l.Account!.Code.StartsWith(accountPrefix) && l.JournalEntry!.Date >= f && l.JournalEntry.Date <= t);
+        if (partnerId.HasValue) filtered = filtered.Where(l => l.PartnerId == partnerId);
+        var lines = await filtered.Include(l => l.JournalEntry).Include(l => l.Account).Include(l => l.Partner).AsNoTracking().ToListAsync();
+        // TK đối ứng đã tách (lưu khi ghi sổ): mỗi dòng kèm các TK đối ứng và số tiền; chưa có thì lấy các TK phía ngược lại trong cùng bút toán.
+        // Lọc bằng truy vấn con (không đẩy danh sách hàng chục nghìn Id vào câu lệnh) để báo cáo vẫn nhanh khi dữ liệu lớn.
+        var lineIdsQ = filtered.Select(l => l.Id);
+        var stored = (await _db.JournalLineCounters.AsNoTracking().Where(x => lineIdsQ.Contains(x.JournalLineId)).ToListAsync()).GroupBy(x => x.JournalLineId).ToDictionary(g => g.Key, g => g.ToList());
         var codeById = await _db.Accounts.AsNoTracking().ToDictionaryAsync(a => a.Id, a => a.Code);
-        var missing = lines.Where(l => !stored.ContainsKey(l.Id)).Select(l => l.JournalEntryId).Distinct().ToList();
-        var siblings = (await _db.JournalLines.Include(l => l.Account).Where(l => missing.Contains(l.JournalEntryId)).ToListAsync())
-            .GroupBy(l => l.JournalEntryId).ToDictionary(g => g.Key, g => g.ToList());
+        var storedLineIds = stored.Keys.ToHashSet();
+        var missingEntryIds = lines.Where(l => !storedLineIds.Contains(l.Id)).Select(l => l.JournalEntryId).Distinct().ToHashSet();
+        var siblings = new Dictionary<int, List<JournalLine>>();
+        if (missingEntryIds.Count > 0)
+        {
+            var entryIdsQ = filtered.Select(l => l.JournalEntryId);
+            siblings = (await _db.JournalLines.AsNoTracking().Include(l => l.Account).Where(l => entryIdsQ.Contains(l.JournalEntryId)).ToListAsync())
+                .Where(l => missingEntryIds.Contains(l.JournalEntryId)).GroupBy(l => l.JournalEntryId).ToDictionary(g => g.Key, g => g.ToList());
+        }
         var rows = new List<LedgerRow>();
         var bal = opening;
         foreach (var l in lines.OrderBy(l => l.JournalEntry!.Date).ThenBy(l => l.JournalEntryId).ThenBy(l => l.Id))

@@ -27,7 +27,7 @@ public class FxService
     }
 
     /// <summary>Danh sách khoản mục cần đánh giá lại tại ngày: công nợ hóa đơn ngoại tệ còn dư, số dư tài khoản tiền ngoại tệ</summary>
-    public async Task<List<RevalLine>> PreviewAsync(DateTime date)
+    public async Task<List<RevalLine>> PreviewAsync(DateTime date, bool includeUnchanged = false)
     {
         var list = new List<RevalLine>();
         var invs = await _db.Invoices.Include(i => i.Partner).Where(i => i.Status == InvoiceStatus.Issued && i.CurrencyCode != "VND" && i.Date <= date && i.FcTotal > i.FcPaid).ToListAsync();
@@ -49,7 +49,7 @@ public class FxService
             if (rate <= 0 || (fc == 0 && book == 0)) continue;
             list.Add(new RevalLine("Tiền", ca.Name, ca.CurrencyCode, fc, book, rate, Math.Round(fc * rate, 0), ca.AccountId, null));
         }
-        return list.Where(l => l.Diff != 0).ToList();
+        return includeUnchanged ? list : list.Where(l => l.Diff != 0).ToList();
     }
 
     /// <summary>

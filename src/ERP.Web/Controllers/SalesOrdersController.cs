@@ -91,6 +91,7 @@ public class SalesOrdersController : ErpControllerBase
         if (!lines.Any()) ModelState.AddModelError("", "Nhập ít nhất một dòng hàng.");
         if (lines.Any(l => l.Quantity <= 0 || l.UnitPrice < 0 || l.DiscountPct < 0 || l.DiscountPct > 100)) ModelState.AddModelError("", "Số lượng > 0, đơn giá không âm, chiết khấu 0–100%.");
         if (lines.GroupBy(l => l.ItemId).Any(g => g.Count() > 1)) ModelState.AddModelError("", "Mỗi mặt hàng chỉ một dòng.");
+        if (await HttpContext.RequestServices.GetRequiredService<ContractTermsService>().ApplyAsync(form.ContractId, false, form.Id, lines) is { } contractErr) ModelState.AddModelError("", contractErr);
         if (!ModelState.IsValid) { await FormDataAsync(form); return View("Form", form); }
 
         SalesOrder so;

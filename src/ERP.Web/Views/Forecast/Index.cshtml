@@ -1,0 +1,27 @@
+@model List<ERP.Web.Services.DemandForecastService.Result>
+@using ERP.Web.Models.Entities
+@{
+    ViewData["Title"] = "Dự báo nhu cầu"; int history = ViewBag.History, horizon = ViewBag.Horizon; var plans = (List<MpsPlan>)ViewBag.Plans; bool canApply = ViewBag.CanApply;
+    var start = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><h1 class="h5 mb-0">Dự báo nhu cầu theo lịch sử bán hàng</h1>
+    <form method="get" class="ms-auto d-flex gap-1"><input name="q" value="@ViewBag.Q" class="form-control form-control-sm" placeholder="Mã / tên hàng" style="width:160px" /><input type="number" name="history" value="@history" min="6" max="60" class="form-control form-control-sm" style="width:80px" title="Số tháng lịch sử" /><input type="number" name="horizon" value="@horizon" min="1" max="12" class="form-control form-control-sm" style="width:70px" title="Số tháng dự báo" /><button class="btn btn-sm btn-outline-primary">Tính</button></form></div>
+<div class="alert alert-info small">Dùng đơn bán (không nháp, không hủy) của @history tháng gần nhất. Mỗi mặt hàng tự chọn phương pháp có sai số kiểm thử ngược thấp nhất (WAPE): trung bình trượt, san bằng mũ, theo mùa (cần ≥ 24 tháng). Sai số càng thấp càng đáng tin.</div>
+<div class="card"><div class="table-responsive"><table class="table table-sm align-middle mb-0" data-grid="off"><thead><tr><th>Mặt hàng</th><th>Phương pháp</th><th class="num">Sai số</th><th class="num">TB 3 tháng gần nhất</th>
+@for (var i = 0; i < horizon; i++) { <th class="num">@start.AddMonths(i).ToString("MM/yyyy")</th> }</tr></thead><tbody>
+@foreach (var r in Model)
+{
+    var recent = r.History.Skip(Math.Max(0, r.History.Length - 3)).DefaultIfEmpty(0).Average();
+    <tr><td>@r.Code <span class="text-muted small">@r.Name</span></td><td class="small">@r.Method</td><td class="num">@(r.Method == "Chưa đủ dữ liệu" ? "—" : (r.Error * 100).ToString("0.#") + "%")</td><td class="num">@recent.ToString("0.#")</td>
+    @for (var i = 0; i < horizon; i++) { <td class="num">@r.Forecast[i].ToString("0.#")</td> }</tr>
+}
+@if (!Model.Any()) { <tr><td colspan="@(4 + horizon)" class="text-center text-muted py-4">Chưa có lịch sử bán hàng để dự báo.</td></tr> }
+</tbody></table></div></div>
+@if (canApply && plans.Any())
+{
+    <form asp-action="Apply" method="post" class="card mt-3"><div class="card-body d-flex flex-wrap align-items-center gap-2"><input type="hidden" name="history" value="@history" />
+        <span class="small">Đổ dự báo vào kế hoạch tổng thể (MPS):</span>
+        <select name="planId" class="form-select form-select-sm" style="max-width:320px">@foreach (var p in plans) { <option value="@p.Id">@p.Name</option> }</select>
+        <button class="btn btn-sm btn-primary" data-confirm="Ghi đè cột Dự báo của kế hoạch đã chọn?">Áp dự báo vào MPS</button>
+        <span class="small text-muted">Dự báo ngoài đơn hàng = dự báo − đơn đang mở giao trong tháng.</span></div></form>
+}
