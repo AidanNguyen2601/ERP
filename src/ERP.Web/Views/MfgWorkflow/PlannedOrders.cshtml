@@ -1,0 +1,25 @@
+@model List<ERP.Web.Models.Entities.PlannedOrder>
+@using ERP.Web.Models.Entities
+@{
+    ViewData["Title"] = "Lệnh kế hoạch"; bool canProduce = ViewBag.CanProduce; var status = ViewBag.Status as PlannedOrderStatus?;
+}
+<partial name="_MfgCenterNav" />
+<div class="alert alert-info small">Lệnh kế hoạch do hoạch định NVL đề xuất từ nhu cầu của các lệnh sản xuất đang mở, trừ tồn kho, hàng đang về và lệnh kế hoạch đã có; áp tham số hoạch định (thời gian chờ, tồn an toàn, cỡ lô, hao hụt). <b>Chốt</b> để giữ lệnh, <b>Phát lệnh</b> để tạo lệnh sản xuất nháp (hàng có BOM) hoặc đề nghị mua hàng nháp.</div>
+<form method="get" class="toolbar">
+    <div><label class="form-label small mb-0">Trạng thái</label><select name="status" class="form-select form-select-sm"><option value="">Chưa hủy</option>@foreach (PlannedOrderStatus s in Enum.GetValues(typeof(PlannedOrderStatus))) { <option value="@s" selected="@(status == s)">@s.GetDisplayName()</option> }</select></div>
+    <button class="btn btn-sm btn-outline-primary">Lọc</button>
+    @if (canProduce) { <form asp-action="GeneratePlanned" method="post" class="ms-auto"><button class="btn btn-sm btn-primary"><i class="bi bi-cpu"></i> Sinh lệnh kế hoạch từ hoạch định NVL</button></form> }
+</form>
+<div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0">
+    <thead><tr><th>Số lệnh</th><th>Loại</th><th>Mặt hàng</th><th class="num">Số lượng</th><th>Bắt đầu</th><th>Cần đến</th><th>Nguồn</th><th>Trạng thái</th><th></th></tr></thead><tbody>
+    @foreach (var p in Model)
+    {
+        <tr><td>@p.Number</td><td><span class="badge @(p.Kind == PlannedOrderKind.Make ? "bg-info text-dark" : "bg-secondary")">@p.Kind.GetDisplayName()</span></td><td class="small">@p.Item?.Code – @p.Item?.Name</td><td class="num">@p.Quantity.ToQty()</td><td>@p.StartDate.ToDate()</td><td>@p.DueDate.ToDate()</td><td class="small text-muted">@p.Source</td>
+            <td class="small">@p.Status.GetDisplayName()@if (p.ReleasedDoc != null) { <div class="text-muted">→ @p.ReleasedDoc</div> }</td>
+            <td class="text-end text-nowrap">@if (canProduce && p.Status is PlannedOrderStatus.Planned or PlannedOrderStatus.Firmed)
+                { <form asp-action="PlannedAction" method="post" class="d-inline"><input type="hidden" name="id" value="@p.Id" />
+                    @if (p.Status == PlannedOrderStatus.Planned) { <button name="act" value="firm" class="btn btn-sm btn-outline-primary py-0">Chốt</button> }
+                    <button name="act" value="release" class="btn btn-sm btn-success py-0">Phát lệnh</button> <button name="act" value="cancel" class="btn btn-sm btn-outline-danger py-0">Hủy</button></form> }</td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="9" class="text-center text-muted py-4">Chưa có lệnh kế hoạch. Bấm “Sinh lệnh kế hoạch từ hoạch định NVL”.</td></tr> }
+    </tbody></table></div></div>

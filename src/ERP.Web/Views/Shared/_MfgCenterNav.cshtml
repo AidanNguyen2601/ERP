@@ -1,0 +1,35 @@
+@{
+    var c = ViewContext.RouteData.Values["controller"]?.ToString(); var a = ViewContext.RouteData.Values["action"]?.ToString(); var key = Context.Request.Query["key"].ToString();
+    string On(string ctl, params string[] acts) => c == ctl && (acts.Length == 0 || acts.Contains(a)) ? "active" : "";
+    string K(string k) => c == "MfgSetup" && a == "Crud" && key == k ? "active" : "";
+}
+<div class="subnav no-print">
+    <a class="@K("order-types")" asp-controller="MfgSetup" asp-action="Crud" asp-route-key="order-types">Loại lệnh sản xuất</a>
+    <a class="@On("WorkCenters")" asp-controller="WorkCenters" asp-action="Index">Trạm sản xuất</a>
+    <a class="@K("station-types")" asp-controller="MfgSetup" asp-action="Crud" asp-route-key="station-types">Loại trạm</a>
+    <a class="@On("Boms")" asp-controller="Boms" asp-action="Index">BOM</a>
+    <a class="@On("MfgSetup", "Specs")" asp-controller="MfgSetup" asp-action="Specs">Sản phẩm & quy cách</a>
+    <a class="@K("operations")" asp-controller="MfgSetup" asp-action="Crud" asp-route-key="operations">Công đoạn</a>
+    <a class="@On("MfgSetup", "Routings")" asp-controller="MfgSetup" asp-action="Routings">Quy trình</a>
+    <a class="@On("MfgSetup", "Calendar")" asp-controller="MfgSetup" asp-action="Calendar">Lịch làm việc nhà máy</a>
+    <a class="@On("MfgWorkflow", "Requests")" asp-controller="MfgWorkflow" asp-action="Requests">Yêu cầu sản xuất</a>
+    <a class="@On("Production")" asp-controller="Production" asp-action="Index">Lệnh sản xuất</a>
+    <a class="@On("MfgWorkflow", "Confirmations")" asp-controller="MfgWorkflow" asp-action="Confirmations">Xác nhận sản xuất</a>
+    <a class="@On("MfgWorkflow", "PlannedOrders")" asp-controller="MfgWorkflow" asp-action="PlannedOrders">Lệnh kế hoạch</a>
+    <a class="@K("planning-params")" asp-controller="MfgSetup" asp-action="Crud" asp-route-key="planning-params">Tham số hoạch định</a>
+    <a class="@On("MfgWorkflow", "PlannedCost")" asp-controller="MfgWorkflow" asp-action="PlannedCost">Giá thành kế hoạch</a>
+    <a class="@K("cost-objects")" asp-controller="MfgSetup" asp-action="Crud" asp-route-key="cost-objects">Đối tượng phân bổ</a>
+    <a class="@K("coefficients")" asp-controller="MfgSetup" asp-action="Crud" asp-route-key="coefficients">Hệ số phân bổ</a>
+    <a class="@On("Costing")" asp-controller="Costing" asp-action="Index">Chạy tính giá thành</a>
+    <a class="@On("MfgWorkflow", "Wip")" asp-controller="MfgWorkflow" asp-action="Wip">WIP cuối tháng</a>
+    <a class="@On("MfgWorkflow", "Production")" asp-controller="MfgWorkflow" asp-action="Production">Báo cáo sản xuất</a>
+    <a class="@On("MfgWorkflow", "PlanVsActual")" asp-controller="MfgWorkflow" asp-action="PlanVsActual">So sánh kế hoạch</a>
+    <a class="@On("MfgWorkflow", "Alerts")" asp-controller="MfgWorkflow" asp-action="Alerts">Cảnh báo</a>
+    <a class="@On("MfgWorkflow", "CapacityCalendar")" asp-controller="MfgWorkflow" asp-action="CapacityCalendar">Lịch năng lực</a>
+    <a class="@On("MfgWorkflow", "CapacityLoad")" asp-controller="MfgWorkflow" asp-action="CapacityLoad">Tải công suất</a>
+    <a class="@K("crews")" asp-controller="MfgSetup" asp-action="Crud" asp-route-key="crews">Tổ nhân công</a>
+    <a class="@K("combos")" asp-controller="MfgSetup" asp-action="Crud" asp-route-key="combos">Tổ hợp SX</a>
+    <a class="@On("MfgWorkflow", "OrderCheck")" asp-controller="MfgWorkflow" asp-action="OrderCheck">Cổng kiểm tra đơn</a>
+    <a class="@On("MfgWorkflow", "InterPlant")" asp-controller="MfgWorkflow" asp-action="InterPlant">Liên nhà máy</a>
+    <a class="@On("MfgSetup", "Config")" asp-controller="MfgSetup" asp-action="Config">Cấu hình</a>
+</div>

@@ -453,6 +453,9 @@ public class ProductionService
     public async Task CompleteAsync(ProductionOrder po, DateTime date, decimal completedQty, decimal labor, decimal overhead)
     {
         if (po.Status != ProductionStatus.InProgress) throw new BusinessException("Lệnh chưa xuất nguyên vật liệu.");
+        var reqConf = await _db.SystemSettings.AsNoTracking().Where(s => s.Key == "Mfg.RequireConfirmation").Select(s => s.Value).FirstOrDefaultAsync();
+        if (string.Equals(reqConf, "true", StringComparison.OrdinalIgnoreCase) && await _db.ProductionOutputs.AnyAsync(o => o.ProductionOrderId == po.Id && !o.Confirmed))
+            throw new BusinessException("Còn sản lượng chưa được xác nhận (Sản xuất → Xác nhận sản xuất). Hãy xác nhận trước khi hoàn thành lệnh.");
         var norm = po.AutoBackflush && po.Quantity > 0 ? Math.Min(1m, completedQty / po.Quantity) : 1m;   // backflush: chỉ cần đủ NVL cho phần đã sản xuất
         if (po.Lines.Any(l => l.IssuedQty + 0.0005m < l.RequiredQty * norm)) throw new BusinessException("Chưa xuất đủ nguyên vật liệu theo định mức.");
         if (completedQty <= 0) throw new BusinessException("Số lượng hoàn thành phải lớn hơn 0.");

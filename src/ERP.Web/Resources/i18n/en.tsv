@@ -8257,3 +8257,29 @@ Tỷ trọng (%)	Share (%)
 SL đã xuất hóa đơn	Qty invoiced
 Trễ giao (ngày)	Days late
 Số đơn bán hàng	Sales orders
+Loại lệnh sản xuất	Production order types
+Loại trạm sản xuất	Work station types
+Trạm sản xuất	Work stations
+Sản phẩm & quy cách	Products & specifications
+Quy trình sản xuất	Production routings
+Lịch làm việc nhà máy	Factory calendar
+Yêu cầu sản xuất	Production requests
+Phiếu yêu cầu xuất kho NVL / nhập kho	Material issue / receipt requests
+Xác nhận sản xuất	Production confirmation
+Giá thành kế hoạch	Planned cost
+Đối tượng nhận phân bổ chi phí	Cost allocation objects
+Hệ số phân bổ	Allocation coefficients
+Định khoản GL dùng chung	Shared GL posting rules
+Lệnh kế hoạch	Planned orders
+Tham số hoạch định	Planning parameters
+Báo cáo sản xuất (MP)	Production report (MP)
+Cảnh báo sản xuất	Production alerts
+So sánh kế hoạch – thực tế	Plan vs actual
+Lịch năng lực	Capacity calendar
+Tổ nhân công	Work crews
+Tổ hợp sản xuất / định mức khuôn–máy	Production combos / mold-machine norms
+Tải công suất	Capacity load
+Cổng kiểm tra đơn hàng	Order check gate
+Liên nhà máy	Inter-plant
+Cấu hình sản xuất	Production settings
+WIP cuối tháng & kết chuyển GL	Month-end WIP & GL carry-over

@@ -1,0 +1,28 @@
+@model List<ERP.Web.Models.Entities.ProductionOrder>
+@using ERP.Web.Models.Entities
+@{
+    ViewData["Title"] = "Liên nhà máy"; bool canProduce = ViewBag.CanProduce; var branches = (List<Branch>)ViewBag.Branches; var names = (Dictionary<int, string>)ViewBag.Names; var log = (List<InterPlantTransfer>)ViewBag.Log;
+    string B(int? id) => id != null && names.TryGetValue(id.Value, out var n) ? n : "(chưa gán)";
+}
+<partial name="_MfgCenterNav" />
+<div class="alert alert-info small">Điều phối lệnh sản xuất giữa các nhà máy (chi nhánh). Chỉ chuyển được lệnh chưa xuất nguyên vật liệu và chưa ghi nhận sản lượng; mọi lần chuyển được ghi lịch sử.</div>
+<div class="row g-3 mb-3">
+@foreach (var g in Model.GroupBy(p => p.BranchId).OrderBy(g => B(g.Key)))
+{
+    <div class="col-md-3"><div class="card kpi"><div class="label">@B(g.Key)</div><div class="value">@g.Count() lệnh</div><div class="sub">SL @g.Sum(p => p.Quantity - p.CompletedQty).ToQty() chưa hoàn thành</div></div></div>
+}
+</div>
+<div class="card mb-3"><div class="card-body p-0"><table class="table table-sm align-middle mb-0">
+    <thead><tr><th>Số lệnh</th><th>Thành phẩm</th><th class="num">SL</th><th>Hạn</th><th>Trạng thái</th><th>Nhà máy hiện tại</th><th></th></tr></thead><tbody>
+    @foreach (var p in Model)
+    {
+        <tr><td><a asp-controller="Production" asp-action="Details" asp-route-id="@p.Id">@p.Number</a></td><td class="small">@p.Item?.Code – @p.Item?.Name</td><td class="num">@p.Quantity.ToQty()</td><td>@p.DueDate.ToDate()</td><td class="small">@p.Status.GetDisplayName()</td><td class="small">@B(p.BranchId)</td>
+            <td class="text-end">@if (canProduce && p.Status != ProductionStatus.InProgress) { <form asp-action="Transfer" method="post" class="d-inline-flex gap-1"><input type="hidden" name="id" value="@p.Id" /><select name="toBranchId" class="form-select form-select-sm py-0" style="width:140px" required><option value="">Chuyển sang…</option>@foreach (var b in branches.Where(b => b.Id != p.BranchId)) { <option value="@b.Id">@b.Name</option> }</select><input name="reason" class="form-control form-control-sm py-0" placeholder="Lý do" style="width:120px" /><button class="btn btn-sm btn-outline-primary py-0">Chuyển</button></form> }</td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="7" class="text-center text-muted py-4">Không có lệnh sản xuất đang mở.</td></tr> }
+    </tbody></table></div></div>
+<div class="card"><div class="card-header">Lịch sử chuyển lệnh</div><div class="card-body p-0"><table class="table table-sm mb-0">
+    <thead><tr><th>Thời gian</th><th>Lệnh</th><th>Từ</th><th>Đến</th><th>Lý do</th><th>Người chuyển</th></tr></thead><tbody>
+    @foreach (var t in log) { <tr><td class="small">@t.CreatedAt.ToString("dd/MM/yyyy HH:mm")</td><td>@t.ProductionOrder?.Number</td><td class="small">@B(t.FromBranchId)</td><td class="small">@B(t.ToBranchId)</td><td class="small">@t.Reason</td><td class="small">@t.CreatedBy</td></tr> }
+    @if (!log.Any()) { <tr><td colspan="6" class="text-center text-muted py-3">Chưa có lần chuyển nào.</td></tr> }
+    </tbody></table></div></div>

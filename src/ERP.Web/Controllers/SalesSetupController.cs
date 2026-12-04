@@ -10,24 +10,14 @@ using ERP.Web.Services;
 
 namespace ERP.Web.Controllers;
 
-public record CrudField(string Name, string Label, string Kind, bool Required = false, string? Hint = null);
-
-public class CrudDef
-{
-    public required string Key { get; init; }
-    public required string Title { get; init; }
-    public string Intro { get; init; } = "";
-    public required Type Entity { get; init; }
-    public required CrudField[] Fields { get; init; }
-    public required string[] ListCols { get; init; }
-}
-
 /// <summary>Thiết lập bán hàng: loại bán hàng, cơ cấu tổ chức, nhóm bán hàng; điều kiện giá, nguồn dữ liệu giá, thư viện công thức, chính sách giá; bảng giá chuẩn và chiết khấu</summary>
 [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Director + "," + AppRoles.Accountant + "," + AppRoles.Sales)]
-public class SalesSetupController : ErpControllerBase
+public class SalesSetupController : CrudControllerBase
 {
     public SalesSetupController(ErpDbContext db) : base(db) { }
     private bool CanWrite => User.InAny(AppRoles.SalesTeam + "," + AppRoles.Accountant);
+    protected override bool CanWriteCrud => CanWrite;
+    protected override Dictionary<string, CrudDef> DefsMap => Defs;
 
     public static readonly Dictionary<string, CrudDef> Defs = new()
     {
@@ -49,9 +39,7 @@ public class SalesSetupController : ErpControllerBase
             ListCols = new[] { "Code", "Name", "ConditionTypeId", "DataSourceId", "FormulaId", "PartnerGroup", "Priority", "IsActive" } },
     };
 
-    private static Type EnumType(string name) => typeof(SalesOrgLevel).Assembly.GetTypes().First(t => t.IsEnum && t.Name == name);
-
-    private async Task<List<(string Value, string Text)>> LookupAsync(string kind) => kind switch
+    protected override async Task<List<(string Value, string Text)>> LookupAsync(string kind) => kind switch
     {
         "org" => (await Db.SalesOrgs.OrderBy(o => o.Code).Select(o => new { o.Id, o.Code, o.Name }).ToListAsync()).Select(o => (o.Id.ToString(), $"{o.Code} – {o.Name}")).ToList(),
         "user" => (await Db.Users.Where(u => u.IsActive).OrderBy(u => u.FullName).Select(u => new { u.Id, u.FullName }).ToListAsync()).Select(u => (u.Id.ToString(), u.FullName)).ToList(),
@@ -62,72 +50,14 @@ public class SalesSetupController : ErpControllerBase
         _ => new()
     };
 
-    private async Task<List<object>> ListAsync<T>() where T : class => (await Db.Set<T>().AsNoTracking().ToListAsync()).Cast<object>().ToList();
-    private async Task<object?> FindAsync<T>(int id) where T : class => await Db.Set<T>().FindAsync(id);
-    private void AddEntity<T>(object e) where T : class => Db.Set<T>().Add((T)e);
-    private void RemoveEntity<T>(object e) where T : class => Db.Set<T>().Remove((T)e);
-    private MethodInfo Gen(string name, Type t) => typeof(SalesSetupController).GetMethod(name, BindingFlags.NonPublic | BindingFlags.Instance)!.MakeGenericMethod(t);
-    private async Task<List<object>> ListOf(Type t) => await (Task<List<object>>)Gen(nameof(ListAsync), t).Invoke(this, null)!;
-    private async Task<object?> FindOf(Type t, int id) => await (Task<object?>)Gen(nameof(FindAsync), t).Invoke(this, new object[] { id })!;
+    protected override async Task<Dictionary<int, int>> MemberCountsAsync(string key) => key == "groups" ? await Db.SalesGroupMembers.GroupBy(m => m.SalesGroupId).ToDictionaryAsync(g => g.Key, g => g.Count()) : new Dictionary<int, int>();
 
-    private static object? Get(object e, string prop) => e.GetType().GetProperty(prop)!.GetValue(e);
-    private static string Fmt(object? v, CrudField f, Dictionary<string, List<(string Value, string Text)>> lk)
+    protected override async Task<string?> ValidateAsync(string key, CrudDef def, object entity, int id)
     {
-        if (v == null) return "";
-        if (f.Kind == "bool") return (bool)v ? "✓" : "";
-        if (f.Kind.StartsWith("select:")) return lk[f.Kind[7..]].FirstOrDefault(x => x.Value == v.ToString()).Text ?? "";
-        if (v is Enum en) return en.GetDisplayName();
-        if (v is DateTime d) return d.ToString("dd/MM/yyyy");
-        if (v is decimal m) return m.ToString("#,##0.##");
-        return v.ToString() ?? "";
-    }
-
-    public async Task<IActionResult> Crud(string key, int? id)
-    {
-        if (!Defs.TryGetValue(key, out var def)) return NotFound();
-        var lk = new Dictionary<string, List<(string Value, string Text)>>();
-        foreach (var f in def.Fields.Where(f => f.Kind.StartsWith("select:"))) lk[f.Kind[7..]] = await LookupAsync(f.Kind[7..]);
-        foreach (var k in new[] { "org", "user" }) if (!lk.ContainsKey(k)) lk[k] = await LookupAsync(k);
-        var rows = (await ListOf(def.Entity)).OrderBy(e => (string?)Get(e, "Code")).ToList();
-        var counts = key == "groups" ? await Db.SalesGroupMembers.GroupBy(m => m.SalesGroupId).ToDictionaryAsync(g => g.Key, g => g.Count()) : new Dictionary<int, int>();
-        ViewBag.Def = def; ViewBag.Rows = rows; ViewBag.Lookups = lk; ViewBag.Counts = counts; ViewBag.CanEdit = CanWrite;
-        ViewBag.Edit = id != null ? await FindOf(def.Entity, id.Value) : null;
-        ViewBag.Enums = def.Fields.Where(f => f.Kind.StartsWith("enum:")).ToDictionary(f => f.Name, f => Enum.GetValues(EnumType(f.Kind[5..])).Cast<Enum>().Select(e => (Convert.ToInt32(e).ToString(), e.GetDisplayName())).ToList());
-        return View();
-    }
-
-    [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> CrudSave(string key, int id, IFormCollection form)
-    {
-        if (!CanWrite) return Denied();
-        if (!Defs.TryGetValue(key, out var def)) return NotFound();
-        var entity = id == 0 ? Activator.CreateInstance(def.Entity)! : await FindOf(def.Entity, id);
-        if (entity == null) return NotFound();
-        var ci = CultureInfo.InvariantCulture;
-        foreach (var f in def.Fields)
-        {
-            var prop = def.Entity.GetProperty(f.Name)!; var pt = Nullable.GetUnderlyingType(prop.PropertyType) ?? prop.PropertyType; var nullable = Nullable.GetUnderlyingType(prop.PropertyType) != null || !prop.PropertyType.IsValueType;
-            var raw = form[f.Name].ToString().Trim();
-            if (f.Kind == "bool") { prop.SetValue(entity, form[f.Name].Contains("true")); continue; }
-            if (raw == "") { if (f.Required) { Error($"{f.Label}: bắt buộc nhập."); return RedirectToAction(nameof(Crud), new { key, id = id == 0 ? (int?)null : id }); } if (nullable) prop.SetValue(entity, null); continue; }
-            try
-            {
-                object val = pt == typeof(string) ? raw : pt == typeof(int) ? int.Parse(raw, ci) : pt == typeof(decimal) ? decimal.Parse(raw, NumberStyles.Any, ci) : pt == typeof(DateTime) ? DateTime.Parse(raw, ci) : pt.IsEnum ? Enum.ToObject(pt, int.Parse(raw, ci)) : throw new InvalidOperationException();
-                prop.SetValue(entity, val);
-            }
-            catch (Exception ex) when (ex is FormatException or OverflowException) { Error($"{f.Label}: giá trị không hợp lệ."); return RedirectToAction(nameof(Crud), new { key, id = id == 0 ? (int?)null : id }); }
-        }
-        if (def.Entity.GetProperty("Code") != null)
-        {
-            var code = ((string)Get(entity, "Code")!).Trim().ToUpperInvariant(); def.Entity.GetProperty("Code")!.SetValue(entity, code);
-            if ((await ListOf(def.Entity)).Any(e => (int)Get(e, "Id")! != id && string.Equals((string?)Get(e, "Code"), code, StringComparison.OrdinalIgnoreCase))) { Error($"Mã {code} đã tồn tại."); return RedirectToAction(nameof(Crud), new { key, id = id == 0 ? (int?)null : id }); }
-        }
-        if (key == "formulas" && PriceFormulaEngine.Validate((string)Get(entity, "Expression")!) is { } err) { Error("Công thức sai: " + err); return RedirectToAction(nameof(Crud), new { key, id = id == 0 ? (int?)null : id }); }
-        if (key == "policies" && Get(entity, "ValidTo") is DateTime vt && vt < (DateTime)Get(entity, "ValidFrom")!) { Error("Ngày kết thúc không trước ngày bắt đầu."); return RedirectToAction(nameof(Crud), new { key, id = id == 0 ? (int?)null : id }); }
-        if (key == "org" && id != 0 && Get(entity, "ParentId") is int pid && await IsDescendantAsync(id, pid)) { Error("Đơn vị cha không được là chính đơn vị hoặc đơn vị con của nó."); return RedirectToAction(nameof(Crud), new { key, id }); }
-        if (id == 0) Gen(nameof(AddEntity), def.Entity).Invoke(this, new[] { entity });
-        await Db.SaveChangesAsync(); Success($"Đã lưu {def.Title.ToLowerInvariant()}.");
-        return RedirectToAction(nameof(Crud), new { key });
+        if (key == "formulas" && PriceFormulaEngine.Validate((string)Get(entity, "Expression")!) is { } err) return "Công thức sai: " + err;
+        if (key == "policies" && Get(entity, "ValidTo") is DateTime vt && vt < (DateTime)Get(entity, "ValidFrom")!) return "Ngày kết thúc không trước ngày bắt đầu.";
+        if (key == "org" && id != 0 && Get(entity, "ParentId") is int pid && await IsDescendantAsync(id, pid)) return "Đơn vị cha không được là chính đơn vị hoặc đơn vị con của nó.";
+        return null;
     }
 
     private async Task<bool> IsDescendantAsync(int id, int candidateParent)
@@ -138,27 +68,18 @@ public class SalesSetupController : ErpControllerBase
         return false;
     }
 
-    [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> CrudDelete(string key, int id)
+    protected override async Task<string?> UsedAsync(string key, int id) => key switch
     {
-        if (!CanWrite) return Denied();
-        if (!Defs.TryGetValue(key, out var def)) return NotFound();
-        var e = await FindOf(def.Entity, id); if (e == null) return NotFound();
-        string? used = key switch
-        {
-            "types" => await Db.SalesOrders.AnyAsync(o => o.SalesTypeId == id) || await Db.PricePolicies.AnyAsync(p => p.SalesTypeId == id) ? "đã dùng trên đơn bán hoặc chính sách giá" : null,
-            "org" => await Db.SalesOrgs.AnyAsync(o => o.ParentId == id) || await Db.SalesGroups.AnyAsync(g => g.SalesOrgId == id) ? "còn đơn vị con hoặc nhóm bán hàng trực thuộc" : null,
-            "groups" => await Db.SalesOrders.AnyAsync(o => o.SalesGroupId == id) ? "đã dùng trên đơn bán hàng" : null,
-            "conditions" => await Db.PricePolicies.AnyAsync(p => p.ConditionTypeId == id) ? "đã dùng trong chính sách giá" : null,
-            "sources" => await Db.PricePolicies.AnyAsync(p => p.DataSourceId == id) ? "đã dùng trong chính sách giá" : null,
-            "formulas" => await Db.PricePolicies.AnyAsync(p => p.FormulaId == id) ? "đã dùng trong chính sách giá" : null,
-            _ => null
-        };
-        if (used != null) { Error($"Không xóa được: {used}. Chuyển sang ngừng sử dụng."); return RedirectToAction(nameof(Crud), new { key }); }
-        if (key == "groups") await Db.SalesGroupMembers.Where(m => m.SalesGroupId == id).ExecuteDeleteAsync();
-        Gen(nameof(RemoveEntity), def.Entity).Invoke(this, new[] { e }); await Db.SaveChangesAsync(); Success("Đã xóa.");
-        return RedirectToAction(nameof(Crud), new { key });
-    }
+        "types" => await Db.SalesOrders.AnyAsync(o => o.SalesTypeId == id) || await Db.PricePolicies.AnyAsync(p => p.SalesTypeId == id) ? "đã dùng trên đơn bán hoặc chính sách giá" : null,
+        "org" => await Db.SalesOrgs.AnyAsync(o => o.ParentId == id) || await Db.SalesGroups.AnyAsync(g => g.SalesOrgId == id) ? "còn đơn vị con hoặc nhóm bán hàng trực thuộc" : null,
+        "groups" => await Db.SalesOrders.AnyAsync(o => o.SalesGroupId == id) ? "đã dùng trên đơn bán hàng" : null,
+        "conditions" => await Db.PricePolicies.AnyAsync(p => p.ConditionTypeId == id) ? "đã dùng trong chính sách giá" : null,
+        "sources" => await Db.PricePolicies.AnyAsync(p => p.DataSourceId == id) ? "đã dùng trong chính sách giá" : null,
+        "formulas" => await Db.PricePolicies.AnyAsync(p => p.FormulaId == id) ? "đã dùng trong chính sách giá" : null,
+        _ => null
+    };
+
+    protected override async Task AfterDeleteAsync(string key, int id) { if (key == "groups") await Db.SalesGroupMembers.Where(m => m.SalesGroupId == id).ExecuteDeleteAsync(); }
 
     // ------------------------------------------------------------------ thành viên nhóm bán hàng
     public async Task<IActionResult> GroupMembers(int id)

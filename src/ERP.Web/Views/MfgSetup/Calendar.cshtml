@@ -1,0 +1,42 @@
+@using ERP.Web.Models.Entities
+@{
+    ViewData["Title"] = "Lịch làm việc nhà máy"; int year = ViewBag.Year, month = ViewBag.Month; bool canEdit = ViewBag.CanEdit; var hours = (Dictionary<DateTime, decimal>)ViewBag.Hours; var ex = (Dictionary<DateTime, FactoryDay>)ViewBag.Exceptions;
+    var pattern = ((string)ViewBag.WorkDays).Split(',', StringSplitOptions.RemoveEmptyEntries).Select(x => int.TryParse(x, out var v) ? v : -1).ToHashSet(); decimal defHours = ViewBag.DefaultHours;
+    var first = new DateTime(year, month, 1); var offset = ((int)first.DayOfWeek + 6) % 7; var days = DateTime.DaysInMonth(year, month);
+    var names = new[] { "Chủ nhật", "Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy" };
+}
+<partial name="_MfgCenterNav" />
+<div class="row g-3">
+    <div class="col-xl-8"><div class="card"><div class="card-header d-flex align-items-center">Tháng @month.ToString("00")/@year
+        <form method="get" class="ms-auto d-flex gap-1"><input type="number" name="month" min="1" max="12" value="@month" class="form-control form-control-sm" style="width:70px" /><input type="number" name="year" value="@year" class="form-control form-control-sm" style="width:90px" /><button class="btn btn-sm btn-outline-primary">Xem</button></form></div>
+        <div class="card-body"><table class="table table-sm table-bordered text-center mb-2" data-grid="off"><thead><tr><th>T2</th><th>T3</th><th>T4</th><th>T5</th><th>T6</th><th>T7</th><th>CN</th></tr></thead><tbody>
+        @for (var w = 0; w < (offset + days + 6) / 7; w++)
+        {
+            <tr>
+            @for (var c = 0; c < 7; c++)
+            {
+                var dayNo = w * 7 + c - offset + 1;
+                if (dayNo < 1 || dayNo > days) { <td class="bg-light"></td>; continue; }
+                var d = new DateTime(year, month, dayNo); var h = hours[d]; var isEx = ex.ContainsKey(d);
+                <td class="@(h > 0 ? (isEx ? "table-warning" : "") : (isEx ? "table-danger" : "table-secondary"))" title="@(isEx ? ex[d].Note : "")"><div class="small fw-semibold">@dayNo</div><div class="small">@(h > 0 ? h.ToString("0.#") + " giờ" : "Nghỉ")</div>@if (isEx && !string.IsNullOrWhiteSpace(ex[d].Note)) { <div class="small text-muted text-truncate" style="max-width:90px">@ex[d].Note</div> }</td>
+            }
+            </tr>
+        }
+        </tbody></table><div class="small text-muted">Ô vàng: làm thêm / đổi giờ; ô đỏ: nghỉ ngoại lệ (lễ, bảo trì nhà máy); ô xám: nghỉ theo lịch tuần.</div></div></div></div>
+    @if (canEdit)
+    {
+        <div class="col-xl-4">
+            <div class="card mb-3"><div class="card-header">Lịch tuần mặc định</div><div class="card-body"><form asp-action="SavePattern" method="post">
+                <div class="d-flex flex-wrap gap-2 mb-2">@foreach (var d in new[] { 1, 2, 3, 4, 5, 6, 0 }) { <div class="form-check"><input type="checkbox" class="form-check-input" name="day" value="@d" id="d@(d)" @(pattern.Contains(d) ? "checked" : "") /><label class="form-check-label small" for="d@(d)">@names[d]</label></div> }</div>
+                <div class="mb-2"><label class="form-label small mb-0">Số giờ làm việc mỗi ngày</label><input name="hours" type="number" step="0.5" min="0.5" max="24" value="@defHours.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" class="form-control form-control-sm" /></div>
+                <button class="btn btn-sm btn-primary">Lưu lịch tuần</button></form></div></div>
+            <div class="card"><div class="card-header">Ngày ngoại lệ (nghỉ lễ / làm thêm)</div><div class="card-body"><form asp-action="SaveDay" method="post" class="row g-2">
+                <div class="col-6"><label class="form-label small mb-0">Ngày</label><input type="date" name="date" value="@first.Iso()" class="form-control form-control-sm" required /></div>
+                <div class="col-6"><label class="form-label small mb-0">Số giờ</label><input name="hours" type="number" step="0.5" min="0" max="24" value="8" class="form-control form-control-sm" /></div>
+                <div class="col-12"><div class="form-check"><input type="checkbox" name="isWorking" value="true" class="form-check-input" id="iw" /><input type="hidden" name="isWorking" value="false" /><label class="form-check-label small" for="iw">Ngày làm việc (bỏ chọn = nghỉ)</label></div></div>
+                <div class="col-12"><input name="note" class="form-control form-control-sm" placeholder="Ghi chú (VD: Nghỉ lễ 2/9, làm bù)" /></div>
+                <div class="col-12 d-flex gap-2"><button class="btn btn-sm btn-primary">Lưu ngày</button><button name="reset" value="true" class="btn btn-sm btn-outline-secondary">Bỏ ngoại lệ</button></div>
+            </form></div></div>
+        </div>
+    }
+</div>

@@ -1,0 +1,33 @@
+@model List<ERP.Web.Models.Entities.ProductSpec>
+@using ERP.Web.Models.Entities
+@{
+    ViewData["Title"] = "Sản phẩm & quy cách"; bool canEdit = ViewBag.CanEdit; var items = (List<(int Id, string Text)>)ViewBag.Items; int? itemId = ViewBag.ItemId; var edit = ViewBag.Edit as ProductSpec;
+    var lines = edit?.Lines.ToList() ?? new List<ProductSpecLine>(); var target = Math.Max(8, lines.Count + 3); while (lines.Count < target) { lines.Add(new ProductSpecLine()); }
+}
+<partial name="_MfgCenterNav" />
+<div class="alert alert-info small">Quy cách là các thông số kỹ thuật của sản phẩm (kích thước, vật liệu, màu sắc, dung sai…). Mỗi sản phẩm có một quy cách đang áp dụng; chọn sản phẩm để xem hoặc sửa.</div>
+<div class="row g-3">
+    <div class="col-xl-5"><div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0">
+        <thead><tr><th>Sản phẩm</th><th>Phiên bản</th><th class="num">Thông số</th><th>Cập nhật</th><th></th></tr></thead><tbody>
+        @foreach (var s in Model)
+        {
+            <tr><td class="small"><a asp-action="Specs" asp-route-itemId="@s.ItemId">@s.Item?.Code</a> <span class="text-muted">@s.Item?.Name</span></td><td>@s.Version</td><td class="num">@s.Lines.Count</td><td class="small">@s.UpdatedAt.ToString("dd/MM/yyyy")</td>
+                <td class="text-end">@if (canEdit) { <form asp-action="DeleteSpec" asp-route-id="@s.Id" method="post" class="d-inline" data-confirm="Xóa quy cách này?"><button class="btn btn-sm btn-outline-danger py-0">Xóa</button></form> }</td></tr>
+        }
+        @if (!Model.Any()) { <tr><td colspan="5" class="text-center text-muted py-4">Chưa có quy cách sản phẩm.</td></tr> }
+        </tbody></table></div></div></div>
+    <div class="col-xl-7"><div class="card"><div class="card-header">@(edit == null ? "Khai báo quy cách" : "Sửa quy cách")</div><div class="card-body">
+        <form method="get" class="d-flex gap-2 mb-3"><select name="itemId" class="form-select form-select-sm" onchange="this.form.submit()"><option value="">-- Chọn sản phẩm --</option>@foreach (var i in items) { <option value="@i.Id" selected="@(itemId == i.Id)">@i.Text</option> }</select></form>
+        @if (itemId != null && canEdit)
+        {
+            <form asp-action="SaveSpec" method="post"><input type="hidden" name="itemId" value="@itemId" />
+                <div class="row g-2 mb-2"><div class="col-3"><label class="form-label small mb-0">Phiên bản</label><input name="version" value="@(edit?.Version ?? "1.0")" class="form-control form-control-sm" /></div><div class="col-9"><label class="form-label small mb-0">Mô tả quy cách</label><input name="description" value="@edit?.Description" class="form-control form-control-sm" /></div></div>
+                <table class="table table-sm align-middle" data-grid="off"><thead><tr><th>Thông số</th><th>Giá trị</th><th style="width:80px">ĐVT</th><th style="width:90px" class="num">Nhỏ nhất</th><th style="width:90px" class="num">Lớn nhất</th></tr></thead><tbody>
+                @foreach (var l in lines)
+                { <tr><td><input name="name" value="@l.Name" class="form-control form-control-sm" /></td><td><input name="value" value="@l.Value" class="form-control form-control-sm" /></td><td><input name="unit" value="@l.Unit" class="form-control form-control-sm" /></td><td><input name="min" type="number" step="any" value="@l.Min?.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture)" class="form-control form-control-sm text-end" /></td><td><input name="max" type="number" step="any" value="@l.Max?.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture)" class="form-control form-control-sm text-end" /></td></tr> }
+                </tbody></table>
+                <button class="btn btn-sm btn-primary">Lưu quy cách</button></form>
+        }
+        else if (itemId == null) { <div class="text-muted small">Chọn sản phẩm ở trên để khai báo hoặc sửa quy cách.</div> }
+    </div></div></div>
+</div>

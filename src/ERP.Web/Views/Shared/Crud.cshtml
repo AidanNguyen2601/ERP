@@ -15,7 +15,7 @@
     }
     var editId = edit == null ? 0 : (int)Val(edit, "Id")!;
 }
-<partial name="_SalesNav" />
+<partial name="@((string)ViewBag.Nav)" />
 <div class="alert alert-info small">@def.Intro</div>
 <div class="row g-3">
     <div class="col-xl-8"><div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0">
@@ -26,7 +26,7 @@
             <tr class="@(active ? "" : "text-muted")">
                 @foreach (var c in def.ListCols)
                 {
-                    if (c == "_members") { <td class="small">@counts.GetValueOrDefault(id) <a asp-action="GroupMembers" asp-route-id="@id">chọn</a></td> }
+                    if (c == "_members") { <td class="small">@counts.GetValueOrDefault(id) <a asp-action="@((string)ViewBag.MembersAction)" asp-route-id="@id">chọn</a></td> }
                     else { var f = def.Fields.First(x => x.Name == c); <td class="@(f.Kind == "number" ? "num" : "") small">@Fmt(Val(e, c), f)</td> }
                 }
                 <td class="text-end text-nowrap">@if (canEdit) { <a class="btn btn-sm btn-outline-secondary py-0" asp-action="Crud" asp-route-key="@def.Key" asp-route-id="@id">Sửa</a> <form asp-action="CrudDelete" method="post" class="d-inline" data-confirm="Xóa mục này?"><input type="hidden" name="key" value="@def.Key" /><input type="hidden" name="id" value="@id" /><button class="btn btn-sm btn-outline-danger py-0">Xóa</button></form> }</td></tr>

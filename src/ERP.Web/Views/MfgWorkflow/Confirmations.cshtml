@@ -1,0 +1,24 @@
+@model List<ERP.Web.Models.Entities.ProductionOutput>
+@{
+    ViewData["Title"] = "Xác nhận sản xuất"; bool canProduce = ViewBag.CanProduce; bool all = ViewBag.All;
+}
+<partial name="_MfgCenterNav" />
+<div class="alert alert-info small">Giám sát / quản lý xác nhận sản lượng đã ghi nhận (số đạt, phế phẩm, thời gian). Khi bật “Bắt buộc xác nhận sản lượng” trong Cấu hình sản xuất, lệnh chỉ hoàn thành được khi mọi dòng sản lượng đã xác nhận.</div>
+<form method="get" class="toolbar">
+    <div><label class="form-label small mb-0">Từ ngày</label><input type="date" name="from" value="@(((DateTime)ViewBag.From).Iso())" class="form-control form-control-sm" /></div>
+    <div><label class="form-label small mb-0">Đến ngày</label><input type="date" name="to" value="@(((DateTime)ViewBag.To).Iso())" class="form-control form-control-sm" /></div>
+    <div class="form-check mt-3"><input type="checkbox" class="form-check-input" name="all" value="true" id="all" checked="@all" /><label class="form-check-label small" for="all">Gồm đã xác nhận</label></div>
+    <button class="btn btn-sm btn-outline-primary">Lọc</button>
+</form>
+<form asp-action="Confirm" method="post">
+<div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0">
+    <thead><tr>@if (canProduce) { <th style="width:30px"><input type="checkbox" onclick="document.querySelectorAll('.cf').forEach(c => c.checked = this.checked)" /></th> }<th>Ngày</th><th>Ca</th><th>Lệnh SX</th><th>Thành phẩm</th><th>Công đoạn</th><th>Trạm</th><th class="num">Đạt</th><th class="num">Phế</th><th class="num">Phút</th><th>Nguồn</th><th>Xác nhận</th></tr></thead><tbody>
+    @foreach (var o in Model)
+    {
+        <tr>@if (canProduce) { <td>@if (!o.Confirmed) { <input type="checkbox" class="cf" name="id" value="@o.Id" /> }</td> }<td>@o.Date.ToDate()</td><td>@o.Shift</td><td><a asp-controller="Production" asp-action="Details" asp-route-id="@o.ProductionOrderId">@o.ProductionOrder?.Number</a></td><td class="small">@o.ProductionOrder?.Item?.Code</td><td class="small">@o.Operation?.Name</td><td class="small">@o.WorkCenter?.Code</td><td class="num">@o.GoodQty.ToQty()</td><td class="num @(o.ScrapQty > 0 ? "text-danger" : "")">@o.ScrapQty.ToQty()</td><td class="num">@o.Minutes.ToString("0.#")</td><td class="small">@o.Source</td>
+            <td class="small">@if (o.Confirmed) { <span class="text-success">✓ @o.ConfirmedBy · @o.ConfirmedAt?.ToString("dd/MM HH:mm")</span> } else { <span class="text-muted">Chưa</span> }</td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="12" class="text-center text-muted py-4">Không có sản lượng cần xác nhận.</td></tr> }
+    </tbody></table></div></div>
+@if (canProduce && Model.Any(o => !o.Confirmed)) { <div class="mt-2"><button class="btn btn-sm btn-success"><i class="bi bi-check2-all"></i> Xác nhận các dòng đã chọn</button></div> }
+</form>

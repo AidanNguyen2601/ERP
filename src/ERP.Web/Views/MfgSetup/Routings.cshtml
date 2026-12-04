@@ -1,0 +1,51 @@
+@model List<ERP.Web.Models.Entities.RoutingTemplate>
+@using ERP.Web.Models.Entities
+@{
+    ViewData["Title"] = "Quy trình sản xuất"; bool canEdit = ViewBag.CanEdit; var ops = (List<(int Id, string Text)>)ViewBag.Ops; var wcs = (List<(int Id, string Text)>)ViewBag.Wcs; var items = (List<(int Id, string Text)>)ViewBag.Items; var boms = (List<(int Id, string Text)>)ViewBag.Boms; var edit = ViewBag.Edit as RoutingTemplate;
+    var lines = edit?.Lines.OrderBy(l => l.Seq).ToList() ?? new List<RoutingTemplateLine>(); var target = Math.Max(6, lines.Count + 2); while (lines.Count < target) { lines.Add(new RoutingTemplateLine()); }
+    string OpName(int id) => ops.FirstOrDefault(o => o.Id == id).Text ?? "";
+}
+<partial name="_MfgCenterNav" />
+<div class="alert alert-info small">Quy trình mẫu là chuỗi công đoạn chuẩn (lấy từ danh mục Công đoạn). Có thể ghi đè trạm, thời gian, số công nhân từng dòng, rồi <b>áp vào BOM</b> chưa có công đoạn để tạo routing nhanh.</div>
+<div class="row g-3">
+    <div class="col-xl-5"><div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0">
+        <thead><tr><th>Mã</th><th>Tên quy trình</th><th class="num">Công đoạn</th><th></th></tr></thead><tbody>
+        @foreach (var r in Model)
+        {
+            <tr class="@(r.IsActive ? "" : "text-muted")"><td><a asp-action="Routings" asp-route-id="@r.Id">@r.Code</a></td><td class="small">@r.Name</td><td class="num">@r.Lines.Count</td>
+                <td class="text-end text-nowrap">@if (canEdit) { <form asp-action="DeleteRouting" asp-route-id="@r.Id" method="post" class="d-inline" data-confirm="Xóa quy trình này?"><button class="btn btn-sm btn-outline-danger py-0">Xóa</button></form> }</td></tr>
+        }
+        @if (!Model.Any()) { <tr><td colspan="4" class="text-center text-muted py-4">Chưa có quy trình mẫu.</td></tr> }
+        </tbody></table></div></div>
+        @if (edit != null && canEdit)
+        {
+            <div class="card mt-3"><div class="card-header">Áp quy trình @edit.Code vào BOM</div><div class="card-body"><form asp-action="ApplyRouting" asp-route-id="@edit.Id" method="post" class="d-flex gap-2"><select name="bomId" class="form-select form-select-sm" required><option value="">-- Chọn BOM chưa có công đoạn --</option>@foreach (var b in boms) { <option value="@b.Id">@b.Text</option> }</select><button class="btn btn-sm btn-primary text-nowrap">Áp vào BOM</button></form></div></div>
+        }
+    </div>
+    <div class="col-xl-7"><div class="card"><div class="card-header">@(edit == null ? "Thêm quy trình" : "Sửa quy trình " + edit.Code)</div><div class="card-body">
+        @if (canEdit)
+        {
+        <form asp-action="SaveRouting" method="post"><input type="hidden" name="id" value="@(edit?.Id ?? 0)" />
+            <div class="row g-2 mb-2">
+                <div class="col-3"><label class="form-label small mb-0">Mã quy trình</label><input name="code" value="@edit?.Code" class="form-control form-control-sm" required /></div>
+                <div class="col-5"><label class="form-label small mb-0">Tên quy trình</label><input name="name" value="@edit?.Name" class="form-control form-control-sm" required /></div>
+                <div class="col-4"><label class="form-label small mb-0">Sản phẩm áp dụng</label><select name="itemId" class="form-select form-select-sm"><option value="">--</option>@foreach (var i in items) { <option value="@i.Id" selected="@(edit?.ItemId == i.Id)">@i.Text</option> }</select></div>
+                <div class="col-9"><input name="description" value="@edit?.Description" class="form-control form-control-sm" placeholder="Mô tả" /></div>
+                <div class="col-3"><div class="form-check mt-1"><input type="checkbox" name="isActive" value="true" class="form-check-input" id="ra" @(edit == null || edit.IsActive ? "checked" : "") /><input type="hidden" name="isActive" value="false" /><label class="form-check-label small" for="ra">Đang sử dụng</label></div></div>
+            </div>
+            <table class="table table-sm align-middle" data-grid="off"><thead><tr><th>Công đoạn</th><th>Trạm / chuyền</th><th style="width:85px" class="num">Chuẩn bị</th><th style="width:85px" class="num">Chạy / SP</th><th style="width:70px" class="num">Người</th></tr></thead><tbody>
+            @foreach (var l in lines)
+            {
+                <tr><td><select name="opId" class="form-select form-select-sm"><option value="0">--</option>@foreach (var o in ops) { <option value="@o.Id" selected="@(l.OperationMasterId == o.Id)">@o.Text</option> }</select></td>
+                    <td><select name="wcId" class="form-select form-select-sm"><option value="0">(theo công đoạn)</option>@foreach (var w in wcs) { <option value="@w.Id" selected="@(l.WorkCenterId == w.Id)">@w.Text</option> }</select></td>
+                    <td><input name="setup" type="number" step="any" min="0" value="@l.SetupMinutes?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" class="form-control form-control-sm text-end" /></td>
+                    <td><input name="run" type="number" step="any" min="0" value="@l.RunMinutesPerUnit?.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture)" class="form-control form-control-sm text-end" /></td>
+                    <td><input name="workers" type="number" min="1" value="@l.Workers" class="form-control form-control-sm text-end" /></td></tr>
+            }
+            </tbody></table>
+            <div class="small text-muted mb-2">Để trống thời gian / số người thì lấy theo công đoạn chuẩn.</div>
+            <button class="btn btn-sm btn-primary">Lưu quy trình</button> @if (edit != null) { <a class="btn btn-sm btn-light" asp-action="Routings">Thêm mới</a> }
+        </form>
+        }
+    </div></div></div>
+</div>

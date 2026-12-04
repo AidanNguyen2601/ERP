@@ -1,0 +1,38 @@
+@model List<ERP.Web.Models.Entities.ProductionRequest>
+@using ERP.Web.Models.Entities
+@{
+    ViewData["Title"] = "Yêu cầu sản xuất"; bool canDecide = ViewBag.CanDecide, canProduce = ViewBag.CanProduce; var items = (List<(int Id, string Text)>)ViewBag.Items; var types = (List<(int Id, string Text)>)ViewBag.Types; var sos = (List<(int Id, string Text)>)ViewBag.Sos; var status = ViewBag.Status as ProdRequestStatus?;
+    string Badge(ProdRequestStatus s) => s switch { ProdRequestStatus.Pending => "bg-warning text-dark", ProdRequestStatus.Approved => "bg-primary", ProdRequestStatus.Converted => "bg-success", ProdRequestStatus.Rejected => "bg-danger", _ => "bg-secondary" };
+}
+<partial name="_MfgCenterNav" />
+<div class="card mb-3"><div class="card-header">Gửi yêu cầu sản xuất</div><div class="card-body">
+    <form asp-action="RequestSave" method="post" class="row g-2 align-items-end">
+        <div class="col-md-3"><label class="form-label small mb-0">Thành phẩm</label><select name="ItemId" class="form-select form-select-sm" required><option value="">--</option>@foreach (var i in items) { <option value="@i.Id">@i.Text</option> }</select></div>
+        <div class="col-md-1"><label class="form-label small mb-0">Số lượng</label><input name="Quantity" type="number" step="any" min="0.001" value="1" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-0">Ngày yêu cầu</label><input name="Date" type="date" value="@DateTime.Today.Iso()" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-0">Cần hàng trước</label><input name="RequiredDate" type="date" value="@DateTime.Today.AddDays(14).Iso()" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-0">Đơn bán liên quan</label><select name="SalesOrderId" class="form-select form-select-sm"><option value="">--</option>@foreach (var s in sos) { <option value="@s.Id">@s.Text</option> }</select></div>
+        <div class="col-md-2"><label class="form-label small mb-0">Loại lệnh SX</label><select name="MfgOrderTypeId" class="form-select form-select-sm"><option value="">--</option>@foreach (var t in types) { <option value="@t.Id">@t.Text</option> }</select></div>
+        <div class="col-md-2"><label class="form-label small mb-0">Ưu tiên</label><select name="Priority" class="form-select form-select-sm">@foreach (OrderPriority p in Enum.GetValues(typeof(OrderPriority))) { <option value="@p" selected="@(p == OrderPriority.Normal)">@p.GetDisplayName()</option> }</select></div>
+        <div class="col-md-8"><label class="form-label small mb-0">Lý do / ghi chú</label><input name="Reason" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><button class="btn btn-sm btn-primary">Gửi yêu cầu</button></div>
+    </form></div></div>
+<form method="get" class="toolbar">
+    <div><label class="form-label small mb-0">Từ ngày</label><input type="date" name="from" value="@(((DateTime)ViewBag.From).Iso())" class="form-control form-control-sm" /></div>
+    <div><label class="form-label small mb-0">Đến ngày</label><input type="date" name="to" value="@(((DateTime)ViewBag.To).Iso())" class="form-control form-control-sm" /></div>
+    <div><label class="form-label small mb-0">Trạng thái</label><select name="status" class="form-select form-select-sm"><option value="">Tất cả</option>@foreach (ProdRequestStatus s in Enum.GetValues(typeof(ProdRequestStatus))) { <option value="@s" selected="@(status == s)">@s.GetDisplayName()</option> }</select></div>
+    <button class="btn btn-sm btn-outline-primary">Lọc</button>
+</form>
+<div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0">
+    <thead><tr><th>Số yêu cầu</th><th>Ngày</th><th>Thành phẩm</th><th class="num">Số lượng</th><th>Cần trước</th><th>Ưu tiên</th><th>Người yêu cầu</th><th>Trạng thái</th><th></th></tr></thead><tbody>
+    @foreach (var r in Model)
+    {
+        <tr><td>@r.Number</td><td>@r.Date.ToDate()</td><td class="small">@r.Item?.Code – @r.Item?.Name<div class="text-muted">@r.Reason</div></td><td class="num">@r.Quantity.ToQty()</td><td class="@(r.RequiredDate < DateTime.Today && r.Status is ProdRequestStatus.Pending or ProdRequestStatus.Approved ? "text-danger" : "")">@r.RequiredDate.ToDate()</td><td class="small">@r.Priority.GetDisplayName()</td><td class="small">@r.RequestedBy</td>
+            <td><span class="badge @Badge(r.Status)">@r.Status.GetDisplayName()</span>@if (r.ProductionOrderId != null) { <a class="small ms-1" asp-controller="Production" asp-action="Details" asp-route-id="@r.ProductionOrderId">xem lệnh</a> }<div class="small text-muted">@r.DecisionNote</div></td>
+            <td class="text-end text-nowrap">
+                @if (r.Status == ProdRequestStatus.Pending && canDecide) { <form asp-action="RequestDecide" method="post" class="d-inline-flex gap-1"><input type="hidden" name="id" value="@r.Id" /><input name="note" class="form-control form-control-sm py-0" placeholder="Ghi chú / lý do" style="width:120px" /><button name="approve" value="true" class="btn btn-sm btn-success py-0">Duyệt</button><button name="approve" value="false" class="btn btn-sm btn-outline-danger py-0">Từ chối</button></form> }
+                @if (r.Status == ProdRequestStatus.Approved && canProduce) { <form asp-action="RequestConvert" method="post" class="d-inline"><input type="hidden" name="id" value="@r.Id" /><button class="btn btn-sm btn-primary py-0">Lập lệnh sản xuất</button></form> }
+                @if (r.Status is ProdRequestStatus.Pending or ProdRequestStatus.Approved) { <form asp-action="RequestCancel" method="post" class="d-inline" data-confirm="Hủy yêu cầu?"><input type="hidden" name="id" value="@r.Id" /><button class="btn btn-sm btn-outline-secondary py-0">Hủy</button></form> }</td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="9" class="text-center text-muted py-4">Chưa có yêu cầu sản xuất.</td></tr> }
+    </tbody></table></div></div>
