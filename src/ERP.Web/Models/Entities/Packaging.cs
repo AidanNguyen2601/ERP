@@ -68,7 +68,10 @@ public class PackQuote
     [Display(Name = "Bế")] public bool DieCut { get; set; }
     [Display(Name = "Dán / ghim thành hộp")] public bool Glued { get; set; } = true;
     [Range(1, 100_000_000)][Display(Name = "Số lượng")] public decimal Quantity { get; set; } = 1000;
+    [Display(Name = "Tính hao hụt theo công đoạn")] public bool UseStageWaste { get; set; }
     [Range(0, 100)][Display(Name = "Hao hụt vật tư (%)")] public decimal WastePct { get; set; } = 5;
+    /// <summary>Hao hụt thực tế áp dụng khi tính (theo công đoạn hoặc nhập tay)</summary>
+    public decimal EffectiveWastePct { get; set; }
     [Range(0, 500)][Display(Name = "Lợi nhuận mong muốn (%)")] public decimal MarginPct { get; set; } = 15;
     [Range(0, 100_000_000_000)][Display(Name = "Chi phí khuôn, bản in một lần")] public decimal ToolingCost { get; set; }
     [Display(Name = "Trạng thái")] public PackQuoteStatus Status { get; set; } = PackQuoteStatus.Draft;

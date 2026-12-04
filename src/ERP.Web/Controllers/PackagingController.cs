@@ -90,12 +90,17 @@ public class PackQuotesController : ErpControllerBase
         if (q == null)
         {
             if (!CanEdit) return Denied();
-            q = new PackQuote { Date = DateTime.Today, WastePct = await _set.DecAsync(PackagingService.WasteKey, 5), MarginPct = await _set.DecAsync(PackagingService.MarginKey, 15) };
+            q = new PackQuote { Date = DateTime.Today, UseStageWaste = true, WastePct = await _set.DecAsync(PackagingService.WasteKey, 5), MarginPct = await _set.DecAsync(PackagingService.MarginKey, 15) };
             if (copyFrom != null && await Db.PackQuotes.AsNoTracking().FirstOrDefaultAsync(x => x.Id == copyFrom) is { } src)
             { src.Id = 0; src.Number = ""; src.Date = DateTime.Today; src.ValidUntil = DateTime.Today.AddDays(15); src.Status = PackQuoteStatus.Draft; src.ItemId = null; src.SalesOrderId = null; q = src; }
         }
         await FillLookupsAsync();
         ViewBag.Rates = await _svc.RatesAsync();
+        if (q.Id > 0 && q.FluteId != null)
+        {
+            var tmp = (PackQuote)Db.Entry(q).CurrentValues.ToObject(); var fl = await Db.PackFlutes.FindAsync(q.FluteId);
+            try { var c = await _svc.ComputeAsync(tmp); ViewBag.Req = PackagingService.Requirement(tmp, c, fl!); } catch (BusinessException) { }
+        }
         return View(q);
     }
 
@@ -110,7 +115,7 @@ public class PackQuotesController : ErpControllerBase
             if (!ModelState.IsValid) throw new BusinessException(string.Join("; ", ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage).Where(e => !string.IsNullOrEmpty(e))));
             q.Date = m.Date; q.ValidUntil = m.ValidUntil; q.CustomerId = m.CustomerId; q.ProductName = m.ProductName.Trim(); q.LengthMm = m.LengthMm; q.WidthMm = m.WidthMm; q.HeightMm = m.HeightMm;
             q.FluteId = m.FluteId; q.LinerPaperId = m.LinerPaperId; q.MediumPaperId = m.MediumPaperId; q.Colors = m.Colors; q.DieCut = m.DieCut; q.Glued = m.Glued;
-            q.Quantity = m.Quantity; q.WastePct = m.WastePct; q.MarginPct = m.MarginPct; q.ToolingCost = m.ToolingCost; q.Note = m.Note;
+            q.Quantity = m.Quantity; q.UseStageWaste = m.UseStageWaste; q.WastePct = m.WastePct; q.MarginPct = m.MarginPct; q.ToolingCost = m.ToolingCost; q.Note = m.Note;
             await _svc.ComputeAsync(q);
             if (q.Id == 0) Db.PackQuotes.Add(q);
             await Db.SaveChangesAsync();
@@ -127,7 +132,8 @@ public class PackQuotesController : ErpControllerBase
         try
         {
             var c = await _svc.ComputeAsync(m);
-            return Json(new { ok = true, sheetL = c.SheetLengthMm, sheetW = c.SheetWidthMm, area = c.AreaM2, kg = c.WeightKg, material = c.MaterialCost, ink = c.InkCost, conv = c.ConversionCost, tooling = c.ToolingPerUnit, cost = c.UnitCost, price = c.UnitPrice, total = Math.Round(c.UnitPrice * m.Quantity, 0) });
+            var fl = await Db.PackFlutes.FindAsync(m.FluteId)!; var rq = PackagingService.Requirement(m, c, fl!);
+            return Json(new { ok = true, waste = c.WastePctUsed, reqSheets = rq.Sheets, reqLinerKg = rq.LinerKg, reqMediumKg = rq.MediumKg, reqLinerM = rq.LinerMeters, reqMediumM = rq.MediumMeters, rollW = rq.RollWidthMm, sheetL = c.SheetLengthMm, sheetW = c.SheetWidthMm, area = c.AreaM2, kg = c.WeightKg, material = c.MaterialCost, ink = c.InkCost, conv = c.ConversionCost, tooling = c.ToolingPerUnit, cost = c.UnitCost, price = c.UnitPrice, total = Math.Round(c.UnitPrice * m.Quantity, 0) });
         }
         catch (BusinessException ex) { return Json(new { ok = false, error = ex.Message }); }
     }
@@ -169,12 +175,13 @@ public class PackQuotesController : ErpControllerBase
     }
 
     [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = AppRoles.Admin + "," + AppRoles.Accountant)]
-    public async Task<IActionResult> SaveConfig(decimal glueFlap, decimal trim, decimal ink, decimal conv, decimal dieCut, decimal glue, decimal waste, decimal margin)
+    public async Task<IActionResult> SaveConfig(decimal glueFlap, decimal trim, decimal ink, decimal conv, decimal dieCut, decimal glue, decimal waste, decimal margin, decimal wCorr, decimal wPrint, decimal wDie, decimal wGlue, decimal setup)
     {
-        if (new[] { glueFlap, trim, ink, conv, dieCut, glue, waste, margin }.Any(v => v < 0) || waste > 100) { Error("Giá trị không được âm; hao hụt tối đa 100%."); return RedirectToAction(nameof(Config)); }
+        if (new[] { glueFlap, trim, ink, conv, dieCut, glue, waste, margin, wCorr, wPrint, wDie, wGlue, setup }.Any(v => v < 0) || new[] { waste, wCorr, wPrint, wDie, wGlue }.Any(v => v >= 100)) { Error("Giá trị không được âm; hao hụt tối đa 100%."); return RedirectToAction(nameof(Config)); }
         string S(decimal v) => v.ToString(System.Globalization.CultureInfo.InvariantCulture);
         await _set.SetAsync(PackagingService.FlapKey, S(glueFlap)); await _set.SetAsync(PackagingService.TrimKey, S(trim)); await _set.SetAsync(PackagingService.InkKey, S(ink));
         await _set.SetAsync(PackagingService.ConvKey, S(conv)); await _set.SetAsync(PackagingService.DieKey, S(dieCut)); await _set.SetAsync(PackagingService.GlueKey, S(glue));
+        await _set.SetAsync(PackagingService.CorrugateWasteKey, S(wCorr)); await _set.SetAsync(PackagingService.PrintWasteKey, S(wPrint)); await _set.SetAsync(PackagingService.DieWasteKey, S(wDie)); await _set.SetAsync(PackagingService.GlueWasteKey, S(wGlue)); await _set.SetAsync(PackagingService.SetupKey, S(setup));
         await _set.SetAsync(PackagingService.WasteKey, S(waste)); await _set.SetAsync(PackagingService.MarginKey, S(margin));
         Success("Đã lưu đơn giá gia công.");
         return RedirectToAction(nameof(Config));

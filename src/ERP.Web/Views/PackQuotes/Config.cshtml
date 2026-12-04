@@ -12,6 +12,13 @@
         <div class="col-md-6"><label class="form-label small mb-0">Dán / ghim: đ / thùng</label><input name="glue" value="@N(r.GluePerUnit)" class="form-control form-control-sm" /></div>
         <div class="col-md-6"><label class="form-label small mb-0">Hao hụt vật tư mặc định (%)</label><input name="waste" value="@N(waste)" class="form-control form-control-sm" /></div>
         <div class="col-md-6"><label class="form-label small mb-0">Lợi nhuận mặc định (%)</label><input name="margin" value="@N(margin)" class="form-control form-control-sm" /></div>
+        <div class="col-12"><hr class="my-1" /><div class="small fw-semibold">Hao hụt theo công đoạn (dùng khi báo giá chọn “Tính hao hụt theo công đoạn”)</div></div>
+        <div class="col-md-3"><label class="form-label small mb-0">Chạy sóng (%)</label><input name="wCorr" value="@N(r.CorrugateWastePct)" class="form-control form-control-sm" /></div>
+        <div class="col-md-3"><label class="form-label small mb-0">In (%)</label><input name="wPrint" value="@N(r.PrintWastePct)" class="form-control form-control-sm" /></div>
+        <div class="col-md-3"><label class="form-label small mb-0">Bế (%)</label><input name="wDie" value="@N(r.DieCutWastePct)" class="form-control form-control-sm" /></div>
+        <div class="col-md-3"><label class="form-label small mb-0">Dán / ghim (%)</label><input name="wGlue" value="@N(r.GlueWastePct)" class="form-control form-control-sm" /></div>
+        <div class="col-md-6"><label class="form-label small mb-0">Tấm hao khi lên máy mỗi công đoạn</label><input name="setup" value="@N(r.SetupSheetsPerStage)" class="form-control form-control-sm" /></div>
+        <div class="col-12 small text-muted">Sản lượng đạt = tích (1 − hao hụt) của các công đoạn trong quy cách, cộng số tấm hao khi lên máy chia cho số lượng đơn. Đơn nhỏ vì thế hao hụt cao hơn đơn lớn.</div>
     </fieldset>
         @if (canSet) { <div class="col-12"><button class="btn btn-primary btn-sm">Lưu</button> <a class="btn btn-light btn-sm" asp-action="Index">Quay lại</a></div> }
     </form>

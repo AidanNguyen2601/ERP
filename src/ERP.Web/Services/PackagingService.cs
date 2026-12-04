@@ -6,13 +6,14 @@ using ERP.Web.Models.Entities;
 namespace ERP.Web.Services;
 
 /// <summary>Đơn giá gia công và quy ước tính cho thùng carton (đọc từ cài đặt Pack.*)</summary>
-public record PackRates(decimal GlueFlapMm, decimal TrimMm, decimal InkPerM2PerColor, decimal ConvPerM2, decimal DieCutPerUnit, decimal GluePerUnit)
+public record PackRates(decimal GlueFlapMm, decimal TrimMm, decimal InkPerM2PerColor, decimal ConvPerM2, decimal DieCutPerUnit, decimal GluePerUnit,
+    decimal CorrugateWastePct = 2, decimal PrintWastePct = 1.5m, decimal DieCutWastePct = 1, decimal GlueWastePct = 0.5m, decimal SetupSheetsPerStage = 30)
 {
     public static readonly PackRates Default = new(35, 10, 1500, 2500, 150, 200);
 }
 
 /// <summary>Kết quả tính một quy cách thùng</summary>
-public record PackCost(decimal SheetLengthMm, decimal SheetWidthMm, decimal AreaM2, decimal LinerKg, decimal MediumKg, decimal MaterialCost, decimal InkCost, decimal ConversionCost, decimal ToolingPerUnit, decimal UnitCost, decimal UnitPrice)
+public record PackCost(decimal SheetLengthMm, decimal SheetWidthMm, decimal AreaM2, decimal LinerKg, decimal MediumKg, decimal MaterialCost, decimal InkCost, decimal ConversionCost, decimal ToolingPerUnit, decimal UnitCost, decimal UnitPrice, decimal WastePctUsed = 0)
 {
     public decimal WeightKg => LinerKg + MediumKg;
 }
@@ -20,14 +21,44 @@ public record PackCost(decimal SheetLengthMm, decimal SheetWidthMm, decimal Area
 /// <summary>Báo giá và giá thành thùng carton theo quy cách; chuyển báo giá đã chốt thành sản phẩm, định mức và đơn bán</summary>
 public class PackagingService
 {
-    public const string FlapKey = "Pack.GlueFlapMm", TrimKey = "Pack.TrimMm", InkKey = "Pack.InkPerM2PerColor", ConvKey = "Pack.ConvPerM2", DieKey = "Pack.DieCutPerUnit", GlueKey = "Pack.GluePerUnit", WasteKey = "Pack.DefaultWastePct", MarginKey = "Pack.DefaultMarginPct";
+    public const string FlapKey = "Pack.GlueFlapMm", TrimKey = "Pack.TrimMm", InkKey = "Pack.InkPerM2PerColor", ConvKey = "Pack.ConvPerM2", DieKey = "Pack.DieCutPerUnit", GlueKey = "Pack.GluePerUnit", WasteKey = "Pack.DefaultWastePct", MarginKey = "Pack.DefaultMarginPct",
+        CorrugateWasteKey = "Pack.CorrugateWastePct", PrintWasteKey = "Pack.PrintWastePct", DieWasteKey = "Pack.DieCutWastePct", GlueWasteKey = "Pack.GlueWastePct", SetupKey = "Pack.SetupSheetsPerStage";
 
     private readonly ErpDbContext _db; private readonly SettingsService _set; private readonly CodeService _codes; private readonly CurrentUser _user;
     public PackagingService(ErpDbContext db, SettingsService set, CodeService codes, CurrentUser user) { _db = db; _set = set; _codes = codes; _user = user; }
 
     public async Task<PackRates> RatesAsync() => new(
         await _set.DecAsync(FlapKey, PackRates.Default.GlueFlapMm), await _set.DecAsync(TrimKey, PackRates.Default.TrimMm), await _set.DecAsync(InkKey, PackRates.Default.InkPerM2PerColor),
-        await _set.DecAsync(ConvKey, PackRates.Default.ConvPerM2), await _set.DecAsync(DieKey, PackRates.Default.DieCutPerUnit), await _set.DecAsync(GlueKey, PackRates.Default.GluePerUnit));
+        await _set.DecAsync(ConvKey, PackRates.Default.ConvPerM2), await _set.DecAsync(DieKey, PackRates.Default.DieCutPerUnit), await _set.DecAsync(GlueKey, PackRates.Default.GluePerUnit),
+        await _set.DecAsync(CorrugateWasteKey, PackRates.Default.CorrugateWastePct), await _set.DecAsync(PrintWasteKey, PackRates.Default.PrintWastePct), await _set.DecAsync(DieWasteKey, PackRates.Default.DieCutWastePct),
+        await _set.DecAsync(GlueWasteKey, PackRates.Default.GlueWastePct), await _set.DecAsync(SetupKey, PackRates.Default.SetupSheetsPerStage));
+
+    /// <summary>
+    /// Hao hụt theo công đoạn (%): các công đoạn của quy cách (chạy sóng luôn có; in nếu có màu; bế; dán) nối tiếp nhau nên sản lượng đạt = tích (1 − hao hụt từng công đoạn);
+    /// cộng thêm số tấm hao khi lên máy mỗi công đoạn chia cho số lượng đơn. Đơn nhỏ vì thế có tỷ lệ hao hụt cao hơn đơn lớn.
+    /// </summary>
+    public static decimal StageWaste(PackQuote q, PackRates r)
+    {
+        var stages = new List<decimal> { r.CorrugateWastePct };
+        if (q.Colors > 0) stages.Add(r.PrintWastePct);
+        if (q.DieCut) stages.Add(r.DieCutWastePct);
+        if (q.Glued) stages.Add(r.GlueWastePct);
+        var yield = stages.Aggregate(1m, (a, w) => a * (1 - w / 100m));
+        if (yield <= 0.01m) yield = 0.01m;
+        var pct = (1 / yield - 1) * 100m;
+        if (q.Quantity > 0) pct += stages.Count * r.SetupSheetsPerStage / q.Quantity * 100m;
+        return Math.Round(pct, 2);
+    }
+
+    /// <summary>Nhu cầu vật tư cho cả đơn (đã gồm hao hụt): số tấm cần chạy, kg và mét dài giấy cuộn của từng loại, khổ cuộn
+    /// (giấy cuộn có khổ bằng khổ rộng của tấm; giấy sóng dài hơn theo hệ số cuốn sóng)</summary>
+    public record PackRequirement(decimal Sheets, decimal LinerKg, decimal MediumKg, decimal LinerMeters, decimal MediumMeters, decimal RollWidthMm);
+    public static PackRequirement Requirement(PackQuote q, PackCost c, PackFlute flute)
+    {
+        var f = 1 + c.WastePctUsed / 100m; var sheets = Math.Ceiling(q.Quantity * f);
+        return new PackRequirement(sheets, Math.Round(c.LinerKg * q.Quantity * f, 1), Math.Round(c.MediumKg * q.Quantity * f, 1),
+            Math.Round(c.SheetLengthMm / 1000m * sheets * (flute.MediumLayers + 1), 0), Math.Round(c.SheetLengthMm / 1000m * flute.TakeUp * sheets * flute.MediumLayers, 0), c.SheetWidthMm);
+    }
 
     /// <summary>
     /// Tính thuần (không truy cập dữ liệu). Khổ tấm thùng rời (RSC): dài = 2×(D+R) + mép dán, rộng = R + C + biên xén.
@@ -40,12 +71,13 @@ public class PackagingService
         var area = Math.Round(sheetL * sheetW / 1_000_000m, 4);
         var linerKg = area * (flute.MediumLayers + 1) * liner.Gsm / 1000m;
         var mediumKg = area * flute.MediumLayers * medium.Gsm * flute.TakeUp / 1000m;
-        var material = (linerKg * liner.PricePerKg + mediumKg * medium.PricePerKg) * (1 + q.WastePct / 100m);
+        var waste = q.UseStageWaste ? StageWaste(q, r) : q.WastePct;
+        var material = (linerKg * liner.PricePerKg + mediumKg * medium.PricePerKg) * (1 + waste / 100m);
         var ink = q.Colors * area * r.InkPerM2PerColor;
         var conv = area * r.ConvPerM2 + (q.DieCut ? r.DieCutPerUnit : 0) + (q.Glued ? r.GluePerUnit : 0);
         var tooling = q.Quantity > 0 ? q.ToolingCost / q.Quantity : 0;
         var cost = material + ink + conv + tooling;
-        return new PackCost(sheetL, sheetW, area, Math.Round(linerKg, 4), Math.Round(mediumKg, 4), Math.Round(material, 0), Math.Round(ink, 0), Math.Round(conv, 0), Math.Round(tooling, 0), Math.Round(cost, 0), Math.Round(cost * (1 + q.MarginPct / 100m), 0));
+        return new PackCost(sheetL, sheetW, area, Math.Round(linerKg, 4), Math.Round(mediumKg, 4), Math.Round(material, 0), Math.Round(ink, 0), Math.Round(conv, 0), Math.Round(tooling, 0), Math.Round(cost, 0), Math.Round(cost * (1 + q.MarginPct / 100m), 0), waste);
     }
 
     /// <summary>Tính lại và lưu kết quả vào báo giá theo giá giấy và đơn giá hiện hành</summary>
@@ -59,7 +91,7 @@ public class PackagingService
         if (q.LengthMm <= 0 || q.WidthMm <= 0 || q.Quantity <= 0) throw new BusinessException("Kích thước và số lượng phải lớn hơn 0.");
         var c = Calc(q, liner, medium, flute, await RatesAsync());
         q.SheetLengthMm = c.SheetLengthMm; q.SheetWidthMm = c.SheetWidthMm; q.AreaM2 = c.AreaM2; q.WeightKg = c.WeightKg;
-        q.MaterialCost = c.MaterialCost; q.InkCost = c.InkCost; q.ConversionCost = c.ConversionCost; q.ToolingPerUnit = c.ToolingPerUnit; q.UnitCost = c.UnitCost; q.UnitPrice = c.UnitPrice;
+        q.MaterialCost = c.MaterialCost; q.InkCost = c.InkCost; q.ConversionCost = c.ConversionCost; q.ToolingPerUnit = c.ToolingPerUnit; q.UnitCost = c.UnitCost; q.UnitPrice = c.UnitPrice; q.EffectiveWastePct = c.WastePctUsed;
         return c;
     }
 
@@ -92,7 +124,7 @@ public class PackagingService
             {
                 if (p.ItemId == null) { warnings.Add($"Giấy {p.Code} chưa gắn mặt hàng kho nên chưa có trong định mức."); return; }
                 var existing = bom.Lines.FirstOrDefault(l => l.ItemId == p.ItemId);
-                if (existing != null) existing.Quantity += Math.Round(kg, 4); else bom.Lines.Add(new BomLine { ItemId = p.ItemId.Value, Quantity = Math.Round(kg, 4), ScrapPct = q.WastePct });
+                if (existing != null) existing.Quantity += Math.Round(kg, 4); else bom.Lines.Add(new BomLine { ItemId = p.ItemId.Value, Quantity = Math.Round(kg, 4), ScrapPct = q.EffectiveWastePct });
             }
             Add(liner!, c.LinerKg); Add(medium!, c.MediumKg);
             if (bom.Lines.Any()) _db.Boms.Add(bom);
