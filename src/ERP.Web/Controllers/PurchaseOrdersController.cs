@@ -84,6 +84,8 @@ public class PurchaseOrdersController : ErpControllerBase
         if (!lines.Any()) ModelState.AddModelError("", "Nhập ít nhất một dòng hàng.");
         if (lines.Any(l => l.Quantity <= 0 || l.UnitPrice < 0)) ModelState.AddModelError("", "Số lượng phải > 0, đơn giá không âm.");
         if (lines.GroupBy(l => l.ItemId).Any(g => g.Count() > 1)) ModelState.AddModelError("", "Mỗi mặt hàng chỉ một dòng.");
+        var settings = HttpContext.RequestServices.GetRequiredService<SettingsService>();
+        if (form.Id == 0 && await settings.BoolAsync("Purchase.RequireRequisition")) ModelState.AddModelError("", "Cấu hình quy trình bắt buộc lập đơn mua từ đề nghị mua hàng đã duyệt – tạo đơn từ đề nghị mua.");
         if (!ModelState.IsValid) { await FormDataAsync(form); return View("Form", form); }
 
         PurchaseOrder po;
@@ -99,7 +101,14 @@ public class PurchaseOrdersController : ErpControllerBase
             Db.PurchaseOrderLines.RemoveRange(po.Lines.ToList()); po.Lines.Clear();
         }
         po.Date = form.Date.Date; po.VendorId = form.PartnerId; po.WarehouseId = form.WarehouseId; po.ExpectedDate = form.DeliveryDate.Date; po.Note = form.Note; po.ContractId = form.ContractId;
-        foreach (var l in lines) po.Lines.Add(new PurchaseOrderLine { ItemId = l.ItemId!.Value, Quantity = l.Quantity, UnitPrice = l.UnitPrice, VatRate = l.VatRate });
+        var fromList = 0;
+        foreach (var l in lines)
+        {
+            var price = l.UnitPrice;
+            if (price == 0 && await PurchasePricing.BestAsync(Db, form.PartnerId, l.ItemId!.Value, l.Quantity, form.Date) is { } bp) { price = bp; fromList++; }
+            po.Lines.Add(new PurchaseOrderLine { ItemId = l.ItemId!.Value, Quantity = l.Quantity, UnitPrice = price, VatRate = l.VatRate });
+        }
+        if (fromList > 0) Success($"{fromList} dòng được điền đơn giá theo bảng giá mua.");
         PurchaseService.Recalc(po);
         await Db.SaveChangesAsync();
         if (submit) Success(await _svc.SubmitAsync(po));

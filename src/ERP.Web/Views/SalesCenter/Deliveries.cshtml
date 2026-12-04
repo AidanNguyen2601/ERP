@@ -1,0 +1,33 @@
+@model List<ERP.Web.Models.Entities.InventoryDoc>
+@using ERP.Web.Models.Entities
+@{
+    ViewData["Title"] = "Lệnh giao hàng"; var pending = (List<SalesOrder>)ViewBag.Pending; var ships = (Dictionary<int, Shipment>)ViewBag.Shipments; bool canDeliver = ViewBag.CanDeliver, canShip = ViewBag.CanShip;
+}
+<partial name="_SalesNav" />
+<div class="card mb-3"><div class="card-header">Đơn bán đã xác nhận đang chờ giao hàng</div><div class="card-body p-0"><table class="table table-sm align-middle mb-0">
+    <thead><tr><th>Đơn bán</th><th>Khách hàng</th><th>Kho xuất</th><th>Giao dự kiến</th><th class="num">SL đặt</th><th class="num">Đã giao</th><th class="num">Còn phải giao</th><th></th></tr></thead><tbody>
+    @foreach (var o in pending)
+    {
+        var oq = o.Lines.Sum(l => l.Quantity); var dq = o.Lines.Sum(l => Math.Min(l.DeliveredQty, l.Quantity));
+        <tr><td><a asp-controller="SalesOrders" asp-action="Details" asp-route-id="@o.Id">@o.Number</a></td><td class="small">@o.Customer?.Name</td><td class="small">@o.Warehouse?.Code</td><td class="@(o.DeliveryDate < DateTime.Today ? "text-danger fw-semibold" : "")">@o.DeliveryDate.ToDate()</td><td class="num">@oq.ToQty()</td><td class="num">@dq.ToQty()</td><td class="num">@((oq - dq).ToQty())</td>
+            <td class="text-end">@if (canDeliver) { <a class="btn btn-sm btn-primary py-0" asp-controller="SalesOrders" asp-action="Deliver" asp-route-id="@o.Id">Lập lệnh giao hàng</a> }</td></tr>
+    }
+    @if (!pending.Any()) { <tr><td colspan="8" class="text-center text-muted py-3">Không có đơn bán nào chờ giao hàng.</td></tr> }
+    </tbody></table></div></div>
+<form method="get" class="toolbar">
+    <div><label class="form-label small mb-0">Từ ngày</label><input type="date" name="from" value="@(((DateTime)ViewBag.From).Iso())" class="form-control form-control-sm" /></div>
+    <div><label class="form-label small mb-0">Đến ngày</label><input type="date" name="to" value="@(((DateTime)ViewBag.To).Iso())" class="form-control form-control-sm" /></div>
+    <div><label class="form-label small mb-0">Khách hàng</label><select name="customerId" class="form-select form-select-sm" asp-items="ViewBag.Customers"><option value="">Tất cả</option></select></div>
+    <button class="btn btn-sm btn-outline-primary">Lọc</button>
+</form>
+<div class="card"><div class="card-header">Lệnh giao hàng đã lập (phiếu xuất kho bán hàng)</div><div class="card-body p-0"><table class="table table-sm align-middle mb-0">
+    <thead><tr><th>Số lệnh giao</th><th>Ngày</th><th>Đơn bán</th><th>Khách hàng</th><th>Kho</th><th class="num">Giá vốn</th><th>Vận chuyển</th><th>Trạng thái</th><th></th></tr></thead><tbody>
+    @foreach (var d in Model)
+    {
+        var s = ships.GetValueOrDefault(d.Id);
+        <tr class="@(d.Status == DocStatus.Cancelled ? "text-muted text-decoration-line-through" : "")"><td><a asp-controller="Inventory" asp-action="Details" asp-route-id="@d.Id">@d.Number</a></td><td>@d.Date.ToDate()</td><td class="small">@d.OriginRef</td><td class="small">@d.Partner?.Name</td><td class="small">@d.Warehouse?.Code</td><td class="num">@d.Lines.Sum(l => l.Amount).ToMoney()</td>
+            <td class="small">@if (s != null) { <a asp-controller="Shipments" asp-action="Index">@s.Number</a> <span class="badge @(s.Status == ShipmentStatus.Delivered ? "bg-success" : s.Status == ShipmentStatus.InTransit ? "bg-primary" : "bg-secondary")">@s.Status.GetDisplayName()</span> } else { <span class="text-muted">Chưa tạo vận đơn</span> }</td><td class="small">@d.Status.GetDisplayName()</td>
+            <td class="text-end text-nowrap">@if (canShip && s == null && d.Status == DocStatus.Posted) { <form asp-controller="Shipments" asp-action="Create" method="post" class="d-inline"><input type="hidden" name="docId" value="@d.Id" /><button class="btn btn-sm btn-outline-primary py-0">Tạo vận đơn</button></form> } <a class="btn btn-sm btn-outline-secondary py-0" asp-controller="Shipments" asp-action="Note" asp-route-docId="@d.Id" target="_blank"><i class="bi bi-printer"></i></a></td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="9" class="text-center text-muted py-4">Chưa có lệnh giao hàng trong kỳ.</td></tr> }
+    </tbody></table></div></div>

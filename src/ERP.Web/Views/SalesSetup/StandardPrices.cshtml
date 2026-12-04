@@ -1,0 +1,30 @@
+@model List<ERP.Web.Models.Entities.Item>
+@using ERP.Web.Models.Entities
+@{
+    ViewData["Title"] = "Bảng giá chuẩn"; bool canEdit = ViewBag.CanEdit; var log = (List<PriceChangeLog>)ViewBag.Log; var type = ViewBag.Type as ItemType?;
+}
+<partial name="_SalesNav" />
+<div class="alert alert-info small">Bảng giá chuẩn là giá bán chuẩn của từng mặt hàng — giá mặc định khi không có bảng giá riêng hoặc chính sách giá. Mọi thay đổi được ghi lịch sử.</div>
+<form method="get" class="toolbar">
+    <div><label class="form-label small mb-0">Tìm</label><input name="q" value="@ViewBag.Q" class="form-control form-control-sm" placeholder="Mã / tên hàng" /></div>
+    <div><label class="form-label small mb-0">Loại hàng</label><select name="type" class="form-select form-select-sm"><option value="">Tất cả</option>@foreach (ItemType t in Enum.GetValues(typeof(ItemType))) { <option value="@t" selected="@(type == t)">@t.GetDisplayName()</option> }</select></div>
+    <button class="btn btn-sm btn-outline-primary">Lọc</button>
+</form>
+<form asp-action="SavePrices" method="post">
+<div class="card mb-3"><div class="card-body p-0"><table class="table table-sm align-middle mb-0">
+    <thead><tr><th>Mã hàng</th><th>Tên hàng</th><th>ĐVT</th><th>Loại</th><th class="num">Giá vốn bình quân</th><th style="width:160px" class="num">Giá bán chuẩn</th><th class="num">Lãi gộp %</th></tr></thead><tbody>
+    @foreach (var i in Model)
+    {
+        var margin = i.SalePrice > 0 ? Math.Round((i.SalePrice - i.AvgCost) * 100 / i.SalePrice, 1) : 0;
+        <tr><td>@i.Code</td><td class="small">@i.Name</td><td>@i.Unit</td><td class="small">@i.Type.GetDisplayName()</td><td class="num">@i.AvgCost.ToMoney()</td>
+            <td><input type="hidden" name="itemId" value="@i.Id" /><input name="price" type="number" step="1" min="0" value="@i.SalePrice.Raw()" class="form-control form-control-sm text-end" @(canEdit ? "" : "readonly") /></td><td class="num @(margin < 0 ? "text-danger" : "")">@margin.ToPct()</td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="7" class="text-center text-muted py-4">Không có mặt hàng.</td></tr> }
+    </tbody></table></div></div>
+@if (canEdit && Model.Any()) { <div class="d-flex gap-2 mb-3"><input name="reason" class="form-control form-control-sm" style="max-width:360px" placeholder="Lý do điều chỉnh giá (tùy chọn)" /><button class="btn btn-sm btn-primary">Lưu thay đổi giá</button></div> }
+</form>
+<div class="card"><div class="card-header">Lịch sử thay đổi giá bán chuẩn (30 lần gần nhất)</div><div class="card-body p-0"><table class="table table-sm mb-0">
+    <thead><tr><th>Thời gian</th><th>Mặt hàng</th><th class="num">Giá cũ</th><th class="num">Giá mới</th><th class="num">Thay đổi</th><th>Lý do</th><th>Người đổi</th></tr></thead><tbody>
+    @foreach (var l in log) { var chg = l.OldPrice == 0 ? 0 : Math.Round((l.NewPrice - l.OldPrice) * 100 / l.OldPrice, 1); <tr><td class="small">@l.ChangedAt.ToString("dd/MM/yyyy HH:mm")</td><td>@l.Item?.Code <span class="small text-muted">@l.Item?.Name</span></td><td class="num">@l.OldPrice.ToMoney()</td><td class="num">@l.NewPrice.ToMoney()</td><td class="num">@chg.ToPct()</td><td class="small">@l.Reason</td><td class="small">@l.ChangedBy</td></tr> }
+    @if (!log.Any()) { <tr><td colspan="7" class="text-center text-muted py-3">Chưa có thay đổi giá.</td></tr> }
+    </tbody></table></div></div>

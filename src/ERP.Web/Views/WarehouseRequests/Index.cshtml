@@ -1,0 +1,22 @@
+@model List<ERP.Web.Models.Entities.WarehouseRequest>
+@using ERP.Web.Models.Entities
+@{
+    var type = (WhRequestType)ViewBag.Type; var status = ViewBag.Status as WhRequestStatus?; ViewData["Title"] = type.GetDisplayName();
+}
+<partial name="_StockNav" />
+<form method="get" class="toolbar"><input type="hidden" name="type" value="@type" />
+    <div><label class="form-label small mb-0">Từ ngày</label><input type="date" name="from" value="@(((DateTime)ViewBag.From).Iso())" class="form-control form-control-sm" /></div>
+    <div><label class="form-label small mb-0">Đến ngày</label><input type="date" name="to" value="@(((DateTime)ViewBag.To).Iso())" class="form-control form-control-sm" /></div>
+    <div><label class="form-label small mb-0">Trạng thái</label><select name="status" class="form-select form-select-sm"><option value="">Tất cả</option>@foreach (WhRequestStatus s in Enum.GetValues(typeof(WhRequestStatus))) { <option value="@s" selected="@(status == s)">@s.GetDisplayName()</option> }</select></div>
+    <button class="btn btn-sm btn-outline-primary">Lọc</button>
+    <a class="btn btn-sm btn-primary ms-auto" asp-action="Create" asp-route-type="@type">+ @type.GetDisplayName()</a>
+</form>
+<div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0">
+    <thead><tr><th>Số yêu cầu</th><th>Ngày</th><th>Cần trước</th><th>Kho</th>@if (type == WhRequestType.Transfer) { <th>Kho nhận</th> }<th>Người yêu cầu</th><th class="num">Số dòng</th><th>Lý do</th><th>Trạng thái</th></tr></thead><tbody>
+    @foreach (var r in Model)
+    {
+        <tr><td><a asp-action="Details" asp-route-id="@r.Id">@r.Number</a></td><td>@r.Date.ToDate()</td><td>@(r.RequiredDate?.ToDate())</td><td class="small">@r.Warehouse?.Name</td>@if (type == WhRequestType.Transfer) { <td class="small">@r.ToWarehouse?.Name</td> }<td class="small">@r.RequestedBy</td><td class="num">@r.Lines.Count</td><td class="small">@r.Reason</td>
+            <td><span class="badge @(r.Status switch { WhRequestStatus.Pending => "bg-warning text-dark", WhRequestStatus.Approved => "bg-primary", WhRequestStatus.Fulfilled => "bg-success", WhRequestStatus.Rejected => "bg-danger", _ => "bg-secondary" })">@r.Status.GetDisplayName()</span></td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="9" class="text-center text-muted py-4">Chưa có yêu cầu nào.</td></tr> }
+    </tbody></table></div></div>

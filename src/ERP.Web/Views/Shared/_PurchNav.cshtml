@@ -1,0 +1,24 @@
+@{
+    var c = ViewContext.RouteData.Values["controller"]?.ToString(); var a = ViewContext.RouteData.Values["action"]?.ToString();
+    string On(string ctl, params string[] acts) => c == ctl && (acts.Length == 0 || acts.Contains(a)) ? "active" : "";
+}
+<div class="subnav no-print">
+    <a class="@On("PurchaseCenter", "PriceHistory")" asp-controller="PurchaseCenter" asp-action="PriceHistory">Lịch sử giá</a>
+    <a class="@On("PurchasePricing")" asp-controller="PurchasePricing" asp-action="Index">Bảng giá mua</a>
+    <a class="@On("Requisitions")" asp-controller="Requisitions" asp-action="Index">Yêu cầu mua hàng</a>
+    <a class="@On("PurchaseOrders")" asp-controller="PurchaseOrders" asp-action="Index">Đơn mua hàng</a>
+    <a class="@On("PurchaseCenter", "GoodsReceipts")" asp-controller="PurchaseCenter" asp-action="GoodsReceipts">Nhập hàng về kho</a>
+    <a asp-controller="Invoices" asp-action="Index" asp-route-direction="Purchase" asp-route-trade="Domestic">Hóa đơn mua hàng</a>
+    <a class="@On("PurchaseCenter", "Process")" asp-controller="PurchaseCenter" asp-action="Process">Cấu hình quy trình</a>
+    <a class="@On("PurchaseCenter", "AutoReceive")" asp-controller="PurchaseCenter" asp-action="AutoReceive">Luồng nhập kho tự động</a>
+    <a class="@On("PurchaseCenter", "PriceVariance")" asp-controller="PurchaseCenter" asp-action="PriceVariance">Chênh lệch giá PR/PO</a>
+    <a class="@On("PurchaseCenter", "Requisitions")" asp-controller="PurchaseCenter" asp-action="Requisitions">BC yêu cầu mua hàng</a>
+    <a class="@On("PurchaseCenter", "Journal")" asp-controller="PurchaseCenter" asp-action="Journal">Nhật ký mua hàng</a>
+    <a class="@On("PurchaseCenter", "ReceiptReport")" asp-controller="PurchaseCenter" asp-action="ReceiptReport">BC nhập hàng về kho</a>
+    <a class="@On("PurchaseCenter", "Execution")" asp-controller="PurchaseCenter" asp-action="Execution">Thực hiện đơn mua</a>
+    <a class="@On("PurchaseCenter", "PayableDetail")" asp-controller="PurchaseCenter" asp-action="PayableDetail">Chi tiết phải trả</a>
+    <a class="@On("PurchaseCenter", "Ledger")" asp-controller="PurchaseCenter" asp-action="Ledger">Sổ chi tiết mua hàng</a>
+    <a class="@On("PurchaseCenter", "ByItemVendor")" asp-controller="PurchaseCenter" asp-action="ByItemVendor">Mua theo mặt hàng & NCC</a>
+    <a class="@On("PurchaseCenter", "Statistics")" asp-controller="PurchaseCenter" asp-action="Statistics">Thống kê giao dịch</a>
+    <a class="@On("PurchaseCenter", "Variance")" asp-controller="PurchaseCenter" asp-action="Variance">Chênh lệch giá PR/PO (BC)</a>
+</div>

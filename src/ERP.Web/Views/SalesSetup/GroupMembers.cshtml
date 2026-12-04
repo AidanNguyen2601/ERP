@@ -1,0 +1,15 @@
+@{
+    var g = (ERP.Web.Models.Entities.SalesGroup)ViewBag.Group; var members = (HashSet<int>)ViewBag.Members; var users = (IEnumerable<dynamic>)ViewBag.Users; bool canEdit = ViewBag.CanEdit;
+    ViewData["Title"] = "Thành viên nhóm " + g.Name;
+}
+<partial name="_SalesNav" />
+<div class="card" style="max-width:700px"><div class="card-header">Thành viên nhóm bán hàng @g.Code – @g.Name</div><div class="card-body">
+    <form asp-action="SaveMembers" asp-route-id="@g.Id" method="post"><fieldset @(canEdit ? "" : "disabled")>
+        <div class="row">
+        @foreach (var u in users)
+        {
+            <div class="col-md-6"><div class="form-check"><input type="checkbox" class="form-check-input" name="userId" value="@u.Id" id="u@(u.Id)" @(members.Contains((int)u.Id) ? "checked" : "") /><label class="form-check-label" for="u@(u.Id)">@u.FullName <span class="small text-muted">@u.Role</span></label></div></div>
+        }
+        </div></fieldset>
+        <div class="mt-3 d-flex gap-2">@if (canEdit) { <button class="btn btn-primary btn-sm">Lưu thành viên</button> }<a class="btn btn-light btn-sm" asp-action="Crud" asp-route-key="groups">Quay lại</a></div>
+    </form></div></div>

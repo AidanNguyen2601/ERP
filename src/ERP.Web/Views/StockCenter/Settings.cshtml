@@ -1,0 +1,22 @@
+@using ERP.Web.Controllers
+@{
+    ViewData["Title"] = "Cài đặt tham số phân hệ kho"; var vals = (Dictionary<string, string>)ViewBag.Values; bool canEdit = ViewBag.CanEdit;
+}
+<partial name="_StockNav" />
+<div class="card" style="max-width:760px"><div class="card-header">Tham số phân hệ kho</div><div class="card-body">
+    <form asp-action="SaveSettings" method="post" class="row g-3"><fieldset @(canEdit ? "" : "disabled") class="row g-3 m-0">
+        @foreach (var f in StockCenterController.SettingFields)
+        {
+            <div class="@(f.Kind == "bool" ? "col-12" : "col-md-6")">
+            @switch (f.Kind)
+            {
+                case "bool": <div class="form-check"><input type="checkbox" class="form-check-input" name="@f.Key" value="true" id="@f.Key" @(vals[f.Key] == "true" ? "checked" : "") /><label class="form-check-label" for="@f.Key">@f.Label</label></div> break;
+                case "pick": <label class="form-label small">@f.Label</label><select name="@f.Key" class="form-select form-select-sm"><option value="fefo" selected="@(vals[f.Key] == "fefo")">FEFO – hết hạn trước xuất trước</option><option value="fifo" selected="@(vals[f.Key] == "fifo")">FIFO – nhập trước xuất trước</option></select> break;
+                default: <label class="form-label small">@f.Label</label><input name="@f.Key" type="number" min="1" max="3650" value="@vals[f.Key]" class="form-control form-control-sm" /> break;
+            }
+            @if (f.Hint != null) { <div class="form-text">@f.Hint</div> }
+            </div>
+        }
+        </fieldset>
+        @if (canEdit) { <div class="col-12"><button class="btn btn-primary btn-sm">Lưu tham số</button></div> }
+    </form></div></div>

@@ -1,0 +1,40 @@
+@model ERP.Web.Models.Entities.ShiftHandover
+@using ERP.Web.Models.Entities
+@{
+    ViewData["Title"] = $"Bàn giao ca {Model.Number}"; bool canWrite = ViewBag.CanWrite; string company = ViewBag.Company; var received = Model.Status == HandoverStatus.Received;
+}
+<partial name="_StockNav" />
+<div class="toolbar no-print"><a class="btn btn-sm btn-light border" asp-action="Handovers">← Danh sách</a><button type="button" class="btn btn-sm btn-light border ms-auto" onclick="window.print()"><i class="bi bi-printer"></i> In biên bản</button></div>
+<div class="print-paper">
+    <div class="small fw-semibold">@company</div>
+    <h4 class="text-center mb-0">BIÊN BẢN BÀN GIAO CA KHO</h4>
+    <div class="text-center small mb-3">@Model.Number · @Model.Shift · ngày @Model.Date.ToDate() · @Model.Warehouse?.Name</div>
+    <table class="table table-sm table-bordered" data-grid="off"><tbody>
+        <tr><th style="width:22%">Người giao ca</th><td>@Model.FromUser · @Model.HandedAt.ToString("dd/MM/yyyy HH:mm")</td><th style="width:22%">Người nhận ca</th><td>@Model.ToUser@(received ? " · " + Model.ReceivedAt?.ToString("dd/MM/yyyy HH:mm") : "")</td></tr>
+        <tr><th>Từ thời điểm</th><td>@Model.PeriodStart.ToString("dd/MM/yyyy HH:mm")</td><th>Trạng thái</th><td>@Model.Status.GetDisplayName()</td></tr>
+        <tr><th>Phiếu kho đã ghi sổ</th><td>@Model.DocsPosted</td><th>Công việc hoàn thành</th><td>@Model.TasksDone</td></tr>
+        <tr><th>Công việc còn dở</th><td class="@(Model.TasksOpen > 0 ? "text-danger fw-semibold" : "")">@Model.TasksOpen <a class="no-print small" asp-controller="WarehouseTasks" asp-action="Pick">(xem)</a></td><th>Yêu cầu kho chờ xử lý</th><td>@Model.RequestsOpen</td></tr>
+        @if (!string.IsNullOrWhiteSpace(Model.Note)) { <tr><th>Nội dung bàn giao</th><td colspan="3">@Model.Note</td></tr> }
+        @if (!string.IsNullOrWhiteSpace(Model.ReceiveNote)) { <tr><th>Ghi chú nhận ca</th><td colspan="3">@Model.ReceiveNote</td></tr> }
+    </tbody></table>
+    @if (Model.Lines.Any())
+    {
+        <form asp-action="HandoverReceive" asp-route-id="@Model.Id" method="post">
+            <div class="fw-semibold mb-1">Tồn kho bàn giao</div>
+            <table class="table table-sm report-table" data-grid="off"><thead><tr><th>Mã hàng</th><th>Tên hàng</th><th>ĐVT</th><th class="num">Tồn bàn giao</th><th class="num">Nhận ca (kiểm đếm)</th><th class="num">Chênh lệch</th></tr></thead><tbody>
+            @foreach (var l in Model.Lines.OrderBy(l => l.Item!.Code))
+            {
+                <tr class="@(received && l.ReceivedQty != l.Quantity ? "table-warning" : "")"><td>@l.Item?.Code</td><td>@l.Item?.Name</td><td>@l.Item?.Unit</td><td class="num">@l.Quantity.ToQty()</td>
+                    <td class="num">@if (!received && canWrite) { <input name="counted[@l.Id]" type="number" step="any" value="@l.Quantity.Raw()" class="form-control form-control-sm text-end" style="width:130px;margin-left:auto" /> } else { @l.ReceivedQty?.ToQty() }</td>
+                    <td class="num">@(received ? ((l.ReceivedQty ?? 0) - l.Quantity).ToQty() : "")</td></tr>
+            }
+            </tbody></table>
+            @if (!received && canWrite) { <div class="d-flex gap-2 no-print"><input name="note" class="form-control form-control-sm" placeholder="Ghi chú nhận ca" /><button class="btn btn-sm btn-success text-nowrap">Xác nhận nhận ca</button></div> }
+        </form>
+    }
+    else if (!received && canWrite)
+    {
+        <form asp-action="HandoverReceive" asp-route-id="@Model.Id" method="post" class="d-flex gap-2 no-print"><input name="note" class="form-control form-control-sm" placeholder="Ghi chú nhận ca" /><button class="btn btn-sm btn-success text-nowrap">Xác nhận nhận ca</button></form>
+    }
+    <div class="row text-center mt-4 small"><div class="col-6"><b>Người giao ca</b><br /><i>(Ký, họ tên)</i></div><div class="col-6"><b>Người nhận ca</b><br /><i>(Ký, họ tên)</i></div></div>
+</div>

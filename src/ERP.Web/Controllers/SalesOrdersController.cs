@@ -75,7 +75,7 @@ public class SalesOrdersController : ErpControllerBase
         if (so.Status != SoStatus.Draft) { Error("Chỉ sửa đơn nháp."); return RedirectToAction(nameof(Details), new { id }); }
         var f = new OrderForm
         {
-            Id = so.Id, Number = so.Number, Date = so.Date, PartnerId = so.CustomerId, WarehouseId = so.WarehouseId, DeliveryDate = so.DeliveryDate, Note = so.Note, ContractId = so.ContractId, SalespersonId = so.SalespersonId,
+            Id = so.Id, Number = so.Number, Date = so.Date, PartnerId = so.CustomerId, WarehouseId = so.WarehouseId, DeliveryDate = so.DeliveryDate, Note = so.Note, ContractId = so.ContractId, SalespersonId = so.SalespersonId, SalesTypeId = so.SalesTypeId, SalesGroupId = so.SalesGroupId,
             Lines = so.Lines.Select(l => new LineInput { Id = l.Id, ItemId = l.ItemId, Quantity = l.Quantity, UnitPrice = l.UnitPrice, DiscountPct = l.DiscountPct, VatRate = l.VatRate }).ToList()
         };
         await FormDataAsync(f);
@@ -106,6 +106,7 @@ public class SalesOrdersController : ErpControllerBase
             Db.SalesOrderLines.RemoveRange(so.Lines.ToList()); so.Lines.Clear();
         }
         so.Date = form.Date.Date; so.CustomerId = form.PartnerId; so.WarehouseId = form.WarehouseId; so.DeliveryDate = form.DeliveryDate.Date; so.Note = form.Note; so.ContractId = form.ContractId; so.SalespersonId = form.SalespersonId ?? so.SalespersonId ?? Me;
+        so.SalesTypeId = form.SalesTypeId; so.SalesGroupId = form.SalesGroupId ?? (form.SalespersonId is { } spId ? await Db.SalesGroupMembers.Where(m => m.UserId == spId).Select(m => (int?)m.SalesGroupId).FirstOrDefaultAsync() : null);
         foreach (var l in lines) so.Lines.Add(new SalesOrderLine { ItemId = l.ItemId!.Value, Quantity = l.Quantity, UnitPrice = l.UnitPrice, DiscountPct = l.DiscountPct, VatRate = l.VatRate });
         SalesService.Recalc(so);
         await Db.SaveChangesAsync();
@@ -192,6 +193,8 @@ public class SalesOrdersController : ErpControllerBase
     {
         ViewBag.Partners = await CustomersAsync(f.PartnerId);
         ViewBag.Whs = await WarehousesAsync(f.WarehouseId);
+        ViewBag.SalesTypes = new SelectList(await Db.SalesTypes.Where(t => t.IsActive || t.Id == f.SalesTypeId).OrderBy(t => t.Code).Select(t => new { t.Id, Name = t.Code + " – " + t.Name }).ToListAsync(), "Id", "Name", f.SalesTypeId);
+        ViewBag.SalesGroups = new SelectList(await Db.SalesGroups.Where(g => g.IsActive || g.Id == f.SalesGroupId).OrderBy(g => g.Code).Select(g => new { g.Id, Name = g.Code + " – " + g.Name }).ToListAsync(), "Id", "Name", f.SalesGroupId);
         ViewBag.Contracts = await ContractsAsync(ContractType.Sale, f.ContractId);
         ViewBag.Salespeople = new SelectList(await Db.Users.Where(u => u.IsActive && (u.Role == AppRoles.Sales || u.Id == f.SalespersonId)).OrderBy(u => u.FullName).Select(u => new { u.Id, Name = u.FullName }).ToListAsync(), "Id", "Name", f.SalespersonId ?? Me);
         ViewBag.LineOptions = new LineEditorOptions { ShowUnit = true, Uoms = await UomService.LoadAsync(Db), Items = await ItemsAsync(i => i.Type != ItemType.Material), PriceSource = "sale", ShowDiscount = true, Lines = f.Lines, PriceLabel = "Đơn giá bán" };

@@ -97,6 +97,8 @@ public class OrderForm
     [StringLength(500)][Display(Name = "Ghi chú")] public string? Note { get; set; }
     [Display(Name = "Hợp đồng")] public int? ContractId { get; set; }
     [Display(Name = "Nhân viên kinh doanh")] public int? SalespersonId { get; set; }
+    [Display(Name = "Loại bán hàng")] public int? SalesTypeId { get; set; }
+    [Display(Name = "Nhóm bán hàng")] public int? SalesGroupId { get; set; }
     public string? Number { get; set; }
     public List<LineInput> Lines { get; set; } = new();
 }

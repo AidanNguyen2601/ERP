@@ -1,0 +1,29 @@
+@model ERP.Web.Models.Entities.PurchasePriceList
+@using ERP.Web.Models.Entities
+@{
+    ViewData["Title"] = Model.Id == 0 ? "Thêm bảng giá mua" : "Sửa bảng giá mua " + Model.Code; var items = (List<(int Id, string Text)>)ViewBag.Items;
+    var lines = Model.Lines.ToList(); var target = Math.Max(8, lines.Count + 3); while (lines.Count < target) { lines.Add(new PurchasePriceLine()); }
+}
+<partial name="_PurchNav" />
+<div class="card" style="max-width:1000px"><div class="card-body">
+<form asp-action="Save" method="post">
+    <div asp-validation-summary="All" class="text-danger small"></div>
+    <input type="hidden" name="Id" value="@Model.Id" />
+    <div class="row g-3 mb-3">
+        <div class="col-md-3"><label class="form-label">Mã bảng giá</label><input name="Code" value="@Model.Code" class="form-control" required /></div>
+        <div class="col-md-5"><label class="form-label">Tên bảng giá</label><input name="Name" value="@Model.Name" class="form-control" required /></div>
+        <div class="col-md-4"><label class="form-label">Nhà cung cấp</label><select name="VendorId" class="form-select" asp-items="ViewBag.Vendors"><option value="">-- Mọi nhà cung cấp --</option></select></div>
+        <div class="col-md-3"><label class="form-label">Hiệu lực từ ngày</label><input type="date" name="ValidFrom" value="@Model.ValidFrom.Iso()" class="form-control" /></div>
+        <div class="col-md-3"><label class="form-label">Đến ngày</label><input type="date" name="ValidTo" value="@(Model.ValidTo?.Iso())" class="form-control" /></div>
+        <div class="col-md-4"><label class="form-label">Ghi chú</label><input name="Note" value="@Model.Note" class="form-control" /></div>
+        <div class="col-md-2 d-flex align-items-end"><div class="form-check"><input type="checkbox" class="form-check-input" name="IsActive" value="true" id="act" @(Model.IsActive ? "checked" : "") /><input type="hidden" name="IsActive" value="false" /><label class="form-check-label" for="act">Đang áp dụng</label></div></div>
+    </div>
+    <table class="table table-sm align-middle" data-grid="off"><thead><tr><th>Mặt hàng</th><th style="width:140px" class="num">Từ số lượng</th><th style="width:160px" class="num">Đơn giá</th><th>Ghi chú</th></tr></thead><tbody>
+    @foreach (var l in lines)
+    {
+        <tr><td><select name="itemId" class="form-select form-select-sm"><option value="0">--</option>@foreach (var it in items) { <option value="@it.Id" selected="@(l.ItemId == it.Id)">@it.Text</option> }</select></td>
+            <td><input name="minQty" type="number" step="any" min="0" value="@(l.ItemId == 0 ? "" : l.MinQty.Raw())" class="form-control form-control-sm text-end" /></td><td><input name="price" type="number" step="any" min="0" value="@(l.ItemId == 0 ? "" : l.Price.Raw())" class="form-control form-control-sm text-end" /></td><td><input name="note" value="@l.Note" class="form-control form-control-sm" /></td></tr>
+    }
+    </tbody></table>
+    <button class="btn btn-primary">Lưu bảng giá</button> <a class="btn btn-light" asp-action="Index">Hủy</a>
+</form></div></div>

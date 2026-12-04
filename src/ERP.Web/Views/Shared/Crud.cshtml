@@ -1,0 +1,83 @@
+@using ERP.Web.Controllers
+@{
+    var def = (CrudDef)ViewBag.Def; var rows = (List<object>)ViewBag.Rows; var lk = (Dictionary<string, List<(string Value, string Text)>>)ViewBag.Lookups; var counts = (Dictionary<int, int>)ViewBag.Counts; bool canEdit = ViewBag.CanEdit;
+    var edit = ViewBag.Edit as object; var enums = (Dictionary<string, List<(string, string)>>)ViewBag.Enums; ViewData["Title"] = def.Title;
+    object? Val(object? e, string n) => e?.GetType().GetProperty(n)?.GetValue(e);
+    string Fmt(object? v, CrudField f)
+    {
+        if (v == null) return "";
+        if (f.Kind == "bool") return (bool)v ? "✓" : "";
+        if (f.Kind.StartsWith("select:")) return lk[f.Kind[7..]].FirstOrDefault(x => x.Value == v.ToString()).Text ?? "";
+        if (v is Enum en) return en.GetDisplayName();
+        if (v is DateTime d) return d.ToString("dd/MM/yyyy");
+        if (v is decimal m) return m.ToString("#,##0.##");
+        return v.ToString() ?? "";
+    }
+    var editId = edit == null ? 0 : (int)Val(edit, "Id")!;
+}
+<partial name="@((string)ViewBag.Nav)" />
+<div class="alert alert-info small">@def.Intro</div>
+<div class="row g-3">
+    <div class="col-xl-8"><div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0">
+        <thead><tr>@foreach (var c in def.ListCols) { var f = def.Fields.FirstOrDefault(x => x.Name == c); <th>@(c == "_members" ? "Thành viên" : f?.Label)</th> }<th></th></tr></thead><tbody>
+        @foreach (var e in rows)
+        {
+            var id = (int)Val(e, "Id")!; var active = Val(e, "IsActive") as bool? ?? true;
+            <tr class="@(active ? "" : "text-muted")">
+                @foreach (var c in def.ListCols)
+                {
+                    if (c == "_members") { <td class="small">@counts.GetValueOrDefault(id) <a asp-action="@((string)ViewBag.MembersAction)" asp-route-id="@id">chọn</a></td> }
+                    else { var f = def.Fields.First(x => x.Name == c); <td class="@(f.Kind == "number" ? "num" : "") small">@Fmt(Val(e, c), f)</td> }
+                }
+                <td class="text-end text-nowrap">@if (canEdit) { <a class="btn btn-sm btn-outline-secondary py-0" asp-action="Crud" asp-route-key="@def.Key" asp-route-id="@id">Sửa</a> <form asp-action="CrudDelete" method="post" class="d-inline" data-confirm="Xóa mục này?"><input type="hidden" name="key" value="@def.Key" /><input type="hidden" name="id" value="@id" /><button class="btn btn-sm btn-outline-danger py-0">Xóa</button></form> }</td></tr>
+        }
+        @if (!rows.Any()) { <tr><td colspan="@(def.ListCols.Length + 1)" class="text-center text-muted py-4">Chưa có dữ liệu.</td></tr> }
+        </tbody></table></div></div></div>
+    @if (canEdit)
+    {
+        <div class="col-xl-4"><div class="card"><div class="card-header">@(editId == 0 ? "Thêm mới" : "Sửa")</div><div class="card-body">
+            <form asp-action="CrudSave" method="post" class="row g-2"><input type="hidden" name="key" value="@def.Key" /><input type="hidden" name="id" value="@editId" />
+            @foreach (var f in def.Fields)
+            {
+                var v = Val(edit, f.Name);
+                <div class="@(f.Kind == "bool" ? "col-12" : f.Name is "Name" or "Description" or "Expression" ? "col-12" : "col-6")">
+                @if (f.Kind == "bool") { <div class="form-check"><input type="checkbox" class="form-check-input" name="@f.Name" value="true" id="f_@f.Name" @((edit == null || v as bool? == true) ? "checked" : "") /><label class="form-check-label" for="f_@f.Name">@f.Label</label></div> }
+                else
+                {
+                    <label class="form-label small mb-0">@f.Label@(f.Required ? " *" : "")</label>
+                    @if (f.Kind.StartsWith("select:")) { <select name="@f.Name" class="form-select form-select-sm"><option value="">--</option>@foreach (var o in lk[f.Kind[7..]]) { <option value="@o.Value" selected="@(v?.ToString() == o.Value)">@o.Text</option> }</select> }
+                    else if (f.Kind.StartsWith("enum:")) { <select name="@f.Name" class="form-select form-select-sm">@if (Nullable.GetUnderlyingType(def.Entity.GetProperty(f.Name)!.PropertyType) != null) { <option value="">--</option> }@foreach (var o in enums[f.Name]) { <option value="@o.Item1" selected="@(v != null && Convert.ToInt32(v).ToString() == o.Item1)">@o.Item2</option> }</select> }
+                    else if (f.Kind == "number") { <input name="@f.Name" type="number" step="any" value="@((v as decimal?)?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) ?? v?.ToString())" class="form-control form-control-sm" /> }
+                    else if (f.Kind == "date") { <input name="@f.Name" type="date" value="@((v as DateTime?)?.ToString("yyyy-MM-dd") ?? (edit == null && f.Name == "ValidFrom" ? DateTime.Today.ToString("yyyy-MM-dd") : ""))" class="form-control form-control-sm" /> }
+                    else { <input name="@f.Name" value="@v" class="form-control form-control-sm" /> }
+                    @if (f.Hint != null) { <div class="form-text">@f.Hint</div> }
+                }
+                </div>
+            }
+            <div class="col-12 d-flex gap-2"><button class="btn btn-sm btn-primary">Lưu</button>@if (editId != 0) { <a class="btn btn-sm btn-light" asp-action="Crud" asp-route-key="@def.Key">Thêm mới</a> }</div>
+            </form></div></div>
+            @if (def.Key == "formulas")
+            {
+                <div class="card mt-3"><div class="card-header">Thử công thức</div><div class="card-body"><div class="row g-2">
+                    <div class="col-12"><input id="tExpr" class="form-control form-control-sm" value="@(edit != null ? Val(edit, "Expression") : "ROUND(BASE * (1 - DISC / 100), 0)")" /></div>
+                    <div class="col-6"><label class="form-label small mb-0">BASE</label><input id="tBase" type="number" value="100000" class="form-control form-control-sm" /></div><div class="col-6"><label class="form-label small mb-0">COST</label><input id="tCost" type="number" value="70000" class="form-control form-control-sm" /></div>
+                    <div class="col-4"><label class="form-label small mb-0">QTY</label><input id="tQty" type="number" value="10" class="form-control form-control-sm" /></div><div class="col-4"><label class="form-label small mb-0">DISC</label><input id="tDisc" type="number" value="5" class="form-control form-control-sm" /></div><div class="col-4"><label class="form-label small mb-0">MARKUP</label><input id="tMk" type="number" value="20" class="form-control form-control-sm" /></div>
+                    <div class="col-12"><button type="button" id="tGo" class="btn btn-sm btn-outline-primary">Tính thử</button> <span id="tOut" class="ms-2 fw-semibold"></span></div></div></div></div>
+            }
+        </div>
+    }
+</div>
+@section Scripts {
+@if (def.Key == "formulas")
+{
+<script>
+document.getElementById('tGo').addEventListener('click', async function () {
+    var token = document.querySelector('input[name="__RequestVerificationToken"]');
+    var fd = new URLSearchParams({ expression: tExpr.value, base: tBase.value, cost: tCost.value, qty: tQty.value, disc: tDisc.value, markup: tMk.value });
+    if (token) fd.append('__RequestVerificationToken', token.value);
+    var r = await fetch('@Url.Action("FormulaTest", "SalesSetup")', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: fd });
+    var j = await r.json(); tOut.textContent = j.ok ? '= ' + Number(j.value).toLocaleString('vi-VN', { maximumFractionDigits: 2 }) : 'Lỗi: ' + j.error; tOut.className = 'ms-2 fw-semibold ' + (j.ok ? 'text-success' : 'text-danger');
+});
+</script>
+}
+}

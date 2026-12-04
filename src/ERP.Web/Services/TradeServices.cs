@@ -239,10 +239,52 @@ public class PurchaseService
     private readonly ErpSettings _cfg;
     private readonly CurrentUser _user;
     private readonly WorkflowService _wf;
-    public PurchaseService(ErpDbContext db, InventoryService inv, InvoiceService invoices, IOptions<ErpSettings> cfg, CurrentUser user, WorkflowService wf)
-    { _db = db; _inv = inv; _invoices = invoices; _cfg = cfg.Value; _user = user; _wf = wf; }
+    private readonly SettingsService _set;
+    public PurchaseService(ErpDbContext db, InventoryService inv, InvoiceService invoices, IOptions<ErpSettings> cfg, CurrentUser user, WorkflowService wf, SettingsService set)
+    { _db = db; _inv = inv; _invoices = invoices; _cfg = cfg.Value; _user = user; _wf = wf; _set = set; }
 
     public decimal ApprovalThreshold => _cfg.PoApprovalThreshold;
+
+    /// <summary>Kiểm soát đơn giá của đơn mua so với đề nghị mua (PR) và bảng giá mua theo cấu hình: "approve" = phải Ban Giám đốc duyệt, "block" = không cho gửi duyệt. Trả về true nếu cần duyệt thêm.</summary>
+    private async Task<bool> CheckPricesAsync(PurchaseOrder po)
+    {
+        var prAction = (await _set.GetAsync("Purchase.PriceVarianceAction", "off")).ToLowerInvariant(); var prTol = await _set.DecAsync("Purchase.PriceVarianceTolerancePct", 10);
+        var plAction = (await _set.GetAsync("Purchase.PriceListAction", "off")).ToLowerInvariant(); var plTol = await _set.DecAsync("Purchase.PriceListTolerancePct", 5);
+        if (prAction == "off" && plAction == "off") return false;
+        var blocked = new List<string>(); var force = false;
+        var items = await _db.Items.Where(i => po.Lines.Select(l => l.ItemId).Contains(i.Id)).ToDictionaryAsync(i => i.Id, i => i.Code);
+        foreach (var l in po.Lines)
+        {
+            var code = items.GetValueOrDefault(l.ItemId) ?? l.ItemId.ToString();
+            if (prAction != "off" && l.EstimatedPrice > 0 && l.UnitPrice > l.EstimatedPrice * (1 + prTol / 100m))
+            { if (prAction == "block") blocked.Add($"{code}: đơn giá {l.UnitPrice.ToMoney()} vượt giá dự kiến trên đề nghị mua {l.EstimatedPrice.ToMoney()} quá {prTol:0.##}%"); else force = true; }
+            if (plAction != "off")
+            {
+                var best = await PurchasePricing.BestAsync(_db, po.VendorId, l.ItemId, l.Quantity, po.Date);
+                if (best != null && l.UnitPrice > best * (1 + plTol / 100m))
+                { if (plAction == "block") blocked.Add($"{code}: đơn giá {l.UnitPrice.ToMoney()} vượt giá trong bảng giá mua {best.Value.ToMoney()} quá {plTol:0.##}%"); else force = true; }
+            }
+        }
+        if (blocked.Any()) throw new BusinessException("Không gửi duyệt được – " + string.Join("; ", blocked) + ".");
+        return force;
+    }
+
+    /// <summary>Cấu hình luồng nhập kho tự động (GR): khi đơn mua được duyệt, tự lập phiếu nhập kho cho phần hàng tồn kho còn lại (và hóa đơn mua nháp nếu bật)</summary>
+    private async Task<string> AutoReceiveAsync(PurchaseOrder po)
+    {
+        if (!await _set.BoolAsync("Purchase.AutoReceiveOnApprove")) return "";
+        try
+        {
+            var full = await _db.PurchaseOrders.Include(p => p.Lines).ThenInclude(l => l.Item).FirstAsync(p => p.Id == po.Id);
+            var qty = full.Lines.Where(l => l.Item?.IsStocked == true && l.Quantity - l.ReceivedQty > 0).ToDictionary(l => l.Id, l => l.Quantity - l.ReceivedQty);
+            if (qty.Count == 0) return "";
+            var doc = await ReceiveAsync(full, DateTime.Today, qty);
+            var msg = $" Đã tự động nhập kho theo phiếu {doc.Number}.";
+            if (await _set.BoolAsync("Purchase.AutoInvoiceDraft")) { var inv = await CreateInvoiceAsync(full, DateTime.Today, null, null); msg += $" Đã lập hóa đơn mua nháp {inv.Number}."; }
+            return msg;
+        }
+        catch (BusinessException ex) { return $" (Tự động nhập kho chưa thực hiện được: {ex.Message})"; }
+    }
 
     public static void Recalc(PurchaseOrder po)
     {
@@ -268,6 +310,14 @@ public class PurchaseService
         if (!po.Lines.Any()) throw new BusinessException("Đơn mua chưa có dòng hàng.");
         Recalc(po);
         if (await _db.Partners.AnyAsync(v => v.Id == po.VendorId && v.IsBlocked)) throw new BusinessException("Nhà cung cấp đang tạm ngừng giao dịch – không gửi duyệt đơn mua.");
+        var forceApproval = await CheckPricesAsync(po) || await _set.BoolAsync("Purchase.ApproveAllOrders");
+        if (forceApproval)
+        {
+            var vendorF = await _db.Partners.FindAsync(po.VendorId);
+            var reqF = await _wf.HasRulesAsync(ApprovalDocType.PurchaseOrder) ? await _wf.StartAsync(ApprovalDocType.PurchaseOrder, po.Id, po.Number, po.Total, $"Đơn mua {po.Number} – {vendorF?.Name}", po.BranchId) : null;
+            po.Status = PoStatus.PendingApproval; await _db.SaveChangesAsync();
+            return reqF != null ? $"Đơn {po.Number} đã gửi duyệt – {WorkflowService.Describe(reqF)}." : $"Đơn {po.Number} cần Ban Giám đốc duyệt (đơn giá vượt dung sai so với đề nghị mua / bảng giá hoặc cấu hình bắt buộc duyệt mọi đơn).";
+        }
         if (await _wf.HasRulesAsync(ApprovalDocType.PurchaseOrder))
         {
             var vendor = await _db.Partners.FindAsync(po.VendorId);
@@ -277,7 +327,7 @@ public class PurchaseService
         else if (po.Total >= _cfg.PoApprovalThreshold) { po.Status = PoStatus.PendingApproval; await _db.SaveChangesAsync(); return $"Đơn {po.Number} ({po.Total.ToMoney()}) vượt ngưỡng {_cfg.PoApprovalThreshold.ToMoney()}, đã chuyển Ban Giám đốc duyệt."; }
         po.Status = PoStatus.Approved; po.ApprovedById = _user.Id; po.ApprovedAt = DateTime.Now;
         await _db.SaveChangesAsync();
-        return $"Đơn {po.Number} không cần duyệt theo quy tắc, đã được duyệt tự động.";
+        return $"Đơn {po.Number} không cần duyệt theo quy tắc, đã được duyệt tự động." + await AutoReceiveAsync(po);
     }
 
     /// <summary>Duyệt / từ chối: theo luồng duyệt nếu đơn có yêu cầu duyệt, ngược lại duyệt một bước (đơn gửi duyệt trước khi có luồng)</summary>
@@ -299,7 +349,7 @@ public class PurchaseService
         po.Status = approve ? PoStatus.Approved : PoStatus.Draft;
         if (approve) { po.ApprovedById = _user.Id; po.ApprovedAt = DateTime.Now; }
         await _db.SaveChangesAsync();
-        return approve ? $"Đơn mua {po.Number} đã được duyệt hoàn tất." : $"Đã từ chối, đơn {po.Number} trở về nháp.";
+        return approve ? $"Đơn mua {po.Number} đã được duyệt hoàn tất." + await AutoReceiveAsync(po) : $"Đã từ chối, đơn {po.Number} trở về nháp.";
     }
 
     /// <summary>Nhận hàng: lập phiếu nhập kho (Nợ 15x / Có 331)</summary>

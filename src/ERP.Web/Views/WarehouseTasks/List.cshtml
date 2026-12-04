@@ -1,0 +1,36 @@
+@model List<ERP.Web.Models.Entities.WarehouseTask>
+@using ERP.Web.Models.Entities
+@{
+    var kind = (WhTaskKind)ViewBag.Kind; var put = kind == WhTaskKind.Putaway; ViewData["Title"] = put ? "Cất hàng" : "Lấy hàng"; bool canWrite = ViewBag.CanWrite; bool all = ViewBag.All;
+    var docs = (List<(int Id, string Text)>)ViewBag.Docs; var bins = (List<(int Id, int WarehouseId, string Text)>)ViewBag.Bins; string strategy = ViewBag.Strategy;
+}
+<partial name="_StockNav" />
+<div class="alert alert-info small">@(put ? "Cất hàng: tạo công việc từ phiếu nhập / chuyển đến đã ghi sổ để đưa hàng chưa có vị trí vào vị trí lưu kho. Xác nhận sẽ ghi tồn theo vị trí và lịch sử vị trí." : $"Lấy hàng: tạo công việc từ phiếu xuất / chuyển đi còn nháp. Hệ thống gợi ý vị trí và lô theo {(strategy == "fefo" ? "FEFO (hết hạn trước xuất trước)" : "FIFO (nhập trước xuất trước)")}; xác nhận lấy hàng sẽ ghi vị trí / lô vào dòng phiếu để khi ghi sổ trừ đúng chỗ.")</div>
+<div class="row g-3 mb-3">
+    @if (canWrite)
+    {
+        <div class="col-lg-6"><form asp-action="Generate" method="post" class="d-flex gap-2"><input type="hidden" name="kind" value="@kind" />
+            <select name="docId" class="form-select form-select-sm" required><option value="">-- Chọn phiếu kho --</option>@foreach (var d in docs) { <option value="@d.Id">@d.Text</option> }</select><button class="btn btn-sm btn-primary text-nowrap">Tạo công việc</button></form></div>
+    }
+    <div class="col-lg-6"><form method="get" class="d-flex gap-2"><select name="warehouseId" class="form-select form-select-sm" asp-items="ViewBag.Whs"><option value="">Tất cả kho</option></select>
+        <div class="form-check mt-1 text-nowrap"><input type="checkbox" class="form-check-input" name="all" value="true" id="all" checked="@all" /><label class="form-check-label small" for="all">Cả đã xong</label></div><button class="btn btn-sm btn-outline-primary">Lọc</button></form></div>
+</div>
+<div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0">
+    <thead><tr><th>Mã CV</th><th>Phiếu</th><th>Kho</th><th>Hàng hóa</th><th>Số lô</th><th class="num">Số lượng</th><th>@(put ? "Cất vào vị trí" : "Lấy từ vị trí")</th><th>Trạng thái</th><th></th></tr></thead><tbody>
+    @foreach (var t in Model)
+    {
+        var open = t.Status == WhTaskStatus.Open; var cur = put ? t.ToBinId : t.FromBinId;
+        <tr class="@(t.Status == WhTaskStatus.Cancelled ? "text-muted text-decoration-line-through" : "")"><td>@t.Number</td><td class="small">@if (t.InventoryDoc != null) { <a asp-controller="Inventory" asp-action="Details" asp-route-id="@t.InventoryDocId">@t.InventoryDoc.Number</a> }</td><td class="small">@t.Warehouse?.Code</td><td>@t.Item?.Code <span class="small text-muted">@t.Item?.Name</span></td><td>@t.LotNo</td><td class="num">@t.Quantity.ToQty()</td>
+            @if (open && canWrite)
+            {
+                <td colspan="2"><form asp-action="Confirm" asp-route-id="@t.Id" method="post" class="d-flex gap-1"><select name="binId" class="form-select form-select-sm" style="min-width:150px"><option value="">@(put ? "-- Chọn vị trí --" : "(không chỉ định)")</option>@foreach (var b in bins.Where(b => b.WarehouseId == t.WarehouseId)) { <option value="@b.Id" selected="@(cur == b.Id)">@b.Text</option> }</select><input name="note" class="form-control form-control-sm" placeholder="Ghi chú" style="width:110px" /><button class="btn btn-sm btn-success text-nowrap">Hoàn thành</button></form></td>
+                <td class="text-end"><form asp-action="Cancel" asp-route-id="@t.Id" method="post" class="d-inline" data-confirm="Hủy công việc?"><button class="btn btn-sm btn-outline-danger py-0">Hủy</button></form></td>
+            }
+            else
+            {
+                <td>@((put ? t.ToBin : t.FromBin)?.Code)</td><td class="small"><span class="badge @(t.Status == WhTaskStatus.Done ? "bg-success" : t.Status == WhTaskStatus.Open ? "bg-warning text-dark" : "bg-secondary")">@t.Status.GetDisplayName()</span> @t.DoneBy @t.DoneAt?.ToString("dd/MM HH:mm")</td><td></td>
+            }
+        </tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="9" class="text-center text-muted py-4">Không có công việc.</td></tr> }
+    </tbody></table></div></div>

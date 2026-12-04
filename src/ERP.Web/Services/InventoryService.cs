@@ -192,6 +192,16 @@ public class InventoryService
         await _db.SaveChangesAsync();
         foreach (var m in moves) m.InventoryDocId = doc.Id;
         _db.StockMoves.AddRange(moves);
+        foreach (var bl in doc.Lines.Where(x => x.BinId != null || x.ToBinId != null))   // lịch sử vị trí hàng hóa
+        {
+            var qtyAbs = Math.Abs(bl.Quantity); if (doc.Type == InvDocType.Adjustment || qtyAbs == 0) continue;
+            _db.BinMoveLogs.Add(doc.Type switch
+            {
+                InvDocType.Receipt => new BinMoveLog { ItemId = bl.ItemId, WarehouseId = doc.WarehouseId, LotNo = bl.LotNo, ToBinId = bl.BinId, Quantity = qtyAbs, Source = doc.Number },
+                InvDocType.Issue => new BinMoveLog { ItemId = bl.ItemId, WarehouseId = doc.WarehouseId, LotNo = bl.LotNo, FromBinId = bl.BinId, Quantity = qtyAbs, Source = doc.Number },
+                _ => new BinMoveLog { ItemId = bl.ItemId, WarehouseId = doc.ToWarehouseId ?? doc.WarehouseId, LotNo = bl.LotNo, FromBinId = bl.BinId, ToBinId = bl.ToBinId, Quantity = qtyAbs, Source = doc.Number }
+            });
+        }
         foreach (var m in tracker.Moves) m.InventoryDocId = doc.Id;
         _db.StockLotMoves.AddRange(tracker.Moves);
         await _db.SaveChangesAsync();

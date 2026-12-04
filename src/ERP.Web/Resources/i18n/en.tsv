@@ -7971,3 +7971,315 @@ Nước xuất xứ	Country of origin
 Nước nhập khẩu	Destination country
 Ghi nhận hóa đơn nhập khẩu	Record import invoice
 Lập hóa đơn xuất khẩu	Create export invoice
+Quản lý kho	Warehouse management
+Yêu cầu nhập kho	Goods receipt request
+Yêu cầu xuất kho	Goods issue request
+Yêu cầu điều chuyển	Transfer request
+Yêu cầu kiểm kê	Stocktake request
+Cất hàng	Putaway
+Lấy hàng	Picking
+Giao dịch xuất kho	Goods issue transactions
+Quản lý tồn kho theo lô	Stock by lot
+Quản lý tồn kho theo hàng hóa	Stock by item
+Quản lý lịch sử vị trí hàng hóa	Item location history
+Quản lý hàng hóa theo serial	Serial-tracked items
+Tổng hợp tồn kho theo tháng	Monthly stock summary
+Báo cáo lịch sử giao dịch hàng hóa	Item transaction history report
+Báo cáo số lượng nhập xuất tồn theo khu vực kho	Stock movement by warehouse area report
+Báo cáo giá trị tồn kho theo kho chi tiết	Stock value by warehouse report
+Báo cáo hàng hóa / vật tư chậm luân chuyển	Slow-moving items report
+Báo cáo cảnh báo định mức tồn kho	Stock level alert report
+Bảng kê phiếu nhập	Goods receipt listing
+Bảng kê phiếu xuất	Goods issue listing
+Báo cáo tổng hợp nhập xuất tồn theo tổng kho	Consolidated stock movement report
+Báo cáo tổng hợp xuất nhập tồn	Stock movement summary report
+Báo cáo thẻ kho / sổ chi tiết theo nhiều vật tư	Multi-item stock card / ledger report
+Báo cáo bàn giao ca	Shift handover report
+Cài đặt tham số phân hệ kho	Warehouse module settings
+Job chạy giá trung bình tháng	Monthly average cost job
+Tồn theo hàng hóa	Stock by item
+Lịch sử vị trí	Location history
+Theo serial	By serial
+Tồn kho theo tháng	Monthly stock
+Lịch sử giao dịch	Transaction history
+NXT theo khu vực	Movement by area
+Giá trị tồn theo kho	Stock value by warehouse
+Chậm luân chuyển	Slow-moving
+Cảnh báo định mức	Stock level alerts
+NXT tổng kho	Consolidated movement
+Xuất nhập tồn	Stock movement
+Thẻ kho nhiều vật tư	Multi-item stock card
+Bàn giao ca	Shift handover
+Tham số kho	Warehouse settings
+Giá trung bình tháng	Monthly average cost
+Số yêu cầu	Request no.
+Đã thực hiện	Fulfilled
+Chưa có yêu cầu nào.	No requests yet.
+Gửi yêu cầu	Submit request
+Duyệt yêu cầu	Approve request
+Hủy yêu cầu	Cancel request
+Tạo phiếu kho	Create stock document
+Lập đợt kiểm kê	Create stocktake
+Ghi chú / lý do từ chối	Note / rejection reason
+Chờ thực hiện	Open
+Tạo công việc	Create tasks
+Mã CV	Task no.
+Cất vào vị trí	Put away to location
+Lấy từ vị trí	Pick from location
+Không có công việc.	No tasks.
+Cả đã xong	Include completed
+Người giao	Handed over by
+Phiếu ghi sổ	Posted documents
+CV hoàn thành	Tasks done
+CV còn dở	Tasks open
+Yêu cầu chờ	Pending requests
+Chờ nhận ca	Awaiting takeover
+Đã nhận ca	Taken over
+Lập biên bản bàn giao ca	Create shift handover
+Người nhận ca	Receiving person
+Người giao ca	Handing-over person
+Lập biên bản	Create report
+Xác nhận nhận ca	Confirm takeover
+Tồn kho bàn giao	Stock at handover
+Tồn bàn giao	Handover stock
+Nhận ca (kiểm đếm)	Taken over (counted)
+BIÊN BẢN BÀN GIAO CA KHO	WAREHOUSE SHIFT HANDOVER REPORT
+Chưa có biên bản bàn giao ca.	No shift handover reports yet.
+Chạy job	Run job
+Giá trị xuất đã ghi sổ	Booked issue value
+Giá trị xuất theo giá BQ tháng	Issue value at monthly avg cost
+Chạy lúc	Run at
+Người chạy	Run by
+Xem bảng giá	View cost table
+Chưa chạy job lần nào.	No job runs yet.
+Tham số phân hệ kho	Warehouse module parameters
+BÁO CÁO TỔNG HỢP TỒN KHO THEO THÁNG	MONTHLY STOCK SUMMARY REPORT
+BÁO CÁO TỔNG HỢP NHẬP XUẤT TỒN THEO TỔNG KHO	CONSOLIDATED STOCK MOVEMENT REPORT
+BÁO CÁO TỔNG HỢP XUẤT NHẬP TỒN THEO KHO	STOCK MOVEMENT SUMMARY BY WAREHOUSE REPORT
+BÁO CÁO SỐ LƯỢNG NHẬP XUẤT TỒN THEO KHU VỰC KHO	STOCK QUANTITY MOVEMENT BY WAREHOUSE AREA REPORT
+BÁO CÁO GIÁ TRỊ TỒN KHO THEO KHO CHI TIẾT	STOCK VALUE BY WAREHOUSE REPORT
+BÁO CÁO LỊCH SỬ GIAO DỊCH HÀNG HÓA	ITEM TRANSACTION HISTORY REPORT
+THẺ KHO / SỔ CHI TIẾT VẬT TƯ HÀNG HÓA	STOCK CARD / ITEM LEDGER
+BẢNG KÊ PHIẾU NHẬP KHO	GOODS RECEIPT LISTING
+BẢNG KÊ PHIẾU XUẤT KHO	GOODS ISSUE LISTING
+BÁO CÁO HÀNG HÓA / VẬT TƯ CHẬM LUÂN CHUYỂN	SLOW-MOVING ITEMS REPORT
+BẢNG GIÁ TRUNG BÌNH THÁNG	MONTHLY AVERAGE COST TABLE
+QUẢN LÝ LỊCH SỬ VỊ TRÍ HÀNG HÓA	ITEM LOCATION HISTORY
+QUẢN LÝ HÀNG HÓA THEO SERIAL	SERIAL-TRACKED ITEMS
+SL đầu kỳ	Opening qty
+Giá trị đầu kỳ	Opening value
+SL cuối kỳ	Closing qty
+Giá trị cuối kỳ	Closing value
+Khu vực kho	Warehouse area
+Đã gán vị trí	Assigned to location
+Chưa gán vị trí	Not assigned to location
+Đơn giá bình quân	Average unit cost
+Tồn sau giao dịch	Balance after transaction
+Giá trị nhập / (xuất)	Value in / (out)
+Nhà cung cấp / đối tượng	Supplier / party
+Khách hàng / đối tượng	Customer / party
+Ngày nhập gần nhất	Last receipt date
+Ngày xuất gần nhất	Last issue date
+Số ngày không xuất	Days without issue
+Chậm từ (ngày)	Slow since (days)
+Giá bình quân tháng	Monthly average cost
+Từ vị trí	From location
+Đến vị trí	To location
+Hết bảo hành	Warranty end
+Lịch sử giá	Price history
+Bảng giá mua	Purchase price list
+Yêu cầu mua hàng	Purchase requests
+Nhập hàng về kho	Goods receipt
+Cấu hình quy trình	Process settings
+Cấu hình luồng nhập kho tự động (GR)	Auto goods receipt (GR) flow settings
+Cấu hình tham số chênh lệch giá PR/PO	PR/PO price variance settings
+Báo cáo yêu cầu mua hàng	Purchase request report
+Nhật ký mua hàng	Purchase journal
+Báo cáo nhập hàng về kho	Goods receipt report
+Báo cáo thực hiện đơn mua hàng	Purchase order fulfillment report
+Báo cáo chi tiết phải trả mua hàng	Purchase payable detail report
+Sổ chi tiết mua hàng	Purchase ledger
+Mua hàng theo mặt hàng và nhà cung cấp	Purchases by item and supplier
+Thống kê giao dịch mua hàng	Purchase transaction statistics
+Báo cáo chênh lệch giá PR/PO	PR/PO price variance report
+Luồng nhập kho tự động	Auto goods receipt
+Chênh lệch giá PR/PO	PR/PO price variance
+BC yêu cầu mua hàng	Purchase request report
+BC nhập hàng về kho	Goods receipt report
+Thực hiện đơn mua	PO fulfillment
+Chi tiết phải trả	Payable detail
+Mua theo mặt hàng & NCC	By item & supplier
+Thống kê giao dịch	Transaction statistics
+Chênh lệch giá PR/PO (BC)	PR/PO variance (report)
+Cấu hình quy trình mua hàng	Purchase process settings
+Đơn mua bắt buộc lập từ đề nghị mua hàng đã duyệt	Purchase orders must be created from approved purchase requests
+Mọi đơn mua đều phải duyệt trước khi nhập hàng	All purchase orders require approval before receipt
+Tự động nhập kho khi đơn mua được duyệt	Auto-receive goods when a purchase order is approved
+Tự động lập hóa đơn mua nháp sau khi nhập kho	Auto-create draft purchase invoice after receipt
+Đơn giá PO vượt giá dự kiến PR	PO unit price above PR estimate
+Dung sai chênh lệch PR / PO (%)	PR / PO variance tolerance (%)
+Đơn giá PO vượt bảng giá mua	PO unit price above purchase price list
+Dung sai so với bảng giá mua (%)	Tolerance vs purchase price list (%)
+Không kiểm soát	No control
+Phải Ban Giám đốc duyệt	Requires director approval
+Chặn, không cho gửi duyệt	Block submission for approval
+Mở Quy tắc phê duyệt	Open approval rules
+Thêm bảng giá mua	Add purchase price list
+Sửa bảng giá mua	Edit purchase price list
+Lưu bảng giá	Save price list
+Mã bảng giá	Price list code
+Hiệu lực từ ngày	Valid from
+Mọi nhà cung cấp	All suppliers
+Gồm bảng giá hết hiệu lực	Include expired price lists
+Ngừng áp dụng	Inactive
+Chưa có bảng giá mua.	No purchase price lists yet.
+Đơn mua đã duyệt đang chờ nhập kho	Approved purchase orders awaiting receipt
+Không có đơn mua nào chờ nhập kho.	No purchase orders awaiting receipt.
+Số phiếu nhập	Receipt no.
+Không có phiếu nhập kho mua hàng trong kỳ.	No purchase receipts in the period.
+BÁO CÁO YÊU CẦU MUA HÀNG	PURCHASE REQUEST REPORT
+NHẬT KÝ MUA HÀNG	PURCHASE JOURNAL
+BÁO CÁO NHẬP HÀNG VỀ KHO	GOODS RECEIPT REPORT
+BÁO CÁO THỰC HIỆN ĐƠN MUA HÀNG	PURCHASE ORDER FULFILLMENT REPORT
+BÁO CÁO CHI TIẾT PHẢI TRẢ MUA HÀNG	PURCHASE PAYABLE DETAIL REPORT
+SỔ CHI TIẾT MUA HÀNG	PURCHASE LEDGER
+BÁO CÁO MUA HÀNG THEO MẶT HÀNG VÀ NHÀ CUNG CẤP	PURCHASES BY ITEM AND SUPPLIER REPORT
+THỐNG KÊ GIAO DỊCH MUA HÀNG	PURCHASE TRANSACTION STATISTICS
+LỊCH SỬ GIÁ MUA	PURCHASE PRICE HISTORY
+BÁO CÁO CHÊNH LỆCH GIÁ ĐỀ NGHỊ MUA / ĐƠN MUA	PR / PO PRICE VARIANCE REPORT
+Người đề nghị	Requested by
+SL đề nghị	Requested qty
+SL đã đặt	Ordered qty
+SL còn lại	Remaining qty
+Thành tiền dự kiến	Estimated amount
+Phải trả NCC (331)	Supplier payable (331)
+% đã nhận	% received
+Trễ hạn (ngày)	Days late
+Ký hiệu - Số HĐ	Series - Invoice no.
+Tên hàng / diễn giải	Item / description
+Mua gần nhất	Last purchased
+Giá trị đơn mua	Purchase order value
+Giá trị nhập kho	Receipt value
+Giá trị hóa đơn (chưa thuế)	Invoice value (excl. VAT)
+Thuế GTGT đầu vào	Input VAT
+Đã thanh toán NCC	Paid to suppliers
+Thay đổi so với lần trước (%)	Change vs previous (%)
+Giá dự kiến (PR)	PR estimated price
+Giá đặt (PO)	PO price
+Chênh lệch giá	Price difference
+Chênh lệch (%)	Difference (%)
+Chênh lệch thành tiền	Amount difference
+Vượt dung sai	Exceeds tolerance
+Loại bán hàng	Sales type
+Cơ cấu tổ chức bán hàng	Sales organization structure
+Nhóm bán hàng	Sales group
+Danh mục khách hàng	Customer list
+Quản lý bán hàng	Sales management
+Lệnh giao hàng	Delivery orders
+Loại điều kiện giá	Price condition type
+Nguồn dữ liệu giá	Price data source
+Thư viện công thức	Formula library
+Chính sách giá	Price policy
+Bảng giá chuẩn	Standard price list
+Chiết khấu	Discounts
+Báo cáo công nợ phải thu theo mặt hàng	Receivables by item report
+Báo cáo doanh số theo người bán hàng	Sales by salesperson report
+Báo cáo doanh số theo khách hàng	Sales by customer report
+Báo cáo thực hiện đơn bán hàng	Sales order fulfillment report
+Công nợ phải thu theo mặt hàng	Receivables by item
+Doanh số theo người bán hàng	Sales by salesperson
+Doanh số theo khách hàng	Sales by customer
+Thực hiện đơn bán hàng	Sales order fulfillment
+BÁO CÁO CÔNG NỢ PHẢI THU THEO MẶT HÀNG	RECEIVABLES BY ITEM REPORT
+BÁO CÁO DOANH SỐ THEO NGƯỜI BÁN HÀNG	SALES BY SALESPERSON REPORT
+BÁO CÁO DOANH SỐ THEO KHÁCH HÀNG	SALES BY CUSTOMER REPORT
+BÁO CÁO THỰC HIỆN ĐƠN BÁN HÀNG	SALES ORDER FULFILLMENT REPORT
+Mã loại	Type code
+Tên loại bán hàng	Sales type name
+Số ngày được nợ mặc định	Default payment days
+Mã đơn vị	Unit code
+Tên đơn vị bán hàng	Sales unit name
+Đơn vị cha	Parent unit
+Khu vực / vùng	Region
+Chi nhánh / cửa hàng	Branch / store
+Kênh bán hàng	Sales channel
+Phòng / bộ phận	Department
+Tên nhóm bán hàng	Sales group name
+Đơn vị bán hàng	Sales unit
+Trưởng nhóm	Group leader
+Thành viên	Members
+Mã điều kiện	Condition code
+Tên loại điều kiện giá	Price condition type name
+Cách tính	Calculation
+Phụ phí	Surcharge
+Số tiền cố định	Fixed amount
+Phần trăm	Percentage
+Mã nguồn	Source code
+Tên nguồn dữ liệu giá	Price data source name
+Loại nguồn	Source type
+Giá mua gần nhất	Last purchase price
+Nhập tay trên chính sách	Entered on the policy
+Mã công thức	Formula code
+Tên công thức	Formula name
+Thử công thức	Test formula
+Tính thử	Calculate
+Mã chính sách	Policy code
+Tên chính sách giá	Price policy name
+Giá trị cố định / tỷ lệ (MARKUP)	Fixed value / rate (MARKUP)
+Thành viên nhóm bán hàng	Sales group members
+Lưu thành viên	Save members
+Giá bán chuẩn	Standard price
+Lưu thay đổi giá	Save price changes
+Lãi gộp %	Gross margin %
+Lịch sử thay đổi giá bán chuẩn (30 lần gần nhất)	Standard price change history (latest 30)
+Chưa có thay đổi giá.	No price changes yet.
+Giá cũ	Old price
+Giá mới	New price
+Người đổi	Changed by
+Chưa có chương trình chiết khấu.	No discount programs yet.
+Thêm chương trình chiết khấu	Add discount program
+Đơn bán đã xác nhận đang chờ giao hàng	Confirmed sales orders awaiting delivery
+Không có đơn bán nào chờ giao hàng.	No sales orders awaiting delivery.
+Lập lệnh giao hàng	Create delivery order
+Lệnh giao hàng đã lập (phiếu xuất kho bán hàng)	Delivery orders created (sales goods issues)
+Số lệnh giao	Delivery order no.
+Chưa tạo vận đơn	No shipment yet
+Tạo vận đơn	Create shipment
+Chưa có lệnh giao hàng trong kỳ.	No delivery orders in the period.
+Đã thu (phân bổ)	Collected (allocated)
+Còn phải thu	Receivable outstanding
+Trong đó quá hạn	Of which overdue
+Doanh thu xuất hóa đơn	Invoiced revenue
+% đạt chỉ tiêu	% of target
+Nhóm KH	Customer group
+Tỷ trọng (%)	Share (%)
+% đã giao	% delivered
+SL đã xuất hóa đơn	Qty invoiced
+Trễ giao (ngày)	Days late
+Số đơn bán hàng	Sales orders
+Loại lệnh sản xuất	Production order types
+Loại trạm sản xuất	Work station types
+Trạm sản xuất	Work stations
+Sản phẩm & quy cách	Products & specifications
+Quy trình sản xuất	Production routings
+Lịch làm việc nhà máy	Factory calendar
+Yêu cầu sản xuất	Production requests
+Phiếu yêu cầu xuất kho NVL / nhập kho	Material issue / receipt requests
+Xác nhận sản xuất	Production confirmation
+Giá thành kế hoạch	Planned cost
+Đối tượng nhận phân bổ chi phí	Cost allocation objects
+Hệ số phân bổ	Allocation coefficients
+Định khoản GL dùng chung	Shared GL posting rules
+Lệnh kế hoạch	Planned orders
+Tham số hoạch định	Planning parameters
+Báo cáo sản xuất (MP)	Production report (MP)
+Cảnh báo sản xuất	Production alerts
+So sánh kế hoạch – thực tế	Plan vs actual
+Lịch năng lực	Capacity calendar
+Tổ nhân công	Work crews
+Tổ hợp sản xuất / định mức khuôn–máy	Production combos / mold-machine norms
+Tải công suất	Capacity load
+Cổng kiểm tra đơn hàng	Order check gate
+Liên nhà máy	Inter-plant
+Cấu hình sản xuất	Production settings
+WIP cuối tháng & kết chuyển GL	Month-end WIP & GL carry-over

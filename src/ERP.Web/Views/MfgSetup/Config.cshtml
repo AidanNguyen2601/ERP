@@ -1,0 +1,14 @@
+@{
+    ViewData["Title"] = "Cấu hình sản xuất"; bool canEdit = ViewBag.CanEdit; bool require = ViewBag.Require; int mat = ViewBag.Mat, fin = ViewBag.Fin; var whs = (IEnumerable<dynamic>)ViewBag.Whs;
+}
+<partial name="_MfgCenterNav" />
+<div class="card" style="max-width:780px"><div class="card-header">Cấu hình sản xuất</div><div class="card-body">
+    <form asp-action="SaveConfig" method="post" class="row g-3"><fieldset @(canEdit ? "" : "disabled") class="row g-3 m-0">
+        <div class="col-12"><div class="form-check"><input type="checkbox" class="form-check-input" name="requireConfirmation" value="true" id="rc" @(require ? "checked" : "") /><input type="hidden" name="requireConfirmation" value="false" /><label class="form-check-label" for="rc">Bắt buộc xác nhận sản lượng trước khi hoàn thành lệnh sản xuất</label></div><div class="form-text">Bật: lệnh chỉ hoàn thành được khi mọi dòng sản lượng đã được xác nhận ở Xác nhận sản xuất.</div></div>
+        <div class="col-md-6"><label class="form-label small">Kho nguyên vật liệu mặc định (khi lập lệnh từ yêu cầu / lệnh kế hoạch)</label><select name="materialWarehouseId" class="form-select form-select-sm"><option value="">Tự chọn</option>@foreach (var w in whs) { <option value="@w.Id" selected="@(mat == (int)w.Id)">@w.Code – @w.Name</option> }</select></div>
+        <div class="col-md-6"><label class="form-label small">Kho thành phẩm mặc định</label><select name="finishedWarehouseId" class="form-select form-select-sm"><option value="">Tự chọn</option>@foreach (var w in whs) { <option value="@w.Id" selected="@(fin == (int)w.Id)">@w.Code – @w.Name</option> }</select></div>
+        </fieldset>
+        @if (canEdit) { <div class="col-12"><button class="btn btn-primary btn-sm">Lưu cấu hình</button></div> }
+    </form>
+    <hr /><div class="small">Các thiết lập liên quan: <a asp-controller="MfgSetup" asp-action="Calendar">Lịch làm việc nhà máy</a> · <a asp-controller="Approvals" asp-action="Rules">Quy tắc phê duyệt lệnh sản xuất</a> · <a asp-controller="Mes" asp-action="Status">Nguồn lực MES</a> · <a asp-controller="PostingRules" asp-action="Index">Định khoản GL dùng chung</a> · <b>Phân quyền dữ liệu:</b> <a asp-controller="Org" asp-action="Permissions">ma trận phân quyền</a>, <a asp-controller="MesAdmin" asp-action="Workshops">phạm vi xưởng của người dùng</a></div>
+</div></div>
