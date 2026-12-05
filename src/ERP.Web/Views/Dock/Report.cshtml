@@ -1,0 +1,7 @@
+@model List<ERP.Web.Services.DockPartnerStat>
+@{ ViewData["Title"] = "Đúng giờ & thời gian bốc dỡ theo đối tác"; DateTime f = ViewBag.From, t = ViewBag.To; }
+<div class="toolbar"><form method="get" class="d-inline-flex gap-2 align-items-center">Từ <input type="date" name="from" value="@f.Iso()" class="form-control form-control-sm" style="width:150px" /> đến <input type="date" name="to" value="@t.Iso()" class="form-control form-control-sm" style="width:150px" /><button class="btn btn-sm btn-light">Xem</button></form><a class="btn btn-sm btn-light ms-auto" asp-action="Index">Lịch cửa kho</a></div>
+<div class="card"><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off"><thead><tr><th>Đối tác</th><th class="num">Lượt xe</th><th class="num">Đến muộn / không đến</th><th class="num">Không đến</th><th class="num">Đúng giờ (%)</th><th class="num">Muộn bình quân (phút)</th><th class="num">Bốc dỡ bình quân (phút)</th></tr></thead><tbody>
+    @foreach (var s in Model) { <tr><td>@s.Name</td><td class="num">@s.Visits</td><td class="num @(s.Late > 0 ? "bad" : "")">@s.Late</td><td class="num">@s.NoShow</td><td class="num fw-semibold">@s.OnTimePct.ToString("0.#")</td><td class="num">@(s.AvgLateMinutes > 0 ? s.AvgLateMinutes.ToString("0.#") : "")</td><td class="num">@(s.AvgDwellMinutes > 0 ? s.AvgDwellMinutes.ToString("0.#") : "")</td></tr> }
+    @if (!Model.Any()) { <tr><td colspan="7" class="text-center text-muted py-3">Chưa có lượt xe trong kỳ.</td></tr> }
+</tbody></table></div></div>

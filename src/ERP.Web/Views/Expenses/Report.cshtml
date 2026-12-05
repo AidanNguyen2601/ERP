@@ -1,0 +1,14 @@
+@model List<ERP.Web.Services.DeptCostRow>
+@{ ViewData["Title"] = "Chi phí nhân viên theo bộ phận"; DateTime f = ViewBag.From, t = ViewBag.To; }
+<div class="toolbar"><form method="get" class="d-inline-flex gap-2 align-items-center">Từ <input type="date" name="from" value="@f.Iso()" class="form-control form-control-sm" style="width:150px" /> đến <input type="date" name="to" value="@t.Iso()" class="form-control form-control-sm" style="width:150px" /><button class="btn btn-sm btn-light">Xem</button></form>
+    <a class="btn btn-sm btn-light ms-auto" asp-action="Index">Bản kê chi phí</a></div>
+<div class="card"><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off"><thead><tr><th>Bộ phận</th><th>TK chi phí</th><th class="num">Số bản kê</th><th class="num">Số tiền</th></tr></thead><tbody>
+    @foreach (var g in Model.GroupBy(r => r.Department))
+    {
+        foreach (var r in g) { <tr><td>@r.Department</td><td>@r.AccountCode</td><td class="num">@r.Claims</td><td class="num">@r.Amount.ToMoney()</td></tr> }
+        <tr class="fw-semibold"><td colspan="3" class="text-end">Cộng @g.Key</td><td class="num">@g.Sum(x => x.Amount).ToMoney()</td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="4" class="text-center text-muted py-3">Chưa có chi phí đã duyệt trong kỳ.</td></tr> }
+    <tr class="fw-bold"><td colspan="3" class="text-end">Tổng cộng</td><td class="num">@Model.Sum(x => x.Amount).ToMoney()</td></tr>
+</tbody></table></div></div>
+<div class="small text-muted mt-2">Gồm các bản kê đã duyệt hoặc đã thanh toán, tính theo ngày lập bản kê.</div>

@@ -1,0 +1,18 @@
+@model List<ERP.Web.Services.RebatePreviewRow>
+@using ERP.Web.Models.Entities
+@{ var p = (RebateProgram)ViewBag.Program; ViewData["Title"] = "Tính chiết khấu – " + p.Name; DateTime day = ViewBag.Day; bool can = ViewBag.CanEdit; }
+<div class="toolbar"><form method="get" class="d-inline-flex gap-2 align-items-center"><input type="hidden" name="id" value="@p.Id" />Kỳ chứa ngày <input type="date" name="day" value="@day.ToString("yyyy-MM-dd")" class="form-control form-control-sm" style="width:150px" /><button class="btn btn-sm btn-light">Xem</button></form>
+    <span class="ms-2 fw-semibold">Kỳ @ViewBag.Label (@(((DateTime)ViewBag.From).ToDate()) – @(((DateTime)ViewBag.To).ToDate()))</span><a class="btn btn-sm btn-light ms-auto" asp-action="Index">Quay lại</a></div>
+<div class="card"><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off"><thead><tr><th>Khách hàng</th><th class="num">Doanh số thuần</th><th class="num">Tỷ lệ</th><th class="num">Chiết khấu</th><th>Ghi chú</th></tr></thead><tbody>
+    @foreach (var r in Model)
+    {
+        <tr><td>@r.Partner.Name</td><td class="num">@r.Sales.ToMoney()</td><td class="num">@r.RatePct.ToString("0.##")%</td><td class="num fw-semibold">@r.Amount.ToMoney()</td>
+            <td class="small">@if (r.Exists) { <span class="text-muted">Đã trích trước</span> } else if (r.NextThreshold > 0) { <span>Cần thêm @((r.NextThreshold - r.Sales).ToMoney()) để lên bậc kế tiếp</span> }</td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="5" class="text-center text-muted py-3">Không có khách hàng phát sinh doanh số trong kỳ.</td></tr> }
+    <tr class="fw-bold"><td colspan="3" class="text-end">Tổng chiết khấu chưa trích trước</td><td class="num">@Model.Where(r => !r.Exists).Sum(r => r.Amount).ToMoney()</td><td></td></tr>
+</tbody></table></div></div>
+@if (can && Model.Any(r => !r.Exists && r.Amount > 0))
+{
+    <form asp-action="Accrue" method="post" class="mt-3" data-confirm="Trích trước chiết khấu của kỳ vào chi phí?"><input type="hidden" name="id" value="@p.Id" /><input type="hidden" name="day" value="@day.ToString("yyyy-MM-dd")" /><button class="btn btn-primary btn-sm">Trích trước chiết khấu của kỳ</button></form>
+}

@@ -30,7 +30,9 @@ public enum JournalSource
     [Display(Name = "Thuế")] Tax = 14,
     [Display(Name = "Bù trừ công nợ")] Offset = 15,
     [Display(Name = "Tăng / giảm công nợ phải thu")] Receivable = 16,
-    [Display(Name = "Vay / tiền gửi")] Finance = 17
+    [Display(Name = "Vay / tiền gửi")] Finance = 17,
+    [Display(Name = "Chi phí nhân viên / hoàn ứng")] Expense = 18,
+    [Display(Name = "Chiết khấu doanh số (rebate)")] Rebate = 19
 }
 
 public enum DocStatus

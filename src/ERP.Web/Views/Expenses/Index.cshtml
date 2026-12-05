@@ -1,0 +1,20 @@
+@model List<ERP.Web.Models.Entities.ExpenseClaim>
+@using ERP.Web.Models.Entities
+@{ ViewData["Title"] = "Chi phí & hoàn ứng nhân viên"; ClaimStatus? st = ViewBag.Status; int? eid = ViewBag.EmployeeId;
+   string Cls(ClaimStatus s) => s switch { ClaimStatus.Paid => "text-success", ClaimStatus.Rejected or ClaimStatus.Cancelled => "bad", ClaimStatus.Submitted => "text-warning fw-semibold", _ => "" }; }
+<div class="toolbar">
+    <form method="get" class="d-inline-flex gap-2"><select name="status" class="form-select form-select-sm" style="width:170px" onchange="this.form.submit()"><option value="">Mọi trạng thái</option>@foreach (var s in Enum.GetValues<ClaimStatus>()) { <option value="@((int)s)" selected="@(st == s)">@s.GetDisplayName()</option> }</select>
+        <select name="employeeId" class="form-select form-select-sm" style="width:220px" onchange="this.form.submit()"><option value="">Mọi nhân viên</option>@foreach (var e in ViewBag.Employees) { <option value="@e.Id" selected="@(eid == e.Id)">@e.Code – @e.FullName</option> }</select></form>
+    <a class="btn btn-sm btn-primary" asp-action="Edit">Lập bản kê chi phí</a>
+    <a class="btn btn-sm btn-light" asp-action="Advances">Tạm ứng</a>
+    <a class="btn btn-sm btn-light ms-auto" asp-action="Report"><i class="bi bi-bar-chart"></i> Chi phí theo bộ phận</a>
+</div>
+<div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
+    <thead><tr><th>Số</th><th>Ngày</th><th>Nhân viên</th><th>Nội dung</th><th class="num">Tổng</th><th class="num">Cấn trừ tạm ứng</th><th class="num">Chi thêm</th><th>Trạng thái</th></tr></thead><tbody>
+    @foreach (var c in Model)
+    {
+        <tr><td><a asp-action="Details" asp-route-id="@c.Id">@c.Number</a></td><td>@c.Date.ToDate()</td><td>@c.Employee?.FullName</td><td>@c.Title</td><td class="num">@c.Total.ToMoney()</td>
+            <td class="num">@(c.Status == ClaimStatus.Paid ? c.AdvanceOffset.ToMoney() : "")</td><td class="num">@(c.Status == ClaimStatus.Paid ? c.NetPay.ToMoney() : "")</td><td class="@Cls(c.Status)">@c.Status.GetDisplayName()</td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="8" class="text-center text-muted py-3">Chưa có bản kê chi phí.</td></tr> }
+</tbody></table></div></div>

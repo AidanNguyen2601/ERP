@@ -1,0 +1,23 @@
+@model ERP.Web.Models.Entities.DebtConfirmation
+@using ERP.Web.Models.Entities
+@{ ViewData["Title"] = "Xác nhận công nợ"; Layout = "_AuthLayout"; bool waiting = Model.Status is ConfirmStatus.Draft or ConfirmStatus.Sent; }
+<div class="auth-card" style="max-width:520px;margin:40px auto;background:#fff;padding:24px;border-radius:8px">
+    <h5>Đối chiếu công nợ đến @Model.AsOfDate.ToString("dd/MM/yyyy")</h5>
+    <p>Kính gửi <b>@Model.Partner?.Name</b>, theo sổ sách của chúng tôi số dư Quý khách còn phải thanh toán là <b>@Model.OurBalance.ToMoney() đ</b>.</p>
+    @if (TempData["Error"] is string err) { <div class="alert alert-danger py-1 small">@err</div> }
+    @if (!waiting)
+    {
+        <div class="alert alert-success py-2">Cảm ơn Quý khách, chúng tôi đã ghi nhận phản hồi (@Model.Status.GetDisplayName()).</div>
+    }
+    else
+    {
+        <form method="post">
+            @Html.AntiForgeryToken()
+            <div class="mb-2"><label class="form-label small mb-0">Ý kiến của Quý khách</label><select name="agree" class="form-select form-select-sm"><option value="true">Số dư trên là đúng</option><option value="false">Số dư theo sổ sách của chúng tôi khác</option></select></div>
+            <div class="mb-2"><label class="form-label small mb-0">Số dư theo sổ sách của Quý khách (nếu khác)</label><input name="customerBalance" class="form-control form-control-sm" inputmode="decimal" /></div>
+            <div class="mb-2"><label class="form-label small mb-0">Người xác nhận</label><input name="by" maxlength="120" class="form-control form-control-sm" /></div>
+            <div class="mb-3"><label class="form-label small mb-0">Ghi chú / nguyên nhân chênh lệch</label><textarea name="note" rows="3" maxlength="500" class="form-control form-control-sm"></textarea></div>
+            <button class="btn btn-primary w-100">Gửi phản hồi</button>
+        </form>
+    }
+</div>

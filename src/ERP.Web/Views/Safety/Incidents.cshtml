@@ -1,0 +1,32 @@
+@model List<ERP.Web.Models.Entities.SafetyIncident>
+@using ERP.Web.Models.Entities
+@{ ViewData["Title"] = "Sổ sự cố an toàn lao động"; bool can = ViewBag.CanEdit; IncidentStatus? st = ViewBag.Status; }
+<partial name="_Nav" />
+<div class="row g-3"><div class="@(can ? "col-lg-8" : "col-12")">
+    <form method="get" class="mb-2"><select name="status" class="form-select form-select-sm" style="width:200px" onchange="this.form.submit()"><option value="">Mọi trạng thái</option>@foreach (var x in Enum.GetValues<IncidentStatus>()) { <option value="@((int)x)" selected="@(st == x)">@x.GetDisplayName()</option> }</select></form>
+    <div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off"><thead><tr><th>Số</th><th>Ngày</th><th>Loại / mức độ</th><th>Địa điểm</th><th>Mô tả</th><th class="num">Nghỉ (ngày)</th><th>Trạng thái</th></tr></thead><tbody>
+    @foreach (var i in Model)
+    {
+        <tr><td>@i.Number</td><td>@i.Date.ToDate()</td><td>@i.Kind.GetDisplayName()<div class="small @(i.Severity >= IncidentSeverity.Serious ? "bad" : "text-muted")">@i.Severity.GetDisplayName()</div></td><td>@i.Location</td>
+            <td class="small">@i.Description@if (i.Employee != null) { <div class="text-muted">Liên quan: @i.Employee.FullName</div> }@if (!string.IsNullOrEmpty(i.Corrective)) { <div class="text-success">Khắc phục: @i.Corrective</div> }</td><td class="num">@(i.LostDays > 0 ? i.LostDays.ToString() : "")</td>
+            <td>@if (i.Status == IncidentStatus.Open && can)
+                {
+                    <form asp-action="CloseIncident" method="post"><input type="hidden" name="id" value="@i.Id" /><input name="cause" placeholder="Nguyên nhân" class="form-control form-control-sm mb-1" maxlength="500" required /><input name="corrective" placeholder="Biện pháp khắc phục" class="form-control form-control-sm mb-1" maxlength="500" required /><button class="btn btn-sm btn-outline-success py-0">Đóng sự cố</button></form>
+                }
+                else { @i.Status.GetDisplayName() }</td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="7" class="text-center text-muted py-3">Chưa ghi nhận sự cố nào.</td></tr> }
+    </tbody></table></div></div></div>
+@if (can)
+{
+    <div class="col-lg-4"><div class="card"><div class="card-header">Ghi sự cố</div><div class="card-body"><form asp-action="Report" method="post">
+        <label class="form-label small mb-0">Ngày xảy ra</label><input type="date" name="Date" value="@DateTime.Today.ToString("yyyy-MM-dd")" max="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control form-control-sm mb-1" />
+        <div class="row g-1 mb-1"><div class="col-7"><label class="form-label small mb-0">Loại</label><select name="Kind" class="form-select form-select-sm">@foreach (var k in Enum.GetValues<IncidentKind>()) { <option value="@((int)k)">@k.GetDisplayName()</option> }</select></div>
+            <div class="col-5"><label class="form-label small mb-0">Mức độ</label><select name="Severity" class="form-select form-select-sm">@foreach (var k in Enum.GetValues<IncidentSeverity>()) { <option value="@((int)k)">@k.GetDisplayName()</option> }</select></div></div>
+        <label class="form-label small mb-0">Địa điểm</label><input name="Location" maxlength="150" class="form-control form-control-sm mb-1" required />
+        <label class="form-label small mb-0">Người liên quan</label><select name="EmployeeId" class="form-select form-select-sm mb-1"><option value="">–</option>@foreach (var e in ViewBag.Employees) { <option value="@e.Id">@e.Code – @e.FullName</option> }</select>
+        <label class="form-label small mb-0">Số ngày nghỉ việc (tai nạn nghỉ việc)</label><input name="LostDays" value="0" class="form-control form-control-sm mb-1" inputmode="numeric" />
+        <label class="form-label small mb-0">Mô tả</label><textarea name="Description" rows="3" maxlength="1000" class="form-control form-control-sm mb-2" required></textarea>
+        <button class="btn btn-sm btn-primary">Ghi sự cố</button></form></div></div></div>
+}
+</div>

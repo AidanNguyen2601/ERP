@@ -1,0 +1,47 @@
+@model List<ERP.Web.Models.Entities.DockAppointment>
+@using ERP.Web.Models.Entities
+@using ERP.Web.Services
+@{ ViewData["Title"] = "Lịch nhận / giao hàng tại cửa kho"; DateTime day = ViewBag.Day; bool can = ViewBag.CanEdit; int grace = ViewBag.Grace; DockDirection dir = ViewBag.Dir; int? wid = ViewBag.WarehouseId; var slots = (List<DockSlot>)ViewBag.Slots; var now = DateTime.Now;
+   string Cls(DockStatus s) => s switch { DockStatus.Completed => "text-success", DockStatus.NoShow or DockStatus.Cancelled => "bad", DockStatus.Docked => "text-primary fw-semibold", DockStatus.CheckedIn => "text-warning fw-semibold", _ => "" }; }
+<div class="toolbar">
+    <form method="get" class="d-inline-flex gap-2 align-items-center"><a class="btn btn-sm btn-light" asp-route-day="@day.AddDays(-1).ToString("yyyy-MM-dd")" asp-route-warehouseId="@wid" asp-route-dir="@((int)dir)">‹</a><input type="date" name="day" value="@day.ToString("yyyy-MM-dd")" class="form-control form-control-sm" style="width:150px" onchange="this.form.submit()" /><a class="btn btn-sm btn-light" asp-route-day="@day.AddDays(1).ToString("yyyy-MM-dd")" asp-route-warehouseId="@wid" asp-route-dir="@((int)dir)">›</a>
+        <select name="warehouseId" class="form-select form-select-sm" style="width:180px" onchange="this.form.submit()"><option value="">Mọi kho</option>@foreach (var w in ViewBag.Warehouses) { <option value="@w.Id" selected="@(wid == w.Id)">@w.Code – @w.Name</option> }</select>
+        <select name="dir" class="form-select form-select-sm" style="width:130px" onchange="this.form.submit()"><option value="1" selected="@(dir == DockDirection.Inbound)">Nhận hàng</option><option value="2" selected="@(dir == DockDirection.Outbound)">Giao hàng</option></select></form>
+    <a class="btn btn-sm btn-light ms-auto" asp-action="Doors">Cửa kho</a><a class="btn btn-sm btn-light" asp-action="Report"><i class="bi bi-bar-chart"></i> Đúng giờ theo đối tác</a>
+</div>
+<div class="row g-3"><div class="@(can ? "col-lg-8" : "col-12")">
+    <div class="card"><div class="card-header">Lịch ngày @day.ToString("dd/MM/yyyy")</div><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off"><thead><tr><th>Giờ</th><th>Cửa</th><th>Đối tác · đơn</th><th>Xe · tài xế</th><th>Trạng thái</th><th>Thực tế</th>@if (can) { <th></th> }</tr></thead><tbody>
+    @foreach (var a in Model)
+    {
+        var late = DockService.LateMinutes(a, grace); var overdue = a.Status == DockStatus.Booked && a.Start < now && (now - a.Start).TotalMinutes > grace;
+        <tr class="@(overdue ? "table-warning" : "")"><td>@a.Start.ToString("HH:mm")–@a.End.ToString("HH:mm")<div class="small text-muted">@a.Number</div></td><td>@a.Door?.Code<div class="small text-muted">@a.Door?.Warehouse?.Code · @a.Direction.GetDisplayName()</div></td>
+            <td>@a.Partner?.Name@if (a.PurchaseOrder != null) { <div class="small text-muted">@a.PurchaseOrder.Number</div> }</td><td>@a.Plate<div class="small text-muted">@a.Driver @a.Phone</div></td>
+            <td class="@Cls(a.Status)">@a.Status.GetDisplayName()@if (overdue) { <div class="small bad">Trễ @((int)(now - a.Start).TotalMinutes) phút</div> }</td>
+            <td class="small">@if (a.ArrivedAt != null) { <div>Đến @a.ArrivedAt.Value.ToString("HH:mm")@if (late > 0) { <span class="bad"> (muộn @late phút)</span> }</div> }@if (a.StartedAt != null) { <div>Bốc dỡ @a.StartedAt.Value.ToString("HH:mm")@(a.FinishedAt != null ? "–" + a.FinishedAt.Value.ToString("HH:mm") : "")</div> }</td>
+            @if (can) { <td class="text-nowrap">
+                @if (a.Status is DockStatus.Booked or DockStatus.NoShow) { <form asp-action="Action" method="post" class="d-inline"><input type="hidden" name="id" value="@a.Id" /><input type="hidden" name="what" value="checkin" /><input type="hidden" name="day" value="@day.ToString("yyyy-MM-dd")" /><button class="btn btn-sm btn-outline-primary py-0">Xe đến</button></form> }
+                @if (a.Status == DockStatus.CheckedIn) { <form asp-action="Action" method="post" class="d-inline"><input type="hidden" name="id" value="@a.Id" /><input type="hidden" name="what" value="start" /><input type="hidden" name="day" value="@day.ToString("yyyy-MM-dd")" /><button class="btn btn-sm btn-primary py-0">Vào cửa</button></form> }
+                @if (a.Status == DockStatus.Docked) { <form asp-action="Action" method="post" class="d-inline"><input type="hidden" name="id" value="@a.Id" /><input type="hidden" name="what" value="done" /><input type="hidden" name="day" value="@day.ToString("yyyy-MM-dd")" /><button class="btn btn-sm btn-success py-0">Xong</button></form> }
+                @if (a.Status is DockStatus.Booked or DockStatus.NoShow) { <form asp-action="Action" method="post" class="d-inline" data-confirm="Hủy lịch hẹn này?"><input type="hidden" name="id" value="@a.Id" /><input type="hidden" name="what" value="cancel" /><input type="hidden" name="day" value="@day.ToString("yyyy-MM-dd")" /><button class="btn btn-sm btn-light py-0">Hủy</button></form> }
+            </td> }</tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="7" class="text-center text-muted py-3">Chưa có lịch hẹn trong ngày.</td></tr> }
+    </tbody></table></div></div>
+    <div class="small text-muted mt-2">Xe đến muộn khi quá @grace phút so với giờ hẹn; lịch quá giờ hẹn nhiều giờ mà xe chưa đến tự chuyển thành "xe không đến". Giờ làm việc và thời gian châm chước chỉnh ở Cài đặt (Dock.*).</div>
+</div>
+@if (can)
+{
+    <div class="col-lg-4"><div class="card"><div class="card-header">Đặt lịch @(dir == DockDirection.Inbound ? "nhận" : "giao") hàng</div><div class="card-body"><form asp-action="Book" method="post">
+        <input type="hidden" name="day" value="@day.ToString("yyyy-MM-dd")" /><input type="hidden" name="Direction" value="@((int)dir)" />
+        <label class="form-label small mb-0">Khung giờ còn trống</label>
+        <div class="row g-1 mb-1"><div class="col-7"><select name="startTime" class="form-select form-select-sm" required>@foreach (var s in slots) { <option value="@s.Start.ToString("HH:mm")">@s.Start.ToString("HH:mm") – @s.End.ToString("HH:mm") (@s.FreeDoors.Count cửa)</option> }</select></div>
+            <div class="col-5"><input name="minutes" value="60" class="form-control form-control-sm" inputmode="numeric" title="Số phút" /></div></div>
+        <label class="form-label small mb-0">Cửa</label><select name="DoorId" class="form-select form-select-sm mb-1" required>@foreach (var d in (List<DockDoor>)ViewBag.Doors) { <option value="@d.Id">@d.Warehouse?.Code · @d.Code @d.Name</option> }</select>
+        <label class="form-label small mb-0">Nhà cung cấp / khách hàng</label><select name="PartnerId" class="form-select form-select-sm mb-1"><option value="">–</option>@foreach (var p in ViewBag.Partners) { <option value="@p.Id">@p.Name</option> }</select>
+        @if (dir == DockDirection.Inbound) { <label class="form-label small mb-0">Đơn mua</label><select name="PurchaseOrderId" class="form-select form-select-sm mb-1"><option value="">–</option>@foreach (var o in ViewBag.Orders) { <option value="@o.Id">@o.Number – @o.Vendor</option> }</select> }
+        <div class="row g-1 mb-1"><div class="col-5"><label class="form-label small mb-0">Biển số</label><input name="Plate" maxlength="20" class="form-control form-control-sm" /></div><div class="col-7"><label class="form-label small mb-0">Tài xế</label><input name="Driver" maxlength="100" class="form-control form-control-sm" /></div></div>
+        <label class="form-label small mb-0">Điện thoại tài xế</label><input name="Phone" maxlength="30" class="form-control form-control-sm mb-1" />
+        <label class="form-label small mb-0">Ghi chú</label><input name="Note" maxlength="300" class="form-control form-control-sm mb-2" />
+        <button class="btn btn-sm btn-primary" disabled="@(!slots.Any())">Đặt lịch</button>@if (!slots.Any()) { <span class="small text-muted ms-1">Hết khung giờ trống hoặc chưa khai báo cửa kho.</span> }</form></div></div></div>
+}
+</div>

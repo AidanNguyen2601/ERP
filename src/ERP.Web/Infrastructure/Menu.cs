@@ -82,6 +82,8 @@ public static class Menu
             new() { Key = "ar-adjust", Title = "Tăng / giảm công nợ phải thu", Icon = "bi-plus-slash-minus", Controller = "Receivables", Action = "Adjustments", Visible = Fin, Active = m => m.Is("Receivables", "Adjustments") || m.Is("Receivables", "AdjustCreate") },
             new() { Key = "ar-advances", Title = "Khách hàng trả trước & cấn trừ", Icon = "bi-piggy-bank", Controller = "Receivables", Action = "Advances", Visible = Fin, Active = m => m.Is("Receivables", "Advances") || m.Is("Receivables", "Apply") },
             new() { Key = "ar-collect", Title = "Thu nợ & hẹn thanh toán", Icon = "bi-telephone-outbound", Controller = "Collections", Visible = u => u.InAny(AppRoles.FinanceView + "," + AppRoles.Sales), Active = m => m.Is("Collections") },
+            new() { Key = "ar-rebate", Title = "Chiết khấu doanh số cuối kỳ", Icon = "bi-percent", Controller = "Rebates", Visible = u => u.InAny(AppRoles.FinanceView + "," + AppRoles.Sales), Active = m => m.Is("Rebates") },
+            new() { Key = "ar-confirm", Title = "Đối chiếu công nợ khách hàng", Icon = "bi-patch-check", Controller = "DebtConfirm", Visible = u => u.InAny(AppRoles.FinanceView + "," + AppRoles.Sales), Active = m => m.Is("DebtConfirm") },
             new() { Key = "ar-summary", Title = "Báo cáo tổng hợp công nợ phải thu", Icon = "bi-table", Controller = "Receivables", Action = "Summary", Visible = Fin, Active = m => m.Is("Receivables", "Summary") },
             new() { Key = "ar-ledger", Title = "Sổ chi tiết công nợ phải thu khách hàng", Icon = "bi-journal-text", Controller = "Receivables", Action = "Ledger", Visible = Fin, Active = m => m.Is("Receivables", "Ledger") },
             new() { Key = "ar-byaccount", Title = "Sổ chi tiết công nợ khách hàng nhóm theo tài khoản", Icon = "bi-collection", Controller = "Receivables", Action = "ByAccount", Visible = Fin, Active = m => m.Is("Receivables", "ByAccount") },
@@ -188,6 +190,8 @@ public static class Menu
             new() { Key = "stocktake", Title = "Kiểm kê kho", Icon = "bi-clipboard-check", Controller = "Stock", Action = "Stocktakes", Active = m => m.Is("Stock") && m.Action is "Stocktakes" or "Stocktake" },
             new() { Key = "stock-reorder", Title = "Tồn kho an toàn & đặt hàng", Icon = "bi-graph-down-arrow", Controller = "Planning", Action = "Reorder", Visible = u => u.InAny(AppRoles.FinanceView + "," + AppRoles.Warehouse + "," + AppRoles.Purchasing + "," + AppRoles.Production), Active = m => m.Is("Planning", "Reorder") },
             new() { Key = "stock-replenish", Title = "Đề xuất đặt hàng", Icon = "bi-cart-plus", Controller = "Replenish", Visible = u => u.InAny(AppRoles.FinanceView + "," + AppRoles.Warehouse + "," + AppRoles.Purchasing), Active = m => m.Is("Replenish") },
+            new() { Key = "dock", Title = "Lịch nhận / giao hàng tại cửa kho", Icon = "bi-truck-flatbed", Controller = "Dock", Visible = u => u.InAny(AppRoles.FinanceView + "," + AppRoles.Warehouse + "," + AppRoles.Purchasing + "," + AppRoles.Sales), Active = m => m.Is("Dock") },
+            new() { Key = "stock-abc", Title = "Phân tích ABC/XYZ tồn kho", Icon = "bi-grid-3x3", Controller = "AbcXyz", Visible = u => u.InAny(AppRoles.FinanceView + "," + AppRoles.Warehouse + "," + AppRoles.Purchasing + "," + AppRoles.Production), Active = m => m.Is("AbcXyz") },
             new() { Key = "stock-aging", Title = "Tuổi hàng tồn", Icon = "bi-hourglass-split", Controller = "Stock", Action = "Aging", Active = m => m.Is("Stock", "Aging") },
             new() { Key = "stock-labels", Title = "In tem mã vạch", Icon = "bi-upc", Controller = "Stock", Action = "Labels", Active = m => m.Is("Stock") && m.Action is "Labels" or "PrintLabels" },
         }},
@@ -335,6 +339,8 @@ public static class Menu
             new() { Key = "hr-ins", Title = "Bảo hiểm & quyết toán TNCN", Icon = "bi-shield-check", Controller = "Hr", Action = "Insurance", Visible = Fin, Active = m => m.Is("Hr") && m.Action is "Insurance" or "PitFinalization" },
             new() { Key = "hr-compliance", Title = "BHXH, thuế TNCN & tạm ứng", Icon = "bi-bank", Controller = "Compliance", Action = "Pit05", Visible = Fin, Active = m => m.Is("Compliance") },
             new() { Key = "hr-talent", Title = "Tuyển dụng, KPI, đào tạo, tài sản", Icon = "bi-person-up", Controller = "Talent", Action = "Jobs", Visible = Fin, Active = m => m.Is("Talent") },
+            new() { Key = "safety", Title = "An toàn lao động & PCCC", Icon = "bi-shield-exclamation", Controller = "Safety", Visible = u => u.InAny(AppRoles.FinanceView + "," + AppRoles.Production + "," + AppRoles.Maintenance + "," + AppRoles.Warehouse + "," + AppRoles.Quality), Active = m => m.Is("Safety") },
+            new() { Key = "expenses", Title = "Chi phí & hoàn ứng nhân viên", Icon = "bi-receipt", Controller = "Expenses", Active = m => m.Is("Expenses") },
         }},
         new() { Key = "quality", Title = "Quản lý chất lượng", Icon = "bi-patch-check", Tint = "#ecfeff", Items = new MenuItem[]
         {
@@ -374,6 +380,7 @@ public static class Menu
         new() { Key = "system", Title = "Hệ thống", Icon = "bi-shield-lock", Tint = "#f1f5f9", Items = new MenuItem[]
         {
             new() { Key = "doc-templates", Title = "Mẫu Word & Merge Field", Icon = "bi-file-earmark-word", Controller = "DocTemplates", Visible = u => u.Identity?.IsAuthenticated == true, Active = m => m.Is("DocTemplates") },
+            new() { Key = "licenses", Title = "Hồ sơ pháp lý & giấy phép", Icon = "bi-file-earmark-text", Controller = "Licenses", Visible = u => u.InAny(AppRoles.FinanceView), Active = m => m.Is("Licenses") },
             new() { Key = "help", Title = "Hướng dẫn sử dụng", Icon = "bi-question-circle", Controller = "Help", Active = m => m.Is("Help") },
             new() { Key = "approvals", Title = "Duyệt chứng từ", Icon = "bi-check2-circle", Controller = "Approvals", Active = m => m.Is("Approvals") },
             new() { Key = "approval-extras", Title = "Ủy quyền & hạn duyệt", Icon = "bi-person-check", Controller = "ApprovalExtras", Active = m => m.Is("ApprovalExtras") },
