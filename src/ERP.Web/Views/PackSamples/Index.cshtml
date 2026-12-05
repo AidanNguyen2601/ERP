@@ -1,0 +1,22 @@
+@model List<ERP.Web.Models.Entities.PackSample>
+@using ERP.Web.Models.Entities
+@{ ViewData["Title"] = "Mẫu và chạy thử"; var st = (ERP.Web.Services.SampleStats)ViewBag.Stats; bool can = ViewBag.CanEdit; SampleStatus? status = ViewBag.Status; DateTime f = ViewBag.From, t = ViewBag.To;
+   string Cls(SampleStatus s) => s switch { SampleStatus.Approved => "text-success", SampleStatus.Rejected => "bad", SampleStatus.Cancelled => "text-muted", _ => "" }; }
+<div class="toolbar">
+    <form method="get" class="d-inline-flex gap-2 align-items-center"><input name="q" value="@ViewBag.Q" class="form-control form-control-sm" style="width:200px" placeholder="Số phiếu, sản phẩm, khách" />
+        <select name="status" class="form-select form-select-sm" style="width:170px"><option value="">Mọi trạng thái</option>@foreach (var s in Enum.GetValues<SampleStatus>()) { <option value="@((int)s)" selected="@(status == s)">@s.GetDisplayName()</option> }</select>
+        <input type="date" name="from" value="@f.Iso()" class="form-control form-control-sm" style="width:145px" /><input type="date" name="to" value="@t.Iso()" class="form-control form-control-sm" style="width:145px" /><button class="btn btn-sm btn-light">Lọc</button></form>
+    @if (can) { <a class="btn btn-sm btn-primary ms-auto" asp-action="Edit"><i class="bi bi-plus-lg"></i> Yêu cầu làm mẫu</a> }
+</div>
+<div class="row g-2 mb-3">
+    <div class="col-6 col-lg-2"><div class="card kpi"><div class="label">Số phiếu mẫu</div><div class="value">@st.Total</div><div class="sub">đang mở @st.Open</div></div></div>
+    <div class="col-6 col-lg-2"><div class="card kpi"><div class="label">Khách duyệt</div><div class="value">@st.Approved</div><div class="sub">không duyệt @st.Rejected</div></div></div>
+    <div class="col-6 col-lg-2"><div class="card kpi"><div class="label">Duyệt ngay lần đầu</div><div class="value">@st.FirstTimeApprovalPct.ToString("0.#")%</div></div></div>
+    <div class="col-6 col-lg-2"><div class="card kpi"><div class="label">Thời gian đến khi duyệt</div><div class="value">@st.AvgLeadDays.ToString("0.#") ngày</div></div></div>
+    <div class="col-6 col-lg-2"><div class="card kpi"><div class="label">Đã chuyển thành đơn</div><div class="value">@st.Converted</div><div class="sub">trên @st.Approved mẫu được duyệt</div></div></div>
+    <div class="col-6 col-lg-2"><div class="card kpi"><div class="label">Chi phí mẫu</div><div class="value">@st.Cost.ToShortMoney()</div><div class="sub">thu khách @st.Fee.ToShortMoney()</div></div></div>
+</div>
+<div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off"><thead><tr><th>Số phiếu</th><th>Ngày</th><th>Khách hàng</th><th>Sản phẩm</th><th>Báo giá</th><th class="num">Lần</th><th class="num">SL</th><th>Hạn gửi</th><th>Trạng thái</th></tr></thead><tbody>
+    @foreach (var s in Model) { <tr><td><a asp-action="Details" asp-route-id="@s.Id">@s.Number</a></td><td>@s.Date.ToDate()</td><td>@s.Customer?.Name</td><td>@s.ProductName</td><td>@s.Quote?.Number</td><td class="num">@s.Revision</td><td class="num">@s.Qty.ToString("0.##")</td><td class="@(s.Late ? "bad" : "")">@s.DueDate.ToDate()</td><td class="@Cls(s.Status)">@s.Status.GetDisplayName()</td></tr> }
+    @if (!Model.Any()) { <tr><td colspan="9" class="text-center text-muted py-3">Chưa có phiếu mẫu nào.</td></tr> }
+</tbody></table></div></div>

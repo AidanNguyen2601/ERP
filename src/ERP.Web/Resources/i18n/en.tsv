@@ -8317,3 +8317,43 @@ Bao bì	Packaging
 Bao bì	Packaging
 Trượt giá hợp đồng theo giá giấy	Contract price escalation by paper price
 Ngưỡng lệch giá chào (%) để đề xuất trượt giá khung hợp đồng theo giá giấy	Quote price deviation (%) that triggers a framework-price escalation proposal
+Giá thành thực tế so với báo giá	Actual cost vs quote
+GIÁ THÀNH THỰC TẾ SO VỚI BÁO GIÁ	ACTUAL COST VS QUOTE
+LÃI LỖ THỰC TẾ BAO BÌ THEO KHÁCH HÀNG	ACTUAL PACKAGING PROFIT BY CUSTOMER
+Lãi lỗ bao bì theo khách hàng	Packaging profit by customer
+Thu nợ & hẹn thanh toán	Collections & payment promises
+Thống kê thu nợ & giữ hẹn	Collection and promise statistics
+Thu nợ: số ngày tối đa giữa hai lần liên hệ khách quá hạn	Collections: maximum days between contacts with an overdue customer
+Thu nợ: số ngày châm chước sau ngày hẹn trước khi tính lỡ hẹn	Collections: grace days after the promised date before it counts as broken
+Hẹn thanh toán đến hạn / lỡ hẹn	Payment promises due / broken
+Khách hẹn thanh toán đã đến ngày hoặc đã lỡ hẹn mà chưa trả đủ	Customer payment promise reached its date or was broken without full payment
+Việc cần làm hôm nay	Today's tasks
+Chứng từ chờ bạn duyệt	Documents waiting for your approval
+Khách lỡ hẹn hoặc hẹn thanh toán hôm nay	Customers with broken or due payment promises
+Khách nợ quá hạn chưa liên hệ	Overdue customers not yet contacted
+Đơn bán đến hạn giao hàng	Sales orders due for delivery
+Đơn mua quá hạn chưa nhận đủ	Overdue purchase orders not fully received
+Hóa đơn nháp chưa phát hành	Draft invoices not yet issued
+Lệnh sản xuất quá hạn hoàn thành	Production orders past due
+Khiếu nại chất lượng chưa đóng	Open quality complaints
+Hàng không đạt (NCR) đang xử lý	Nonconformances (NCR) in progress
+Hóa đơn bán đến hạn / quá hạn thu	Sales invoices due / overdue
+Hóa đơn mua đến hạn / quá hạn trả	Purchase invoices due / overdue
+Hàng dưới tồn tối thiểu hoặc lô sắp hết hạn	Items below minimum stock or lots near expiry
+Khách vượt hạn mức công nợ	Customers over credit limit
+Công việc CRM quá hạn	Overdue CRM tasks
+Báo giá sắp hết hiệu lực	Quotes about to expire
+Lệnh sản xuất trễ tiến độ	Production orders behind schedule
+Bảo dưỡng đến hạn hoặc thiết bị hỏng	Maintenance due or equipment down
+Mẫu và chạy thử	Samples and trial runs
+Chỉ cho chuyển báo giá bao bì thành đơn khi đã có mẫu được khách duyệt	Only convert a packaging quote to an order when a sample has been approved by the customer
+Chuyến giao hàng	Delivery trips
+Xe giao hàng	Delivery vehicles
+Đối chiếu cước vận chuyển	Freight reconciliation
+Khối lượng một đơn vị (kg)	Unit weight (kg)
+Hàng ký gửi	Consignment stock
+Hàng ký gửi: số ngày không bán được thì cảnh báo hàng nằm lâu tại khách	Consignment: days without a sale before stock at the customer is flagged as slow
+Đề xuất đặt hàng	Replenishment proposals
+Số lượng đặt tối thiểu (MOQ)	Minimum order quantity (MOQ)
+Bội số đặt hàng	Order multiple
+Tuyến giao hàng	Delivery route

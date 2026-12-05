@@ -1,0 +1,31 @@
+@model List<ERP.Web.Models.Entities.DeliveryTrip>
+@using ERP.Web.Models.Entities
+@using ERP.Web.Services
+@{
+    ViewData["Title"] = "Chuyến giao hàng"; bool can = ViewBag.CanEdit; var w = (Dictionary<int, decimal>)ViewBag.Weights; var wait = (List<Shipment>)ViewBag.Wait; var ww = (Dictionary<int, decimal>)ViewBag.WaitW; var plan = (List<TripGroup>)ViewBag.Plan; var vehicles = (List<DeliveryVehicle>)ViewBag.Vehicles;
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+}
+<div class="toolbar"><a class="btn btn-sm btn-light" asp-action="Vehicles"><i class="bi bi-truck"></i> Xe giao hàng</a><a class="btn btn-sm btn-light" asp-action="Report"><i class="bi bi-bar-chart"></i> Đối chiếu cước</a><a class="btn btn-sm btn-light ms-auto" asp-controller="Shipments" asp-action="Index">Vận đơn</a></div>
+@if (plan.Any() && can)
+{
+    <div class="card mb-3"><div class="card-header">Gợi ý gom chuyến (@wait.Count vận đơn chờ xếp xe)</div><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off"><thead><tr><th>Tuyến</th><th>Xe</th><th class="num">Số vận đơn</th><th class="num">Khối lượng (kg)</th><th class="num">Tải trọng (kg)</th><th></th></tr></thead><tbody>
+    @foreach (var g in plan)
+    {
+        var veh = vehicles.FirstOrDefault(v => v.Id == g.VehicleId);
+        <tr><td>@g.Route</td><td>@(veh == null ? "Chưa có xe phù hợp" : veh.Plate + " " + veh.Driver)</td><td class="num">@g.Ids.Count</td><td class="num @(g.Overloaded ? "bad" : "")">@g.WeightKg.ToString("0.#")</td><td class="num">@(g.CapacityKg > 0 ? g.CapacityKg.ToString("0.#") : "")</td>
+        <td class="text-end"><form asp-action="Create" method="post" class="d-inline-flex gap-1 align-items-center"><input type="hidden" name="route" value="@g.Route" /><input type="hidden" name="vehicleId" value="@g.VehicleId" />@foreach (var i in g.Ids) { <input type="hidden" name="ids" value="@i" /> }
+            <input type="date" name="date" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control form-control-sm" style="width:140px" /><input type="number" name="km" value="0" min="0" step="1" class="form-control form-control-sm" style="width:80px" title="Quãng đường (km)" />
+            @if (g.Overloaded) { <input type="hidden" name="allowOverload" value="true" /> }<button class="btn btn-sm btn-primary py-0">Lập chuyến</button></form></td></tr>
+    }
+    </tbody></table></div></div>
+}
+<div class="card mb-3"><div class="card-header">Chuyến đang mở</div><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off"><thead><tr><th>Số chuyến</th><th>Ngày</th><th>Xe</th><th>Tuyến</th><th class="num">Vận đơn</th><th class="num">Khối lượng (kg)</th><th class="num">Cước dự kiến</th><th>Trạng thái</th></tr></thead><tbody>
+    @foreach (var t in Model) { var kg = t.Shipments.Sum(s => w.GetValueOrDefault(s.Id)); <tr><td><a asp-action="Details" asp-route-id="@t.Id">@t.Number</a></td><td>@t.Date.ToDate()</td><td>@t.Vehicle?.Plate</td><td>@t.RouteName</td><td class="num">@t.Shipments.Count</td><td class="num @(t.Vehicle != null && kg > t.Vehicle.CapacityKg ? "bad" : "")">@kg.ToString("0.#")</td><td class="num">@t.PlannedFreight.ToMoney()</td><td>@t.Status.GetDisplayName()</td></tr> }
+    @if (!Model.Any()) { <tr><td colspan="8" class="text-center text-muted py-3">Không có chuyến nào đang mở.</td></tr> }
+</tbody></table></div></div>
+<div class="card"><div class="card-header">Vận đơn chờ xếp xe</div><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off"><thead><tr><th>Vận đơn</th><th>Khách hàng</th><th>Địa chỉ giao</th><th>Tuyến</th><th class="num">Khối lượng (kg)</th></tr></thead><tbody>
+    @foreach (var s in wait) { <tr><td>@s.Number</td><td>@s.SalesOrder?.Customer?.Name</td><td class="small">@s.Address</td><td>@(string.IsNullOrWhiteSpace(s.SalesOrder?.Customer?.DeliveryRoute) ? TripPlanner.RouteKey(s.Address) : s.SalesOrder!.Customer!.DeliveryRoute)</td><td class="num">@(ww.GetValueOrDefault(s.Id) > 0 ? ww[s.Id].ToString("0.#") : "chưa khai KL")</td></tr> }
+    @if (!wait.Any()) { <tr><td colspan="5" class="text-center text-muted py-3">Không có vận đơn nào chờ xếp xe.</td></tr> }
+</tbody></table></div></div>
+@if (wait.Any(s => ww.GetValueOrDefault(s.Id) <= 0)) { <div class="alert alert-warning py-2 mt-2">@wait.Count(s => ww.GetValueOrDefault(s.Id) <= 0) vận đơn chưa có khối lượng (mặt hàng chưa khai khối lượng một đơn vị) nên không được tính vào tải trọng. Khai ở danh mục hàng hóa để kiểm soát quá tải.</div> }
+<div class="small text-muted mt-2">Khối lượng lấy từ khối lượng một đơn vị khai ở danh mục hàng hóa. Tuyến lấy theo Tuyến giao hàng khai ở khách hàng, không có thì theo phần cuối của địa chỉ giao (tỉnh, thành phố). Gợi ý chỉ là đề xuất: bạn có thể lập chuyến khác hoặc thêm bớt vận đơn trong chuyến.</div>

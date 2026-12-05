@@ -346,6 +346,10 @@ public class ErpDbContext : DbContext
     public DbSet<SalesQuote> SalesQuotes => Set<SalesQuote>();
     public DbSet<SalesQuoteLine> SalesQuoteLines => Set<SalesQuoteLine>();
     public DbSet<Shipment> Shipments => Set<Shipment>();
+    public DbSet<DeliveryVehicle> DeliveryVehicles => Set<DeliveryVehicle>();
+    public DbSet<DeliveryTrip> DeliveryTrips => Set<DeliveryTrip>();
+    public DbSet<PackSample> PackSamples => Set<PackSample>();
+    public DbSet<DebtFollowUp> DebtFollowUps => Set<DebtFollowUp>();
     public DbSet<CodSettlement> CodSettlements => Set<CodSettlement>();
     public DbSet<SalesTarget> SalesTargets => Set<SalesTarget>();
     public DbSet<CommissionTier> CommissionTiers => Set<CommissionTier>();

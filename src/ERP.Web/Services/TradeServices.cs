@@ -514,7 +514,7 @@ public class SalesService
     }
 
     /// <summary>Giao hàng: lập phiếu xuất kho (Nợ 632 / Có 15x). Dịch vụ không qua kho.</summary>
-    public async Task<InventoryDoc?> DeliverAsync(SalesOrder so, DateTime date, IDictionary<int, decimal> qtyByLine)
+    public async Task<InventoryDoc?> DeliverAsync(SalesOrder so, DateTime date, IDictionary<int, decimal> qtyByLine, IDictionary<int, IList<string>>? serials = null)
     {
         if (so.Status is not (SoStatus.Confirmed or SoStatus.PartiallyDelivered)) throw new BusinessException("Đơn chưa xác nhận hoặc đã giao đủ.");
         var take = new List<(int, decimal, decimal)>();
@@ -529,7 +529,7 @@ public class SalesService
         InventoryDoc? doc = null;
         if (take.Any())
             doc = await _inv.CreateAndPostAsync(InvDocType.Issue, date, so.WarehouseId!.Value, DocOrigin.Sales, so.Number, so.Id, so.CustomerId,
-                $"Xuất bán theo đơn {so.Number}", take, _user.Id);
+                $"Xuất bán theo đơn {so.Number}", take, _user.Id, null, serials);
         if (doc != null)
         {
             // Tự lập vận đơn gắn với phiếu xuất kho và đơn bán (cập nhật vận chuyển tại Giao hàng & vận chuyển)

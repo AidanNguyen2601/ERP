@@ -1,0 +1,32 @@
+@model ERP.Web.Models.Entities.DeliveryTrip
+@using ERP.Web.Models.Entities
+@{
+    ViewData["Title"] = "Chuyến " + Model.Number; bool can = ViewBag.CanEdit; var w = (Dictionary<int, decimal>)ViewBag.Weights; var wait = (List<Shipment>)ViewBag.Wait;
+    var kg = Model.Shipments.Sum(s => w.GetValueOrDefault(s.Id)); var cap = Model.Vehicle?.CapacityKg ?? 0; bool planned = Model.Status == TripStatus.Planned;
+}
+<div class="toolbar"><a class="btn btn-sm btn-light" asp-action="Index">Chuyến giao hàng</a>
+    @if (can && planned) { <form asp-action="Cancel" method="post" class="ms-auto" data-confirm="Hủy chuyến này? Các vận đơn được trả về danh sách chờ."><input type="hidden" name="id" value="@Model.Id" /><button class="btn btn-sm btn-outline-danger">Hủy chuyến</button></form> }</div>
+<div class="row g-3">
+    <div class="col-lg-5"><div class="card"><div class="card-body"><dl class="row mb-0 small">
+        <dt class="col-5">Trạng thái</dt><dd class="col-7 fw-semibold">@Model.Status.GetDisplayName()</dd>
+        <dt class="col-5">Ngày chạy</dt><dd class="col-7">@Model.Date.ToDate()</dd>
+        <dt class="col-5">Xe</dt><dd class="col-7">@(Model.Vehicle == null ? "Chưa gán xe" : Model.Vehicle.Plate + " · " + Model.Vehicle.Driver + (Model.Vehicle.IsHired ? " · thuê ngoài " + Model.Vehicle.Carrier?.Name : ""))</dd>
+        <dt class="col-5">Tuyến / quãng đường</dt><dd class="col-7">@Model.RouteName · @Model.DistanceKm.ToString("0.#") km</dd>
+        <dt class="col-5">Khối lượng / tải trọng</dt><dd class="col-7 @(cap > 0 && kg > cap ? "bad" : "")">@kg.ToString("0.#") / @(cap > 0 ? cap.ToString("0.#") : "–") kg</dd>
+        <dt class="col-5">Cước dự kiến</dt><dd class="col-7">@Model.PlannedFreight.ToMoney()</dd>
+        @if (Model.Status == TripStatus.Done) { <dt class="col-5">Cước thực tế</dt><dd class="col-7">@Model.ActualFreight.ToMoney() <span class="@(Model.ActualFreight > Model.PlannedFreight ? "bad" : "")">(@((Model.ActualFreight - Model.PlannedFreight).ToMoney()))</span> @Model.StatementRef</dd> }
+    </dl></div></div>
+    @if (can && planned) { <form asp-action="Depart" method="post" class="mt-3" data-confirm="Xuất phát chuyến? Các vận đơn chuyển sang đang vận chuyển."><input type="hidden" name="id" value="@Model.Id" /><button class="btn btn-primary btn-sm"><i class="bi bi-truck"></i> Xuất phát</button></form> }
+    @if (can && Model.Status == TripStatus.OnRoad) { <div class="card mt-3"><div class="card-header">Hoàn thành chuyến</div><div class="card-body"><form asp-action="Complete" method="post"><input type="hidden" name="id" value="@Model.Id" />
+        <div class="row g-2"><div class="col-6"><label class="form-label small mb-0">Cước nhà vận chuyển tính</label><input type="number" name="actualFreight" value="@Model.PlannedFreight.ToString("0", System.Globalization.CultureInfo.InvariantCulture)" min="0" step="1" class="form-control form-control-sm" /></div><div class="col-6"><label class="form-label small mb-0">Số bảng kê cước</label><input name="statementRef" maxlength="60" class="form-control form-control-sm" /></div></div>
+        <button class="btn btn-sm btn-success mt-2">Hoàn thành và chia cước</button><div class="small text-muted mt-1">Cần ghi giao thành công hoặc thất bại cho mọi vận đơn trước; cước được chia theo khối lượng.</div></form></div></div> }
+    </div>
+    <div class="col-lg-7"><div class="card"><div class="card-header">Vận đơn trong chuyến</div><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off"><thead><tr><th>Vận đơn</th><th>Khách hàng</th><th>Địa chỉ</th><th class="num">KL (kg)</th><th class="num">Cước</th><th>Trạng thái</th><th></th></tr></thead><tbody>
+        @foreach (var s in Model.Shipments.OrderBy(s => s.Id)) { <tr><td>@s.Number</td><td>@s.SalesOrder?.Customer?.Name</td><td class="small">@s.Address</td><td class="num">@w.GetValueOrDefault(s.Id).ToString("0.#")</td><td class="num">@(s.Freight > 0 ? s.Freight.ToMoney() : "")</td><td>@s.Status.GetDisplayName()</td>
+            <td>@if (can && planned) { <form asp-action="RemoveShipment" method="post"><input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="shipmentId" value="@s.Id" /><button class="btn btn-sm btn-link text-danger py-0">Bỏ</button></form> }</td></tr> }
+        @if (!Model.Shipments.Any()) { <tr><td colspan="7" class="text-center text-muted py-3">Chuyến chưa có vận đơn.</td></tr> }
+    </tbody></table></div></div>
+    @if (can && planned && wait.Any()) { <div class="card mt-3"><div class="card-body"><form asp-action="AddShipment" method="post" class="d-flex gap-2 align-items-end"><input type="hidden" name="id" value="@Model.Id" />
+        <div class="flex-grow-1"><label class="form-label small mb-0">Thêm vận đơn đang chờ</label><select name="shipmentId" class="form-select form-select-sm">@foreach (var s in wait) { <option value="@s.Id">@s.Number · @s.Address</option> }</select></div><button class="btn btn-sm btn-light">Thêm</button></form></div></div> }
+    </div>
+</div>

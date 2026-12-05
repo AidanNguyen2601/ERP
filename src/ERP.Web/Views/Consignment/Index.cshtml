@@ -1,0 +1,40 @@
+@model List<ERP.Web.Services.ConsignRow>
+@{
+    ViewData["Title"] = "Hàng ký gửi"; bool can = ViewBag.CanEdit; int? pid = ViewBag.PartnerId; int idleDays = ViewBag.IdleDays;
+    var customers = ((IEnumerable<dynamic>)ViewBag.Customers).ToList(); var whs = ((IEnumerable<dynamic>)ViewBag.Warehouses).ToList(); var items = ((IEnumerable<dynamic>)ViewBag.Items).ToList();
+}
+<div class="toolbar"><form method="get" class="d-inline-flex gap-2"><select name="partnerId" class="form-select form-select-sm" style="width:260px" onchange="this.form.submit()"><option value="">Mọi khách ký gửi</option>@foreach (var c in customers) { <option value="@c.Id" selected="@(pid == c.Id)">@c.Code – @c.Name</option> }</select></form>
+    <a class="btn btn-sm btn-light ms-auto" asp-controller="Inventory" asp-action="Index">Phiếu kho</a></div>
+<div class="row g-2 mb-3">
+    <div class="col-6 col-lg-3"><div class="card kpi"><div class="label">Giá trị hàng tại khách</div><div class="value">@Model.Sum(r => r.Value).ToShortMoney()</div></div></div>
+    <div class="col-6 col-lg-3"><div class="card kpi"><div class="label">Số khách ký gửi</div><div class="value">@Model.Select(r => r.Partner.Id).Distinct().Count()</div></div></div>
+    <div class="col-6 col-lg-3"><div class="card kpi"><div class="label">Dòng hàng lâu không bán</div><div class="value @(Model.Any(r => r.Idle) ? "bad" : "")">@Model.Count(r => r.Idle)</div><div class="sub">từ @idleDays ngày</div></div></div>
+    <div class="col-6 col-lg-3"><div class="card kpi"><div class="label">Giá trị lâu không bán</div><div class="value">@Model.Where(r => r.Idle).Sum(r => r.Value).ToShortMoney()</div></div></div>
+</div>
+<div class="card mb-3"><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off"><thead><tr><th>Khách hàng</th><th>Mặt hàng</th><th class="num">Đã gửi</th><th class="num">Khách đã bán</th><th class="num">Đã nhận lại</th><th class="num">Còn tại khách</th><th class="num">Giá trị</th><th>Gửi gần nhất</th><th>Bán gần nhất</th><th class="num">Ngày không bán</th></tr></thead><tbody>
+    @foreach (var r in Model) { <tr class="@(r.Idle ? "table-warning" : "")"><td><a asp-action="Index" asp-route-partnerId="@r.Partner.Id">@r.Partner.Name</a></td><td>@r.Item.Code – @r.Item.Name@if (r.Serials is { Count: > 0 }) { <div class="small text-muted">Serial: @string.Join(", ", r.Serials)</div> }</td><td class="num">@r.Sent.ToQty()</td><td class="num">@r.Sold.ToQty()</td><td class="num">@r.Returned.ToQty()</td><td class="num fw-semibold">@r.OnHand.ToQty()</td><td class="num">@r.Value.ToMoney()</td><td>@r.LastSent.ToDate()</td><td>@r.LastSold.ToDate()</td><td class="num @(r.Idle ? "bad" : "")">@(r.OnHand > 0 ? r.IdleDays.ToString() : "")</td></tr> }
+    @if (!Model.Any()) { <tr><td colspan="10" class="text-center text-muted py-3">Chưa có hàng ký gửi nào.</td></tr> }
+</tbody></table></div></div>
+@if (can)
+{
+    <div class="row g-3">
+    @foreach (var mode in new[] { ("Send", "Gửi hàng ký gửi", "Kho xuất", false), ("SellOut", "Khách báo đã bán", "", true), ("Return", "Nhận lại hàng", "Kho nhận lại", false) })
+    {
+        <div class="col-lg-4"><div class="card h-100"><div class="card-header">@mode.Item2</div><div class="card-body"><form asp-action="@mode.Item1" method="post">
+            <div class="row g-2 mb-2"><div class="col-12"><select name="partnerId" class="form-select form-select-sm" required><option value="">Khách hàng</option>@foreach (var c in customers) { <option value="@c.Id" selected="@(pid == c.Id)">@c.Code – @c.Name</option> }</select></div>
+            @if (mode.Item3 != "") { <div class="col-7"><select name="warehouseId" class="form-select form-select-sm" required><option value="">@mode.Item3</option>@foreach (var w in whs) { <option value="@w.Id">@w.Code – @w.Name</option> }</select></div> }
+            <div class="@(mode.Item3 != "" ? "col-5" : "col-12")"><input type="date" name="date" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control form-control-sm" /></div></div>
+            @for (var i = 0; i < 4; i++)
+            {
+                <div class="row g-1 mb-1"><div class="@(mode.Item4 ? "col-6" : "col-8")"><select name="itemId" class="form-select form-select-sm"><option value="0">Mặt hàng</option>@foreach (var it in items) { <option value="@it.Id">@it.Code – @it.Name</option> }</select></div>
+                    <div class="@(mode.Item4 ? "col-3" : "col-4")"><input type="number" name="qty" value="0" step="0.001" min="0" class="form-control form-control-sm" placeholder="SL" /></div>
+                    @if (mode.Item4) { <div class="col-3"><input type="number" name="price" value="0" step="1" min="0" class="form-control form-control-sm" placeholder="Giá" title="Để 0 thì lấy giá bán của mặt hàng" /></div> }
+                    <div class="col-12"><textarea name="serials" rows="1" class="form-control form-control-sm" placeholder="Số serial (mỗi dòng một số) – chỉ với hàng quản lý theo serial; khi đó số lượng lấy theo số serial"></textarea></div></div>
+            }
+            <button class="btn btn-sm btn-primary mt-2" onclick="return confirm('Ghi sổ @mode.Item2.ToLower()?')">Ghi</button>
+            @if (mode.Item4) { <div class="small text-muted mt-1">Lập đơn bán xuất từ kho ký gửi và hóa đơn nháp; doanh thu, giá vốn ghi khi kế toán phát hành.</div> }
+        </form></div></div></div>
+    }
+    </div>
+}
+<div class="small text-muted mt-3">Mỗi khách ký gửi có một kho riêng (mã KG-…), hàng gửi đi và nhận lại là phiếu chuyển kho nên giá trị vẫn nằm trong tồn kho của mình. Kiểm kê hàng tại khách bằng Yêu cầu kiểm kê trên kho ký gửi tương ứng. Hàng quản lý theo lô được xuất theo lô hết hạn trước; hàng theo serial thì nhập đúng các số serial khi gửi, báo bán và nhận lại.</div>

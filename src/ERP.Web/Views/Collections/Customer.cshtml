@@ -1,0 +1,41 @@
+@model ERP.Web.Models.Entities.Partner
+@using ERP.Web.Models.Entities
+@{
+    ViewData["Title"] = "Nhắc nợ – " + Model.Name; var inv = (List<Invoice>)ViewBag.Invoices; var hist = (List<DebtFollowUp>)ViewBag.History; var today = DateTime.Today;
+    var overdue = inv.Where(i => i.DueDate.Date < today).Sum(i => i.Total - i.PaidAmount);
+    string St(PromiseStatus s) => s switch { PromiseStatus.Open => "Đang chờ", PromiseStatus.Kept => "Đúng hẹn", PromiseStatus.Broken => "Lỡ hẹn", PromiseStatus.Replaced => "Đã hẹn lại", _ => "" };
+}
+<div class="toolbar"><span>@Model.Name · @Model.Phone · @Model.Email</span><a class="btn btn-sm btn-light ms-auto" asp-action="Index">Danh sách thu nợ</a></div>
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card mb-3"><div class="card-header">Hóa đơn còn nợ (quá hạn @overdue.ToMoney())</div><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off"><thead><tr><th>Hóa đơn</th><th>Hạn thanh toán</th><th class="num">Quá hạn (ngày)</th><th class="num">Còn nợ</th></tr></thead><tbody>
+            @foreach (var i in inv) { var late = (today - i.DueDate.Date).Days; <tr><td><a asp-controller="Invoices" asp-action="Details" asp-route-id="@i.Id">@(i.InvoiceNo ?? i.Number)</a></td><td>@i.DueDate.ToDate()</td><td class="num @(late > 0 ? "bad" : "")">@(late > 0 ? late.ToString() : "")</td><td class="num">@((i.Total - i.PaidAmount).ToMoney())</td></tr> }
+            @if (!inv.Any()) { <tr><td colspan="4" class="text-center text-muted py-3">Khách hàng không còn nợ.</td></tr> }
+        </tbody></table></div></div>
+        <div class="card"><div class="card-header">Lịch sử liên hệ</div><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off"><thead><tr><th>Ngày</th><th>Hình thức</th><th>Kết quả</th><th>Nội dung</th><th>Hẹn</th><th class="num">Số tiền hẹn</th><th class="num">Đã trả</th><th>Người ghi</th></tr></thead><tbody>
+            @foreach (var h in hist) { <tr><td>@h.Date.ToDate()</td><td>@h.Channel.GetDisplayName()</td><td>@h.Result.GetDisplayName()</td><td class="small">@h.Note</td><td>@(h.PromiseDate == null ? "" : h.PromiseDate.ToDate() + " · " + St(h.PromiseStatus))</td><td class="num">@(h.PromiseAmount > 0 ? h.PromiseAmount.ToMoney() : "")</td><td class="num">@(h.PromiseStatus is PromiseStatus.Kept or PromiseStatus.Broken ? h.PaidAmount.ToMoney() : "")</td><td>@h.CreatedByName</td></tr> }
+            @if (!hist.Any()) { <tr><td colspan="8" class="text-center text-muted py-3">Chưa có lần liên hệ nào.</td></tr> }
+        </tbody></table></div></div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card mb-3"><div class="card-header">Ghi lần liên hệ</div><div class="card-body">
+            <form asp-action="Add" method="post">
+                <input type="hidden" name="partnerId" value="@Model.Id" />
+                <div class="row g-2">
+                    <div class="col-6"><label class="form-label small mb-0">Hình thức</label><select name="channel" class="form-select form-select-sm">@foreach (var c in Enum.GetValues<FollowUpChannel>()) { <option value="@((int)c)">@c.GetDisplayName()</option> }</select></div>
+                    <div class="col-6"><label class="form-label small mb-0">Kết quả</label><select name="result" class="form-select form-select-sm">@foreach (var c in Enum.GetValues<FollowUpResult>()) { <option value="@((int)c)">@c.GetDisplayName()</option> }</select></div>
+                    <div class="col-6"><label class="form-label small mb-0">Hẹn thanh toán ngày</label><input type="date" name="promiseDate" class="form-control form-control-sm" /></div>
+                    <div class="col-6"><label class="form-label small mb-0">Số tiền hẹn</label><input type="number" name="promiseAmount" step="1" min="0" value="0" class="form-control form-control-sm" /></div>
+                    <div class="col-12"><label class="form-label small mb-0">Nội dung</label><textarea name="note" rows="2" maxlength="500" class="form-control form-control-sm"></textarea></div>
+                    <div class="col-12"><button class="btn btn-sm btn-primary">Lưu</button> <span class="small text-muted">Ngày và tiền hẹn chỉ nhập khi kết quả là Hẹn thanh toán.</span></div>
+                </div>
+            </form>
+        </div></div>
+        <div class="card"><div class="card-body">
+            <form asp-action="Remind" method="post" data-confirm="Gửi email nhắc nợ tới @Model.Email?"><input type="hidden" name="partnerId" value="@Model.Id" /><button class="btn btn-sm btn-outline-primary" disabled="@string.IsNullOrWhiteSpace(Model.Email)"><i class="bi bi-envelope"></i> Gửi email nhắc nợ</button></form>
+            @if (string.IsNullOrWhiteSpace(Model.Email)) { <div class="alert alert-warning py-1 px-2 small mt-2 mb-0">Khách chưa có email nên chưa gửi được thư. Hãy nhắc bằng điện thoại, gặp trực tiếp hoặc Zalo rồi ghi lần liên hệ ở bên trên; hoặc bổ sung email ở danh mục khách hàng.</div> }
+            else if (!(bool)ViewBag.MailReady) { <div class="alert alert-warning py-1 px-2 small mt-2 mb-0">Hệ thống chưa cấu hình SMTP (Cài đặt: Smtp.Host…) nên thư chỉ nằm trong hộp thư đi, chưa gửi ra ngoài.</div> }
+            <div class="small text-muted mt-1">Thư liệt kê các hóa đơn quá hạn và tự ghi một lần liên hệ.</div>
+        </div></div>
+    </div>
+</div>

@@ -12,7 +12,9 @@ namespace ERP.Web.Controllers;
 public class HomeController : ErpControllerBase
 {
     private readonly AccountingService _acc;
-    public HomeController(ErpDbContext db, AccountingService acc) : base(db) => _acc = acc;
+    private readonly TodayService _today;
+    private readonly PermissionService _perm;
+    public HomeController(ErpDbContext db, AccountingService acc, TodayService today, PermissionService perm) : base(db) { _acc = acc; _today = today; _perm = perm; }
 
     public async Task<IActionResult> Index()
     {
@@ -48,6 +50,7 @@ public class HomeController : ErpControllerBase
         vm.PoPendingApproval = await Db.PurchaseOrders.CountAsync(p => p.Status == PoStatus.PendingApproval);
         vm.SoToDeliver = await Db.SalesOrders.CountAsync(s => s.Status == SoStatus.Confirmed || s.Status == SoStatus.PartiallyDelivered);
         vm.ProductionOpen = await Db.ProductionOrders.CountAsync(p => p.Status == ProductionStatus.Released || p.Status == ProductionStatus.InProgress || p.Status == ProductionStatus.Draft);
+        try { ViewBag.Today = await _today.BuildAsync(User, null, await _perm.DeniedKeysAsync(User)); } catch { ViewBag.Today = new List<TodayTask>(); }   // việc cần làm không được làm hỏng trang chủ
         return View(vm);
     }
 

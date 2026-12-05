@@ -348,7 +348,7 @@ public class InventoryService
 
     /// <summary>Tạo và ghi sổ ngay một phiếu kho (dùng cho nhận hàng PO, giao hàng SO, sản xuất)</summary>
     public async Task<InventoryDoc> CreateAndPostAsync(InvDocType type, DateTime date, int warehouseId, DocOrigin origin, string originRef, int originId,
-        int? partnerId, string reason, IEnumerable<(int ItemId, decimal Qty, decimal UnitCost)> lines, int? userId, IDictionary<int, (string? Lot, DateTime? Expiry)>? lotInfo = null)
+        int? partnerId, string reason, IEnumerable<(int ItemId, decimal Qty, decimal UnitCost)> lines, int? userId, IDictionary<int, (string? Lot, DateTime? Expiry)>? lotInfo = null, IDictionary<int, IList<string>>? serials = null)
     {
         var doc = new InventoryDoc
         {
@@ -356,7 +356,11 @@ public class InventoryService
             PartnerId = partnerId, Reason = reason, CreatedById = userId, Number = await NextNumberAsync(type, date)
         };
         foreach (var l in lines)
+        {
+            if (serials != null && serials.TryGetValue(l.ItemId, out var sn) && sn.Count > 0) { foreach (var s in sn) doc.Lines.Add(new InventoryDocLine { ItemId = l.ItemId, Quantity = 1, UnitCost = l.UnitCost, LotNo = s }); continue; }
             doc.Lines.Add(new InventoryDocLine { ItemId = l.ItemId, Quantity = l.Qty, UnitCost = l.UnitCost, LotNo = lotInfo != null && lotInfo.TryGetValue(l.ItemId, out var li) ? li.Lot : null, ExpiryDate = lotInfo != null && lotInfo.TryGetValue(l.ItemId, out var li2) ? li2.Expiry : null });
+
+        }
         await PostAsync(doc);
         return doc;
     }

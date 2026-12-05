@@ -1,0 +1,26 @@
+@model List<ERP.Web.Services.ReplenishRow>
+@{
+    ViewData["Title"] = "Đề xuất đặt hàng"; int days = ViewBag.Days, review = ViewBag.Review; decimal z = ViewBag.Z; bool can = ViewBag.CanEdit;
+    var whs = ((IEnumerable<dynamic>)ViewBag.Warehouses).ToList();
+}
+<div class="toolbar"><span class="small text-muted">Hàng dưới điểm đặt hàng (lịch sử xuất @days ngày, chu kỳ đặt @review ngày)</span><a class="btn btn-sm btn-light ms-auto" asp-controller="Planning" asp-action="Reorder" asp-route-days="@days" asp-route-review="@review">Tồn kho an toàn & điểm đặt hàng</a></div>
+<form method="post" asp-action="CreateOrders">
+<input type="hidden" name="days" value="@days" /><input type="hidden" name="z" value="@z.ToString(System.Globalization.CultureInfo.InvariantCulture)" /><input type="hidden" name="review" value="@review" />
+<div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off"><thead><tr>@if (can) { <th></th> }<th>Mặt hàng</th><th class="num">Hiện có + đang về</th><th class="num">Cần đặt</th><th class="num">MOQ / bội số</th><th class="num">Số lượng đặt</th><th>Nhà cung cấp gợi ý</th><th class="num">Giá</th><th class="num">Giao (ngày)</th><th class="num">Thành tiền</th><th>Lựa chọn khác</th></tr></thead><tbody>
+    @foreach (var r in Model)
+    {
+        <tr class="@(r.Best == null ? "table-warning" : "")">@if (can) { <td><input type="checkbox" name="itemIds" value="@r.Base.Item.Id" checked="@(r.Best != null)" /></td> }
+            <td>@r.Base.Item.Code <span class="small text-muted">@r.Base.Item.Name</span></td><td class="num">@((r.Base.OnHand + r.Base.OnOrder).ToQty())</td><td class="num">@r.Base.SuggestQty.ToQty()</td>
+            <td class="num small">@(r.Base.Item.MinOrderQty > 0 ? r.Base.Item.MinOrderQty.ToQty() : "–") / @(r.Base.Item.OrderMultiple > 0 ? r.Base.Item.OrderMultiple.ToQty() : "–")</td><td class="num fw-bold">@r.OrderQty.ToQty()</td>
+            <td>@(r.Best == null ? "Chưa có bảng giá mua" : r.Best.Name + (string.IsNullOrEmpty(r.Best.Grade) ? "" : " (" + r.Best.Grade + ")"))</td><td class="num">@(r.Best == null ? "" : r.Best.Price.ToMoney())</td><td class="num">@(r.Best?.LeadDays.ToString())</td><td class="num">@(r.Best == null ? "" : r.Amount.ToMoney())</td>
+            <td class="small text-muted">@string.Join("; ", r.Options.Where(o => r.Best == null || o.VendorId != r.Best.VendorId).Take(3).Select(o => o.Name + " " + o.Price.ToMoney()))</td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="11" class="text-center text-muted py-3">Không có mặt hàng nào dưới điểm đặt hàng.</td></tr> }
+</tbody>@if (Model.Any()) { <tfoot><tr class="fw-bold"><td colspan="@(can ? 9 : 8)">Cộng</td><td class="num">@Model.Sum(r => r.Amount).ToMoney()</td><td></td></tr></tfoot> }</table></div></div>
+@if (can && Model.Any())
+{
+    <div class="mt-2 d-flex gap-2 align-items-center"><select name="warehouseId" class="form-select form-select-sm" style="width:260px" required><option value="">Kho nhận hàng</option>@foreach (var w in whs) { <option value="@w.Id">@w.Code – @w.Name</option> }</select>
+        <button class="btn btn-sm btn-primary" onclick="return confirm('Lập đơn mua nháp theo nhà cung cấp cho các dòng đã chọn?')">Lập đơn mua nháp theo nhà cung cấp</button></div>
+}
+</form>
+<div class="small text-muted mt-2">Số lượng cần đặt lấy từ điểm đặt hàng, rồi làm tròn lên theo số lượng đặt tối thiểu (MOQ) và bội số khai ở danh mục hàng hóa. Nhà cung cấp gợi ý là bên có giá thấp nhất trong bảng giá mua đang hiệu lực (chênh dưới 2% thì ưu tiên xếp hạng tốt hơn, rồi giao nhanh hơn; xếp hạng D bị loại nếu còn lựa chọn khác). Đơn mua tạo ở trạng thái nháp, vẫn qua duyệt như thường lệ.</div>

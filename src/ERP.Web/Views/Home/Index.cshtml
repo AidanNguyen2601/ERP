@@ -6,6 +6,24 @@
     var modules = Menu.VisibleGroups(User, await Perm.DeniedKeysAsync(User)).ToList();
     var maxBar = Model.Monthly.Any() ? Math.Max(1, Model.Monthly.Max(m => Math.Max(m.Revenue, m.Cost))) : 1;
 }
+@{ var todayTasks = (List<ERP.Web.Services.TodayTask>?)ViewBag.Today ?? new(); }
+@if (todayTasks.Any())
+{
+    <div class="card mb-3"><div class="card-body">
+        <div class="section-title"><i class="bi bi-check2-square me-1"></i> Việc cần làm hôm nay</div>
+        <div class="list-group list-group-flush" data-today>
+            @foreach (var t in todayTasks)
+            {
+                <a class="list-group-item list-group-item-action d-flex align-items-center gap-2 px-0" href="@t.Url">
+                    <span class="badge @(t.Level == "danger" ? "bg-danger" : t.Level == "warning" ? "bg-warning text-dark" : "bg-secondary")" style="min-width:2.2rem">@t.Count</span>
+                    <span class="fw-semibold">@Lang.T(Context, t.Title)</span>
+                    @if (!string.IsNullOrEmpty(t.Hint)) { <span class="small text-muted text-truncate">@t.Hint</span> }
+                    <i class="bi bi-chevron-right ms-auto text-muted"></i>
+                </a>
+            }
+        </div>
+    </div></div>
+}
 <div class="card mb-3"><div class="card-body">
     <div class="section-title"><i class="bi bi-star-fill fav-color me-1"></i> Yêu thích</div>
     <div class="tiles" data-fav-list data-fav-mode="tiles"></div>

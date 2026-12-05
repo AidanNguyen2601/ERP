@@ -104,6 +104,8 @@ public class PackagingService
     public async Task<(SalesOrder Order, List<string> Warnings)> ConvertAsync(PackQuote q)
     {
         if (q.Status is PackQuoteStatus.Converted or PackQuoteStatus.Lost) throw new BusinessException("Báo giá đã chuyển đơn hoặc không thành.");
+        var approved = await _db.PackSamples.AsNoTracking().Where(s => s.QuoteId == q.Id && s.Status == SampleStatus.Approved).OrderByDescending(s => s.DecisionDate).FirstOrDefaultAsync();
+        if (approved == null && await _set.BoolAsync("Pack.RequireApprovedSample", false)) throw new BusinessException("Báo giá chưa có mẫu được khách duyệt (Sản xuất → Mẫu và chạy thử). Làm mẫu và ghi khách duyệt trước khi chuyển đơn, hoặc tắt Pack.RequireApprovedSample ở Cài đặt.");
         await ComputeAsync(q);
         var warnings = new List<string>();
         var wh = (int)await _set.DecAsync("Mfg.FinishedWarehouseId", 0);
@@ -134,7 +136,7 @@ public class PackagingService
         var so = new SalesOrder
         {
             Date = DateTime.Today, CustomerId = q.CustomerId, WarehouseId = wh, DeliveryDate = DateTime.Today.AddDays(7), Status = SoStatus.Draft, CreatedById = _user.Id,
-            Note = $"Từ báo giá {q.Number}: {q.ProductName}", Number = await DocNumbers.NextAsync(_db.SalesOrders.Select(x => x.Number), "DBH", DateTime.Today)
+            Note = $"Từ báo giá {q.Number}: {q.ProductName}" + (approved == null ? "" : $" · mẫu khách đã duyệt {approved.Number}"), Number = await DocNumbers.NextAsync(_db.SalesOrders.Select(x => x.Number), "DBH", DateTime.Today)
         };
         so.Lines.Add(new SalesOrderLine { ItemId = item.Id, Quantity = q.Quantity, UnitPrice = q.UnitPrice, VatRate = item.VatRate });
         SalesService.Recalc(so);

@@ -1,0 +1,14 @@
+@model ERP.Web.Models.Entities.PackSample
+@{ ViewData["Title"] = "Yêu cầu làm mẫu"; }
+<form asp-action="Save" method="post" class="card"><div class="card-body">
+    <div class="row g-2">
+        <div class="col-md-3"><label class="form-label small mb-0">Ngày yêu cầu</label><input type="date" name="Date" value="@Model.Date.ToString("yyyy-MM-dd")" class="form-control form-control-sm" required /></div>
+        <div class="col-md-3"><label class="form-label small mb-0">Hạn gửi mẫu</label><input type="date" name="DueDate" value="@Model.DueDate.ToString("yyyy-MM-dd")" class="form-control form-control-sm" required /></div>
+        <div class="col-md-6"><label class="form-label small mb-0">Khách hàng</label><select name="CustomerId" class="form-select form-select-sm" required><option value="">–</option>@foreach (var c in ViewBag.Customers) { <option value="@c.Id" selected="@(Model.CustomerId == c.Id)">@c.Code – @c.Name</option> }</select></div>
+        <div class="col-md-6"><label class="form-label small mb-0">Báo giá bao bì (nếu đã có quy cách)</label><select name="QuoteId" class="form-select form-select-sm"><option value="">–</option>@foreach (var q in ViewBag.Quotes) { <option value="@q.Id" selected="@(Model.QuoteId == q.Id)">@q.Number – @q.ProductName</option> }</select></div>
+        <div class="col-md-4"><label class="form-label small mb-0">Sản phẩm</label><input name="ProductName" value="@Model.ProductName" class="form-control form-control-sm" maxlength="200" /></div>
+        <div class="col-md-2"><label class="form-label small mb-0">Số lượng mẫu</label><input name="Qty" value="@Model.Qty.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" class="form-control form-control-sm" inputmode="decimal" /></div>
+        <div class="col-12"><label class="form-label small mb-0">Ghi chú yêu cầu</label><textarea name="Note" rows="2" maxlength="500" class="form-control form-control-sm">@Model.Note</textarea></div>
+    </div>
+    <div class="mt-3"><button class="btn btn-primary btn-sm">Lưu</button> <a class="btn btn-light btn-sm" asp-action="Index">Quay lại</a> <span class="small text-muted ms-2">Chọn báo giá thì có thể bỏ trống tên sản phẩm.</span></div>
+</div></form>
