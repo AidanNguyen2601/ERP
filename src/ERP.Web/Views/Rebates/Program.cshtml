@@ -1,0 +1,19 @@
+@model ERP.Web.Models.Entities.RebateProgram
+@using ERP.Web.Models.Entities
+@{ ViewData["Title"] = Model.Id == 0 ? "Chương trình chiết khấu mới" : "Sửa chương trình chiết khấu"; var tiers = Model.Tiers.OrderBy(t => t.FromAmount).ToList(); while (tiers.Count < 5) tiers.Add(new RebateTier()); }
+<form asp-action="SaveProgram" method="post" class="card"><div class="card-body">
+    <input type="hidden" name="Id" value="@Model.Id" />
+    <div class="row g-2">
+        <div class="col-md-5"><label class="form-label small mb-0">Tên chương trình</label><input name="Name" value="@Model.Name" maxlength="150" class="form-control form-control-sm" required /></div>
+        <div class="col-md-3"><label class="form-label small mb-0">Kỳ tính</label><select name="Period" class="form-select form-select-sm">@foreach (var p in Enum.GetValues<RebatePeriod>()) { <option value="@((int)p)" selected="@(Model.Period == p)">@p.GetDisplayName()</option> }</select></div>
+        <div class="col-md-4"><label class="form-label small mb-0">Khách hàng</label><select name="PartnerId" class="form-select form-select-sm"><option value="">Mọi khách hàng</option>@foreach (var c in ViewBag.Customers) { <option value="@c.Id" selected="@(Model.PartnerId == c.Id)">@c.Code – @c.Name</option> }</select></div>
+        <div class="col-md-3"><label class="form-label small mb-0">Có hiệu lực từ</label><input type="date" name="ValidFrom" value="@Model.ValidFrom.ToString("yyyy-MM-dd")" class="form-control form-control-sm" required /></div>
+        <div class="col-md-3"><label class="form-label small mb-0">Đến ngày</label><input type="date" name="ValidTo" value="@Model.ValidTo?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" /></div>
+        <div class="col-md-3 pt-4"><label><input type="checkbox" name="IsActive" value="true" checked="@Model.IsActive" /> Đang áp dụng</label><input type="hidden" name="IsActive" value="false" /></div>
+    </div>
+    <table class="table table-sm mt-3 mb-0" style="max-width:520px" data-grid="off"><thead><tr><th>Doanh số kỳ từ</th><th>Tỷ lệ chiết khấu (%)</th></tr></thead><tbody>
+    @foreach (var t in tiers) { <tr><td><input name="from" value="@(t.RatePct == 0 ? "" : t.FromAmount.ToString("0", System.Globalization.CultureInfo.InvariantCulture))" class="form-control form-control-sm text-end" inputmode="decimal" /></td><td><input name="rate" value="@(t.RatePct == 0 ? "" : t.RatePct.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))" class="form-control form-control-sm text-end" inputmode="decimal" /></td></tr> }
+    </tbody></table>
+    <div class="small text-muted mt-1">Doanh số cả kỳ (chưa thuế, sau trừ hàng trả lại) đạt bậc nào thì cả doanh số được chiết khấu theo tỷ lệ của bậc đó. Bỏ trống dòng không dùng.</div>
+    <div class="mt-3"><button class="btn btn-primary btn-sm">Lưu</button> <a class="btn btn-light btn-sm" asp-action="Index">Quay lại</a></div>
+</div></form>

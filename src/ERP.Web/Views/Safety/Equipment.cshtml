@@ -1,0 +1,29 @@
+@model List<ERP.Web.Models.Entities.FireEquipment>
+@using ERP.Web.Models.Entities
+@{ ViewData["Title"] = "Thiết bị phòng cháy chữa cháy"; bool can = ViewBag.CanEdit; var hist = (List<FireInspection>)ViewBag.History; var today = DateTime.Today; }
+<partial name="_Nav" />
+<div class="row g-3"><div class="@(can ? "col-lg-9" : "col-12")">
+    <div class="card mb-3"><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off"><thead><tr><th>Mã</th><th>Loại</th><th>Vị trí</th><th>Chu kỳ</th><th>Kiểm tra gần nhất</th><th>Hạn kiểm tra kế</th><th>Hạn nạp / thay</th>@if (can) { <th>Ghi kiểm tra</th> }</tr></thead><tbody>
+    @foreach (var e in Model)
+    {
+        var due = e.NextDue!.Value;
+        <tr class="@(e.IsActive ? "" : "text-muted")"><td>@e.Code</td><td>@e.Kind.GetDisplayName()</td><td>@e.Location</td><td>@e.InspectEveryDays ngày</td><td>@(e.LastInspected?.ToDate())@if (e.LastInspected != null && !e.LastPassed) { <span class="bad"> · không đạt</span> }</td>
+            <td class="@(due.Date < today ? "bad" : "")">@due.ToDate()</td><td class="@(e.ExpiryDate != null && e.ExpiryDate.Value.Date < today ? "bad" : "")">@(e.ExpiryDate?.ToDate())</td>
+            @if (can) { <td><form asp-action="Inspect" method="post" class="d-flex gap-1"><input type="hidden" name="id" value="@e.Id" /><select name="passed" class="form-select form-select-sm" style="width:90px"><option value="true">Đạt</option><option value="false">Không đạt</option></select><input name="note" placeholder="Ghi chú" class="form-control form-control-sm" maxlength="300" /><button class="btn btn-sm btn-outline-primary py-0">Lưu</button></form></td> }</tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="8" class="text-center text-muted py-3">Chưa khai báo thiết bị PCCC.</td></tr> }
+    </tbody></table></div></div>
+    <div class="card"><div class="card-header">Lịch sử kiểm tra gần đây</div><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off"><tbody>
+        @foreach (var h in hist) { <tr><td>@h.Date.ToDate()</td><td>@h.Equipment?.Code</td><td class="@(h.Passed ? "text-success" : "bad")">@(h.Passed ? "Đạt" : "Không đạt")</td><td class="small">@h.Note</td><td class="small text-muted">@h.Inspector</td></tr> }
+    </tbody></table></div></div></div>
+@if (can)
+{
+    <div class="col-lg-3"><div class="card"><div class="card-header">Thêm thiết bị</div><div class="card-body"><form asp-action="SaveEquipment" method="post">
+        <label class="form-label small mb-0">Mã</label><input name="Code" maxlength="30" class="form-control form-control-sm mb-1" required />
+        <label class="form-label small mb-0">Loại</label><select name="Kind" class="form-select form-select-sm mb-1">@foreach (var k in Enum.GetValues<FireEquipmentKind>()) { <option value="@((int)k)">@k.GetDisplayName()</option> }</select>
+        <label class="form-label small mb-0">Vị trí</label><input name="Location" maxlength="150" class="form-control form-control-sm mb-1" required />
+        <label class="form-label small mb-0">Kiểm tra mỗi (ngày)</label><input name="InspectEveryDays" value="30" class="form-control form-control-sm mb-1" inputmode="numeric" />
+        <label class="form-label small mb-0">Hạn nạp / thay</label><input type="date" name="ExpiryDate" class="form-control form-control-sm mb-2" />
+        <input type="hidden" name="IsActive" value="true" /><button class="btn btn-sm btn-primary">Thêm</button></form></div></div></div>
+}
+</div>

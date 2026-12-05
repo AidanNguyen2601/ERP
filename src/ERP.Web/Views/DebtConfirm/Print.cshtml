@@ -1,0 +1,15 @@
+@model ERP.Web.Models.Entities.DebtConfirmation
+@using ERP.Web.Models.Entities
+@inject Microsoft.Extensions.Options.IOptions<ERP.Web.Services.ErpSettings> Cfg
+@{ ViewData["Title"] = "Biên bản đối chiếu công nợ " + Model.Number; Layout = null; var open = (List<Invoice>)ViewBag.Open; }
+<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8" /><title>@ViewData["Title"]</title>
+<style>body{font-family:"Times New Roman",serif;font-size:14px;margin:30px 50px}table{border-collapse:collapse;width:100%;margin:10px 0}td,th{border:1px solid #333;padding:4px 6px}.r{text-align:right}.c{text-align:center}.sign{display:flex;justify-content:space-around;margin-top:40px;text-align:center}@@media print{.no{display:none}}</style></head><body>
+<div class="no"><button onclick="window.print()">In</button></div>
+<div class="c"><b>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</b><br />Độc lập – Tự do – Hạnh phúc<h3>BIÊN BẢN ĐỐI CHIẾU CÔNG NỢ</h3>Số: @Model.Number · Đến hết ngày @Model.AsOfDate.ToString("dd/MM/yyyy")</div>
+<p><b>Bên A:</b> @Cfg.Value.CompanyName – MST @Cfg.Value.CompanyTaxCode – @Cfg.Value.CompanyAddress<br /><b>Bên B:</b> @Model.Partner?.Name@(string.IsNullOrEmpty(Model.Partner?.TaxCode) ? "" : " – MST " + Model.Partner?.TaxCode)@(string.IsNullOrEmpty(Model.Partner?.Address) ? "" : " – " + Model.Partner?.Address)</p>
+<p>Hai bên cùng đối chiếu công nợ phát sinh đến hết ngày @Model.AsOfDate.ToString("dd/MM/yyyy"). Theo sổ sách của Bên A, Bên B còn phải thanh toán <b>@Model.OurBalance.ToMoney() đồng</b>, chi tiết:</p>
+<table><tr><th>Hóa đơn</th><th>Ngày</th><th>Còn nợ</th></tr>
+@foreach (var i in open) { <tr><td>@(i.InvoiceNo ?? i.Number)</td><td class="c">@i.Date.ToString("dd/MM/yyyy")</td><td class="r">@((i.Total - i.PaidAmount).ToMoney())</td></tr> }
+<tr><td colspan="2"><b>Số dư theo sổ sách Bên A</b></td><td class="r"><b>@Model.OurBalance.ToMoney()</b></td></tr></table>
+<p>Ý kiến của Bên B: ☐ Xác nhận số dư trên là đúng. &nbsp; ☐ Số dư theo sổ sách Bên B là ........................................ đồng, chênh lệch do: ................................................................</p>
+<div class="sign"><div><b>ĐẠI DIỆN BÊN A</b><br />(Ký, ghi rõ họ tên)</div><div><b>ĐẠI DIỆN BÊN B</b><br />(Ký, đóng dấu, ghi rõ họ tên)</div></div></body></html>

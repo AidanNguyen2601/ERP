@@ -1,0 +1,22 @@
+@model List<ERP.Web.Models.Entities.PpeIssue>
+@{ ViewData["Title"] = "Trang bị bảo hộ lao động"; bool can = ViewBag.CanEdit; var today = DateTime.Today; }
+<partial name="_Nav" />
+<div class="row g-3"><div class="@(can ? "col-lg-8" : "col-12")"><div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off"><thead><tr><th>Nhân viên</th><th>Trang bị</th><th class="num">SL</th><th>Ngày cấp</th><th>Hạn thay</th><th>Thu hồi</th><th></th></tr></thead><tbody>
+    @foreach (var p in Model)
+    {
+        <tr><td>@p.Employee?.FullName</td><td>@p.Item</td><td class="num">@p.Quantity.ToQty()</td><td>@p.IssuedDate.ToDate()</td><td class="@(p.ReturnedDate == null && p.ExpiryDate != null && p.ExpiryDate.Value.Date < today ? "bad" : "")">@(p.ExpiryDate?.ToDate())</td><td>@(p.ReturnedDate?.ToDate())</td>
+            <td>@if (can && p.ReturnedDate == null) { <form asp-action="ReturnPpe" method="post" data-confirm="Thu hồi trang bị này?"><input type="hidden" name="id" value="@p.Id" /><button class="btn btn-sm btn-light py-0">Thu hồi</button></form> }</td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="7" class="text-center text-muted py-3">Chưa cấp trang bị bảo hộ nào.</td></tr> }
+</tbody></table></div></div></div>
+@if (can)
+{
+    <div class="col-lg-4"><div class="card"><div class="card-header">Cấp trang bị</div><div class="card-body"><form asp-action="IssuePpe" method="post">
+        <label class="form-label small mb-0">Nhân viên</label><select name="EmployeeId" class="form-select form-select-sm mb-1">@foreach (var e in ViewBag.Employees) { <option value="@e.Id">@e.Code – @e.FullName</option> }</select>
+        <label class="form-label small mb-0">Trang bị (mũ, giày, găng tay, khẩu trang…)</label><input name="Item" maxlength="150" class="form-control form-control-sm mb-1" required />
+        <div class="row g-1 mb-2"><div class="col-4"><label class="form-label small mb-0">SL</label><input name="Quantity" value="1" class="form-control form-control-sm" inputmode="decimal" /></div>
+            <div class="col-4"><label class="form-label small mb-0">Ngày cấp</label><input type="date" name="IssuedDate" value="@today.ToString("yyyy-MM-dd")" class="form-control form-control-sm" /></div>
+            <div class="col-4"><label class="form-label small mb-0">Hạn thay</label><input type="date" name="ExpiryDate" class="form-control form-control-sm" /></div></div>
+        <button class="btn btn-sm btn-primary">Cấp</button></form></div></div></div>
+}
+</div>

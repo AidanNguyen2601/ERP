@@ -1,0 +1,42 @@
+@model ERP.Web.Models.Entities.DebtConfirmation
+@using ERP.Web.Models.Entities
+@{ ViewData["Title"] = "Đối chiếu công nợ " + Model.Number; bool can = ViewBag.CanEdit; var open = (List<Invoice>)ViewBag.Open; bool waiting = Model.Status is ConfirmStatus.Draft or ConfirmStatus.Sent; }
+<div class="toolbar"><span class="fw-semibold">@Model.Number · @Model.Partner?.Name · đến @Model.AsOfDate.ToDate()</span><a class="btn btn-sm btn-light ms-auto" asp-action="Index" asp-route-asOf="@Model.AsOfDate.ToString("yyyy-MM-dd")">Danh sách</a><a class="btn btn-sm btn-light" asp-action="Print" asp-route-id="@Model.Id" target="_blank">In biên bản</a></div>
+<div class="row g-3"><div class="col-lg-7">
+    <div class="card mb-3"><div class="card-header">Số dư theo sổ sách của chúng ta: <b>@Model.OurBalance.ToMoney()</b></div><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off"><thead><tr><th>Hóa đơn</th><th>Ngày</th><th class="num">Còn nợ</th></tr></thead><tbody>
+        @foreach (var i in open) { <tr><td>@(i.InvoiceNo ?? i.Number)</td><td>@i.Date.ToDate()</td><td class="num">@((i.Total - i.PaidAmount).ToMoney())</td></tr> }
+        @if (!open.Any()) { <tr><td colspan="3" class="text-center text-muted py-3">Không có hóa đơn còn nợ (số dư gồm cả khoản trả trước, bù trừ, điều chỉnh).</td></tr> }
+    </tbody></table></div></div>
+    <div class="card"><div class="card-body small">
+        <div>Trạng thái: <b>@Model.Status.GetDisplayName()</b>@if (Model.SentAt != null) { <span> · đã gửi @Model.SentTo lúc @Model.SentAt?.ToString("dd/MM/yyyy HH:mm")</span> }</div>
+        @if (Model.RespondedAt != null)
+        {
+            <div class="mt-1">Phản hồi lúc @Model.RespondedAt?.ToString("dd/MM/yyyy HH:mm") · @Model.ResponseChannel@(string.IsNullOrEmpty(Model.RespondedBy) ? "" : " · " + Model.RespondedBy)</div>
+            @if (Model.Status == ConfirmStatus.Disputed) { <div class="mt-1">Số dư khách ghi nhận: <b>@Model.CustomerBalance?.ToMoney()</b> · chênh lệch <b class="bad">@Model.Difference.ToMoney()</b></div> }
+            @if (!string.IsNullOrEmpty(Model.ResponseNote)) { <div class="mt-1">Ghi chú của khách: @Model.ResponseNote</div> }
+        }
+        @if (Model.Resolved) { <div class="mt-1 text-success">Đã xử lý chênh lệch: @Model.ResolveNote</div> }
+    </div></div>
+</div>
+<div class="col-lg-5">
+    @if (can && waiting)
+    {
+        <div class="card mb-3"><div class="card-body">
+            <form asp-action="Send" method="post" class="mb-2"><input type="hidden" name="id" value="@Model.Id" /><button class="btn btn-sm btn-outline-primary" disabled="@string.IsNullOrWhiteSpace(Model.Partner?.Email)"><i class="bi bi-envelope"></i> @(Model.Status == ConfirmStatus.Sent ? "Gửi lại email" : "Gửi email đối chiếu")</button></form>
+            @if (string.IsNullOrWhiteSpace(Model.Partner?.Email)) { <div class="small text-muted">Khách chưa có email: in biên bản gửi trực tiếp rồi ghi nhận phản hồi bên dưới.</div> }
+        </div></div>
+        <div class="card mb-3"><div class="card-header">Ghi nhận phản hồi của khách</div><div class="card-body"><form asp-action="Respond" method="post">
+            <input type="hidden" name="id" value="@Model.Id" />
+            <label class="form-label small mb-0">Kết quả</label><select name="agree" class="form-select form-select-sm mb-1"><option value="true">Khách xác nhận số dư đúng</option><option value="false">Khách báo số dư khác</option></select>
+            <label class="form-label small mb-0">Số dư theo khách (khi báo khác)</label><input name="customerBalance" class="form-control form-control-sm mb-1" inputmode="decimal" />
+            <label class="form-label small mb-0">Người xác nhận bên khách</label><input name="by" maxlength="120" class="form-control form-control-sm mb-1" />
+            <label class="form-label small mb-0">Ghi chú / lý do chênh lệch</label><textarea name="note" rows="2" maxlength="500" class="form-control form-control-sm mb-2"></textarea>
+            <button class="btn btn-sm btn-primary">Ghi nhận</button></form></div></div>
+        <form asp-action="Cancel" method="post" data-confirm="Hủy biên bản này?"><input type="hidden" name="id" value="@Model.Id" /><button class="btn btn-sm btn-outline-secondary">Hủy biên bản</button></form>
+    }
+    @if (can && Model.Status == ConfirmStatus.Disputed && !Model.Resolved)
+    {
+        <div class="card"><div class="card-header">Xử lý chênh lệch</div><div class="card-body"><form asp-action="Resolve" method="post"><input type="hidden" name="id" value="@Model.Id" />
+            <label class="form-label small mb-0">Cách xử lý (đã điều chỉnh, giải trình với khách…)</label><textarea name="note" rows="2" maxlength="500" class="form-control form-control-sm mb-2" required></textarea><button class="btn btn-sm btn-primary">Đã xử lý xong</button></form></div></div>
+    }
+</div></div>

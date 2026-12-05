@@ -1,0 +1,27 @@
+@model List<ERP.Web.Models.Entities.RebateAccrual>
+@using ERP.Web.Models.Entities
+@{ ViewData["Title"] = "Chiết khấu doanh số cuối kỳ"; bool can = ViewBag.CanEdit; var programs = (List<RebateProgram>)ViewBag.Programs; RebateStatus? st = ViewBag.Status; }
+<div class="toolbar">@if (can) { <a class="btn btn-sm btn-primary" asp-action="Program">Thêm chương trình</a> }
+    <form method="get" class="d-inline-flex gap-2 ms-auto"><select name="status" class="form-select form-select-sm" style="width:200px" onchange="this.form.submit()"><option value="">Mọi trạng thái</option>@foreach (var s in Enum.GetValues<RebateStatus>()) { <option value="@((int)s)" selected="@(st == s)">@s.GetDisplayName()</option> }</select></form></div>
+<div class="card mb-3"><div class="card-header">Chương trình chiết khấu</div><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off"><thead><tr><th>Chương trình</th><th>Kỳ</th><th>Áp dụng cho</th><th>Các bậc</th><th>Hiệu lực</th><th></th></tr></thead><tbody>
+    @foreach (var p in programs)
+    {
+        <tr class="@(p.IsActive ? "" : "text-muted")"><td>@p.Name</td><td>@p.Period.GetDisplayName()</td><td>@(p.Partner?.Name ?? "Mọi khách hàng")</td>
+            <td class="small">@string.Join(" · ", p.Tiers.OrderBy(t => t.FromAmount).Select(t => "≥ " + t.FromAmount.ToMoney() + ": " + t.RatePct.ToString("0.##") + "%"))</td>
+            <td>@p.ValidFrom.ToDate() – @(p.ValidTo?.ToDate() ?? "không giới hạn")</td>
+            <td class="text-end text-nowrap"><a class="btn btn-sm btn-outline-primary py-0" asp-action="Preview" asp-route-id="@p.Id">Tính chiết khấu</a> @if (can) { <a class="btn btn-sm btn-light py-0" asp-action="Program" asp-route-id="@p.Id">Sửa</a> }</td></tr>
+    }
+    @if (!programs.Any()) { <tr><td colspan="6" class="text-center text-muted py-3">Chưa có chương trình chiết khấu.</td></tr> }
+</tbody></table></div></div>
+<div class="card"><div class="card-header">Chiết khấu phải trả khách hàng</div><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off"><thead><tr><th>Số</th><th>Kỳ</th><th>Khách hàng</th><th>Chương trình</th><th class="num">Doanh số</th><th class="num">Tỷ lệ</th><th class="num">Chiết khấu</th><th>Trạng thái</th><th></th></tr></thead><tbody>
+    @foreach (var a in Model)
+    {
+        <tr><td>@a.Number</td><td>@a.PeriodLabel</td><td>@a.Partner?.Name</td><td>@a.Program?.Name</td><td class="num">@a.Sales.ToMoney()</td><td class="num">@a.RatePct.ToString("0.##")%</td><td class="num fw-semibold">@a.Amount.ToMoney()</td>
+            <td>@a.Status.GetDisplayName()@if (!string.IsNullOrEmpty(a.CreditNotes)) { <div class="small text-muted">@a.CreditNotes</div> }</td>
+            <td class="text-end text-nowrap">@if (can && a.Status == RebateStatus.Accrued) {
+                <form asp-action="Settle" method="post" class="d-inline" data-confirm="Chi trả chiết khấu @a.Amount.ToMoney() cho @a.Partner?.Name bằng hóa đơn điều chỉnh giảm?"><input type="hidden" name="id" value="@a.Id" /><button class="btn btn-sm btn-primary py-0">Chi trả</button></form>
+                <form asp-action="Cancel" method="post" class="d-inline" data-confirm="Hủy khoản trích trước này?"><input type="hidden" name="id" value="@a.Id" /><button class="btn btn-sm btn-outline-secondary py-0">Hủy</button></form> }</td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="9" class="text-center text-muted py-3">Chưa có khoản chiết khấu nào.</td></tr> }
+</tbody></table></div></div>
+<div class="small text-muted mt-2">Trích trước ghi Nợ 521 / Có 3388 vào cuối kỳ; khi chi trả hệ thống đảo khoản trích trước rồi lập hóa đơn điều chỉnh giảm (giảm giá hàng bán) trên các hóa đơn của kỳ, trừ vào công nợ khách hàng.</div>

@@ -1,0 +1,33 @@
+@model List<ERP.Web.Models.Entities.DebtConfirmation>
+@using ERP.Web.Models.Entities
+@{ ViewData["Title"] = "Đối chiếu công nợ khách hàng"; DateTime d = ViewBag.AsOf; bool can = ViewBag.CanEdit; var s = (ERP.Web.Services.ConfirmSummary)ViewBag.Summary; ConfirmStatus? st = ViewBag.Status;
+   string Cls(ConfirmStatus x) => x switch { ConfirmStatus.Confirmed => "text-success", ConfirmStatus.Disputed => "bad", ConfirmStatus.Sent => "text-warning", _ => "" }; }
+<div class="toolbar">
+    <form method="get" class="d-inline-flex gap-2 align-items-center">Chốt đến <input type="date" name="asOf" value="@d.ToString("yyyy-MM-dd")" class="form-control form-control-sm" style="width:150px" />
+        <select name="status" class="form-select form-select-sm" style="width:210px" onchange="this.form.submit()"><option value="">Mọi trạng thái</option>@foreach (var x in Enum.GetValues<ConfirmStatus>()) { <option value="@((int)x)" selected="@(st == x)">@x.GetDisplayName()</option> }</select><button class="btn btn-sm btn-light">Xem</button></form>
+    @if (can)
+    {
+        <form asp-action="Create" method="post" class="d-inline" data-confirm="Lập biên bản cho mọi khách hàng còn số dư phải thu đến ngày này?"><input type="hidden" name="asOf" value="@d.ToString("yyyy-MM-dd")" /><button class="btn btn-sm btn-primary">Lập biên bản cho khách còn nợ</button></form>
+        <form asp-action="SendAll" method="post" class="d-inline" data-confirm="Gửi email các biên bản còn ở trạng thái nháp?"><input type="hidden" name="asOf" value="@d.ToString("yyyy-MM-dd")" /><button class="btn btn-sm btn-outline-primary"><i class="bi bi-envelope"></i> Gửi email hàng loạt</button></form>
+    }
+</div>
+@if (!(bool)ViewBag.MailReady) { <div class="alert alert-warning py-1 px-2 small">Hệ thống chưa cấu hình SMTP (Cài đặt: Smtp.Host…) nên thư chỉ nằm trong hộp thư đi, chưa gửi ra ngoài.</div> }
+<div class="row g-2 mb-3">
+    <div class="col-6 col-md-2"><div class="card kpi"><div class="label">Số biên bản</div><div class="value">@s.Total</div></div></div>
+    <div class="col-6 col-md-2"><div class="card kpi"><div class="label">Đã gửi</div><div class="value">@s.Sent</div></div></div>
+    <div class="col-6 col-md-2"><div class="card kpi"><div class="label">Chờ phản hồi</div><div class="value">@s.Waiting</div></div></div>
+    <div class="col-6 col-md-2"><div class="card kpi"><div class="label">Khách xác nhận đúng</div><div class="value">@s.Confirmed</div></div></div>
+    <div class="col-6 col-md-2"><div class="card kpi"><div class="label">Báo chênh lệch</div><div class="value @(s.Disputed > 0 ? "bad" : "")">@s.Disputed</div></div></div>
+    <div class="col-6 col-md-2"><div class="card kpi"><div class="label">Chênh lệch chưa xử lý</div><div class="value">@s.DisputedAmount.ToShortMoney()</div></div></div>
+</div>
+<div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
+    <thead><tr><th>Số</th><th>Khách hàng</th><th class="num">Số dư của ta</th><th class="num">Số dư khách</th><th class="num">Chênh lệch</th><th>Trạng thái</th><th>Gửi lúc</th><th></th></tr></thead><tbody>
+    @foreach (var c in Model)
+    {
+        <tr><td><a asp-action="Details" asp-route-id="@c.Id">@c.Number</a></td><td>@c.Partner?.Name<div class="small text-muted">@c.Partner?.Email</div></td><td class="num">@c.OurBalance.ToMoney()</td><td class="num">@(c.CustomerBalance?.ToMoney())</td>
+            <td class="num @(c.Difference != 0 ? "bad" : "")">@(c.Status == ConfirmStatus.Disputed ? c.Difference.ToMoney() : "")</td>
+            <td class="@Cls(c.Status)">@c.Status.GetDisplayName()@if (c.Status == ConfirmStatus.Disputed && c.Resolved) { <span class="text-success"> · đã xử lý</span> }</td><td>@c.SentAt?.ToString("dd/MM/yyyy HH:mm")</td>
+            <td><a class="btn btn-sm btn-light py-0" asp-action="Print" asp-route-id="@c.Id" target="_blank">In biên bản</a></td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="8" class="text-center text-muted py-3">Chưa có biên bản đối chiếu ở ngày chốt này. Chọn ngày cuối kỳ rồi bấm "Lập biên bản".</td></tr> }
+</tbody></table></div></div>

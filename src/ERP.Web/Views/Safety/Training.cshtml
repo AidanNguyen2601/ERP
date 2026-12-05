@@ -1,0 +1,17 @@
+@model List<ERP.Web.Models.Entities.SafetyTraining>
+@{ ViewData["Title"] = "Huấn luyện an toàn & PCCC"; bool can = ViewBag.CanEdit; var today = DateTime.Today; }
+<partial name="_Nav" />
+<div class="row g-3"><div class="@(can ? "col-lg-8" : "col-12")"><div class="card"><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off"><thead><tr><th>Nhân viên</th><th>Khóa huấn luyện</th><th>Ngày</th><th>Hết hạn</th><th>Số chứng chỉ</th></tr></thead><tbody>
+    @foreach (var t in Model) { <tr><td>@t.Employee?.FullName</td><td>@t.Course</td><td>@t.TrainedDate.ToDate()</td><td class="@(t.ExpiryDate != null && t.ExpiryDate.Value.Date < today ? "bad" : "")">@(t.ExpiryDate?.ToDate())</td><td>@t.CertificateNo</td></tr> }
+    @if (!Model.Any()) { <tr><td colspan="5" class="text-center text-muted py-3">Chưa ghi nhận huấn luyện nào.</td></tr> }
+</tbody></table></div></div></div>
+@if (can)
+{
+    <div class="col-lg-4"><div class="card"><div class="card-header">Ghi huấn luyện</div><div class="card-body"><form asp-action="AddTraining" method="post">
+        <label class="form-label small mb-0">Nhân viên</label><select name="EmployeeId" class="form-select form-select-sm mb-1">@foreach (var e in ViewBag.Employees) { <option value="@e.Id">@e.Code – @e.FullName</option> }</select>
+        <label class="form-label small mb-0">Khóa huấn luyện</label><input name="Course" maxlength="150" class="form-control form-control-sm mb-1" placeholder="An toàn lao động nhóm 3, PCCC cơ sở…" required />
+        <div class="row g-1 mb-1"><div class="col-6"><label class="form-label small mb-0">Ngày</label><input type="date" name="TrainedDate" value="@today.ToString("yyyy-MM-dd")" class="form-control form-control-sm" /></div><div class="col-6"><label class="form-label small mb-0">Hết hạn</label><input type="date" name="ExpiryDate" class="form-control form-control-sm" /></div></div>
+        <label class="form-label small mb-0">Số chứng chỉ</label><input name="CertificateNo" maxlength="60" class="form-control form-control-sm mb-2" />
+        <button class="btn btn-sm btn-primary">Ghi nhận</button></form></div></div></div>
+}
+</div>

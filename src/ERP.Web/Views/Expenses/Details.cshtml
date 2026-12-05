@@ -1,0 +1,38 @@
+@model ERP.Web.Models.Entities.ExpenseClaim
+@using ERP.Web.Models.Entities
+@{ ViewData["Title"] = "Bản kê chi phí " + Model.Number; bool canA = ViewBag.CanApprove, canP = ViewBag.CanPay; decimal outstanding = ViewBag.Outstanding; }
+<div class="toolbar"><span class="fw-semibold">@Model.Number · @Model.Status.GetDisplayName()</span><a class="btn btn-sm btn-light ms-auto" asp-action="Index">Danh sách</a></div>
+<div class="row g-3"><div class="col-lg-8">
+    <div class="card"><div class="card-header">@Model.Employee?.FullName – @Model.Title (@Model.Date.ToDate())</div><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off"><thead><tr><th>Diễn giải</th><th>TK</th><th>Bộ phận</th><th>Chứng từ</th><th class="num">Số tiền</th></tr></thead><tbody>
+        @foreach (var l in Model.Lines) { <tr><td>@l.Description</td><td>@l.AccountCode</td><td>@l.Department</td><td>@l.ReceiptNo</td><td class="num">@l.Amount.ToMoney()</td></tr> }
+        <tr class="fw-semibold"><td colspan="4" class="text-end">Tổng</td><td class="num">@Model.Total.ToMoney()</td></tr>
+        @if (Model.Status == ClaimStatus.Paid) { <tr><td colspan="4" class="text-end">Cấn trừ tạm ứng</td><td class="num">@Model.AdvanceOffset.ToMoney()</td></tr><tr><td colspan="4" class="text-end">Chi thêm cho nhân viên</td><td class="num">@Model.NetPay.ToMoney()</td></tr> }
+    </tbody></table></div></div>
+    @if (!string.IsNullOrEmpty(Model.RejectReason)) { <div class="alert alert-danger mt-2 py-1 px-2 small">Bị từ chối: @Model.RejectReason</div> }
+    @if (Model.ApprovedByName != null) { <div class="small text-muted mt-2">Duyệt bởi @Model.ApprovedByName lúc @Model.ApprovedAt?.ToString("dd/MM/yyyy HH:mm")</div> }
+</div>
+<div class="col-lg-4">
+    <div class="card"><div class="card-body">
+        @if (Model.Status is ClaimStatus.Draft or ClaimStatus.Rejected)
+        {
+            <a class="btn btn-sm btn-light" asp-action="Edit" asp-route-id="@Model.Id">Sửa</a>
+            <form asp-action="Submit" method="post" class="d-inline"><input type="hidden" name="id" value="@Model.Id" /><button class="btn btn-sm btn-primary">Gửi duyệt</button></form>
+        }
+        @if (Model.Status == ClaimStatus.Submitted && canA)
+        {
+            <form asp-action="Approve" method="post" class="mb-2"><input type="hidden" name="id" value="@Model.Id" /><button class="btn btn-sm btn-success">Duyệt</button></form>
+            <form asp-action="Reject" method="post"><input type="hidden" name="id" value="@Model.Id" /><input name="reason" class="form-control form-control-sm mb-1" placeholder="Lý do từ chối" /><button class="btn btn-sm btn-outline-danger">Từ chối</button></form>
+        }
+        @if (Model.Status == ClaimStatus.Approved && canP)
+        {
+            <div class="small mb-2">Nhân viên đang còn tạm ứng chưa hoàn: <b>@outstanding.ToMoney()</b>. Thanh toán sẽ cấn trừ tạm ứng cũ nhất trước, phần còn lại chi thêm từ quỹ.</div>
+            <form asp-action="Pay" method="post"><input type="hidden" name="id" value="@Model.Id" />
+                <label class="form-label small mb-0">Quỹ / tài khoản chi</label><select name="cashAccountId" class="form-select form-select-sm mb-1" asp-items="@((SelectList)ViewBag.CashAccounts)"></select>
+                <label class="form-label small mb-0">Ngày</label><input type="date" name="date" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control form-control-sm mb-2" /><button class="btn btn-sm btn-primary">Thanh toán / hoàn ứng</button></form>
+        }
+        @if (Model.Status is not (ClaimStatus.Paid or ClaimStatus.Cancelled))
+        {
+            <form asp-action="Cancel" method="post" class="mt-2" data-confirm="Hủy bản kê này?"><input type="hidden" name="id" value="@Model.Id" /><button class="btn btn-sm btn-outline-secondary">Hủy bản kê</button></form>
+        }
+    </div></div>
+</div></div>

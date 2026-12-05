@@ -1,0 +1,18 @@
+@model List<ERP.Web.Models.Entities.DockDoor>
+@using ERP.Web.Models.Entities
+@{ ViewData["Title"] = "Cửa nhận / giao hàng"; bool can = ViewBag.CanManage; }
+<div class="toolbar"><a class="btn btn-sm btn-light" asp-action="Index">Lịch cửa kho</a></div>
+<div class="row g-3"><div class="@(can ? "col-lg-8" : "col-12")"><div class="card"><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off"><thead><tr><th>Kho</th><th>Cửa</th><th>Mô tả</th><th>Dùng cho</th><th>Trạng thái</th></tr></thead><tbody>
+    @foreach (var d in Model) { <tr class="@(d.IsActive ? "" : "text-muted")"><td>@d.Warehouse?.Code</td><td>@d.Code</td><td>@d.Name</td><td>@d.Direction.GetDisplayName()</td><td>@(d.IsActive ? "Đang dùng" : "Ngừng")</td></tr> }
+    @if (!Model.Any()) { <tr><td colspan="5" class="text-center text-muted py-3">Chưa khai báo cửa kho.</td></tr> }
+</tbody></table></div></div></div>
+@if (can)
+{
+    <div class="col-lg-4"><div class="card"><div class="card-header">Thêm cửa</div><div class="card-body"><form asp-action="SaveDoor" method="post">
+        <label class="form-label small mb-0">Kho</label><select name="WarehouseId" class="form-select form-select-sm mb-1">@foreach (var w in ViewBag.Warehouses) { <option value="@w.Id">@w.Code – @w.Name</option> }</select>
+        <label class="form-label small mb-0">Mã cửa</label><input name="Code" maxlength="20" class="form-control form-control-sm mb-1" required />
+        <label class="form-label small mb-0">Mô tả</label><input name="Name" maxlength="100" class="form-control form-control-sm mb-1" />
+        <label class="form-label small mb-0">Dùng cho</label><select name="Direction" class="form-select form-select-sm mb-2">@foreach (var k in Enum.GetValues<DockDirection>()) { <option value="@((int)k)" selected="@(k == DockDirection.Both)">@k.GetDisplayName()</option> }</select>
+        <input type="hidden" name="IsActive" value="true" /><button class="btn btn-sm btn-primary">Thêm</button></form></div></div></div>
+}
+</div>

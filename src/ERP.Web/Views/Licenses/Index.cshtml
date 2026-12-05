@@ -1,0 +1,20 @@
+@model List<ERP.Web.Models.Entities.CompanyLicense>
+@using ERP.Web.Models.Entities
+@{ ViewData["Title"] = "Hồ sơ pháp lý & giấy phép"; bool can = ViewBag.CanEdit; LicenseKind? kind = ViewBag.Kind; var today = DateTime.Today; }
+<div class="toolbar">@if (can) { <a class="btn btn-sm btn-primary" asp-action="Edit">Thêm giấy phép</a> }
+    <form method="get" class="d-inline-flex ms-auto"><select name="kind" class="form-select form-select-sm" style="width:230px" onchange="this.form.submit()"><option value="">Mọi loại</option>@foreach (var k in Enum.GetValues<LicenseKind>()) { <option value="@((int)k)" selected="@(kind == k)">@k.GetDisplayName()</option> }</select></form></div>
+<div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off"><thead><tr><th>Giấy phép / chứng nhận</th><th>Loại</th><th>Số · cơ quan cấp</th><th>Ngày cấp</th><th>Hết hạn</th><th>Còn lại</th><th>Phụ trách</th><th></th></tr></thead><tbody>
+    @foreach (var l in Model)
+    {
+        var st = ERP.Web.Services.LicenseService.StateOf(l, today); var left = l.DaysLeft(today);
+        <tr class="@(st == "ended" ? "text-muted" : "")"><td>@l.Name@if (!string.IsNullOrEmpty(l.FileLink)) { <a class="ms-1 small" href="@l.FileLink" target="_blank" rel="noopener">Bản scan</a> }</td><td>@l.Kind.GetDisplayName()</td><td>@l.Number<div class="small text-muted">@l.Authority</div></td><td>@(l.IssuedDate?.ToDate())</td><td>@(l.ExpiryDate?.ToDate() ?? "Không thời hạn")</td>
+            <td class="@(st == "expired" ? "bad fw-semibold" : st == "soon" ? "text-warning fw-semibold" : "")">@(st == "ended" ? l.Status.GetDisplayName() : left == null ? "" : left < 0 ? "Quá hạn " + (-left) + " ngày" : left + " ngày")@if (l.Status == LicenseStatus.Renewing) { <div class="small text-muted">Đang gia hạn</div> }</td><td>@l.Owner?.FullName</td>
+            <td class="text-end text-nowrap">@if (can)
+                {
+                    <a class="btn btn-sm btn-light py-0" asp-action="Edit" asp-route-id="@l.Id">Sửa</a>
+                    <form asp-action="Renew" method="post" class="d-inline-flex gap-1 align-items-center"><input type="hidden" name="id" value="@l.Id" /><input type="hidden" name="issued" value="@today.ToString("yyyy-MM-dd")" /><input type="date" name="newExpiry" class="form-control form-control-sm" style="width:135px" title="Ngày hết hạn mới" required /><button class="btn btn-sm btn-outline-primary py-0">Gia hạn</button></form>
+                }</td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="8" class="text-center text-muted py-3">Chưa có hồ sơ giấy phép.</td></tr> }
+</tbody></table></div></div>
+<div class="small text-muted mt-2">Giấy phép sắp hết hạn (trong số ngày cảnh báo của từng giấy) hoặc đã quá hạn được đưa vào cảnh báo hệ thống.</div>

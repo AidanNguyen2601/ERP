@@ -17,7 +17,8 @@ public class AlertService
 {
     private readonly ErpDbContext _db;
     private readonly StockReportService _stock; private readonly IpqcService _ipqc; private readonly CcpService _ccp; private readonly MesMaintenanceService _mm;
-    public AlertService(ErpDbContext db, StockReportService stock, IpqcService ipqc, CcpService ccp, MesMaintenanceService mm) { _db = db; _stock = stock; _ipqc = ipqc; _ccp = ccp; _mm = mm; }
+    private readonly SafetyService _safety; private readonly LicenseService _lic; private readonly DockService _dock;
+    public AlertService(ErpDbContext db, StockReportService stock, IpqcService ipqc, CcpService ccp, MesMaintenanceService mm, SafetyService safety, LicenseService lic, DockService dock) { _db = db; _stock = stock; _ipqc = ipqc; _ccp = ccp; _mm = mm; _safety = safety; _lic = lic; _dock = dock; }
 
     public static readonly (string Key, string Name, string Desc, decimal Threshold, string Label)[] Defaults =
     {
@@ -34,6 +35,9 @@ public class AlertService
         ("mes-quality", "Chất lượng tại xưởng: IPQC quá hạn, CCP sai lệch / quá hạn giám sát, lô đang giữ", "Phiếu kiểm trong quá trình quá hạn theo tần suất; sai lệch CCP chưa xử lý; CCP quá hạn giám sát; lô đang bị giữ quá N ngày (0 = không nhắc lô giữ)", 3, "ngày"),
         ("skills", "Chứng chỉ kỹ năng sắp hết hạn", "Chứng chỉ tay nghề của nhân viên hết hạn trong N ngày tới hoặc đã hết hạn", 30, "ngày"),
         ("collect", "Hẹn thanh toán đến hạn / lỡ hẹn", "Khách hẹn thanh toán đã đến ngày hoặc đã lỡ hẹn mà chưa trả đủ", 0, ""),
+        ("safety", "An toàn lao động & PCCC", "Thiết bị chữa cháy đến hạn kiểm tra / nạp, trang bị bảo hộ và huấn luyện sắp hết hạn trong N ngày, sự cố chưa đóng", 30, "ngày"),
+        ("licenses", "Giấy phép, hồ sơ pháp lý sắp hết hạn", "Giấy phép đã quá hạn hoặc sắp hết hạn theo số ngày cảnh báo khai trên từng giấy phép", 0, ""),
+        ("dock", "Xe nhận / giao hàng đến muộn", "Lịch hẹn tại cửa kho đã quá giờ hẹn quá thời gian châm chước mà xe chưa đến", 0, ""),
     };
 
     public async Task EnsureRulesAsync()
@@ -153,6 +157,15 @@ public class AlertService
                     $"{f.Partner?.Name} · hẹn {f.PromiseDate:dd/MM/yyyy} · {f.PromiseAmount.ToMoney()} đ (đã trả {paid.ToMoney()})", "Collections", "Customer", new { id = f.PartnerId }));
             }
         }
+        if (on.TryGetValue("safety", out var safeDays))
+            foreach (var d in (await _safety.DueAsync(today, (int)safeDays)).Take(40))
+                list.Add(new AlertItem("safety", d.Level, d.Title, $"{d.Group} · {d.Detail}", "Safety", d.Action switch { "equipment" => "Equipment", "ppe" => "Ppe", "training" => "Training", _ => "Incidents" }));
+        if (on.ContainsKey("licenses"))
+            foreach (var l in (await _lic.DueAsync(today)).Take(40))
+                list.Add(new AlertItem("licenses", l.DaysLeft(today) < 0 ? "danger" : "warning", l.DaysLeft(today) < 0 ? $"Giấy phép đã hết hạn: {l.Name}" : $"Giấy phép hết hạn {l.ExpiryDate:dd/MM/yyyy}: {l.Name}", $"{l.Kind.GetDisplayName()} · {l.Number} · phụ trách {l.Owner?.FullName ?? "chưa phân công"}", "Licenses", "Index"));
+        if (on.ContainsKey("dock"))
+            foreach (var a in (await _dock.LateOpenAsync(now ?? DateTime.Now)).Take(30))
+                list.Add(new AlertItem("dock", "warning", $"Xe chưa đến, trễ {(int)((now ?? DateTime.Now) - a.Start).TotalMinutes} phút", $"{a.Number} · cửa {a.Door?.Code} · {a.Partner?.Name} · hẹn {a.Start:HH:mm} · {a.Plate}", "Dock", "Index", new { day = a.Start.ToString("yyyy-MM-dd") }));
         if (on.TryGetValue("mes-delay", out var tol))
         {
             var nowM = now ?? DateTime.Now;

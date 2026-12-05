@@ -1,0 +1,32 @@
+@model List<ERP.Web.Services.AbcRow>
+@using ERP.Web.Services
+@{ ViewData["Title"] = "Phân tích ABC/XYZ hàng tồn kho"; int months = ViewBag.Months; string? cell = ViewBag.Cell; var cuts = ((decimal, decimal))ViewBag.Cuts; var cvs = ((decimal, decimal))ViewBag.Cvs;
+   var shown = string.IsNullOrEmpty(cell) ? Model : Model.Where(r => r.Cell == cell).ToList(); var total = Model.Sum(r => r.Value); var totalStock = Model.Sum(r => r.StockValue); }
+<div class="toolbar"><form method="get" class="d-inline-flex gap-2 align-items-center">Xuất kho trong <input type="number" name="months" min="3" max="36" value="@months" class="form-control form-control-sm" style="width:80px" /> tháng gần nhất<button class="btn btn-sm btn-light">Phân tích</button></form>
+    @if (!string.IsNullOrEmpty(cell)) { <a class="btn btn-sm btn-light" asp-action="Index" asp-route-months="@months">Bỏ lọc nhóm @cell</a> }
+    <a class="btn btn-sm btn-outline-primary ms-auto" asp-controller="Replenish" asp-action="Index"><i class="bi bi-cart-plus"></i> Đề xuất đặt hàng</a></div>
+<div class="card mb-3"><div class="card-body p-0"><table class="table table-sm mb-0 text-center" data-grid="off">
+    <thead><tr><th></th><th>X – nhu cầu đều (CV ≤ @cvs.Item1.ToString("0.##"))</th><th>Y – biến động vừa (CV ≤ @cvs.Item2.ToString("0.##"))</th><th>Z – thất thường</th></tr></thead><tbody>
+    @foreach (var abc in new[] { "A", "B", "C" })
+    {
+        <tr><th class="text-start">@abc @(abc == "A" ? "(đến " + cuts.Item1.ToString("0.##") + "% giá trị)" : abc == "B" ? "(đến " + cuts.Item2.ToString("0.##") + "%)" : "(phần còn lại)")</th>
+        @foreach (var xyz in new[] { "X", "Y", "Z" })
+        {
+            var g = Model.Where(r => r.Cell == abc + xyz).ToList();
+            <td><a asp-action="Index" asp-route-months="@months" asp-route-cell="@(abc + xyz)" class="fw-semibold">@(abc + xyz)</a><div>@g.Count mặt hàng</div><div class="small text-muted">xuất @g.Sum(r => r.Value).ToShortMoney() · tồn @g.Sum(r => r.StockValue).ToShortMoney()</div></td>
+        }</tr>
+    }
+</tbody></table></div></div>
+<div class="row g-3">
+<div class="col-lg-8"><div class="card"><div class="card-header">Danh sách mặt hàng @(string.IsNullOrEmpty(cell) ? "" : "– nhóm " + cell) (@shown.Count)</div><div class="card-body p-0" style="max-height:600px;overflow:auto"><table class="table table-sm mb-0" data-grid="off"><thead><tr><th>Mã</th><th>Tên hàng</th><th class="num">Giá trị xuất</th><th class="num">Tỷ trọng</th><th class="num">Lũy kế</th><th>Nhóm</th><th class="num">Bình quân tháng</th><th class="num">CV</th><th class="num">Tồn kho</th><th></th></tr></thead><tbody>
+    @foreach (var r in shown)
+    {
+        <tr><td><a asp-controller="Inventory" asp-action="StockCard" asp-route-itemId="@r.Item.Id">@r.Item.Code</a></td><td>@r.Item.Name</td><td class="num">@r.Value.ToMoney()</td><td class="num">@r.SharePct.ToString("0.##")%</td><td class="num">@r.CumPct.ToString("0.##")%</td><td class="fw-semibold">@r.Cell</td><td class="num">@r.Mean.ToQty()</td><td class="num">@(r.MonthsWithDemand == 0 ? "" : r.Cv.ToString("0.00"))</td><td class="num">@r.OnHand.ToQty() @r.Item.Unit</td>
+            <td><a class="small" asp-controller="Replenish" asp-action="Index">Đặt hàng</a></td></tr>
+    }
+    @if (!shown.Any()) { <tr><td colspan="10" class="text-center text-muted py-3">Không có mặt hàng.</td></tr> }
+</tbody></table></div></div></div>
+<div class="col-lg-4"><div class="card"><div class="card-header">Chiến lược gợi ý</div><div class="card-body small">
+    @foreach (var s in AbcXyzService.Strategies) { <div class="mb-2 @(s.Cell == cell ? "fw-semibold" : "")"><b>@s.Cell</b> – @s.Title<br />@s.Policy</div> }
+    <div class="text-muted">CV = độ lệch chuẩn / trung bình của số lượng xuất từng tháng. Ngưỡng chỉnh ở Cài đặt (Abc.CutA, Abc.CutB, Abc.CvX, Abc.CvY). Hàng không phát sinh xuất trong kỳ xếp CZ.</div>
+</div></div></div></div>

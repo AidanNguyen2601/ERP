@@ -1,0 +1,17 @@
+@model List<ERP.Web.Services.SafetyDue>
+@{ ViewData["Title"] = "An toàn lao động & PCCC"; var s = (ERP.Web.Services.SafetyStats)ViewBag.Stats; int warn = ViewBag.Warn; }
+<partial name="_Nav" />
+<div class="row g-2 mb-3">
+    <div class="col-6 col-md-3"><div class="card kpi"><div class="label">Số ngày an toàn (từ tai nạn nghiêm trọng gần nhất)</div><div class="value">@(s.DaysSinceLostTime?.ToString() ?? "–")</div></div></div>
+    <div class="col-6 col-md-3"><div class="card kpi"><div class="label">Sự cố trong năm</div><div class="value">@s.Incidents</div><div class="sub">@s.LostTimeCases ca nghỉ việc · @s.LostDays ngày nghỉ</div></div></div>
+    <div class="col-6 col-md-3"><div class="card kpi"><div class="label">Sự cố chưa đóng</div><div class="value @(s.OpenIncidents > 0 ? "bad" : "")">@s.OpenIncidents</div></div></div>
+    <div class="col-6 col-md-3"><div class="card kpi"><div class="label">Việc đến hạn (trong @warn ngày)</div><div class="value">@Model.Count</div></div></div>
+</div>
+<div class="card"><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off"><thead><tr><th>Nhóm</th><th>Việc cần làm</th><th>Chi tiết</th><th>Hạn</th><th></th></tr></thead><tbody>
+    @foreach (var d in Model)
+    {
+        <tr><td>@d.Group</td><td class="@(d.Level == "danger" ? "bad fw-semibold" : "text-warning")">@d.Title</td><td class="small">@d.Detail</td><td>@(d.Date?.ToString("dd/MM/yyyy"))</td>
+            <td><a class="btn btn-sm btn-light py-0" asp-action="@(d.Action switch { "equipment" => "Equipment", "ppe" => "Ppe", "training" => "Training", _ => "Incidents" })">Xử lý</a></td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="5" class="text-center text-muted py-3">Không có việc nào đến hạn.</td></tr> }
+</tbody></table></div></div>

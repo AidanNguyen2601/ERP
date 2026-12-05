@@ -8357,3 +8357,22 @@ Hàng ký gửi: số ngày không bán được thì cảnh báo hàng nằm l�
 Số lượng đặt tối thiểu (MOQ)	Minimum order quantity (MOQ)
 Bội số đặt hàng	Order multiple
 Tuyến giao hàng	Delivery route
+Chi phí & hoàn ứng nhân viên	Employee expenses & advance settlement
+Chiết khấu doanh số cuối kỳ	Period-end sales rebates
+Đối chiếu công nợ khách hàng	Customer balance confirmation
+Phân tích ABC/XYZ tồn kho	ABC/XYZ inventory analysis
+An toàn lao động & PCCC	Occupational safety & fire protection
+Hồ sơ pháp lý & giấy phép	Legal records & licenses
+Lịch nhận / giao hàng tại cửa kho	Dock door appointments
+Chi phí nhân viên: người lập bản kê không được tự duyệt	Employee expenses: the claim creator cannot approve their own claim
+An toàn lao động, PCCC: nhắc trước hạn kiểm tra, thay trang bị, huấn luyện (ngày)	Safety and fire protection: reminder days before inspection, gear replacement and training due dates
+Phân tích ABC: ngưỡng giá trị lũy kế nhóm A (%)	ABC analysis: cumulative value threshold of class A (%)
+Phân tích ABC: ngưỡng giá trị lũy kế nhóm B (%)	ABC analysis: cumulative value threshold of class B (%)
+Phân tích XYZ: hệ số biến thiên tối đa của nhóm X	XYZ analysis: maximum coefficient of variation of class X
+Phân tích XYZ: hệ số biến thiên tối đa của nhóm Y	XYZ analysis: maximum coefficient of variation of class Y
+Lịch cửa kho: giờ mở cửa	Dock schedule: opening hour
+Lịch cửa kho: giờ đóng cửa	Dock schedule: closing hour
+Lịch cửa kho: thời lượng mỗi khung giờ mặc định (phút)	Dock schedule: default slot length (minutes)
+Lịch cửa kho: số phút châm chước trước khi tính xe đến muộn	Dock schedule: grace minutes before a truck counts as late
+Lịch cửa kho: quá giờ hẹn bao nhiêu phút xe chưa đến thì tính là không đến	Dock schedule: minutes past the slot after which a truck counts as a no-show
+Đối chiếu công nợ: địa chỉ truy cập hệ thống để khách xác nhận qua email	Balance confirmation: system address used in the customer confirmation link

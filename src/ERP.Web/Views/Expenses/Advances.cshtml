@@ -1,0 +1,23 @@
+@model List<ERP.Web.Models.Entities.ExpenseAdvance>
+@using ERP.Web.Models.Entities
+@{ ViewData["Title"] = "Tạm ứng chi phí nhân viên"; var open = (List<(Employee Emp, decimal Amount, DateTime Oldest)>)ViewBag.Open; bool canP = ViewBag.CanPay; }
+<div class="toolbar"><a class="btn btn-sm btn-light" asp-action="Index">Bản kê chi phí</a></div>
+<div class="row g-3"><div class="col-lg-8">
+    <div class="card mb-3"><div class="card-header">Nhân viên đang giữ tạm ứng chưa hoàn</div><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off"><thead><tr><th>Nhân viên</th><th>Tạm ứng cũ nhất</th><th class="num">Chưa hoàn</th></tr></thead><tbody>
+        @foreach (var o in open) { <tr><td>@o.Emp.Code – @o.Emp.FullName</td><td class="@((DateTime.Today - o.Oldest).Days > 30 ? "bad" : "")">@o.Oldest.ToDate()</td><td class="num">@o.Amount.ToMoney()</td></tr> }
+        @if (!open.Any()) { <tr><td colspan="3" class="text-center text-muted py-3">Không có tạm ứng nào chưa hoàn.</td></tr> }
+    </tbody></table></div></div>
+    <div class="card"><div class="card-header">Các lần tạm ứng</div><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off"><thead><tr><th>Số</th><th>Ngày</th><th>Nhân viên</th><th>Mục đích</th><th class="num">Số tiền</th><th class="num">Đã hoàn</th><th>Trạng thái</th></tr></thead><tbody>
+        @foreach (var a in Model) { <tr><td>@a.Number</td><td>@a.Date.ToDate()</td><td>@a.Employee?.FullName</td><td>@a.Purpose</td><td class="num">@a.Amount.ToMoney()</td><td class="num">@a.Settled.ToMoney()</td><td>@a.Status.GetDisplayName()</td></tr> }
+    </tbody></table></div></div></div>
+@if (canP)
+{
+    <div class="col-lg-4"><div class="card"><div class="card-header">Chi tạm ứng</div><div class="card-body"><form asp-action="Advance" method="post">
+        <label class="form-label small mb-0">Nhân viên</label><select name="employeeId" class="form-select form-select-sm mb-1">@foreach (var e in ViewBag.Employees) { <option value="@e.Id">@e.Code – @e.FullName</option> }</select>
+        <label class="form-label small mb-0">Quỹ / tài khoản chi</label><select name="cashAccountId" class="form-select form-select-sm mb-1" asp-items="@((SelectList)ViewBag.CashAccounts)"></select>
+        <label class="form-label small mb-0">Ngày</label><input type="date" name="date" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control form-control-sm mb-1" />
+        <label class="form-label small mb-0">Số tiền</label><input name="amount" class="form-control form-control-sm mb-1" inputmode="decimal" required />
+        <label class="form-label small mb-0">Mục đích</label><input name="purpose" maxlength="300" class="form-control form-control-sm mb-2" />
+        <button class="btn btn-sm btn-primary">Chi tạm ứng</button></form></div></div></div>
+}
+</div>

@@ -1,0 +1,2 @@
+@{ var a = ViewContext.RouteData.Values["action"]?.ToString(); string C(string x) => a == x ? "btn-primary" : "btn-light"; }
+<div class="toolbar"><a class="btn btn-sm @C("Index")" asp-action="Index">Việc đến hạn</a><a class="btn btn-sm @C("Incidents")" asp-action="Incidents">Sổ sự cố</a><a class="btn btn-sm @C("Equipment")" asp-action="Equipment">Thiết bị PCCC</a><a class="btn btn-sm @C("Ppe")" asp-action="Ppe">Trang bị bảo hộ</a><a class="btn btn-sm @C("Training")" asp-action="Training">Huấn luyện</a></div>

@@ -179,6 +179,22 @@ public static class GuideCatalog
                 "Sau khi giao xong từng vận đơn (ở Giao hàng và vận chuyển), hoàn thành chuyến: nhập cước nhà vận chuyển tính và số bảng kê. Cước được chia vào từng vận đơn theo khối lượng.",
                 "Đối chiếu cước cho biết theo từng xe hoặc nhà vận chuyển: cước dự kiến, cước thực tế, chênh lệch và cước trên mỗi kg; chuyến lệch trên 10% được tô đỏ."
             }, "Vận đơn chưa có khối lượng (hàng chưa khai khối lượng) vẫn gom được nhưng không tính vào tải trọng."),
+            T("ar-rebate", "Chiết khấu doanh số cuối kỳ", Q, "Tính chiết khấu theo bậc doanh số quý hoặc năm, trích trước vào chi phí và chi trả bằng hóa đơn điều chỉnh giảm.", "ar-rebate", new[]
+            {
+                "Thêm chương trình chiết khấu: chọn kỳ tính (quý hoặc năm), khách hàng áp dụng (hoặc mọi khách hàng) và các bậc doanh số với tỷ lệ chiết khấu.",
+                "Mở Tính chiết khấu của chương trình: hệ thống lấy doanh số thuần chưa thuế của từng khách trong kỳ (đã trừ hàng trả lại, giảm giá) và tính chiết khấu theo bậc đạt được; cột ghi chú cho biết cần thêm bao nhiêu để lên bậc kế tiếp.",
+                "Bấm Trích trước chiết khấu của kỳ: ghi Nợ 521 / Có 3388 để chi phí được ghi nhận đúng kỳ; mỗi khách chỉ trích một lần cho một kỳ.",
+                "Khi thỏa thuận chi trả bấm Chi trả: hệ thống đảo khoản trích trước và lập hóa đơn điều chỉnh giảm (giảm giá hàng bán) trên các hóa đơn của kỳ, trừ vào công nợ khách hàng.",
+                "Khoản chưa chi trả có thể Hủy, hệ thống đảo bút toán trích trước."
+            }, "Chiết khấu đã chi trả không làm giảm doanh số dùng để tính chiết khấu của kỳ."),
+            T("ar-confirm", "Đối chiếu công nợ khách hàng", Q, "Lập biên bản đối chiếu cuối kỳ cho từng khách, gửi email, ghi nhận khách xác nhận hoặc báo chênh lệch.", "ar-confirm", new[]
+            {
+                "Mở Đối chiếu công nợ khách hàng, chọn ngày chốt (thường là cuối tháng, quý) và bấm Lập biên bản cho khách còn nợ: mỗi khách còn số dư phải thu có một biên bản.",
+                "Bấm Gửi email hàng loạt hoặc gửi từng khách: thư nêu số dư và các hóa đơn còn nợ. Khai địa chỉ truy cập hệ thống ở Cài đặt (Confirm.PublicBaseUrl) để thư kèm liên kết cho khách bấm xác nhận.",
+                "Khách xác nhận hoặc báo số dư khác kèm lý do qua liên kết; nếu khách trả lời bằng thư hoặc điện thoại, mở biên bản và dùng Ghi nhận phản hồi.",
+                "Biên bản khách báo chênh lệch được tô đỏ; kế toán đối chiếu, điều chỉnh rồi ghi Đã xử lý xong kèm cách xử lý.",
+                "Khách chưa có email thì In biên bản để gửi trực tiếp và ký xác nhận."
+            }, "Số dư lấy từ sổ cái tài khoản 131 theo từng khách đến hết ngày chốt, gồm cả khoản trả trước và điều chỉnh."),
             T("consignment", "Hàng ký gửi", Q, "Theo dõi hàng của mình đang nằm ở khách hàng hoặc đại lý, chỉ ghi doanh thu khi khách bán ra.", "consignment", new[]
             {
                 "Gửi hàng ký gửi: chọn khách, kho xuất và các mặt hàng. Hệ thống tự tạo kho ký gửi riêng của khách (mã KG-…) và lập phiếu chuyển kho; giá trị vẫn là tồn kho của mình, chưa có doanh thu.",
@@ -271,6 +287,22 @@ public static class GuideCatalog
                 "Thêm hàng, số lượng, lô/serial/hạn dùng nếu được bật; có thể quét mã hàng hoặc mã hàng|số lô.",
                 "Lưu nháp chưa làm đổi tồn; Lưu & ghi sổ mới ghi nhận. Phiếu xuất tính giá theo bình quân gia quyền tại thời điểm ghi sổ."
             }, "Di chuyển nội bộ dùng phiếu chuyển kho, không dùng phiếu nhập + xuất rời."),
+            T("stock-abc", "Phân tích ABC/XYZ tồn kho", C, "Phân loại hàng theo giá trị xuất dùng và độ biến động nhu cầu để chọn chiến lược tồn kho.", "stock-abc", new[]
+            {
+                "Mở Phân tích ABC/XYZ tồn kho, chọn số tháng xuất kho cần phân tích (mặc định 12 tháng).",
+                "Hạng A là nhóm hàng chiếm khoảng 80% giá trị xuất dùng, B tiếp theo đến 95%, C còn lại. Ngưỡng chỉnh ở Cài đặt (Abc.CutA, Abc.CutB).",
+                "X là nhu cầu đều, Y biến động vừa, Z thất thường theo hệ số biến thiên của số lượng xuất từng tháng (chỉnh ở Abc.CvX, Abc.CvY).",
+                "Bấm vào một ô trong ma trận (ví dụ AX, CZ) để lọc danh sách; cột bên phải gợi ý chiến lược tồn kho cho từng ô.",
+                "Từ mỗi mặt hàng mở thẻ kho hoặc sang Đề xuất đặt hàng để lập đơn mua."
+            }, "Hàng không phát sinh xuất trong kỳ xếp CZ: nên xem lại xem có còn cần giữ trong danh mục hay không."),
+            T("dock", "Lịch nhận / giao hàng tại cửa kho", C, "Đặt lịch xe nhận và giao hàng theo cửa kho, theo dõi xe đến muộn và thời gian bốc dỡ.", "dock", new[]
+            {
+                "Khai báo cửa kho ở Cửa kho (mã cửa, dùng cho nhận hàng, giao hàng hay cả hai). Giờ mở cửa và thời lượng khung giờ chỉnh ở Cài đặt (Dock.*).",
+                "Ở lịch ngày chọn chiều nhận hoặc giao, chọn khung giờ còn trống, cửa, nhà cung cấp hoặc khách hàng, đơn mua liên quan, biển số và tài xế rồi bấm Đặt lịch. Hệ thống chặn trùng giờ trên cùng một cửa và lịch ngoài giờ làm việc.",
+                "Khi xe tới bấm Xe đến (so với giờ hẹn để biết muộn bao nhiêu phút), rồi Vào cửa khi bắt đầu bốc dỡ và Xong khi hoàn thành.",
+                "Xe quá giờ hẹn mà chưa đến được tô vàng và vào cảnh báo hệ thống; quá nhiều giờ (Dock.NoShowMinutes) thì tự chuyển thành xe không đến.",
+                "Báo cáo Đúng giờ theo đối tác cho biết tỷ lệ đúng giờ, số phút muộn và thời gian bốc dỡ bình quân của từng nhà cung cấp."
+            }, "Lịch chỉ giữ chỗ cho xe; phiếu nhập kho vẫn lập ở đơn mua như thường."),
             T("stocktake", "Kiểm kê kho", Q, "Đếm thực tế, so chênh lệch và điều chỉnh có duyệt.", "stocktake", new[]
             {
                 "Chọn kho và phạm vi, in hoặc ghi nhận danh sách cần đếm.",
@@ -861,6 +893,22 @@ public static class GuideCatalog
                 "Gán cho nhân viên hoặc nhóm.",
                 "Chỉ người phụ trách được phân quyền sửa cấu hình."
             }),
+            T("expenses", "Chi phí và hoàn ứng nhân viên", Q, "Nhân viên lập bản kê chi phí kèm chứng từ, quản lý duyệt, kế toán thanh toán và cấn trừ tạm ứng.", "expenses", new[]
+            {
+                "Kế toán chi tạm ứng cho nhân viên ở Tạm ứng (Nợ 141 / Có tiền); danh sách các nhân viên còn giữ tạm ứng hiển thị ngay trang đó.",
+                "Nhân viên mở Lập bản kê chi phí, nhập từng khoản (diễn giải, tài khoản chi phí, bộ phận chịu chi phí, số hóa đơn, số tiền) và bấm Lưu và gửi duyệt.",
+                "Người có quyền duyệt (Ban Giám đốc) bấm Duyệt hoặc Từ chối kèm lý do; bản kê bị từ chối được sửa và gửi lại.",
+                "Kế toán bấm Thanh toán: hệ thống cấn trừ tạm ứng cũ nhất trước và chi thêm phần còn lại từ quỹ; ghi Nợ chi phí theo bộ phận / Có 141.",
+                "Báo cáo Chi phí theo bộ phận tổng hợp các bản kê đã duyệt theo bộ phận và tài khoản."
+            }, "Bật Expense.SeparateApprover trong Cài đặt nếu người lập bản kê không được tự duyệt."),
+            T("safety", "An toàn lao động và PCCC", C, "Sổ sự cố, lịch kiểm tra thiết bị chữa cháy, cấp trang bị bảo hộ và nhắc huấn luyện lại.", "safety", new[]
+            {
+                "Sổ sự cố: ghi tai nạn, suýt xảy ra, cháy nổ kèm mức độ và số ngày nghỉ việc. Chỉ đóng sự cố khi đã ghi nguyên nhân và biện pháp khắc phục.",
+                "Thiết bị PCCC: khai báo bình chữa cháy, họng nước, báo cháy… với chu kỳ kiểm tra và hạn nạp / thay; mỗi lần kiểm tra ghi Đạt hoặc Không đạt kèm lỗi.",
+                "Trang bị bảo hộ: ghi cấp cho từng nhân viên kèm hạn thay, thu hồi khi nhân viên trả lại.",
+                "Huấn luyện: ghi khóa huấn luyện an toàn, PCCC và hạn huấn luyện lại; lần huấn luyện mới nhất thay thế lần cũ.",
+                "Trang Việc đến hạn gom các thiết bị quá hạn kiểm tra, trang bị và huấn luyện sắp hết hạn, sự cố chưa đóng; số ngày nhắc trước chỉnh ở Safety.WarnDays và cũng vào cảnh báo hệ thống."
+            }, "Số ngày an toàn tính từ tai nạn nghỉ việc hoặc sự cố nghiêm trọng gần nhất."),
             T("hr-talent", "Tuyển dụng, KPI, đào tạo, tài sản giao nhân viên", A, "Quản lý nhân tài.", "hr-talent", new[]
             {
                 "Tạo vị trí tuyển dụng và theo dõi ứng viên.",
@@ -959,6 +1007,13 @@ public static class GuideCatalog
 
         new("he-thong", "Hệ thống", "bi-shield-lock", "Phê duyệt, người dùng và phân quyền, cấu hình, sao lưu, nhật ký.", new[]
         {
+            T("licenses", "Hồ sơ pháp lý và giấy phép", C, "Quản lý giấy phép đăng ký kinh doanh, PCCC, môi trường, ISO… với hạn, người phụ trách và cảnh báo trước khi hết hạn.", "licenses", new[]
+            {
+                "Mở Hồ sơ pháp lý & giấy phép, bấm Thêm giấy phép: nhập tên, loại, số, cơ quan cấp, ngày cấp, ngày hết hạn (để trống nếu không thời hạn), người phụ trách và liên kết bản scan.",
+                "Mỗi giấy phép có số ngày cảnh báo trước hạn riêng (mặc định 60 ngày); giấy sắp hết hạn được tô vàng, quá hạn tô đỏ và vào cảnh báo hệ thống.",
+                "Khi gia hạn chọn ngày hết hạn mới và bấm Gia hạn; lịch sử gia hạn được ghi vào ghi chú.",
+                "Giấy phép không còn hiệu lực hoặc bị thu hồi chuyển trạng thái Hết hiệu lực để không còn cảnh báo."
+            }, "Cảnh báo gửi tới người dùng có quyền xem cảnh báo; người phụ trách được hiển thị trong nội dung cảnh báo."),
             T("approvals", "Duyệt chứng từ", Q, "Hàng đợi chứng từ chờ bạn phê duyệt.", "approvals", new[]
             {
                 "Hệ thống → Duyệt chứng từ: xem các chứng từ chờ duyệt theo quyền của bạn.",
