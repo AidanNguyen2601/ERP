@@ -37,6 +37,7 @@ public class SettingsController : ErpControllerBase
         ("Kho", "Dock.SlotMinutes", "Lịch cửa kho: thời lượng mỗi khung giờ mặc định (phút)", "number", null),
         ("Kho", "Dock.GraceMinutes", "Lịch cửa kho: số phút châm chước trước khi tính xe đến muộn", "number", null),
         ("Kho", "Dock.NoShowMinutes", "Lịch cửa kho: quá giờ hẹn bao nhiêu phút xe chưa đến thì tính là không đến", "number", null),
+        ("Mua hàng", "Supplier.DefaultServiceScore", "Đánh giá nhà cung cấp tự động: điểm dịch vụ mặc định và điểm cho chỉ tiêu chưa có dữ liệu (0–10)", "number", null),
         ("Kho", "Abc.CutA", "Phân tích ABC: ngưỡng giá trị lũy kế nhóm A (%)", "number", null),
         ("Kho", "Abc.CutB", "Phân tích ABC: ngưỡng giá trị lũy kế nhóm B (%)", "number", null),
         ("Kho", "Abc.CvX", "Phân tích XYZ: hệ số biến thiên tối đa của nhóm X", "number", null),

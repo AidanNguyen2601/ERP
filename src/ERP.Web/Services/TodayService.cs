@@ -37,6 +37,12 @@ public class TodayService
         ["complaints"] = AppRoles.Admin + "," + AppRoles.Quality + "," + AppRoles.Sales + "," + AppRoles.Director,
         ["ncr"] = AppRoles.Admin + "," + AppRoles.Quality,
         ["maintenance"] = AppRoles.Admin + "," + AppRoles.Maintenance + "," + AppRoles.Production,
+        ["expense-approve"] = AppRoles.Approvers,
+        ["expense-pay"] = AppRoles.Accounting,
+        ["confirm"] = AppRoles.FinanceView + "," + AppRoles.Sales,
+        ["safety"] = AppRoles.Admin + "," + AppRoles.Director + "," + AppRoles.Production + "," + AppRoles.Maintenance + "," + AppRoles.Quality,
+        ["licenses"] = AppRoles.FinanceView,
+        ["dock"] = AppRoles.Admin + "," + AppRoles.Warehouse + "," + AppRoles.Purchasing,
     };
 
     public static bool Sees(ClaimsPrincipal u, string key) => RolesOf.TryGetValue(key, out var r) && u.InAny(r);
@@ -46,7 +52,8 @@ public class TodayService
     public static readonly Dictionary<string, string> MenuKeyOf = new()
     {
         ["approvals"] = "approvals", ["collect"] = "ar-collect", ["so-due"] = "so", ["po-late"] = "po", ["draft-inv"] = "inv-sales", ["prod-late"] = "mo", ["complaints"] = "pack-complaints", ["ncr"] = "qc-ncrs",
-        ["ar-due"] = "ar", ["ap-due"] = "ap", ["low-stock"] = "stock-alerts", ["credit"] = "report-alerts", ["crm-tasks"] = "crm", ["quotes"] = "quotes", ["mes-delay"] = "mfg-alerts", ["maintenance"] = "mt-plans"
+        ["ar-due"] = "ar", ["ap-due"] = "ap", ["low-stock"] = "stock-alerts", ["credit"] = "report-alerts", ["crm-tasks"] = "crm", ["quotes"] = "quotes", ["mes-delay"] = "mfg-alerts", ["maintenance"] = "mt-plans",
+        ["expense-approve"] = "expenses", ["expense-pay"] = "expenses", ["confirm"] = "ar-confirm", ["safety"] = "safety", ["licenses"] = "licenses", ["dock"] = "dock"
     };
 
     /// <param name="denied">Chức năng bị chặn riêng cho người dùng (ghi đè phân quyền): các việc thuộc chức năng đó không hiện</param>
@@ -69,8 +76,16 @@ public class TodayService
         if (Sees(u, "complaints")) Add("complaints", "Khiếu nại chất lượng chưa đóng", await _db.QualityComplaints.CountAsync(c => c.Status == ComplaintStatus.New || c.Status == ComplaintStatus.Investigating), "warning", "/Complaints");
         if (Sees(u, "ncr")) Add("ncr", "Hàng không đạt (NCR) đang xử lý", await _db.QcNonconformances.CountAsync(n => n.Status == NcrStatus.Open), "warning", "/QcNcrs");
 
+        if (Sees(u, "expense-approve")) Add("expense-approve", "Bản kê chi phí chờ duyệt", await _db.ExpenseClaims.CountAsync(c => c.Status == ClaimStatus.Submitted), "warning", "/Expenses?status=2");
+        if (Sees(u, "expense-pay")) Add("expense-pay", "Bản kê chi phí đã duyệt chờ thanh toán", await _db.ExpenseClaims.CountAsync(c => c.Status == ClaimStatus.Approved), "warning", "/Expenses?status=3");
+        if (Sees(u, "confirm"))
+        {
+            var old = today.AddDays(-7);
+            Add("confirm", "Biên bản đối chiếu công nợ khách báo chênh lệch hoặc quá 7 ngày chưa phản hồi", await _db.DebtConfirmations.CountAsync(c => (c.Status == ConfirmStatus.Disputed && !c.Resolved) || (c.Status == ConfirmStatus.Sent && c.SentAt < old)), "warning", "/DebtConfirm");
+        }
+
         // các việc đã có sẵn quy tắc cảnh báo: đếm theo từng quy tắc (chỉ quy tắc đang bật)
-        var keys = new[] { "ar-due", "ap-due", "low-stock", "credit", "crm-tasks", "quotes", "mes-delay", "maintenance" }.Where(k => Sees(u, k)).ToList();
+        var keys = new[] { "ar-due", "ap-due", "low-stock", "credit", "crm-tasks", "quotes", "mes-delay", "maintenance", "safety", "licenses", "dock" }.Where(k => Sees(u, k)).ToList();
         if (keys.Count > 0)
         {
             var alerts = await _alerts.ComputeAsync(now);
@@ -78,7 +93,8 @@ public class TodayService
             {
                 ["ar-due"] = ("Hóa đơn bán đến hạn / quá hạn thu", "/Receivables"), ["ap-due"] = ("Hóa đơn mua đến hạn / quá hạn trả", "/Debts?kind=ap"), ["low-stock"] = ("Hàng dưới tồn tối thiểu hoặc lô sắp hết hạn", "/Stock/Alerts"),
                 ["credit"] = ("Khách vượt hạn mức công nợ", "/Alerts"), ["crm-tasks"] = ("Công việc CRM quá hạn", "/Crm"), ["quotes"] = ("Báo giá sắp hết hiệu lực", "/Quotes"),
-                ["mes-delay"] = ("Lệnh sản xuất trễ tiến độ", "/MfgWorkflow/Alerts"), ["maintenance"] = ("Bảo dưỡng đến hạn hoặc thiết bị hỏng", "/MaintenancePlans")
+                ["mes-delay"] = ("Lệnh sản xuất trễ tiến độ", "/MfgWorkflow/Alerts"), ["maintenance"] = ("Bảo dưỡng đến hạn hoặc thiết bị hỏng", "/MaintenancePlans"),
+                ["safety"] = ("An toàn lao động & PCCC đến hạn", "/Safety"), ["licenses"] = ("Giấy phép sắp hoặc đã hết hạn", "/Licenses"), ["dock"] = ("Xe nhận / giao hàng chưa đến theo lịch", "/Dock")
             };
             foreach (var k in keys)
             {
