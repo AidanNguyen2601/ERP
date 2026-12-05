@@ -338,6 +338,19 @@ public static class GuideCatalog
                 "Trả hàng hoặc giảm giá: lập hóa đơn điều chỉnh giảm ở Bán hàng rồi gắn vào khiếu nại; chứng từ phải của cùng khách hàng.",
                 "Bấm Đã xử lý rồi Đóng. Thống kê lỗi theo loại và lô giấy bị khiếu nại nhiều lần nằm ở hai báo cáo cùng nhóm, dùng để đòi nhà cung cấp."
             }),
+            T("pack-escalation", "Trượt giá hợp đồng theo giá giấy", Q, "Đề xuất điều chỉnh giá khung hợp đồng bán khi giá giấy đổi.", "pack-escalation", new[]
+            {
+                "Ở hợp đồng bán, mục Trượt giá theo giá giấy: gắn từng dòng giá khung với báo giá bao bì đã chuyển đơn của cùng khách và cùng mặt hàng. Giá chào của báo giá làm mốc.",
+                "Khi giá giấy đổi, màn Trượt giá hợp đồng tính lại báo giá theo giá giấy hiện hành, giữ nguyên tỷ lệ lợi nhuận, và đề xuất giá khung mới = giá khung hiện tại + chênh lệch giá chào so với mốc. Chỉ hiện dòng lệch từ ngưỡng (Pack.EscalationThresholdPct, mặc định 3%).",
+                "Ban Giám đốc hoặc Quản trị bấm Áp dụng: giá khung đổi, mốc dịch sang giá chào mới, lịch sử được ghi. Đơn đã đặt giữ giá cũ; đơn mới lấy giá khung mới."
+            }, "Báo giá căn cứ phải đã chuyển thành đơn bán để có mặt hàng; chỉ áp dụng cho hợp đồng bán đang hiệu lực."),
+            T("pack-rollplan", "Ghép đơn theo khổ cuộn", Q, "Gợi ý ghép các đơn cùng loại giấy lên một lượt chạy máy sóng để giảm phần xén bỏ.", "pack-rollplan", new[]
+            {
+                "Khai báo khổ cuộn giấy máy sóng, biên xén, số tấm song song tối đa và mức dư cho phép ở Cài đặt (nhóm Bao bì: Pack.RollWidths, Pack.EdgeTrimMm, Pack.MaxUps, Pack.OverrunTolPct).",
+                "Báo cáo lấy nhu cầu từ đơn bán đang mở của báo giá bao bì, đã trừ tồn thành phẩm và lệnh sản xuất đang mở, cộng hao hụt của báo giá.",
+                "Mỗi lượt gợi ý cho biết khổ cuộn, chiều dài chạy, các đơn ghép cạnh nhau (số tấm song song), tỷ lệ xén và hạn giao sớm nhất. Đơn có hạn giao sớm nhất được xếp trước.",
+                "Dòng tổng kết so phần xén của gợi ý với phần xén nếu mỗi đơn chạy riêng. Đây chỉ là gợi ý: không tự đổi lệnh sản xuất, người lập kế hoạch quyết định và tạo lệnh như thường lệ."
+            }, "Chỉ ghép các đơn cùng sóng, giấy mặt, giấy sóng; đơn có khổ tấm lớn hơn khổ cuộn lớn nhất được liệt kê riêng."),
             T("mo", "Lệnh sản xuất", Q, "Lập, phát hành, cấp vật tư, ghi sản lượng, hoàn thành.", "mo", new[]
             {
                 "Lập lệnh: chọn BOM/thành phẩm, số lượng, kho vật tư và kho thành phẩm, ngày dự kiến; MTS (nhập kho) hoặc MTO (theo đơn bán).",

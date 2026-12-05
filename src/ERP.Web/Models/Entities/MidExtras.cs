@@ -38,7 +38,7 @@ public class BankMatchRule
 }
 
 /// <summary>Dòng giá khung của hợp đồng: mặt hàng, đơn giá cố định và hạn mức số lượng / giá trị được đặt hàng theo hợp đồng (blanket order)</summary>
-public class ContractLine
+public partial class ContractLine
 {
     public int Id { get; set; }
     public int ContractId { get; set; }

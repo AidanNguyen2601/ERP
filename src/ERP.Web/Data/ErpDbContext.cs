@@ -243,6 +243,7 @@ public class ErpDbContext : DbContext
     public DbSet<ApprovalDelegation> ApprovalDelegations => Set<ApprovalDelegation>();
     public DbSet<BankMatchRule> BankMatchRules => Set<BankMatchRule>();
     public DbSet<ContractLine> ContractLines => Set<ContractLine>();
+    public DbSet<ContractPriceChange> ContractPriceChanges => Set<ContractPriceChange>();
     public DbSet<PackPaper> PackPapers => Set<PackPaper>();
     public DbSet<PackFlute> PackFlutes => Set<PackFlute>();
     public DbSet<PackQuote> PackQuotes => Set<PackQuote>();

@@ -205,6 +205,55 @@ public class MfgReportService
         return t;
     }
 
+    // ------------------------------------------------------------------ ghép khổ cuộn máy sóng
+    /// <summary>Nhu cầu chạy máy sóng từ các đơn bán đang mở của báo giá bao bì (trừ tồn thành phẩm và lệnh sản xuất đang mở)</summary>
+    public async Task<List<RollDemand>> RollDemandsAsync()
+    {
+        var quotes = await _db.PackQuotes.AsNoTracking().Include(q => q.Flute).Include(q => q.LinerPaper).Include(q => q.MediumPaper)
+            .Where(q => q.ItemId != null && q.SalesOrderId != null && q.SheetWidthMm > 0 && q.SheetLengthMm > 0).ToListAsync();
+        if (quotes.Count == 0) return new();
+        var soIds = quotes.Select(q => q.SalesOrderId!.Value).Distinct().ToList(); var itemIds = quotes.Select(q => q.ItemId!.Value).Distinct().ToList();
+        var open = new[] { SoStatus.Confirmed, SoStatus.PartiallyDelivered };
+        var sos = await _db.SalesOrders.AsNoTracking().Include(o => o.Lines).Where(o => soIds.Contains(o.Id) && open.Contains(o.Status)).ToDictionaryAsync(o => o.Id);
+        var stock = (await _db.StockLevels.AsNoTracking().Where(s => itemIds.Contains(s.ItemId)).GroupBy(s => s.ItemId).Select(g => new { g.Key, Q = g.Sum(x => x.Quantity) }).ToListAsync()).ToDictionary(x => x.Key, x => x.Q);
+        var live = new[] { ProductionStatus.Draft, ProductionStatus.PendingApproval, ProductionStatus.Approved, ProductionStatus.Released, ProductionStatus.InProgress };
+        var inMake = (await _db.ProductionOrders.AsNoTracking().Where(p => itemIds.Contains(p.ItemId) && live.Contains(p.Status)).GroupBy(p => p.ItemId).Select(g => new { g.Key, Q = g.Sum(x => x.Quantity - x.CompletedQty) }).ToListAsync()).ToDictionary(x => x.Key, x => x.Q);
+        var res = new List<RollDemand>();
+        foreach (var q in quotes)
+        {
+            if (!sos.TryGetValue(q.SalesOrderId!.Value, out var so)) continue;
+            var need = so.Lines.Where(l => l.ItemId == q.ItemId).Sum(l => l.Quantity - l.DeliveredQty) - stock.GetValueOrDefault(q.ItemId!.Value) - inMake.GetValueOrDefault(q.ItemId!.Value);
+            if (need <= 0) continue;
+            var sheets = Math.Ceiling(need * (1 + q.EffectiveWastePct / 100m));
+            var board = $"{q.Flute?.Code} · mặt {q.LinerPaper?.Code} · sóng {q.MediumPaper?.Code}";
+            res.Add(new RollDemand(q.Id, board, $"{so.Number} – {q.ProductName}", q.SheetWidthMm, q.SheetLengthMm, sheets, so.DeliveryDate));
+        }
+        return res;
+    }
+
+    public async Task<ReportTable> RollPlanAsync(AssetQuery q)
+    {
+        var t = New("RollPlan", "GHÉP ĐƠN THEO KHỔ CUỘN MÁY SÓNG (GỢI Ý)", "Ghep_kho_cuon", q, TFilter.None);
+        var set = new SettingsService(_db);
+        var rolls = (await set.GetAsync("Pack.RollWidths", "1000,1100,1200,1300,1400,1500,1600,1700,1800,1900,2000,2100,2200")).Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries)
+            .Select(s => decimal.TryParse(s, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : 0).Where(v => v > 0).ToList();
+        var edge = await set.DecAsync("Pack.EdgeTrimMm", 20); var maxUps = (int)await set.DecAsync("Pack.MaxUps", 6); var tol = await set.DecAsync("Pack.OverrunTolPct", 10);
+        t.Cols = new() { new("Lượt", FieldKind.Text), new("Loại giấy", FieldKind.Text), new("Khổ cuộn (mm)", FieldKind.Qty), new("Chiều dài chạy (m)", FieldKind.Qty), new("Các đơn ghép (số tấm song song)", FieldKind.Text), new("Số tấm", FieldKind.Qty), new("Khổ dùng (mm)", FieldKind.Qty), new("Xén (%)", FieldKind.Percent), new("Xén (m²)", FieldKind.Qty), new("Hạn giao sớm nhất", FieldKind.Date) };
+        var plan = RollPlanner.Plan(await RollDemandsAsync(), rolls, edge, maxUps, tol);
+        var i = 0;
+        foreach (var r in plan.Runs)
+        {
+            i++;
+            t.Add(new object?[] { "L" + i, r.Board, r.RollMm, r.RunMeters, string.Join("; ", r.Lines.Select(l => $"{l.Demand.Label} ×{l.Ups}")), r.Lines.Sum(l => l.Sheets), r.UsedMm, r.TrimPct, r.TrimM2, r.Lines.Min(l => l.Demand.Due ?? DateTime.MaxValue) == DateTime.MaxValue ? null : r.Lines.Min(l => l.Demand.Due) },
+                null, r.Lines.Count > 1 ? "" : "");
+        }
+        t.Totals = new object?[] { "Cộng", null, null, plan.Runs.Sum(r => r.RunMeters), null, plan.Runs.Sum(r => r.Lines.Sum(l => l.Sheets)), null, null, plan.TrimM2, null };
+        t.Sub.Add($"Phần xén theo gợi ý {plan.TrimM2:N0} m², nếu mỗi đơn chạy riêng {plan.BaselineTrimM2:N0} m², tiết kiệm {plan.SavedM2:N0} m²");
+        if (plan.Unfit.Any()) t.Sub.Add("Không xếp được (khổ tấm lớn hơn khổ cuộn lớn nhất): " + string.Join("; ", plan.Unfit.Select(d => d.Label)));
+        t.Note = $"Gợi ý, không tự đổi lệnh sản xuất. Nhu cầu lấy từ đơn bán đang mở của báo giá bao bì, đã trừ tồn thành phẩm và lệnh sản xuất đang mở. Khổ cuộn {string.Join(", ", rolls)} mm, biên xén {edge:0} mm, tối đa {maxUps} tấm song song, cho phép dư {tol:0}% so với nhu cầu của đơn lấp thêm (chỉnh ở Cài đặt: Pack.RollWidths, Pack.EdgeTrimMm, Pack.MaxUps, Pack.OverrunTolPct).";
+        return t;
+    }
+
     // ------------------------------------------------------------------ khiếu nại chất lượng
     public async Task<ReportTable> ComplaintsAsync(AssetQuery q)
     {
