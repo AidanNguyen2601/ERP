@@ -2,6 +2,7 @@
 @using ERP.Web.Models.Entities
 @{ ViewData["Title"] = "Thiết bị phòng cháy chữa cháy"; bool can = ViewBag.CanEdit; var hist = (List<FireInspection>)ViewBag.History; var today = DateTime.Today; }
 <partial name="_Nav" />
+@if (can) { <div class="mb-2 text-end"><a class="btn btn-sm btn-light" asp-controller="Import" asp-action="Index" title="Nhập danh sách từ file Excel (có file mẫu)"><i class="bi bi-file-earmark-arrow-up"></i> Nhập Excel</a></div> }
 <div class="row g-3"><div class="@(can ? "col-lg-9" : "col-12")">
     <div class="card mb-3"><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off"><thead><tr><th>Mã</th><th>Loại</th><th>Vị trí</th><th>Chu kỳ</th><th>Kiểm tra gần nhất</th><th>Hạn kiểm tra kế</th><th>Hạn nạp / thay</th>@if (can) { <th>Ghi kiểm tra</th> }</tr></thead><tbody>
     @foreach (var e in Model)

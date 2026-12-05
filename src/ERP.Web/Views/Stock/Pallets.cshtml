@@ -4,6 +4,7 @@
 }
 <div class="toolbar"><form method="get" class="d-inline-flex gap-2"><select name="warehouseId" asp-items="ViewBag.Whs" class="form-select form-select-sm" style="width:auto" onchange="this.form.submit()"><option value="">Mọi kho</option></select></form>
     <a class="btn btn-sm btn-light" asp-action="Bins"><i class="bi bi-grid-3x2-gap"></i> Vị trí lưu kho</a>
+    @if (can) { <a class="btn btn-sm btn-light" asp-controller="Import" asp-action="Index" title="Nhập danh sách từ file Excel (có file mẫu)"><i class="bi bi-file-earmark-arrow-up"></i> Nhập Excel</a> }
     <a class="btn btn-sm btn-light ms-auto" asp-action="Labels" asp-route-kind="pallet"><i class="bi bi-upc"></i> In tem pallet</a></div>
 @if (can)
 {

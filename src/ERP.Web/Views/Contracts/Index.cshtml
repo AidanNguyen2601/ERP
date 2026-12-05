@@ -9,7 +9,7 @@
     <input name="q" value="@ViewBag.Q" class="form-control form-control-sm" style="max-width:240px" placeholder="Số HĐ, nội dung, đối tác" />
     <button class="btn btn-sm btn-outline-primary"><i class="bi bi-search"></i></button>
     <span class="ms-auto"></span>
-    <a class="btn btn-sm btn-primary" asp-action="Edit" asp-route-type="Sale"><i class="bi bi-plus-lg"></i> Hợp đồng bán</a>
+    <a class="btn btn-sm btn-light" asp-controller="Import" asp-action="Index" title="Nhập danh sách từ file Excel (có file mẫu)"><i class="bi bi-file-earmark-arrow-up"></i> Nhập Excel</a><a class="btn btn-sm btn-primary" asp-action="Edit" asp-route-type="Sale"><i class="bi bi-plus-lg"></i> Hợp đồng bán</a>
     <a class="btn btn-sm btn-outline-primary" asp-action="Edit" asp-route-type="Purchase"><i class="bi bi-plus-lg"></i> Hợp đồng mua</a>
 </form>
 <div class="card"><div class="card-body p-0"><div class="table-responsive"><table class="table table-sm table-hover mb-0">

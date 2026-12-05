@@ -1,7 +1,7 @@
 @model List<ERP.Web.Models.Entities.CompanyLicense>
 @using ERP.Web.Models.Entities
 @{ ViewData["Title"] = "Hồ sơ pháp lý & giấy phép"; bool can = ViewBag.CanEdit; LicenseKind? kind = ViewBag.Kind; var today = DateTime.Today; }
-<div class="toolbar">@if (can) { <a class="btn btn-sm btn-primary" asp-action="Edit">Thêm giấy phép</a> }
+<div class="toolbar">@if (can) { <a class="btn btn-sm btn-primary" asp-action="Edit">Thêm giấy phép</a> <a class="btn btn-sm btn-light" asp-controller="Import" asp-action="Index" title="Nhập danh sách từ file Excel (có file mẫu)"><i class="bi bi-file-earmark-arrow-up"></i> Nhập Excel</a> }
     <form method="get" class="d-inline-flex ms-auto"><select name="kind" class="form-select form-select-sm" style="width:230px" onchange="this.form.submit()"><option value="">Mọi loại</option>@foreach (var k in Enum.GetValues<LicenseKind>()) { <option value="@((int)k)" selected="@(kind == k)">@k.GetDisplayName()</option> }</select></form></div>
 <div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off"><thead><tr><th>Giấy phép / chứng nhận</th><th>Loại</th><th>Số · cơ quan cấp</th><th>Ngày cấp</th><th>Hết hạn</th><th>Còn lại</th><th>Phụ trách</th><th></th></tr></thead><tbody>
     @foreach (var l in Model)

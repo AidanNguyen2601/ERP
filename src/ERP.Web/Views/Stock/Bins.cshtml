@@ -3,6 +3,7 @@
     ViewData["Title"] = "Vị trí lưu kho (kệ, pallet)"; var stock = (List<StockBin>)ViewBag.Stock; bool can = ViewBag.CanWrite; var items = (List<Item>)ViewBag.Items; var allBins = (List<BinLocation>)ViewBag.AllBins;
     var un = (List<(Item Item, Warehouse Wh, decimal Qty)>)ViewBag.Unassigned; int? wid = ViewBag.WarehouseId;
 }
+@if (can) { <div class="mb-2 text-end"><a class="btn btn-sm btn-light" asp-controller="Import" asp-action="Index" title="Nhập danh sách từ file Excel (có file mẫu)"><i class="bi bi-file-earmark-arrow-up"></i> Nhập Excel</a></div> }
 <div class="toolbar"><form method="get" class="d-inline-flex gap-2"><select name="warehouseId" asp-items="ViewBag.Whs" class="form-select form-select-sm" style="width:auto" onchange="this.form.submit()"><option value="">Mọi kho</option></select></form>
     <a class="btn btn-sm btn-light ms-auto" asp-action="Labels" asp-route-kind="bin"><i class="bi bi-upc"></i> In tem vị trí / pallet</a></div>
 <div class="row g-3">

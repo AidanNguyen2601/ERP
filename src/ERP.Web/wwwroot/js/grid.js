@@ -41,6 +41,7 @@
         tools.className = 'grid-tools no-print';
         tools.innerHTML = `
             <span class="grid-hint d-none d-md-inline"><i class="bi bi-arrows-move"></i> Kéo tiêu đề để đổi thứ tự · kéo mép cột để chỉnh độ rộng</span>
+            <button type="button" class="btn btn-sm btn-light" data-act="xlsx" title="Xuất các dòng và cột đang hiển thị ra Excel"><i class="bi bi-file-earmark-excel"></i> Xuất Excel</button>
             <div class="dropdown">
                 <button type="button" class="btn btn-sm btn-light grid-cols-btn" data-bs-toggle="dropdown" data-bs-auto-close="outside" data-fixed-dropdown>
                     <i class="bi bi-layout-three-columns"></i> Cột <span class="badge bg-secondary grid-hidden-count"></span></button>
@@ -77,6 +78,21 @@
                 state.hidden.push(i);
             }
             apply(); save();
+        });
+        // Xuất Excel: đúng các cột (theo thứ tự đang xem, bỏ cột ẩn và cột thao tác không có tiêu đề) và các dòng đang hiện
+        tools.querySelector('[data-act=xlsx]').addEventListener('click', () => {
+            const cols = state.order.filter(i => !state.hidden.includes(i) && labels[i] && !/^(Thao tác|Cột \d+)$/.test(labels[i]));
+            if (!cols.length) return;
+            const text = c => (c.dataset.export ?? c.innerText ?? '').replace(/\s+/g, ' ').trim();
+            const data = [...table.tBodies].flatMap(b => [...b.rows]).filter(r => r.cells.length === count && r.offsetParent !== null)
+                .map(r => { const by = {}; [...r.cells].forEach(c => by[c.dataset.col] = c); return cols.map(i => by[i] ? text(by[i]) : ''); });
+            if (!data.length) { ERP.toast?.('Không có dòng nào để xuất.', 'warning'); return; }
+            const title = (document.querySelector('.content h1, .page-title, h1')?.textContent || document.title.split(' - ')[0] || 'Danh sách').trim();
+            const f = document.createElement('form'); f.method = 'post'; f.action = '/TableExport/Xlsx'; f.className = 'd-none';
+            const add = (n, v) => { const i = document.createElement('input'); i.type = 'hidden'; i.name = n; i.value = v; f.appendChild(i); };
+            add('payload', JSON.stringify({ title, cols: cols.map(i => labels[i]), rows: data }));
+            add('__RequestVerificationToken', document.querySelector('meta[name=csrf-token]')?.content || document.querySelector('input[name=__RequestVerificationToken]')?.value || '');
+            document.body.appendChild(f); f.submit(); setTimeout(() => f.remove(), 2000);
         });
         tools.querySelector('[data-act=all]').addEventListener('click', () => { state.hidden = []; apply(); save(); });
         tools.querySelector('[data-act=reset]').addEventListener('click', () => {

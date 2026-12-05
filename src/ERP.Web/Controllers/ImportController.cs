@@ -11,7 +11,7 @@ namespace ERP.Web.Controllers;
 public record ImportPreviewRow(int Line, Dictionary<string, string> Values, List<string> Errors, List<string> Warnings, bool IsUpdate);
 
 /// <summary>Nhập danh mục từ Excel / CSV: khách hàng, nhà cung cấp, hàng hóa, nhân viên, tài khoản, chấm công, tỷ giá. Xem trước, cảnh báo trùng, rồi mới ghi.</summary>
-public class ImportController : ErpControllerBase
+public partial class ImportController : ErpControllerBase
 {
     private readonly CodeService _codes;
     public ImportController(ErpDbContext db, CodeService codes) : base(db) => _codes = codes;
@@ -26,6 +26,16 @@ public class ImportController : ErpControllerBase
         new("attendance", "Chấm công tháng", AppRoles.Accounting, new[] { "Mã nhân viên", "Năm", "Tháng", "Ngày công", "Giờ làm thêm", "Ngày nghỉ" }, "Có thể xuất từ máy chấm công. Dòng đã có (cùng nhân viên, năm, tháng) thì cập nhật."),
         new("account", "Hệ thống tài khoản", AppRoles.Accounting, new[] { "Số hiệu", "Tên tài khoản", "Theo dõi công nợ" }, "Chỉ thêm tài khoản mới (tài khoản cha phải có sẵn); không sửa tài khoản đã có phát sinh."),
         new("rate", "Tỷ giá", AppRoles.Accounting, new[] { "Loại tiền", "Ngày", "Tỷ giá" }, "Tỷ giá quy đổi 1 đơn vị ngoại tệ sang VND."),
+        new("fire", "Thiết bị PCCC", AppRoles.Admin + "," + AppRoles.Production + "," + AppRoles.Maintenance + "," + AppRoles.Quality, new[] { "Mã thiết bị", "Loại", "Vị trí", "Kiểm tra mỗi (ngày)", "Ngày lắp đặt", "Hạn nạp / thay thế", "Ghi chú" }, "Loại: Bình chữa cháy / Họng nước chữa cháy / Báo cháy / Hệ thống phun nước / Đèn sự cố / Khác. Mã đã có thì cập nhật vị trí, chu kỳ, hạn nạp; không đổi lịch sử kiểm tra."),
+        new("license", "Giấy phép, chứng nhận", AppRoles.Accounting, new[] { "Tên giấy phép", "Loại", "Số", "Cơ quan cấp", "Ngày cấp", "Ngày hết hạn", "Cảnh báo trước (ngày)", "Ghi chú" }, "Loại: Đăng ký kinh doanh / Phòng cháy chữa cháy / Môi trường / ISO / Thuế hải quan / Lao động an toàn / Khác. Trùng tên giấy phép thì cập nhật. Để trống ngày hết hạn nếu không thời hạn."),
+        new("pricelist", "Bảng giá mua", AppRoles.Accounting + "," + AppRoles.PurchaseTeam, new[] { "Mã bảng giá", "Tên bảng giá", "Mã nhà cung cấp", "Mã hàng", "Từ số lượng", "Đơn giá", "Từ ngày", "Đến ngày", "Loại tiền" }, "Mỗi dòng là một mức giá của một mặt hàng; các dòng cùng Mã bảng giá thuộc một bảng giá. Bảng giá chưa có thì tạo mới (cần Tên, Mã nhà cung cấp); đã có thì thêm / cập nhật giá theo (mặt hàng, từ số lượng)."),
+        new("bom", "Định mức nguyên vật liệu", AppRoles.ProductionTeam, new[] { "Mã định mức", "Mã thành phẩm", "Sản lượng định mức", "Mã nguyên vật liệu", "Số lượng", "Hao hụt (%)", "Nhân công / đơn vị", "SXC / đơn vị" }, "Mỗi dòng là một nguyên vật liệu của định mức; các dòng cùng Mã định mức thuộc một định mức. Định mức đã có thì chỉ thêm / cập nhật dòng nguyên vật liệu, không xóa dòng cũ."),
+        new("asset", "Tài sản cố định", AppRoles.Accounting, new[] { "Mã tài sản", "Tên tài sản", "Mã nhóm tài sản", "Bộ phận sử dụng", "Số serial / biển số", "Ngày mua", "Ngày bắt đầu khấu hao", "Nguyên giá", "Thời gian khấu hao (tháng)", "Hao mòn lũy kế", "Ghi chú" }, "Dùng để đưa tài sản hiện có vào hệ thống: KHÔNG tạo bút toán (nguyên giá và hao mòn đã nằm trong số dư đầu kỳ kế toán). Mã nhóm lấy ở Nhóm tài sản. Mã đã có chỉ cập nhật tên, bộ phận, serial, ghi chú – không đổi nguyên giá, khấu hao."),
+        new("warehouse", "Kho", AppRoles.WarehouseTeam, new[] { "Mã kho", "Tên kho", "Địa chỉ", "Đang sử dụng" }, "Đang sử dụng: Có / Không (trống = Có). Mã đã có thì cập nhật tên, địa chỉ, trạng thái."),
+        new("bin", "Vị trí lưu kho", AppRoles.WarehouseTeam, new[] { "Mã kho", "Mã vị trí", "Mô tả", "Loại", "Đang sử dụng" }, "Loại: Kệ / Ô / Khu… (trống = Kệ). Mã vị trí không trùng trong cùng một kho."),
+        new("pallet", "Pallet", AppRoles.WarehouseTeam, new[] { "Mã pallet", "Mã kho", "Mã vị trí", "Ghi chú" }, "Tạo pallet rỗng; mã vị trí (nếu có) phải thuộc đúng kho. Mã pallet đã có thì cập nhật vị trí và ghi chú."),
+        new("salesprice", "Bảng giá bán", AppRoles.Accounting + "," + AppRoles.SalesTeam, new[] { "Mã bảng giá", "Tên bảng giá", "Nhóm khách hàng", "Mã khách hàng", "Mã hàng", "Từ số lượng", "Đơn giá", "Chiết khấu (%)", "Từ ngày", "Đến ngày", "Ưu tiên", "Loại tiền" }, "Mỗi dòng là một mức giá của một mặt hàng; các dòng cùng Mã bảng giá thuộc một bảng giá. Bảng mới cần Tên bảng giá; áp dụng cho một khách (Mã khách hàng), một nhóm hoặc để trống = mọi khách. Đã có thì thêm / cập nhật giá theo (mặt hàng, từ số lượng)."),
+        new("contract", "Hợp đồng", AppRoles.Admin + "," + AppRoles.Accountant + "," + AppRoles.Director + "," + AppRoles.Sales + "," + AppRoles.Purchasing, new[] { "Số hợp đồng", "Loại", "Mã đối tác", "Nội dung hợp đồng", "Ngày ký", "Ngày hết hạn", "Giá trị", "Hạn thanh toán (ngày)", "Điều khoản thanh toán", "Trạng thái", "Ghi chú" }, "Loại: Bán / Mua (khách hàng hoặc nhà cung cấp tương ứng). Trạng thái: Đang hiệu lực / Đã thanh lý / Đã hủy (trống = Đang hiệu lực). Số hợp đồng đã có thì cập nhật."),
     };
 
     private Kind? Find(string kind) => Kinds.FirstOrDefault(k => k.Key == kind && User.InAny(k.Roles));
@@ -108,6 +118,7 @@ public class ImportController : ErpControllerBase
     // ------------------------------------------------------------------ kiểm tra từng dòng
     private async Task<List<ImportPreviewRow>> ValidateAsync(Kind k, List<Dictionary<string, string>> rows)
     {
+        if (ExtraKinds.Contains(k.Key)) return await ValidateExtraAsync(k, rows);
         var res = new List<ImportPreviewRow>();
         var partners = await Db.Partners.ToListAsync(); var items = await Db.Items.ToListAsync(); var emps = await Db.Employees.IgnoreQueryFilters().ToListAsync();
         var accounts = await Db.Accounts.ToListAsync(); var currencies = await Db.Currencies.Select(c => c.Code).ToListAsync();
@@ -205,6 +216,7 @@ public class ImportController : ErpControllerBase
 
     private async Task<(int Added, int Updated)> ApplyAsync(Kind k, List<Dictionary<string, string>> rows)
     {
+        if (ExtraKinds.Contains(k.Key)) return await ApplyExtraAsync(k, rows);
         int add = 0, upd = 0;
         foreach (var r in rows)
         {

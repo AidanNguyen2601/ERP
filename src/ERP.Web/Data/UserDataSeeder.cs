@@ -146,7 +146,7 @@ public static class UserDataSeeder
         if (buyers.Count == 0) return;
         var purchase = sp.GetRequiredService<PurchaseService>(); var invoices = sp.GetRequiredService<InvoiceService>(); var r = new Random(808);
         var from = await OpenFromAsync(db);
-        var vendors = await db.Partners.Where(p => p.IsVendor && p.IsActive).ToListAsync();
+        var vendors = await db.Partners.Where(p => p.IsVendor && p.IsActive && !p.IsBlocked).ToListAsync();
         var items = await db.Items.Where(i => i.IsActive && (i.Type == ItemType.Material || i.Type == ItemType.Merchandise) && i.AvgCost > 0).Take(30).ToListAsync();
         var wh = await db.Warehouses.Where(w => w.IsActive).OrderBy(w => w.Id).ToListAsync(); if (vendors.Count == 0 || items.Count == 0 || wh.Count == 0) return;
         for (var k = 0; k < 24; k++)
