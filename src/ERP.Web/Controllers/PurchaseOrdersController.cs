@@ -80,7 +80,7 @@ public class PurchaseOrdersController : ErpControllerBase
     {
         if (!CanEdit) return Denied();
         var lines = form.Lines.Where(l => l.ItemId != null).ToList();
-        await UomService.NormalizeAsync(Db, lines);
+        try { await UomService.NormalizeAsync(Db, lines); } catch (BusinessException ex) { ModelState.AddModelError("", ex.Message); }
         if (!lines.Any()) ModelState.AddModelError("", "Nhập ít nhất một dòng hàng.");
         if (lines.Any(l => l.Quantity <= 0 || l.UnitPrice < 0)) ModelState.AddModelError("", "Số lượng phải > 0, đơn giá không âm.");
         if (lines.GroupBy(l => l.ItemId).Any(g => g.Count() > 1)) ModelState.AddModelError("", "Mỗi mặt hàng chỉ một dòng.");

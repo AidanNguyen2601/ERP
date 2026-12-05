@@ -14,24 +14,29 @@
     </tbody></table></div></div>
 }
 <div class="card"><div class="card-body p-0"><div class="table-responsive"><table class="table table-sm align-middle mb-0" data-grid="off">
-    <thead><tr><th>Vận đơn</th><th>Phiếu xuất</th><th>Đơn bán</th><th>Khách hàng</th><th>Vận chuyển</th><th>Địa chỉ giao</th><th>Trạng thái</th><th></th></tr></thead><tbody>
+    <thead><tr><th>Vận đơn</th><th>Phiếu xuất</th><th>Đơn bán</th><th>Khách hàng</th><th>Vận chuyển</th><th>Địa chỉ giao</th><th>Thu hộ COD</th><th>Trạng thái</th><th></th></tr></thead><tbody>
     @foreach (var s in Model)
     {
         <tr><td><b>@s.Number</b><div class="small text-muted">@s.ShippedAt?.ToString("dd/MM HH:mm") @(s.DeliveredAt != null ? "→ " + s.DeliveredAt.Value.ToString("dd/MM HH:mm") : "")</div></td>
             <td><a asp-controller="Inventory" asp-action="Details" asp-route-id="@s.InventoryDocId">@s.InventoryDoc?.Number</a> <a asp-action="Note" asp-route-docId="@s.InventoryDocId" target="_blank" title="In phiếu giao hàng"><i class="bi bi-printer"></i></a></td>
             <td>@if (s.SalesOrder != null) { <a asp-controller="SalesOrders" asp-action="Details" asp-route-id="@s.SalesOrderId">@s.SalesOrder.Number</a> }</td><td class="small">@s.InventoryDoc?.Partner?.Name</td>
             <td class="small">@s.Carrier @s.VehicleNo @s.Driver<br />@s.TrackingNo</td><td class="small">@s.Address<br />Người nhận: @s.Receiver</td>
+            <td class="small text-nowrap">@if (s.CodAmount > 0) { <span>COD @s.CodAmount.ToMoney()</span><br /><span class="text-muted">đã thu @s.CodCollected.ToMoney()</span> @if (s.CodSettlementId != null) { <span class="badge bg-success">Đã đối soát</span> } else if (s.CodCollected > 0) { <span class="badge bg-warning text-dark">Chờ đối soát</span> } }</td>
             <td><span class="badge @(s.Status == ShipmentStatus.Delivered ? "bg-success" : s.Status == ShipmentStatus.InTransit ? "bg-primary" : s.Status == ShipmentStatus.Failed ? "bg-danger" : "bg-secondary")">@s.Status.GetDisplayName()</span></td>
             <td>@if (can) { <button class="btn btn-sm btn-light" type="button" data-bs-toggle="collapse" data-bs-target="#e@(s.Id)"><i class="bi bi-pencil"></i></button> }</td></tr>
         @if (can)
         {
-            <tr class="collapse" id="e@(s.Id)"><td colspan="8" class="bg-light"><form asp-action="Update" asp-route-id="@s.Id" method="post" class="row g-2">
+            <tr class="collapse" id="e@(s.Id)"><td colspan="9" class="bg-light"><form asp-action="Update" asp-route-id="@s.Id" method="post" class="row g-2">
                 <div class="col-md-2"><select name="status" asp-items="Html.GetEnumSelectList<ShipmentStatus>()" class="form-select form-select-sm"></select></div>
                 <div class="col-md-2"><input name="carrier" value="@s.Carrier" class="form-control form-control-sm" placeholder="Đơn vị vận chuyển" /></div>
                 <div class="col-md-2"><input name="vehicleNo" value="@s.VehicleNo" class="form-control form-control-sm" placeholder="Biển số xe" /></div>
                 <div class="col-md-2"><input name="driver" value="@s.Driver" class="form-control form-control-sm" placeholder="Tài xế" /></div>
                 <div class="col-md-2"><input name="trackingNo" value="@s.TrackingNo" class="form-control form-control-sm" placeholder="Mã vận đơn" /></div>
                 <div class="col-md-2"><input name="freight" type="number" value="@s.Freight.ToString("0", System.Globalization.CultureInfo.InvariantCulture)" class="form-control form-control-sm" placeholder="Cước" /></div>
+                <div class="col-md-3"><select name="carrierPartnerId" class="form-select form-select-sm" disabled="@(s.CodSettlementId != null)"><option value="">Đối tác vận chuyển (nếu thu hộ COD)</option>@foreach (var c in (IEnumerable<dynamic>)ViewBag.Carriers) { <option value="@c.Id" selected="@(s.CarrierPartnerId == c.Id)">@c.Name</option> }</select>@if (s.CodSettlementId != null) { <input type="hidden" name="carrierPartnerId" value="@s.CarrierPartnerId" /> }</div>
+                <div class="col-md-3"><input name="codAmount" type="number" step="1" value="@s.CodAmount.ToString("0", System.Globalization.CultureInfo.InvariantCulture)" class="form-control form-control-sm" placeholder="Thu hộ COD phải thu" readonly="@(s.CodSettlementId != null)" /></div>
+                <div class="col-md-3"><input name="codCollected" type="number" step="1" value="@s.CodCollected.ToString("0", System.Globalization.CultureInfo.InvariantCulture)" class="form-control form-control-sm" placeholder="COD đã thu (0 = đủ khi giao)" readonly="@(s.CodSettlementId != null)" /></div>
+                <div class="col-md-3"><input name="codFee" type="number" step="1" value="@s.CodFee.ToString("0", System.Globalization.CultureInfo.InvariantCulture)" class="form-control form-control-sm" placeholder="Phí ĐVVC trừ vào COD" readonly="@(s.CodSettlementId != null)" /></div>
                 <div class="col-md-5"><input name="address" value="@s.Address" class="form-control form-control-sm" placeholder="Địa chỉ giao" /></div>
                 <div class="col-md-3"><input name="receiver" value="@s.Receiver" class="form-control form-control-sm" placeholder="Người nhận" /></div>
                 <div class="col-md-3"><input name="note" value="@s.Note" class="form-control form-control-sm" placeholder="Ghi chú" /></div>
@@ -39,5 +44,5 @@
             </form></td></tr>
         }
     }
-    @if (!Model.Any()) { <tr><td colspan="8" class="text-center text-muted py-3">Chưa có vận đơn.</td></tr> }
+    @if (!Model.Any()) { <tr><td colspan="9" class="text-center text-muted py-3">Chưa có vận đơn.</td></tr> }
 </tbody></table></div></div></div>

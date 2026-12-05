@@ -1,0 +1,48 @@
+@using ERP.Web.Services
+@using ERP.Web.Models.Entities
+@{
+    ViewData["Title"] = "Đối soát thu hộ (COD)"; var pending = (List<Shipment>)ViewBag.Pending; var hist = (List<CodSettlement>)ViewBag.History; var unc = (List<Shipment>)ViewBag.Uncollected; bool can = ViewBag.CanSettle; int? cid = ViewBag.CarrierId;
+    var groups = pending.GroupBy(s => s.CarrierPartnerId).ToList();
+}
+<div class="toolbar"><form method="get" class="d-inline-flex gap-2"><select name="carrierId" class="form-select form-select-sm" style="width:240px" onchange="this.form.submit()"><option value="">Mọi đơn vị vận chuyển</option>@foreach (var c in ViewBag.Carriers) { <option value="@c.Id" selected="@(cid == c.Id)">@c.Name</option> }</select></form>
+    <a class="btn btn-sm btn-light ms-auto" asp-controller="Shipments" asp-action="Index"><i class="bi bi-truck"></i> Vận đơn</a></div>
+@if ((int)ViewBag.NoCarrier > 0) { <div class="alert alert-warning py-2">@((int)ViewBag.NoCarrier) vận đơn đã thu COD nhưng chưa chọn đơn vị vận chuyển (đối tác) nên chưa đối soát được. Mở Vận đơn để bổ sung.</div> }
+@foreach (var g in groups)
+{
+    var carrier = g.First().CarrierPartner; var p = CodService.Compute(g);
+    <div class="card mb-3"><div class="card-header">@carrier?.Name – chờ đối soát @g.Count() vận đơn</div><div class="card-body p-0">
+        <form asp-action="Settle" method="post">
+            <input type="hidden" name="carrierId" value="@g.Key" />
+            <table class="table table-sm mb-0" data-grid="off"><thead><tr><th style="width:30px"></th><th>Vận đơn</th><th>Đơn bán</th><th>Khách hàng</th><th>Ngày giao</th><th class="num">Đã thu</th><th class="num">Phí</th><th class="num">Dự kiến nhận</th></tr></thead><tbody>
+            @foreach (var s in g) { <tr><td><input type="checkbox" name="ids" value="@s.Id" checked class="cod-ck" data-net="@((s.CodCollected - s.CodFee).ToString("0", System.Globalization.CultureInfo.InvariantCulture))" /></td><td>@s.Number</td><td>@s.SalesOrder?.Number</td><td>@s.SalesOrder?.Customer?.Name</td><td>@s.DeliveredAt.ToDate()</td><td class="num">@s.CodCollected.ToMoney()</td><td class="num">@(s.CodFee > 0 ? s.CodFee.ToMoney() : "")</td><td class="num">@((s.CodCollected - s.CodFee).ToMoney())</td></tr> }
+            </tbody><tfoot><tr class="fw-bold"><td colspan="5">Cộng</td><td class="num">@p.Collected.ToMoney()</td><td class="num">@p.Fee.ToMoney()</td><td class="num">@p.ExpectedNet.ToMoney()</td></tr></tfoot></table>
+            @if (can)
+            {
+                <div class="row g-2 p-2 border-top">
+                    <div class="col-md-3"><label class="form-label small mb-0">Quỹ / tài khoản nhận tiền</label><select name="cashAccountId" class="form-select form-select-sm" required>@foreach (var c in ViewBag.CashAccounts) { <option value="@c.Id">@c.Name</option> }</select></div>
+                    <div class="col-md-2"><label class="form-label small mb-0">Ngày nhận</label><input type="date" name="date" value="@DateTime.Today.Iso()" class="form-control form-control-sm" /></div>
+                    <div class="col-md-2"><label class="form-label small mb-0">Thực nhận theo bảng kê</label><input name="received" type="number" step="1" value="@p.ExpectedNet.ToString("0", System.Globalization.CultureInfo.InvariantCulture)" class="form-control form-control-sm" required /></div>
+                    <div class="col-md-2"><label class="form-label small mb-0">Số bảng kê</label><input name="statementRef" class="form-control form-control-sm" maxlength="60" /></div>
+                    <div class="col-md-3"><label class="form-label small mb-0">Ghi chú</label><input name="note" class="form-control form-control-sm" maxlength="500" /></div>
+                    <div class="col-12"><button class="btn btn-sm btn-primary" onclick="return confirm('Ghi sổ đối soát COD?')">Đối soát và ghi sổ</button> <span class="small text-muted">Thực nhận ít hơn dự kiến thì phần thiếu được theo dõi ở TK 1388 để đòi lại.</span></div>
+                </div>
+            }
+        </form></div></div>
+}
+@if (!groups.Any()) { <div class="alert alert-light border">Không có vận đơn nào chờ đối soát thu hộ.</div> }
+@if (unc.Any())
+{
+    <div class="card mb-3"><div class="card-header">Đã giao nhưng thu chưa đủ COD (khách chưa trả hoặc trả thiếu)</div><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off"><thead><tr><th>Vận đơn</th><th>Khách hàng</th><th>Ngày giao</th><th class="num">Phải thu</th><th class="num">Đã thu</th><th class="num">Thiếu</th></tr></thead><tbody>
+    @foreach (var s in unc) { <tr><td>@s.Number</td><td>@s.SalesOrder?.Customer?.Name</td><td>@s.DeliveredAt.ToDate()</td><td class="num">@s.CodAmount.ToMoney()</td><td class="num">@s.CodCollected.ToMoney()</td><td class="num bad">@((s.CodAmount - s.CodCollected).ToMoney())</td></tr> }
+    </tbody></table></div></div>
+}
+<div class="card"><div class="card-header">Các đợt đối soát gần đây</div><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off"><thead><tr><th>Số</th><th>Ngày</th><th>Đơn vị vận chuyển</th><th>Bảng kê</th><th class="num">Đã thu</th><th class="num">Phí</th><th class="num">Thực nhận</th><th class="num">Còn thiếu</th></tr></thead><tbody>
+    @foreach (var h in hist) { <tr><td><a asp-action="Details" asp-route-id="@h.Id">@h.Number</a></td><td>@h.Date.ToDate()</td><td>@h.Carrier?.Name</td><td>@h.StatementRef</td><td class="num">@h.CollectedTotal.ToMoney()</td><td class="num">@h.FeeTotal.ToMoney()</td><td class="num">@h.ReceivedAmount.ToMoney()</td><td class="num @(h.ShortageOpen > 0 ? "bad" : "")">@(h.ShortageOpen > 0 ? h.ShortageOpen.ToMoney() : "")</td></tr> }
+    @if (!hist.Any()) { <tr><td colspan="8" class="text-center text-muted py-3">Chưa có đợt đối soát.</td></tr> }
+</tbody></table></div></div>
+<script>
+document.querySelectorAll('form[action$="/Settle"]').forEach(f => {
+    const recv = f.querySelector('[name=received]'); const cks = f.querySelectorAll('.cod-ck');
+    cks.forEach(c => c.addEventListener('change', () => { let s = 0; cks.forEach(x => { if (x.checked) s += parseFloat(x.dataset.net || 0); }); recv.value = s; }));
+});
+</script>

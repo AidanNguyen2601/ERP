@@ -26,6 +26,8 @@ public class SettingsController : ErpControllerBase
         ("Hóa đơn điện tử", "EInvoice.ServiceAccount", "Tài khoản dịch vụ (VNPT: Account)", "text", "Chỉ dùng cho VNPT"),
         ("Hóa đơn điện tử", "EInvoice.ServicePassword", "Mật khẩu dịch vụ (VNPT: ACpass)", "secret", "Để trống nếu không đổi"),
         ("Hóa đơn điện tử", "EInvoice.TemplateCode", "Ký hiệu mẫu số", "text", "Viettel: templateCode (VD 1/001 hoặc 1C24TAA); VNPT: pattern (VD 1/001). Demo: 1 = HĐ GTGT"),
+        ("Bán hàng", "Sales.MarginGuard", "Kiểm soát lãi gộp khi xác nhận đơn bán", "text", "off = không kiểm tra · warn = cảnh báo (mặc định) · block = chặn, cần Ban Giám đốc xác nhận"),
+        ("Bán hàng", "Sales.MinMarginPct", "Lãi gộp tối thiểu của đơn bán (%) – 0 nghĩa là không bán dưới giá vốn", "number", null),
         ("Bán hàng", "Quote.MinMarginPct", "Lợi nhuận tối thiểu của báo giá (%) – thấp hơn phải Ban Giám đốc duyệt", "number", null),
         ("Ngân sách", "Budget.Enabled", "Kiểm soát ngân sách khi ghi sổ chi phí", "bool", "Cảnh báo hoặc chặn theo cấu hình từng ngân sách"),
         ("Thuế TNDN", "Cit.Rate", "Thuế suất TNDN (%)", "number", null),

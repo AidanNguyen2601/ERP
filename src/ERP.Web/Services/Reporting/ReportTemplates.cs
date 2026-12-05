@@ -48,6 +48,12 @@ public static class ReportTemplates
         new("lai-gop-khach-hang", "Lãi gộp theo khách hàng", "Bán hàng", "Khách hàng mang lại lãi gộp cao / thấp.", "bi-piggy-bank",
             Grouped("sales-margin", "thisYear", new[] { "customer" }, new[] { Sum("revenue", "Doanh thu thuần"), Sum("cost", "Giá vốn"), Sum("margin", "Lãi gộp"), Ratio("margin", "revenue", "Tỷ lệ lãi gộp (%)") },
                 chart: "bar", sort: new[] { ("m2", true) })),
+        new("lai-gop-nhan-vien", "Lãi gộp theo nhân viên kinh doanh", "Bán hàng", "Doanh thu, giá vốn và lãi gộp của từng nhân viên kinh doanh.", "bi-person-badge",
+            Grouped("sales-margin", "thisYear", new[] { "salesperson" }, new[] { Sum("revenue", "Doanh thu thuần"), Sum("cost", "Giá vốn"), Sum("margin", "Lãi gộp"), Ratio("margin", "revenue", "Tỷ lệ lãi gộp (%)") },
+                chart: "bar", sort: new[] { ("m3", true) })),
+        new("don-ban-lo", "Đơn bán lỗ hoặc lãi gộp âm", "Bán hàng", "Dòng đơn bán có lãi gộp âm: bán dưới giá vốn, hoặc bị trả hàng và giảm giá nhiều.", "bi-exclamation-triangle",
+            Detail("sales-margin", "thisYear", new[] { "salesOrder", "date", "customer", "salesperson", "itemCode", "item", "qty", "revenue", "cost", "margin", "marginPct" },
+                new[] { ("margin", false) }, new[] { Flt("margin", "lt", "0") })),
         new("lai-gop-theo-thang", "Lãi gộp theo tháng", "Bán hàng", "Doanh thu, giá vốn và lãi gộp theo tháng bán.", "bi-graph-up-arrow",
             Grouped("sales-margin", "last365", new[] { "month" }, new[] { Sum("revenue", "Doanh thu thuần"), Sum("cost", "Giá vốn"), Sum("margin", "Lãi gộp"), Ratio("margin", "revenue", "Tỷ lệ lãi gộp (%)") }, chart: "line")),
         // ---------------- Đơn bán

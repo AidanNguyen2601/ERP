@@ -151,8 +151,17 @@ public static class GuideCatalog
             {
                 "Bán hàng → Đơn bán hàng → Lập đơn: chọn khách, kho xuất, nhân viên bán, ngày giao; thêm dòng hàng và kiểm tra giá, chiết khấu, VAT.",
                 "Lưu nháp khi còn thương lượng; chọn Lưu & xác nhận khi đã chốt. Hệ thống kiểm tra hạn mức công nợ và tồn — đơn vượt điều kiện cần cấp quản lý duyệt.",
+                "Kiểm soát lãi gộp: khi xác nhận, dòng bán dưới giá vốn bình quân (hoặc dưới ngưỡng lãi gộp tối thiểu) bị cảnh báo; chế độ block chỉ cho Ban Giám đốc xác nhận. Cấu hình ở Cài đặt (Sales.MarginGuard, Sales.MinMarginPct); xem báo cáo Lãi gộp theo khách hàng, mặt hàng, nhân viên và Đơn bán lỗ.",
                 "Trạng thái: Nháp → Đã xác nhận → Giao một phần → Đã giao đủ → Hoàn tất. Giao thiếu thì tiếp tục giao trên đơn cũ, không lập đơn mới."
             }, "Không tách đơn để né hạn mức công nợ."),
+            T("cod", "Đối soát thu hộ (COD)", Q, "Đối soát tiền khách trả qua đơn vị vận chuyển: phí, tiền thực nhận, phần còn thiếu phải đòi.", "cod", new[]
+            {
+                "Ở Giao hàng và vận chuyển, vận đơn có thu hộ: chọn đơn vị vận chuyển (đối tác), nhập tiền COD phải thu và phí đơn vị vận chuyển trừ vào tiền COD. Khi chuyển Đã giao, tiền COD đã thu mặc định bằng số phải thu; khách trả thiếu thì sửa lại.",
+                "Đối soát thu hộ (COD): hệ thống gom vận đơn đã giao, đã thu, chưa đối soát theo từng đơn vị vận chuyển. Chọn các vận đơn trong bảng kê của họ, nhập số tiền thực nhận theo bảng kê và quỹ nhận tiền.",
+                "Ghi sổ: phiếu thu từ từng khách cấn trừ hóa đơn của đơn bán, phiếu chi phí vận chuyển (TK 6417) và, nếu thực nhận ít hơn dự kiến, phần thiếu chuyển sang TK 1388 để đòi lại. Tiền trên tài khoản đúng bằng số thực nhận.",
+                "Khi đơn vị vận chuyển chuyển bù phần thiếu, mở đợt đối soát và bấm Ghi nhận nhận bù. Tiền thực nhận lớn hơn dự kiến bị chặn, hãy kiểm tra lại số thu và phí.",
+                "Mục Đã giao nhưng thu chưa đủ COD liệt kê vận đơn khách trả thiếu hoặc chưa trả."
+            }, "Đối soát theo bảng kê của đơn vị vận chuyển, không ghi tiền trước khi họ chuyển."),
             T("shipments", "Giao hàng và vận chuyển", Q, "Xuất kho theo đơn bán, theo dõi giao từng đợt.", "shipments", new[]
             {
                 "Ở đơn đã xác nhận chọn Giao hàng, nhập ngày và số lượng giao từng dòng; chọn đúng kho.",

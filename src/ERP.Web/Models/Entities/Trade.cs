@@ -323,7 +323,7 @@ public enum ShipmentStatus
     [Display(Name = "Giao thất bại / hoàn")] Failed = 4
 }
 
-public class Shipment
+public partial class Shipment
 {
     public int Id { get; set; }
     [StringLength(30)] public string Number { get; set; } = string.Empty;

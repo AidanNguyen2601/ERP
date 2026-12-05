@@ -132,6 +132,7 @@ builder.Services.AddScoped<ERP.Web.Services.OpeningBalanceService>();
 builder.Services.AddScoped<ERP.Web.Services.PackagingService>();
 builder.Services.AddScoped<ERP.Web.Services.PackToolService>();
 builder.Services.AddScoped<ERP.Web.Services.ComplaintService>();
+builder.Services.AddScoped<ERP.Web.Services.CodService>();
 builder.Services.AddScoped<ERP.Web.Services.PackagingPriceWatch>();
 builder.Services.AddScoped<ERP.Web.Services.ReportService>();
 builder.Services.AddScoped<ERP.Web.Services.WordMergeService>();

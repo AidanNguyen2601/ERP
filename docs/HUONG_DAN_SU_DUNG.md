@@ -34,10 +34,10 @@ Các trang yêu cầu đăng nhập. Nếu thiếu menu hoặc nhận thông bá
 ### Bán hàng, giao hàng và thu tiền
 
 1. Trong **Bán hàng**, tạo báo giá (nếu dùng) rồi lập đơn bán; chọn khách hàng, bảng giá/mặt hàng, số lượng, chiết khấu, thuế, kho và điều khoản thanh toán.
-2. Xác nhận đơn sau khi kiểm tra tồn khả dụng và hạn mức công nợ. Đơn vượt điều kiện có thể cần cấp quản lý duyệt.
+2. Xác nhận đơn (dòng bán dưới giá vốn bị cảnh báo hoặc chặn theo cài đặt Sales.MarginGuard) sau khi kiểm tra tồn khả dụng và hạn mức công nợ. Đơn vượt điều kiện có thể cần cấp quản lý duyệt.
 3. Thủ kho/nhân viên giao nhận lập giao hàng, xác nhận số lượng thực xuất và kho. Việc xuất có thể làm thay đổi tồn và giá vốn.
 4. Kế toán lập hóa đơn bán ra từ đơn/giao hàng khi đủ căn cứ, rà soát thông tin khách hàng, mã số thuế, thuế suất và ngày hóa đơn.
-5. Khi nhận tiền, lập phiếu thu hoặc ghi nhận giao dịch ngân hàng, chọn khách hàng và phân bổ/cấn trừ đúng hóa đơn.
+5. Hàng giao qua đơn vị vận chuyển có thu hộ (COD): ghi tiền COD và phí trên vận đơn, đối soát theo bảng kê ở **Đối soát thu hộ (COD)**; phần thiếu được theo dõi để đòi lại. Khi nhận tiền, lập phiếu thu hoặc ghi nhận giao dịch ngân hàng, chọn khách hàng và phân bổ/cấn trừ đúng hóa đơn.
 6. Thiết lập giá và theo dõi: khai báo loại bán hàng, cơ cấu/nhóm bán hàng, loại điều kiện giá, công thức, chính sách giá, bảng giá chuẩn và chiết khấu; xử lý **Lệnh giao hàng**; xem báo cáo công nợ theo mặt hàng, doanh số theo người bán/khách hàng, thực hiện đơn bán.
 
 ### Kho: nhập, xuất, chuyển và kiểm kê
