@@ -1,0 +1,210 @@
+using Microsoft.EntityFrameworkCore;
+using ERP.Web.Models.Entities;
+using ERP.Web.Services;
+using ERP.Web.ViewModels;
+
+namespace ERP.Web.Data;
+
+/// <summary>
+/// Dữ liệu mẫu cho các tính năng mới: chi phí &amp; tạm ứng nhân viên, chiết khấu doanh số, đối chiếu công nợ, an toàn lao động &amp; PCCC,
+/// giấy phép, cửa kho &amp; lịch giao nhận. Mỗi bước chạy một lần (tự bỏ qua nếu bảng đã có dữ liệu); tắt bằng Database:SeedProcessDemo = false.
+/// </summary>
+public static class NewFeaturesDemoSeeder
+{
+    public static async Task SeedAsync(IServiceProvider sp, ErpDbContext db, ILogger log)
+    {
+        if (!sp.GetRequiredService<IConfiguration>().GetValue("Database:SeedProcessDemo", true)) return;
+        async Task Run(string name, Func<Task> work)
+        {
+            try { await work(); }
+            catch (Exception ex) { db.ChangeTracker.Clear(); log.LogWarning(ex, "Dữ liệu mẫu tính năng mới \"{Name}\" chưa nạp được: {Msg}", name, ex.Message); }
+        }
+        await Run("Chi phí nhân viên", () => Expenses(sp, db));
+        await Run("Chiết khấu doanh số", () => Rebates(sp, db));
+        await Run("Đối chiếu công nợ", () => Confirmations(sp, db));
+        await Run("An toàn lao động", () => Safety(sp, db));
+        await Run("Giấy phép", () => Licenses(sp, db));
+        await Run("Cửa kho & lịch hẹn", () => Dock(sp, db));
+        log.LogInformation("Đã nạp dữ liệu mẫu các tính năng mới.");
+    }
+
+    /// <summary>Ngày gần nhất không sớm hơn ngày mong muốn mà kỳ kế toán còn mở (dữ liệu mẫu cũ có thể đã khóa sổ các tháng trước)</summary>
+    private static async Task<DateTime> OpenDay(ErpDbContext db, DateTime want)
+    {
+        var d = want.Date;
+        while (d < DateTime.Today && await db.FiscalPeriods.AnyAsync(p => p.Year == d.Year && p.Month == d.Month && p.IsClosed)) d = new DateTime(d.Year, d.Month, 1).AddMonths(1);
+        return d > DateTime.Today ? DateTime.Today : d;
+    }
+
+    private static async Task Expenses(IServiceProvider sp, ErpDbContext db)
+    {
+        if (await db.ExpenseClaims.AnyAsync() || await db.ExpenseAdvances.AnyAsync()) return;
+        var emps = await db.Employees.OrderBy(e => e.Id).Take(5).ToListAsync(); if (emps.Count < 3) return;
+        var ca = await db.CashAccounts.Where(c => c.CurrencyCode == "VND").OrderBy(c => c.Id).FirstOrDefaultAsync(); if (ca == null) return;
+        var svc = sp.GetRequiredService<ExpenseService>(); var cash = sp.GetRequiredService<CashService>();
+        if (await cash.BalanceAsync(ca) < 30_000_000)
+        {
+            var other = await db.Accounts.FirstAsync(a => a.Code == "3388");
+            await cash.CreateAsync(new CashVoucherForm { Type = CashVoucherType.Receipt, Date = await OpenDay(db, DateTime.Today.AddDays(-60)), CashAccountId = ca.Id, Purpose = CashPurpose.Other, CounterAccountId = other.Id, Amount = 60_000_000, Description = "Nạp quỹ tiền mặt (dữ liệu mẫu)" });
+        }
+        await svc.AdvanceAsync(emps[0].Id, await OpenDay(db, DateTime.Today.AddDays(-12)), 5_000_000, "Công tác Đà Nẵng gặp khách hàng", ca.Id);
+        await svc.AdvanceAsync(emps[1].Id, await OpenDay(db, DateTime.Today.AddDays(-45)), 2_000_000, "Mua văn phòng phẩm xưởng", ca.Id);   // tạm ứng tồn lâu → vào danh sách việc cần làm
+
+        // 1) Đã thanh toán, cấn trừ tạm ứng
+        var paid = await svc.SaveDraftAsync(new ExpenseClaim { EmployeeId = emps[0].Id, Date = DateTime.Today.AddDays(-5), Title = "Công tác Đà Nẵng" }, new[]
+        {
+            new ExpenseClaimLine { Description = "Vé máy bay khứ hồi", AccountCode = "6428", Amount = 3_200_000, ReceiptNo = "HD0123" },
+            new ExpenseClaimLine { Description = "Khách sạn 2 đêm", AccountCode = "6428", Amount = 2_400_000, ReceiptNo = "HD0456" },
+            new ExpenseClaimLine { Description = "Ăn uống tiếp khách", AccountCode = "6417", Amount = 1_100_000 },
+        });
+        await svc.SubmitAsync(paid.Id); await svc.ApproveAsync(paid.Id); await svc.PayAsync(paid.Id, ca.Id, await OpenDay(db, DateTime.Today.AddDays(-3)));
+        // 2) Đã duyệt, chờ kế toán chi
+        var appr = await svc.SaveDraftAsync(new ExpenseClaim { EmployeeId = emps[2].Id, Date = DateTime.Today.AddDays(-4), Title = "Chi phí giao hàng và gửi xe tháng này" }, new[]
+        {
+            new ExpenseClaimLine { Description = "Phí gửi xe, cầu đường", AccountCode = "6428", Amount = 640_000 },
+            new ExpenseClaimLine { Description = "Gửi hàng mẫu chuyển phát nhanh", AccountCode = "6417", Amount = 380_000, ReceiptNo = "BL778" },
+        });
+        await svc.SubmitAsync(appr.Id); await svc.ApproveAsync(appr.Id);
+        // 3) Chờ duyệt
+        var sub = await svc.SaveDraftAsync(new ExpenseClaim { EmployeeId = emps[1].Id, Date = DateTime.Today.AddDays(-2), Title = "Văn phòng phẩm và đồ bảo hộ lẻ" }, new[]
+        {
+            new ExpenseClaimLine { Description = "Giấy, bút, mực in", AccountCode = "6428", Amount = 1_250_000, ReceiptNo = "HD0900" },
+        });
+        await svc.SubmitAsync(sub.Id);
+        // 4) Nháp
+        if (emps.Count > 3)
+            await svc.SaveDraftAsync(new ExpenseClaim { EmployeeId = emps[3].Id, Date = DateTime.Today, Title = "Tiếp khách cuối tuần (đang nhập)" }, new[] { new ExpenseClaimLine { Description = "Ăn tối", AccountCode = "6417", Amount = 1_800_000 } });
+    }
+
+    private static async Task Rebates(IServiceProvider sp, ErpDbContext db)
+    {
+        if (await db.RebatePrograms.AnyAsync()) return;
+        var svc = sp.GetRequiredService<RebateService>();
+        var tiers = new List<(decimal From, decimal Rate)> { (50_000_000, 1m), (200_000_000, 2m), (500_000_000, 3m) };
+        var p = await svc.SaveProgramAsync(new RebateProgram { Name = "Chiết khấu doanh số quý – mọi khách hàng", Period = RebatePeriod.Quarter, ValidFrom = new DateTime(DateTime.Today.Year - 1, 1, 1), IsActive = true }, tiers);
+        await svc.SaveProgramAsync(new RebateProgram { Name = "Chiết khấu doanh số năm – khách chiến lược", Period = RebatePeriod.Year, ValidFrom = new DateTime(DateTime.Today.Year, 1, 1), IsActive = true },
+            new List<(decimal, decimal)> { (1_000_000_000, 1.5m), (3_000_000_000, 3m) });
+        // trích trước cho quý trước (nếu có doanh số) để màn hình có số liệu
+        var prev = DateTime.Today.AddMonths(-3);
+        try { await svc.AccrueAsync(p.Id, prev); } catch (BusinessException) { }
+    }
+
+    private static async Task Confirmations(IServiceProvider sp, ErpDbContext db)
+    {
+        if (await db.DebtConfirmations.AnyAsync()) return;
+        var svc = sp.GetRequiredService<DebtConfirmService>();
+        var made = await svc.CreateBatchAsync(DateTime.Today.AddDays(-1));
+        var i = 0;
+        foreach (var c in made.Take(4))
+        {
+            try
+            {
+                var p = await db.Partners.FindAsync(c.PartnerId);
+                if (!string.IsNullOrWhiteSpace(p?.Email)) await svc.SendAsync(c.Id);
+                if (i == 0) await svc.RespondAsync(c.Id, true, null, "Số dư khớp sổ sách của khách.", "Kế toán khách hàng", "Email");
+                else if (i == 1) await svc.RespondAsync(c.Id, false, c.OurBalance - 2_000_000, "Khách ghi nhận đã chuyển 2.000.000 ngày hôm trước, chưa thấy bên bán hạch toán.", "Kế toán khách hàng", "Email");
+            }
+            catch (BusinessException) { }
+            i++;
+        }
+    }
+
+    private static async Task Safety(IServiceProvider sp, ErpDbContext db)
+    {
+        if (await db.SafetyIncidents.AnyAsync() || await db.FireEquipments.AnyAsync()) return;
+        var svc = sp.GetRequiredService<SafetyService>();
+        var emps = await db.Employees.OrderBy(e => e.Id).Take(6).ToListAsync();
+        int? E(int i) => i < emps.Count ? emps[i].Id : null;
+        var today = DateTime.Today;
+
+        var a = await svc.ReportAsync(new SafetyIncident { Date = today.AddDays(-40), Kind = IncidentKind.NearMiss, Severity = IncidentSeverity.Minor, Location = "Khu máy sóng", EmployeeId = E(0), Description = "Cuộn giấy lệch kệ suýt đổ vào lối đi." });
+        await svc.CloseIncidentAsync(a.Id, "Kệ chất quá tải, không có chốt chặn", "Giới hạn 3 tầng cuộn, lắp thanh chặn");
+        var b = await svc.ReportAsync(new SafetyIncident { Date = today.AddDays(-18), Kind = IncidentKind.FirstAid, Severity = IncidentSeverity.Minor, Location = "Máy bế", EmployeeId = E(1), Description = "Đứt tay nhẹ khi thay dao bế, sơ cứu tại chỗ." });
+        await svc.CloseIncidentAsync(b.Id, "Không dùng găng chống cắt", "Bắt buộc găng chống cắt khi thay dao");
+        await svc.ReportAsync(new SafetyIncident { Date = today.AddDays(-4), Kind = IncidentKind.LostTime, Severity = IncidentSeverity.Moderate, Location = "Kho thành phẩm", EmployeeId = E(2), Description = "Trượt chân tại dốc xe nâng, bong gân cổ chân.", LostDays = 3 });
+        await svc.ReportAsync(new SafetyIncident { Date = today.AddDays(-1), Kind = IncidentKind.Property, Severity = IncidentSeverity.Minor, Location = "Cửa kho số 1", Description = "Xe nâng va nhẹ vào khung cửa cuốn." });
+
+        var codes = new (string Code, FireEquipmentKind Kind, string Loc, int Every, int lastAgo, int? expiryDays)[]
+        {
+            ("BC-01", FireEquipmentKind.Extinguisher, "Cổng chính", 30, 10, 200), ("BC-02", FireEquipmentKind.Extinguisher, "Khu máy sóng", 30, 45, 25),
+            ("BC-03", FireEquipmentKind.Extinguisher, "Kho giấy cuộn", 30, 5, 400), ("HN-01", FireEquipmentKind.Hydrant, "Sân sau", 90, 30, null),
+            ("BCH-01", FireEquipmentKind.Alarm, "Văn phòng", 90, 60, null), ("DK-01", FireEquipmentKind.EmergencyLight, "Hành lang xưởng", 60, 20, null),
+        };
+        foreach (var c in codes)
+        {
+            var eq = await svc.SaveEquipmentAsync(new FireEquipment { Code = c.Code, Kind = c.Kind, Location = c.Loc, InspectEveryDays = c.Every, InstalledDate = today.AddYears(-2), ExpiryDate = c.expiryDays == null ? null : today.AddDays(c.expiryDays.Value), IsActive = true });
+            await svc.InspectAsync(eq.Id, today.AddDays(-c.lastAgo), c.Code != "DK-01", c.Code == "DK-01" ? "Một bóng đèn hỏng, đã báo thay" : "Bình thường");
+        }
+
+        if (emps.Count >= 3)
+        {
+            var ppe = await svc.IssuePpeAsync(new PpeIssue { EmployeeId = emps[0].Id, Item = "Giày bảo hộ", Quantity = 1, IssuedDate = today.AddDays(-200), ExpiryDate = today.AddDays(20) });
+            await svc.IssuePpeAsync(new PpeIssue { EmployeeId = emps[1].Id, Item = "Găng tay chống cắt", Quantity = 2, IssuedDate = today.AddDays(-60), ExpiryDate = today.AddDays(120) });
+            var old = await svc.IssuePpeAsync(new PpeIssue { EmployeeId = emps[2].Id, Item = "Mũ bảo hộ", Quantity = 1, IssuedDate = today.AddDays(-300) });
+            await svc.ReturnPpeAsync(old.Id, today.AddDays(-30));
+            await svc.AddTrainingAsync(new SafetyTraining { EmployeeId = emps[0].Id, Course = "Huấn luyện PCCC cơ bản", TrainedDate = today.AddDays(-340), ExpiryDate = today.AddDays(25), CertificateNo = "PCCC-0123" });
+            await svc.AddTrainingAsync(new SafetyTraining { EmployeeId = emps[1].Id, Course = "An toàn vận hành xe nâng", TrainedDate = today.AddDays(-90), ExpiryDate = today.AddDays(275), CertificateNo = "XN-0456" });
+            await svc.AddTrainingAsync(new SafetyTraining { EmployeeId = emps[2].Id, Course = "An toàn lao động định kỳ", TrainedDate = today.AddDays(-400), ExpiryDate = today.AddDays(-35) });
+        }
+    }
+
+    private static async Task Licenses(IServiceProvider sp, ErpDbContext db)
+    {
+        if (await db.CompanyLicenses.AnyAsync()) return;
+        var svc = sp.GetRequiredService<LicenseService>(); var today = DateTime.Today;
+        var list = new CompanyLicense[]
+        {
+            new() { Name = "Giấy chứng nhận đăng ký doanh nghiệp", Kind = LicenseKind.Business, Number = "0312345678", Authority = "Sở Kế hoạch và Đầu tư", IssuedDate = today.AddYears(-6), AlertDays = 60 },
+            new() { Name = "Giấy phép môi trường", Kind = LicenseKind.Environment, Number = "GPMT-88/2023", Authority = "UBND tỉnh", IssuedDate = today.AddYears(-3), ExpiryDate = today.AddDays(45), AlertDays = 90 },
+            new() { Name = "Giấy chứng nhận thẩm duyệt PCCC", Kind = LicenseKind.Fire, Number = "PCCC-452", Authority = "Cảnh sát PCCC", IssuedDate = today.AddYears(-2), ExpiryDate = today.AddDays(210), AlertDays = 60 },
+            new() { Name = "Chứng nhận ISO 9001:2015", Kind = LicenseKind.Iso, Number = "QMS-7781", Authority = "Tổ chức chứng nhận", IssuedDate = today.AddYears(-2), ExpiryDate = today.AddDays(-12), AlertDays = 90, Status = LicenseStatus.Renewing, Note = "Đang đánh giá tái chứng nhận" },
+            new() { Name = "Kiểm định nồi hơi", Kind = LicenseKind.Labor, Number = "KD-NH-19", Authority = "Trung tâm kiểm định", IssuedDate = today.AddMonths(-11), ExpiryDate = today.AddDays(18), AlertDays = 30 },
+        };
+        foreach (var l in list) await svc.SaveAsync(l);
+    }
+
+    private static async Task Dock(IServiceProvider sp, ErpDbContext db)
+    {
+        if (await db.DockDoors.AnyAsync()) return;
+        var svc = sp.GetRequiredService<DockService>();
+        var wh = await db.Warehouses.Where(w => w.IsActive && w.ConsignmentPartnerId == null).OrderBy(w => w.Id).FirstOrDefaultAsync(); if (wh == null) return;
+        var d1 = await svc.SaveDoorAsync(new DockDoor { WarehouseId = wh.Id, Code = "C1", Name = "Cửa nhập giấy cuộn", Direction = DockDirection.Inbound, IsActive = true });
+        var d2 = await svc.SaveDoorAsync(new DockDoor { WarehouseId = wh.Id, Code = "C2", Name = "Cửa xuất thành phẩm", Direction = DockDirection.Outbound, IsActive = true });
+        await svc.SaveDoorAsync(new DockDoor { WarehouseId = wh.Id, Code = "C3", Name = "Cửa đa dụng", Direction = DockDirection.Both, IsActive = true });
+        var vendors = await db.Partners.Where(p => p.IsActive && p.IsVendor).OrderBy(p => p.Id).Take(3).ToListAsync();
+        var customers = await db.Partners.Where(p => p.IsActive && p.IsCustomer).OrderBy(p => p.Id).Take(2).ToListAsync();
+        var open = await svc.OpenHourAsync();
+
+        // Lịch sử 3 tuần: xe đúng giờ, xe trễ, xe không đến (ghi trực tiếp vì dịch vụ không cho đặt ngày đã qua)
+        var rnd = new Random(7); var n = 0;
+        for (var day = 21; day >= 1; day--)
+        {
+            var date = DateTime.Today.AddDays(-day); if (date.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday) continue;
+            for (var k = 0; k < 2; k++)
+            {
+                var vendor = vendors.Count > 0 ? vendors[(n + k) % vendors.Count] : null;
+                var start = date.AddHours(open + 1 + k * 3); var end = start.AddHours(1);
+                var roll = rnd.Next(10); n++;
+                var a = new DockAppointment
+                {
+                    DoorId = d1.Id, Direction = DockDirection.Inbound, PartnerId = vendor?.Id, Start = start, End = end, Plate = $"51C-{rnd.Next(10000, 99999)}", Driver = "Tài xế " + (n % 9 + 1), Phone = "09" + rnd.Next(10000000, 99999999),
+                    Number = $"LH{date:yyMMdd}{n:000}", Status = DockStatus.Completed, CreatedAt = start.AddDays(-2),
+                };
+                if (roll == 0) a.Status = DockStatus.NoShow;
+                else
+                {
+                    var late = roll <= 3 ? rnd.Next(25, 70) : rnd.Next(-10, 6);   // ~30% xe trễ
+                    a.ArrivedAt = start.AddMinutes(late); a.StartedAt = a.ArrivedAt.Value.AddMinutes(8); a.FinishedAt = a.StartedAt.Value.AddMinutes(rnd.Next(30, 55));
+                }
+                db.DockAppointments.Add(a);
+            }
+        }
+        await db.SaveChangesAsync();
+
+        // Lịch sắp tới đặt qua dịch vụ để kiểm tra khung giờ / trùng cửa như thao tác thật
+        var t = DateTime.Today.AddDays(1); while (t.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday) t = t.AddDays(1);
+        await svc.BookAsync(new DockAppointment { DoorId = d1.Id, Direction = DockDirection.Inbound, PartnerId = vendors.FirstOrDefault()?.Id, Start = t.AddHours(open + 1), End = t.AddHours(open + 2), Plate = "51D-30421", Driver = "Nguyễn Văn Hải", Phone = "0903123456", Note = "Giấy cuộn khổ 1,6 m" });
+        await svc.BookAsync(new DockAppointment { DoorId = d1.Id, Direction = DockDirection.Inbound, PartnerId = vendors.Skip(1).FirstOrDefault()?.Id, Start = t.AddHours(open + 4), End = t.AddHours(open + 5), Plate = "60C-77881", Driver = "Trần Quốc Bảo" });
+        if (customers.Count > 0) await svc.BookAsync(new DockAppointment { DoorId = d2.Id, Direction = DockDirection.Outbound, PartnerId = customers[0].Id, Start = t.AddHours(open + 2), End = t.AddHours(open + 3), Plate = "51C-98765", Driver = "Lê Minh Tuấn", Note = "Giao thùng carton 5 lớp" });
+    }
+}
