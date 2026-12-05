@@ -108,6 +108,10 @@ public class ScenariosController : ErpControllerBase
                 Chips(new[] { A("Báo cáo yêu cầu mua hàng", U("Requisitions", "PurchaseCenter")), A("Chênh lệch giá PR/PO", U("Variance", "PurchaseCenter")) })),
             new("Giá khung và hạn mức theo hợp đồng", "Khai báo giá khung và hạn mức số lượng trong hợp đồng; đơn gắn hợp đồng tự lấy giá khung và bị chặn khi sai giá hoặc vượt hạn mức.", R(AppRoles.Purchasing),
                 Chips(new[] { A("Danh sách hợp đồng", U("Index", "Contracts")) })),
+            new("Đề xuất đặt hàng", "Từ điểm đặt hàng làm tròn theo MOQ và bội số, gợi ý nhà cung cấp theo bảng giá, xếp hạng và thời gian giao, rồi lập đơn mua nháp theo từng nhà cung cấp.", R(AppRoles.Purchasing),
+                Chips(new[] { A("Đề xuất đặt hàng", U("Index", "Replenish")), A("Tồn kho an toàn", U("Reorder", "Planning")) })),
+            new("Đánh giá nhà cung cấp", "Điểm chất lượng, giao hàng (kèm xe đến đúng giờ) và giá điền sẵn từ dữ liệu thật; chấm điểm tự động cả loạt và cập nhật xếp hạng dùng khi gợi ý nhà cung cấp.", R(AppRoles.Purchasing, AppRoles.Director),
+                Chips(new[] { A("Đánh giá nhà cung cấp", U("Index", "Suppliers")) })),
         });
 
     // ------------------------------------------------------------------ 2. Bán hàng
@@ -131,6 +135,16 @@ public class ScenariosController : ErpControllerBase
                 Chips(new[] { A("Lệnh giao hàng", U("Deliveries", "SalesCenter")), A("Doanh số theo người bán", U("BySalesperson", "SalesCenter")), A("Doanh số theo khách hàng", U("ByCustomer", "SalesCenter")), A("Thực hiện đơn bán", U("Execution", "SalesCenter")) })),
             new("Giá khung và hạn mức theo hợp đồng", "Khai báo giá khung và hạn mức số lượng trong hợp đồng; đơn gắn hợp đồng tự lấy giá khung và bị chặn khi sai giá hoặc vượt hạn mức.", R(AppRoles.Sales),
                 Chips(new[] { A("Danh sách hợp đồng", U("Index", "Contracts")) })),
+            new("Chuyến giao hàng", "Gom vận đơn lên xe theo tuyến, chọn xe đủ tải, tính cước dự kiến; hoàn thành chuyến để chia cước thực tế vào từng vận đơn và đối chiếu cước.", R(AppRoles.Warehouse, AppRoles.Sales),
+                Chips(new[] { A("Chuyến giao hàng", U("Index", "Trips")), A("Xe giao hàng", U("Vehicles", "Trips")) })),
+            new("Hàng ký gửi", "Gửi hàng ký gửi cho khách hoặc đại lý (chuyển kho, chưa ghi doanh thu); khách báo bán thì lập đơn bán và hóa đơn nháp; nhận lại hàng còn dư; theo dõi hàng nằm lâu.", R(AppRoles.Sales, AppRoles.Warehouse),
+                Chips(new[] { A("Hàng ký gửi", U("Index", "Consignment")) })),
+            new("Thu nợ & hẹn thanh toán", "Danh sách khách quá hạn theo ưu tiên, ghi lần nhắc nợ và hẹn thanh toán, gửi email nhắc nợ, thống kê tỷ lệ giữ hẹn.", R(AppRoles.Sales, AppRoles.Accountant),
+                Chips(new[] { A("Thu nợ", U("Index", "Collections")), A("Thống kê giữ hẹn", U("Report", "Collections")) })),
+            new("Chiết khấu doanh số cuối kỳ", "Khai chương trình chiết khấu theo bậc quý hoặc năm, tính chiết khấu, trích trước (Nợ 521 / Có 3388), khi chi trả đảo khoản trích trước và lập hóa đơn điều chỉnh giảm.", R(AppRoles.Accountant),
+                Chips(new[] { A("Chiết khấu doanh số", U("Index", "Rebates")), A("Thêm chương trình", U("Program", "Rebates")) })),
+            new("Đối chiếu công nợ khách hàng", "Lập biên bản cuối kỳ cho từng khách còn số dư, gửi email kèm liên kết xác nhận, ghi nhận khách đồng ý hoặc báo chênh lệch, xử lý chênh lệch, in biên bản.", R(AppRoles.Accountant),
+                Chips(new[] { A("Đối chiếu công nợ", U("Index", "DebtConfirm")) })),
         });
 
     // ------------------------------------------------------------------ 3. Sản xuất
@@ -160,6 +174,10 @@ public class ScenariosController : ErpControllerBase
                 Chips(new[] { A("WIP cuối tháng", U("Wip", "MfgWorkflow")) })),
             new("Dự báo nhu cầu và kế hoạch tổng thể", "Dự báo số lượng bán từ lịch sử theo từng mặt hàng (tự chọn phương pháp), đổ vào kế hoạch tổng thể (MPS) đã trừ đơn đang mở, rồi đề xuất số lượng sản xuất.", R(AppRoles.Production),
                 Chips(new[] { A("Dự báo nhu cầu", U("Index", "Forecast")), A("Kế hoạch tổng thể (MPS)", U("Index", "Mps")) })),
+            new("Mẫu và chạy thử", "Lập yêu cầu làm mẫu cho khách duyệt trước khi sản xuất hàng loạt; có thể bắt buộc mẫu được duyệt mới chuyển báo giá bao bì thành đơn (Pack.RequireApprovedSample).", R(AppRoles.Sales, AppRoles.Quality),
+                Chips(new[] { A("Mẫu và chạy thử", U("Index", "PackSamples")) })),
+            new("Giá thành thực tế so với báo giá", "Sau khi sản xuất, so giá thành thực tế với giá đã báo cho từng đơn và từng khách để thấy đơn lãi hay lỗ.", R(AppRoles.Accountant, AppRoles.Director),
+                Chips(new[] { A("Giá thành thực tế so với báo giá", U("QuoteActual", "MfgWorkflow")), A("Lãi lỗ theo khách hàng", U("QuoteActualByCustomer", "MfgWorkflow")) })),
         });
 
     // ------------------------------------------------------------------ 4. Chất lượng
@@ -198,6 +216,10 @@ public class ScenariosController : ErpControllerBase
                 Chips(new[] { A("Yêu cầu nhập kho", U("Index", "WarehouseRequests", new { type = "Receipt" })), A("Cất hàng", U("Putaway", "WarehouseTasks")), A("Lấy hàng", U("Pick", "WarehouseTasks")) })),
             new("Tham số kho & giá trung bình tháng", "Cài đặt tham số phân hệ kho; chạy job giá trung bình tháng trước khi khóa sổ.", R(AppRoles.Warehouse, AppRoles.Accountant),
                 Chips(new[] { A("Tham số kho", U("Settings", "StockCenter")), A("Job giá trung bình tháng", U("AvgCostJob", "StockCenter")) })),
+            new("Phân tích ABC/XYZ tồn kho", "Phân hạng hàng theo giá trị xuất dùng và độ biến động nhu cầu, xem chiến lược tồn kho gợi ý cho từng ô (AX…CZ).", R(AppRoles.Warehouse, AppRoles.Purchasing),
+                Chips(new[] { A("Phân tích ABC/XYZ", U("Index", "AbcXyz")) })),
+            new("Lịch nhận / giao hàng tại cửa kho", "Khai báo cửa kho, đặt khung giờ cho xe, ghi xe đến, vào cửa, bốc dỡ; xe quá giờ vào cảnh báo, báo cáo đúng giờ theo nhà cung cấp.", R(AppRoles.Warehouse),
+                Chips(new[] { A("Lịch cửa kho", U("Index", "Dock")), A("Cửa kho", U("Doors", "Dock")), A("Đúng giờ theo đối tác", U("Report", "Dock")) })),
         });
 
     // ------------------------------------------------------------------ 6. Tài sản cố định
@@ -279,7 +301,11 @@ public class ScenariosController : ErpControllerBase
             new("Chốt công, tăng ca và nghỉ phép", "Chọn đúng tháng/năm, rà số ngày công, giờ tăng ca và ngày nghỉ cho từng nhân viên. Đối chiếu đơn nghỉ đã duyệt và sửa dữ liệu sai trước khi lưu bảng công.", R(AppRoles.Admin, AppRoles.Accountant),
                 Chips(new[] { A("Chấm công", U("Attendance", "Payroll")), A("Máy chấm công", U("TimeClock", "Hr")), A("Nghỉ phép", U("Leave", "Hr")) })),
             new("Tạo, tính lại và gửi duyệt bảng lương", "Tạo bảng lương theo tháng và chi nhánh sau khi chốt công. Kiểm tra lương cơ bản, phụ cấp, tăng ca, khấu trừ và thực lĩnh; tính lại nếu có thay đổi rồi gửi duyệt theo quy trình.", R(AppRoles.Accountant, AppRoles.Director),
-                Chips(new[] { A("Danh sách bảng lương", U("Index", "Payroll")), A("Hộp duyệt", U("Index", "Approvals")), A("Thuế TNCN & BHXH", U("Pit05", "Compliance")) }))
+                Chips(new[] { A("Danh sách bảng lương", U("Index", "Payroll")), A("Hộp duyệt", U("Index", "Approvals")), A("Thuế TNCN & BHXH", U("Pit05", "Compliance")) })),
+            new("Chi phí & hoàn ứng nhân viên", "Kế toán chi tạm ứng; nhân viên lập bản kê chi phí kèm chứng từ; Ban Giám đốc duyệt; kế toán thanh toán, hệ thống cấn trừ tạm ứng cũ nhất trước và ghi chi phí theo bộ phận.", R(AppRoles.Accountant, AppRoles.Director),
+                Chips(new[] { A("Bản kê chi phí", U("Index", "Expenses")), A("Tạm ứng", U("Advances", "Expenses")), A("Chi phí theo bộ phận", U("Report", "Expenses")) })),
+            new("An toàn lao động & PCCC", "Ghi sổ sự cố, kiểm tra định kỳ thiết bị chữa cháy, cấp trang bị bảo hộ, ghi huấn luyện; trang Việc đến hạn nhắc trước hạn và vào cảnh báo hệ thống.", R(AppRoles.Production, AppRoles.Maintenance),
+                Chips(new[] { A("Việc đến hạn", U("Index", "Safety")), A("Sổ sự cố", U("Incidents", "Safety")), A("Thiết bị PCCC", U("Equipment", "Safety")), A("Trang bị bảo hộ", U("Ppe", "Safety")), A("Huấn luyện", U("Training", "Safety")) })),
         });
 
     // ------------------------------------------------------------------ 12. MES
@@ -378,6 +404,10 @@ public class ScenariosController : ErpControllerBase
                 Chips(new[] { A("Ủy quyền & hạn duyệt", U("Index", "ApprovalExtras")), A("Quy tắc duyệt", U("Rules", "Approvals")) })),
             new("Diễn tập phục hồi sao lưu", "Bấm Diễn tập phục hồi ở bản sao lưu: hệ thống khôi phục vào cơ sở dữ liệu tạm, kiểm tra toàn vẹn rồi xóa; làm ít nhất mỗi tháng.", R(AppRoles.Admin),
                 Chips(new[] { A("Sao lưu dữ liệu", U("Index", "Backup")) })),
+            new("Hồ sơ pháp lý & giấy phép", "Lưu giấy phép kinh doanh, PCCC, môi trường, ISO… kèm hạn và người phụ trách; giấy sắp hết hạn vào cảnh báo hệ thống, gia hạn tại chỗ và lưu lịch sử.", R(AppRoles.Accountant),
+                Chips(new[] { A("Giấy phép", U("Index", "Licenses")), A("Thêm giấy phép", U("Edit", "Licenses")) })),
+            new("Việc cần làm hôm nay", "Trang chủ gom việc theo vai trò: chứng từ chờ duyệt, thu nợ, đơn đến hạn, bản kê chi phí, đối chiếu công nợ, an toàn PCCC, giấy phép, xe chưa đến cửa kho; bấm vào dòng để mở đúng màn hình xử lý.", R(AppRoles.Admin),
+                Chips(new[] { A("Trang chủ", U("Index", "Home")) })),
         });
 
     // ------------------------------------------------------------------ 9. Tùy biến
