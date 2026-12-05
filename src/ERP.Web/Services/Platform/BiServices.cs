@@ -33,6 +33,7 @@ public class AlertService
         ("mes-delay", "Lệnh sản xuất / lệnh việc trễ tiến độ", "Lệnh sản xuất thực tế thấp hơn kế hoạch quá N điểm %, dự kiến xong sau hạn, lệnh việc chưa bắt đầu hoặc quá giờ", 10, "điểm %"),
         ("mes-quality", "Chất lượng tại xưởng: IPQC quá hạn, CCP sai lệch / quá hạn giám sát, lô đang giữ", "Phiếu kiểm trong quá trình quá hạn theo tần suất; sai lệch CCP chưa xử lý; CCP quá hạn giám sát; lô đang bị giữ quá N ngày (0 = không nhắc lô giữ)", 3, "ngày"),
         ("skills", "Chứng chỉ kỹ năng sắp hết hạn", "Chứng chỉ tay nghề của nhân viên hết hạn trong N ngày tới hoặc đã hết hạn", 30, "ngày"),
+        ("collect", "Hẹn thanh toán đến hạn / lỡ hẹn", "Khách hẹn thanh toán đã đến ngày hoặc đã lỡ hẹn mà chưa trả đủ", 0, ""),
     };
 
     public async Task EnsureRulesAsync()
@@ -138,6 +139,19 @@ public class AlertService
             var lim = today.AddDays((double)skillDays);
             foreach (var s in await _db.EmployeeSkills.AsNoTracking().Include(s => s.Employee).Include(s => s.Skill).Where(s => s.ExpiryDate != null && s.ExpiryDate <= lim && s.Employee!.IsActive).OrderBy(s => s.ExpiryDate).Take(30).ToListAsync())
                 list.Add(new AlertItem("skills", s.Expired ? "danger" : "warning", s.Expired ? "Chứng chỉ kỹ năng đã hết hạn" : $"Chứng chỉ kỹ năng hết hạn {s.ExpiryDate:dd/MM/yyyy}", $"{s.Employee?.Code} {s.Employee?.FullName} · {s.Skill?.Name}", "Labor", "Skills"));
+        }
+        if (on.ContainsKey("collect"))
+        {
+            var graceRaw = await _db.SystemSettings.AsNoTracking().Where(s => s.Key == "Collect.GraceDays").Select(s => s.Value).FirstOrDefaultAsync(); var grace = decimal.TryParse(graceRaw, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var gd) ? (int)gd : 0;
+            foreach (var f in await _db.DebtFollowUps.AsNoTracking().Include(f => f.Partner).Where(f => f.PromiseStatus == PromiseStatus.Open && f.PromiseDate <= today.AddDays(grace)).OrderBy(f => f.PromiseDate).Take(30).ToListAsync())
+            {
+                var to = f.PromiseDate!.Value.Date.AddDays(grace + 1);
+                var paid = await _db.CashVouchers.Where(v => v.PartnerId == f.PartnerId && v.Type == CashVoucherType.Receipt && v.Purpose == CashPurpose.CustomerReceipt && v.Status == DocStatus.Posted && v.Date >= f.Date.Date && v.Date < to).SumAsync(v => (decimal?)v.Amount) ?? 0;
+                if (CollectionService.Judge(f, paid, today, grace) == PromiseStatus.Kept) continue;
+                var late = f.PromiseDate.Value.Date < today;
+                list.Add(new AlertItem("collect", late ? "danger" : "warning", late ? $"Khách lỡ hẹn thanh toán {(today - f.PromiseDate.Value.Date).Days} ngày" : "Khách hẹn thanh toán hôm nay",
+                    $"{f.Partner?.Name} · hẹn {f.PromiseDate:dd/MM/yyyy} · {f.PromiseAmount.ToMoney()} đ (đã trả {paid.ToMoney()})", "Collections", "Customer", new { id = f.PartnerId }));
+            }
         }
         if (on.TryGetValue("mes-delay", out var tol))
         {

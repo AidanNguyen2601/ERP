@@ -1,0 +1,56 @@
+@model ERP.Web.Models.Entities.PackSample
+@using ERP.Web.Models.Entities
+@{ ViewData["Title"] = "Phiếu mẫu " + Model.Number; bool can = ViewBag.CanEdit; var chain = (List<PackSample>)ViewBag.Chain; var today = DateTime.Today.ToString("yyyy-MM-dd"); }
+<div class="toolbar"><a class="btn btn-sm btn-light" asp-action="Index">Danh sách</a>
+    @if (Model.QuoteId != null) { <a class="btn btn-sm btn-light" asp-controller="PackQuotes" asp-action="Edit" asp-route-id="@Model.QuoteId">Báo giá @Model.Quote?.Number</a> }
+    @if (can && Model.Open) { <form asp-action="Cancel" method="post" class="ms-auto" data-confirm="Hủy phiếu mẫu này?"><input type="hidden" name="id" value="@Model.Id" /><button class="btn btn-sm btn-outline-danger">Hủy phiếu</button></form> }
+</div>
+<div class="row g-3">
+    <div class="col-lg-6"><div class="card"><div class="card-body">
+        <dl class="row mb-0 small">
+            <dt class="col-5">Khách hàng</dt><dd class="col-7">@Model.Customer?.Name</dd>
+            <dt class="col-5">Sản phẩm</dt><dd class="col-7">@Model.ProductName · @Model.Qty.ToString("0.##") mẫu</dd>
+            <dt class="col-5">Lần làm mẫu</dt><dd class="col-7">@Model.Revision</dd>
+            <dt class="col-5">Trạng thái</dt><dd class="col-7 fw-semibold">@Model.Status.GetDisplayName()</dd>
+            <dt class="col-5">Yêu cầu / hạn gửi</dt><dd class="col-7">@Model.Date.ToDate() / @Model.DueDate.ToDate()</dd>
+            <dt class="col-5">Làm xong</dt><dd class="col-7">@Model.MadeDate.ToDate() @(Model.Cost > 0 ? "· chi phí " + Model.Cost.ToMoney() : "")</dd>
+            <dt class="col-5">Gửi khách</dt><dd class="col-7">@Model.SentDate.ToDate()</dd>
+            <dt class="col-5">Khách quyết định</dt><dd class="col-7">@Model.DecisionDate.ToDate() @Model.ApprovedBy</dd>
+            @if (!string.IsNullOrEmpty(Model.SpecNote)) { <dt class="col-5">Thông số chuẩn đã duyệt</dt><dd class="col-7">@Model.SpecNote</dd> }
+            @if (!string.IsNullOrEmpty(Model.Feedback)) { <dt class="col-5">Lý do không duyệt</dt><dd class="col-7 bad">@Model.Feedback</dd> }
+            @if (Model.Fee > 0) { <dt class="col-5">Phí mẫu thu khách</dt><dd class="col-7">@Model.Fee.ToMoney()</dd> }
+            @if (!string.IsNullOrEmpty(Model.Note)) { <dt class="col-5">Ghi chú</dt><dd class="col-7">@Model.Note</dd> }
+        </dl>
+    </div></div>
+    @if (chain.Count > 1) { <div class="card mt-3"><div class="card-header">Các lần làm mẫu</div><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off"><thead><tr><th>Lần</th><th>Số phiếu</th><th>Trạng thái</th><th>Góp ý</th></tr></thead><tbody>@foreach (var c in chain) { <tr><td>@c.Revision</td><td><a asp-action="Details" asp-route-id="@c.Id">@c.Number</a></td><td>@c.Status.GetDisplayName()</td><td class="small">@c.Feedback</td></tr> }</tbody></table></div></div> }
+    </div>
+    @if (can)
+    {
+        <div class="col-lg-6">
+        @if (Model.Status == SampleStatus.Requested)
+        {
+            <div class="card"><div class="card-header">Ghi làm xong</div><div class="card-body"><form asp-action="Made" method="post"><input type="hidden" name="id" value="@Model.Id" />
+                <div class="row g-2"><div class="col-6"><label class="form-label small mb-0">Ngày xong</label><input type="date" name="date" value="@today" class="form-control form-control-sm" /></div><div class="col-6"><label class="form-label small mb-0">Chi phí làm mẫu</label><input type="number" name="cost" value="0" min="0" step="1" class="form-control form-control-sm" /></div></div>
+                <button class="btn btn-sm btn-primary mt-2">Ghi làm xong</button></form></div></div>
+        }
+        else if (Model.Status == SampleStatus.Made)
+        {
+            <div class="card"><div class="card-header">Gửi khách</div><div class="card-body"><form asp-action="Send" method="post"><input type="hidden" name="id" value="@Model.Id" />
+                <label class="form-label small mb-0">Ngày gửi</label><input type="date" name="date" value="@today" class="form-control form-control-sm" style="max-width:180px" /><button class="btn btn-sm btn-primary mt-2">Ghi đã gửi</button></form></div></div>
+        }
+        else if (Model.Status == SampleStatus.Sent)
+        {
+            <div class="card mb-3"><div class="card-header">Khách duyệt</div><div class="card-body"><form asp-action="Approve" method="post"><input type="hidden" name="id" value="@Model.Id" />
+                <div class="row g-2"><div class="col-6"><label class="form-label small mb-0">Ngày duyệt</label><input type="date" name="date" value="@today" class="form-control form-control-sm" /></div><div class="col-6"><label class="form-label small mb-0">Người duyệt phía khách</label><input name="approvedBy" class="form-control form-control-sm" maxlength="100" /></div>
+                <div class="col-12"><label class="form-label small mb-0">Thông số chuẩn khách đã duyệt</label><textarea name="specNote" rows="3" maxlength="1000" class="form-control form-control-sm" required></textarea></div>
+                <div class="col-6"><label class="form-label small mb-0">Phí mẫu thu khách (nếu có)</label><input type="number" name="fee" value="0" min="0" step="1" class="form-control form-control-sm" /></div></div>
+                <button class="btn btn-sm btn-success mt-2">Ghi khách duyệt</button></form></div></div>
+            <div class="card"><div class="card-header">Khách không duyệt</div><div class="card-body"><form asp-action="Reject" method="post"><input type="hidden" name="id" value="@Model.Id" />
+                <div class="row g-2"><div class="col-6"><label class="form-label small mb-0">Ngày</label><input type="date" name="date" value="@today" class="form-control form-control-sm" /></div>
+                <div class="col-12"><label class="form-label small mb-0">Lý do, góp ý của khách</label><textarea name="reason" rows="2" maxlength="1000" class="form-control form-control-sm" required></textarea></div>
+                <div class="col-12 form-check ms-2"><input type="checkbox" class="form-check-input" name="remake" value="true" checked id="remake" /><label class="form-check-label small" for="remake">Lập luôn lần làm mẫu kế tiếp</label><input type="hidden" name="remake" value="false" /></div></div>
+                <button class="btn btn-sm btn-outline-danger mt-2">Ghi không duyệt</button></form></div></div>
+        }
+        </div>
+    }
+</div>

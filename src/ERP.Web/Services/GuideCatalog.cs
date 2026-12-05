@@ -25,6 +25,7 @@ public static class GuideCatalog
         {
             T("home", "Trang chủ và tìm chức năng", Q, "Vào đúng phân hệ nhanh, ghim chức năng hay dùng.", "home", new[]
             {
+                "Khối “Việc cần làm hôm nay” ở đầu trang chủ gom việc thuộc vai trò của bạn: chứng từ chờ duyệt, khách lỡ hẹn thanh toán, đơn đến hạn giao, đơn mua quá hạn, lệnh sản xuất trễ, hàng sắp hết hạn... Bấm vào dòng để mở đúng màn hình xử lý; không có việc thì khối không hiện.",
                 "Trang chủ hiển thị các phân hệ bạn được phép dùng; bấm tên phân hệ để mở chức năng bên trong.",
                 "Gõ vào ô “Tìm chức năng” ở đầu menu trái để tìm theo tên; bấm dấu sao cạnh tên để thêm vào mục Yêu thích.",
                 "Nếu công ty có nhiều chi nhánh, chọn chi nhánh ở thanh trên trước khi tạo chứng từ — danh sách và số liệu chỉ thuộc chi nhánh đang chọn."
@@ -162,6 +163,38 @@ public static class GuideCatalog
                 "Khi đơn vị vận chuyển chuyển bù phần thiếu, mở đợt đối soát và bấm Ghi nhận nhận bù. Tiền thực nhận lớn hơn dự kiến bị chặn, hãy kiểm tra lại số thu và phí.",
                 "Mục Đã giao nhưng thu chưa đủ COD liệt kê vận đơn khách trả thiếu hoặc chưa trả."
             }, "Đối soát theo bảng kê của đơn vị vận chuyển, không ghi tiền trước khi họ chuyển."),
+            T("ar-collect", "Thu nợ & hẹn thanh toán", Q, "Theo dõi khách nợ quá hạn, ghi nhắc nợ và hẹn thanh toán, đo tỷ lệ giữ hẹn.", "ar-collect", new[]
+            {
+                "Mở Thu nợ & hẹn thanh toán: khách có hóa đơn quá hạn được sắp theo ưu tiên (lỡ hẹn, hẹn hôm nay, chưa từng liên hệ, lâu chưa liên hệ). Kế toán hoặc Ban Giám đốc gán người phụ trách thu nợ cho từng khách ngay trên danh sách.",
+                "Bấm Ghi nhắc nợ để vào khách: xem hóa đơn còn nợ, lịch sử liên hệ, và ghi lần liên hệ mới (gọi, gặp, email, Zalo) với kết quả.",
+                "Khách hứa trả thì chọn kết quả Hẹn thanh toán, nhập ngày và số tiền. Hẹn mới thay hẹn cũ đang chờ.",
+                "Hệ thống tự đối chiếu phiếu thu khách từ ngày liên hệ: đủ tiền thì Đúng hẹn, quá ngày hẹn (cộng ngày châm chước) mà chưa đủ thì Lỡ hẹn và được nhắc ở Cảnh báo.",
+                "Nút Gửi email nhắc nợ gửi bảng hóa đơn quá hạn tới email khách và tự ghi một lần liên hệ. Thống kê giữ hẹn cho biết mỗi người đã liên hệ bao nhiêu lần, giữ hẹn bao nhiêu phần trăm và thu được bao nhiêu."
+            }, "Khách chưa có email thì chưa gửi được thư nhắc; bổ sung email ở danh mục khách hàng."),
+            T("trips", "Chuyến giao hàng", Q, "Gom vận đơn lên xe theo tuyến và tải trọng, đối chiếu cước với nhà vận chuyển.", "trips", new[]
+            {
+                "Khai báo khối lượng một đơn vị (kg) ở danh mục hàng hóa và danh sách xe (biển số, tải trọng, cước cố định mỗi chuyến, cước mỗi km; xe thuê ngoài gắn nhà vận chuyển).",
+                "Mở Chuyến giao hàng: hệ thống gợi ý gom các vận đơn đang chuẩn bị theo tuyến (phần cuối địa chỉ giao) và chọn xe nhỏ nhất đủ tải. Bấm Lập chuyến, nhập quãng đường để có cước dự kiến.",
+                "Trong chuyến có thể thêm hoặc bỏ vận đơn; vượt tải trọng bị chặn. Bấm Xuất phát để chuyển các vận đơn sang đang vận chuyển, tự điền biển số và tài xế.",
+                "Sau khi giao xong từng vận đơn (ở Giao hàng và vận chuyển), hoàn thành chuyến: nhập cước nhà vận chuyển tính và số bảng kê. Cước được chia vào từng vận đơn theo khối lượng.",
+                "Đối chiếu cước cho biết theo từng xe hoặc nhà vận chuyển: cước dự kiến, cước thực tế, chênh lệch và cước trên mỗi kg; chuyến lệch trên 10% được tô đỏ."
+            }, "Vận đơn chưa có khối lượng (hàng chưa khai khối lượng) vẫn gom được nhưng không tính vào tải trọng."),
+            T("consignment", "Hàng ký gửi", Q, "Theo dõi hàng của mình đang nằm ở khách hàng hoặc đại lý, chỉ ghi doanh thu khi khách bán ra.", "consignment", new[]
+            {
+                "Gửi hàng ký gửi: chọn khách, kho xuất và các mặt hàng. Hệ thống tự tạo kho ký gửi riêng của khách (mã KG-…) và lập phiếu chuyển kho; giá trị vẫn là tồn kho của mình, chưa có doanh thu.",
+                "Khách báo đã bán: nhập hàng và số lượng khách bán được (giá để 0 thì lấy giá bán của mặt hàng). Hệ thống lập đơn bán xuất từ kho ký gửi và hóa đơn nháp; kế toán phát hành hóa đơn thì mới ghi doanh thu và giá vốn.",
+                "Nhận lại hàng: chuyển hàng còn lại từ kho ký gửi về kho của mình.",
+                "Bảng tồn cho biết với mỗi khách: đã gửi, khách đã bán, đã nhận lại, còn tại khách và giá trị. Dòng vàng là hàng không bán được quá số ngày khai ở Cài đặt (Consign.IdleDays).",
+                "Kiểm kê hàng tại khách bằng Yêu cầu kiểm kê trên kho ký gửi tương ứng, chênh lệch được điều chỉnh như kiểm kê thường."
+            }, "Khách báo bán quá số hàng đang ký gửi bị chặn. Hàng theo lô được xuất theo lô hết hạn trước; hàng theo serial nhập đúng các số serial (mỗi dòng một số) khi gửi, báo bán và nhận lại."),
+            T("stock-replenish", "Đề xuất đặt hàng", Q, "Từ điểm đặt hàng, tính số lượng theo MOQ và bội số, gợi ý nhà cung cấp rồi lập đơn mua nháp theo từng nhà cung cấp.", "stock-replenish", new[]
+            {
+                "Khai báo số lượng đặt tối thiểu (MOQ) và bội số đặt hàng ở danh mục hàng hóa; khai bảng giá mua có nhà cung cấp ở Mua hàng → Bảng giá mua.",
+                "Mở Đề xuất đặt hàng: mặt hàng dưới điểm đặt hàng (tính như Tồn kho an toàn & đặt hàng) được làm tròn lên theo MOQ và bội số.",
+                "Nhà cung cấp gợi ý là bên có giá thấp nhất trong bảng giá mua đang hiệu lực; chênh dưới 2% thì ưu tiên xếp hạng tốt hơn rồi giao nhanh hơn, xếp hạng D bị loại nếu còn bên khác. Thời gian giao lấy từ lịch sử đơn mua của nhà cung cấp.",
+                "Chọn các dòng, chọn kho nhận và bấm Lập đơn mua nháp: mỗi nhà cung cấp một đơn. Mặt hàng chưa có bảng giá mua được báo lại để đặt riêng.",
+                "Đơn tạo ở trạng thái nháp, vẫn qua duyệt và xác nhận như đơn mua thường."
+            }, "Bảng này chỉ gợi ý; không tự gửi đơn cho nhà cung cấp."),
             T("shipments", "Giao hàng và vận chuyển", Q, "Xuất kho theo đơn bán, theo dõi giao từng đợt.", "shipments", new[]
             {
                 "Ở đơn đã xác nhận chọn Giao hàng, nhập ngày và số lượng giao từng dòng; chọn đúng kho.",
@@ -344,6 +377,21 @@ public static class GuideCatalog
                 "Khi giá giấy đổi, màn Trượt giá hợp đồng tính lại báo giá theo giá giấy hiện hành, giữ nguyên tỷ lệ lợi nhuận, và đề xuất giá khung mới = giá khung hiện tại + chênh lệch giá chào so với mốc. Chỉ hiện dòng lệch từ ngưỡng (Pack.EscalationThresholdPct, mặc định 3%).",
                 "Ban Giám đốc hoặc Quản trị bấm Áp dụng: giá khung đổi, mốc dịch sang giá chào mới, lịch sử được ghi. Đơn đã đặt giữ giá cũ; đơn mới lấy giá khung mới."
             }, "Báo giá căn cứ phải đã chuyển thành đơn bán để có mặt hàng; chỉ áp dụng cho hợp đồng bán đang hiệu lực."),
+            T("pack-actual", "Giá thành thực tế so với báo giá", Q, "So giá thành thực tế của lệnh sản xuất đã xong với giá thành báo giá để biết lãi lỗ thật.", "pack-actual", new[]
+            {
+                "Mở báo cáo, chọn kỳ theo ngày hoàn thành lệnh. Chỉ lệnh có đơn bán sinh từ báo giá bao bì mới được so.",
+                "Giá thành thực tế = nguyên vật liệu, nhân công và chi phí chung của lệnh chia số lượng hoàn thành; khuôn, bản in tính như trong báo giá.",
+                "Cột chênh lệch cho biết thực tế đắt hơn hay rẻ hơn dự toán; dòng đỏ là lệnh bán dưới giá vốn thực tế.",
+                "Bấm vào lệnh để xem chi tiết. Mục Lãi lỗ bao bì theo khách hàng sắp khách lỗ nhiều nhất lên đầu để rà lại bảng giá."
+            }, "Muốn số liệu đúng, lệnh sản xuất cần xuất đủ vật tư và hoàn thành với nhân công, chi phí chung đã nhập."),
+            T("pack-samples", "Mẫu và chạy thử", Q, "Quản lý mẫu gửi khách duyệt trước khi sản xuất hàng loạt.", "pack-samples", new[]
+            {
+                "Yêu cầu làm mẫu: chọn khách hàng, báo giá bao bì (nếu có quy cách), số lượng mẫu và hạn gửi.",
+                "Làm xong thì ghi ngày và chi phí làm mẫu; gửi khách thì ghi ngày gửi. Phiếu quá hạn gửi được tô đỏ.",
+                "Khách duyệt: bắt buộc ghi thông số chuẩn đã duyệt (kích thước, màu, vật liệu) để sản xuất đối chiếu; có thể ghi phí mẫu thu khách.",
+                "Khách không duyệt: ghi lý do, hệ thống lập luôn lần làm mẫu kế tiếp (lần 2, 3...) kèm góp ý của khách.",
+                "Bật Pack.RequireApprovedSample ở Cài đặt để chỉ cho chuyển báo giá thành đơn khi đã có mẫu được duyệt; đơn bán ghi sẵn số phiếu mẫu đã duyệt. Đầu danh sách có tỷ lệ duyệt ngay lần đầu, thời gian đến khi duyệt và số mẫu đã thành đơn."
+            }, "Một báo giá có thể có nhiều lần làm mẫu; chỉ cần một lần được duyệt là đủ điều kiện chuyển đơn."),
             T("pack-rollplan", "Ghép đơn theo khổ cuộn", Q, "Gợi ý ghép các đơn cùng loại giấy lên một lượt chạy máy sóng để giảm phần xén bỏ.", "pack-rollplan", new[]
             {
                 "Khai báo khổ cuộn giấy máy sóng, biên xén, số tấm song song tối đa và mức dư cho phép ở Cài đặt (nhóm Bao bì: Pack.RollWidths, Pack.EdgeTrimMm, Pack.MaxUps, Pack.OverrunTolPct).",

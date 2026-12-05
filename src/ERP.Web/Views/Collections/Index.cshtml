@@ -1,0 +1,29 @@
+@model List<ERP.Web.Services.DebtWork>
+@{
+    ViewData["Title"] = "Thu nợ & hẹn thanh toán"; int? cid = ViewBag.CollectorId; bool can = ViewBag.CanAssign; int every = ViewBag.Every;
+    string Lbl(string s) => s switch { "broken" => "Lỡ hẹn", "today" => "Hẹn hôm nay", "never" => "Chưa liên hệ", "stale" => "Lâu chưa liên hệ", "promised" => "Đã hẹn", _ => "Mới liên hệ" };
+    string Cls(string s) => s switch { "broken" => "bad", "today" => "text-warning fw-semibold", "never" => "bad", "stale" => "text-warning", _ => "" };
+}
+<div class="toolbar">
+    <form method="get" class="d-inline-flex gap-2"><select name="collectorId" class="form-select form-select-sm" style="width:220px" onchange="this.form.submit()"><option value="">Mọi người phụ trách</option>@foreach (var u in ViewBag.Users) { <option value="@u.Id" selected="@(cid == u.Id)">@u.FullName</option> }</select></form>
+    <a class="btn btn-sm btn-light" asp-action="Index" asp-route-mine="true">Khách của tôi</a>
+    <a class="btn btn-sm btn-light ms-auto" asp-action="Report"><i class="bi bi-bar-chart"></i> Thống kê giữ hẹn</a>
+</div>
+<div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
+    <thead><tr><th>Khách hàng</th><th>Phụ trách</th><th class="num">Nợ quá hạn</th><th class="num">Tổng còn nợ</th><th class="num">Quá hạn lâu nhất (ngày)</th><th>Liên hệ gần nhất</th><th>Hẹn thanh toán</th><th>Cần làm</th><th></th></tr></thead><tbody>
+    @foreach (var w in Model)
+    {
+        <tr><td><a asp-action="Customer" asp-route-id="@w.Partner.Id">@w.Partner.Name</a><div class="small text-muted">@w.Partner.Phone</div></td>
+            <td>
+                @if (can) { <form asp-action="Assign" method="post" class="d-inline"><input type="hidden" name="partnerId" value="@w.Partner.Id" /><select name="userId" class="form-select form-select-sm" style="width:140px" onchange="this.form.submit()"><option value="">—</option>@foreach (var u in ViewBag.Users) { <option value="@u.Id" selected="@(w.Partner.CollectorId == u.Id)">@u.FullName</option> }</select></form> }
+                else { @w.Collector }
+            </td>
+            <td class="num fw-semibold">@w.Overdue.ToMoney()</td><td class="num">@w.Outstanding.ToMoney()</td><td class="num @(w.OldestDays > 60 ? "bad" : "")">@w.OldestDays</td>
+            <td>@(w.Last == null ? "" : w.Last.Date.ToDate() + " · " + w.Last.Result.GetDisplayName())</td>
+            <td>@(w.OpenPromise == null ? "" : w.OpenPromise.PromiseDate.ToDate() + " · " + w.OpenPromise.PromiseAmount.ToMoney())</td>
+            <td class="@Cls(w.State)">@Lbl(w.State)</td>
+            <td><a class="btn btn-sm btn-primary py-0" asp-action="Customer" asp-route-id="@w.Partner.Id">Ghi nhắc nợ</a></td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="9" class="text-center text-muted py-3">Không có khách hàng nào nợ quá hạn.</td></tr> }
+</tbody></table></div></div>
+<div class="small text-muted mt-2">Sắp theo ưu tiên: lỡ hẹn, hẹn hôm nay, chưa từng liên hệ, lâu chưa liên hệ (từ @every ngày, chỉnh ở Cài đặt: Collect.ContactEveryDays), đã hẹn, mới liên hệ. Hẹn thanh toán tự chuyển Đúng hẹn khi có phiếu thu đủ số tiền hẹn, Lỡ hẹn khi quá ngày hẹn mà chưa đủ.</div>

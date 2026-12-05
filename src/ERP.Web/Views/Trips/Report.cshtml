@@ -1,0 +1,16 @@
+@model List<ERP.Web.Services.TripRow>
+@using ERP.Web.Models.Entities
+@{ ViewData["Title"] = "Đối chiếu cước vận chuyển"; DateTime f = ViewBag.From, t = ViewBag.To; var done = Model.Where(r => r.Trip.Status == TripStatus.Done).ToList(); }
+<div class="toolbar"><form method="get" class="d-inline-flex gap-2 align-items-center">Từ <input type="date" name="from" value="@f.Iso()" class="form-control form-control-sm" style="width:150px" /> đến <input type="date" name="to" value="@t.Iso()" class="form-control form-control-sm" style="width:150px" /><button class="btn btn-sm btn-light">Xem</button></form><a class="btn btn-sm btn-light ms-auto" asp-action="Index">Chuyến giao hàng</a></div>
+<div class="card mb-3"><div class="card-header">Theo xe / nhà vận chuyển (chuyến đã hoàn thành)</div><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off"><thead><tr><th>Xe</th><th>Nhà vận chuyển</th><th class="num">Số chuyến</th><th class="num">Khối lượng (kg)</th><th class="num">Cước dự kiến</th><th class="num">Cước thực tế</th><th class="num">Chênh lệch</th><th class="num">Cước / kg</th></tr></thead><tbody>
+    @foreach (var g in done.GroupBy(r => r.Trip.Vehicle?.Plate ?? "(chưa gán xe)").OrderByDescending(g => g.Sum(r => r.Variance)))
+    {
+        var kg = g.Sum(r => r.WeightKg); var act = g.Sum(r => r.Trip.ActualFreight);
+        <tr><td>@g.Key</td><td>@g.First().Trip.Vehicle?.Carrier?.Name</td><td class="num">@g.Count()</td><td class="num">@kg.ToString("0.#")</td><td class="num">@g.Sum(r => r.Trip.PlannedFreight).ToMoney()</td><td class="num">@act.ToMoney()</td><td class="num @(g.Sum(r => r.Variance) > 0 ? "bad" : "")">@g.Sum(r => r.Variance).ToMoney()</td><td class="num">@(kg > 0 ? Math.Round(act / kg, 0).ToMoney() : "")</td></tr>
+    }
+    @if (!done.Any()) { <tr><td colspan="8" class="text-center text-muted py-3">Chưa có chuyến hoàn thành trong kỳ.</td></tr> }
+</tbody></table></div></div>
+<div class="card"><div class="card-header">Từng chuyến</div><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off"><thead><tr><th>Số chuyến</th><th>Ngày</th><th>Xe</th><th>Tuyến</th><th class="num">Vận đơn</th><th class="num">KL (kg)</th><th class="num">Cước dự kiến</th><th class="num">Cước thực tế</th><th class="num">Lệch (%)</th><th>Trạng thái</th></tr></thead><tbody>
+    @foreach (var r in Model) { <tr><td><a asp-action="Details" asp-route-id="@r.Trip.Id">@r.Trip.Number</a></td><td>@r.Trip.Date.ToDate()</td><td>@r.Trip.Vehicle?.Plate</td><td>@r.Trip.RouteName</td><td class="num">@r.Shipments</td><td class="num">@r.WeightKg.ToString("0.#")</td><td class="num">@r.Trip.PlannedFreight.ToMoney()</td><td class="num">@(r.Trip.Status == TripStatus.Done ? r.Trip.ActualFreight.ToMoney() : "")</td><td class="num @(r.VariancePct > 10 ? "bad" : "")">@(r.Trip.Status == TripStatus.Done ? r.VariancePct.ToString("+0.#;-0.#;0") : "")</td><td>@r.Trip.Status.GetDisplayName()</td></tr> }
+</tbody></table></div></div>
+<div class="small text-muted mt-2">Chênh lệch dương = nhà vận chuyển tính cao hơn cước dự kiến theo đơn giá khai ở danh mục xe; trên 10% được tô đỏ để đối chiếu bảng kê.</div>

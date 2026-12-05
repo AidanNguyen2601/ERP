@@ -1,0 +1,20 @@
+@model List<ERP.Web.Models.Entities.DeliveryVehicle>
+@{ ViewData["Title"] = "Xe giao hàng"; bool can = ViewBag.CanEdit; var all = Model.Append(new ERP.Web.Models.Entities.DeliveryVehicle { Plate = "", IsActive = true }).ToList(); var inv = System.Globalization.CultureInfo.InvariantCulture; }
+<div class="toolbar"><a class="btn btn-sm btn-light" asp-action="Index">Chuyến giao hàng</a></div>
+<div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off"><thead><tr><th>Biển số</th><th>Tài xế</th><th class="num">Tải trọng (kg)</th><th>Thuê ngoài</th><th>Nhà vận chuyển</th><th class="num">Cước chuyến</th><th class="num">Cước / km</th><th>Dùng</th><th></th></tr></thead><tbody>
+    @foreach (var v in all)
+    {
+        <tr>
+            <td><input form="v@(v.Id)" type="hidden" name="Id" value="@v.Id" /><input form="v@(v.Id)" name="Plate" value="@v.Plate" class="form-control form-control-sm" style="width:120px" maxlength="20" placeholder="Biển số" required /></td>
+            <td><input form="v@(v.Id)" name="Driver" value="@v.Driver" class="form-control form-control-sm" maxlength="100" /></td>
+            <td><input form="v@(v.Id)" name="CapacityKg" value="@v.CapacityKg.ToString("0.##", inv)" class="form-control form-control-sm text-end" style="width:100px" inputmode="decimal" /></td>
+            <td><input form="v@(v.Id)" type="checkbox" name="IsHired" value="true" checked="@v.IsHired" /></td>
+            <td><select form="v@(v.Id)" name="CarrierId" class="form-select form-select-sm" style="width:160px"><option value="">–</option>@foreach (var c in ViewBag.Carriers) { <option value="@c.Id" selected="@(v.CarrierId == c.Id)">@c.Name</option> }</select></td>
+            <td><input form="v@(v.Id)" name="RatePerTrip" value="@v.RatePerTrip.ToString("0", inv)" class="form-control form-control-sm text-end" style="width:110px" inputmode="decimal" /></td>
+            <td><input form="v@(v.Id)" name="RatePerKm" value="@v.RatePerKm.ToString("0", inv)" class="form-control form-control-sm text-end" style="width:90px" inputmode="decimal" /></td>
+            <td><input form="v@(v.Id)" type="checkbox" name="IsActive" value="true" checked="@v.IsActive" /></td>
+            <td>@if (can) { <button form="v@(v.Id)" class="btn btn-sm btn-primary py-0">@(v.Id == 0 ? "Thêm" : "Lưu")</button> }</td></tr>
+    }
+</tbody></table></div></div>
+@foreach (var v in all) { <form asp-action="SaveVehicle" method="post" id="v@(v.Id)"></form> }
+<div class="small text-muted mt-2">Cước dự kiến của chuyến = cước cố định + cước mỗi km × quãng đường. Xe thuê ngoài gắn nhà vận chuyển để đối chiếu cước theo từng nhà.</div>

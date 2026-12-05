@@ -66,7 +66,8 @@ public enum DocOrigin
     [Display(Name = "Quản lý chất lượng")] Quality = 5,
     [Display(Name = "Hàng bán bị trả lại")] SalesReturn = 6,
     [Display(Name = "Gia công ngoài")] Outsource = 7,
-    [Display(Name = "Bảo dưỡng thiết bị")] Maintenance = 8
+    [Display(Name = "Bảo dưỡng thiết bị")] Maintenance = 8,
+    [Display(Name = "Hàng ký gửi")] Consignment = 9
 }
 
 public enum PoStatus

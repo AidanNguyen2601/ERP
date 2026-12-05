@@ -1,0 +1,9 @@
+@model List<ERP.Web.Services.CollectorStat>
+@{ ViewData["Title"] = "Thống kê thu nợ & giữ hẹn"; DateTime f = ViewBag.From, t = ViewBag.To; }
+<div class="toolbar"><form method="get" class="d-inline-flex gap-2 align-items-center">Từ <input type="date" name="from" value="@f.Iso()" class="form-control form-control-sm" style="width:150px" /> đến <input type="date" name="to" value="@t.Iso()" class="form-control form-control-sm" style="width:150px" /><button class="btn btn-sm btn-light">Xem</button></form>
+    <a class="btn btn-sm btn-light ms-auto" asp-action="Index">Danh sách thu nợ</a></div>
+<div class="card"><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off"><thead><tr><th>Người phụ trách</th><th class="num">Lần liên hệ</th><th class="num">Số hẹn</th><th class="num">Đúng hẹn</th><th class="num">Lỡ hẹn</th><th class="num">Đang chờ</th><th class="num">Tỷ lệ giữ hẹn (%)</th><th class="num">Tiền hẹn</th><th class="num">Thu được</th></tr></thead><tbody>
+    @foreach (var s in Model) { <tr><td>@s.Name</td><td class="num">@s.Contacts</td><td class="num">@s.Promises</td><td class="num">@s.Kept</td><td class="num @(s.Broken > 0 ? "bad" : "")">@s.Broken</td><td class="num">@s.Open</td><td class="num fw-semibold">@s.KeptRatePct.ToString("0.#")</td><td class="num">@s.Promised.ToMoney()</td><td class="num">@s.Collected.ToMoney()</td></tr> }
+    @if (!Model.Any()) { <tr><td colspan="9" class="text-center text-muted py-3">Chưa có lần liên hệ nào trong kỳ.</td></tr> }
+</tbody></table></div></div>
+<div class="small text-muted mt-2">Tỷ lệ giữ hẹn = số hẹn đúng hẹn / (đúng hẹn + lỡ hẹn); hẹn đang chờ và hẹn đã bị thay bằng hẹn mới không tính. "Thu được" là tiền khách trả (phiếu thu đã ghi sổ) từ ngày liên hệ đến ngày hẹn của các hẹn đã chốt.</div>

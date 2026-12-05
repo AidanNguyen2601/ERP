@@ -283,6 +283,68 @@ public class MfgReportService
         return t;
     }
 
+    // ------------------------------------------------------------------ giá thành thực tế so với báo giá bao bì
+    /// <summary>Một lệnh sản xuất đã xong so với báo giá bao bì của đơn bán tương ứng (đơn giá trên một thùng)</summary>
+    public record QuoteActual(string Order, int OrderId, string Customer, string Item, string Quote, decimal Qty, decimal QuotedMaterial, decimal QuotedConversion, decimal QuotedTooling, decimal ActualMaterial, decimal ActualConversion, decimal Price, bool HasQuote = true)
+    {
+        public decimal QuotedCost => QuotedMaterial + QuotedConversion + QuotedTooling;
+        public decimal ActualCost => ActualMaterial + ActualConversion + QuotedTooling;
+        public decimal Variance => HasQuote ? ActualCost - QuotedCost : 0;
+        public decimal VariancePct => !HasQuote || QuotedCost == 0 ? 0 : Math.Round(Variance / QuotedCost * 100m, 1);
+        public decimal MarginPct => Price == 0 ? 0 : Math.Round((Price - ActualCost) / Price * 100m, 1);
+        public decimal QuotedMarginPct => !HasQuote || Price == 0 ? 0 : Math.Round((Price - QuotedCost) / Price * 100m, 1);
+        public decimal ProfitTotal => Math.Round((Price - ActualCost) * Qty, 0);
+    }
+
+    public async Task<List<QuoteActual>> QuoteActualsAsync(DateTime from, DateTime to)
+    {
+        var pos = await _db.ProductionOrders.AsNoTracking().Include(p => p.Item).Where(p => p.SalesOrderId != null && p.CompletedQty > 0 && p.CompletedDate != null && p.CompletedDate >= from && p.CompletedDate <= to).OrderBy(p => p.CompletedDate).ToListAsync();
+        var soIds = pos.Select(p => p.SalesOrderId!.Value).Distinct().ToList();
+        var quotes = await _db.PackQuotes.AsNoTracking().Include(x => x.Customer).Where(x => x.SalesOrderId != null && soIds.Contains(x.SalesOrderId.Value)).ToListAsync();
+        var prices = await _db.SalesOrderLines.AsNoTracking().Where(l => soIds.Contains(l.SalesOrderId)).Select(l => new { l.SalesOrderId, l.ItemId, l.UnitPrice }).ToListAsync();
+        var soCust = await _db.SalesOrders.AsNoTracking().Where(s => soIds.Contains(s.Id)).Select(s => new { s.Id, N = s.Customer!.Name }).ToDictionaryAsync(s => s.Id, s => s.N);
+        var res = new List<QuoteActual>();
+        foreach (var p in pos)
+        {
+            var qt = quotes.FirstOrDefault(x => x.SalesOrderId == p.SalesOrderId && x.ItemId == p.ItemId);
+            if (qt == null)
+            {
+                var pl = prices.FirstOrDefault(x => x.SalesOrderId == p.SalesOrderId && x.ItemId == p.ItemId); if (pl == null) continue;
+                res.Add(new QuoteActual(p.Number, p.Id, soCust.GetValueOrDefault(p.SalesOrderId!.Value, ""), p.Item?.Code ?? "", "", p.CompletedQty, 0, 0, 0, Math.Round(p.MaterialCost / p.CompletedQty, 2), Math.Round((p.LaborCost + p.OverheadCost) / p.CompletedQty, 2), pl.UnitPrice, false));
+                continue;
+            }
+            var price = prices.FirstOrDefault(x => x.SalesOrderId == p.SalesOrderId && x.ItemId == p.ItemId)?.UnitPrice ?? qt.UnitPrice;
+            res.Add(new QuoteActual(p.Number, p.Id, qt.Customer?.Name ?? "", p.Item?.Code ?? "", qt.Number, p.CompletedQty, qt.MaterialCost + qt.InkCost, qt.ConversionCost, qt.ToolingPerUnit,
+                Math.Round(p.MaterialCost / p.CompletedQty, 2), Math.Round((p.LaborCost + p.OverheadCost) / p.CompletedQty, 2), price));
+        }
+        return res;
+    }
+
+    public async Task<ReportTable> QuoteActualAsync(AssetQuery q)
+    {
+        var t = New("QuoteActual", "GIÁ THÀNH THỰC TẾ SO VỚI BÁO GIÁ", "Gia_thanh_thuc_te_so_bao_gia", q, TFilter.Range); t.Sub.Add(Range(q) + " · lệnh sản xuất hoàn thành trong kỳ");
+        t.Cols = new() { new("Lệnh SX", FieldKind.Text), new("Khách hàng", FieldKind.Text), new("Sản phẩm", FieldKind.Text), new("Báo giá", FieldKind.Text), new("SL hoàn thành", FieldKind.Qty), new("Giá thành báo giá", FieldKind.Money), new("Giá thành thực tế", FieldKind.Money), new("Chênh lệch", FieldKind.Money), new("Chênh lệch (%)", FieldKind.Percent), new("Đơn giá bán", FieldKind.Money), new("Lãi gộp báo giá (%)", FieldKind.Percent), new("Lãi gộp thực tế (%)", FieldKind.Percent), new("Lãi (lỗ) thực tế", FieldKind.Money) };
+        var rows = await QuoteActualsAsync(q.From.Date, q.To.Date.AddDays(1).AddTicks(-1));
+        foreach (var r in rows) t.Add(new object?[] { r.Order, r.Customer, r.Item, r.HasQuote ? r.Quote : "(không có báo giá)", r.Qty, r.HasQuote ? r.QuotedCost : null, r.ActualCost, r.HasQuote ? r.Variance : null, r.HasQuote ? r.VariancePct : null, r.Price, r.HasQuote ? r.QuotedMarginPct : null, r.MarginPct, r.ProfitTotal }, $"/Production/Details/{r.OrderId}", r.MarginPct < 0 ? "bad" : "");
+        t.Totals = new object?[] { "Cộng", null, null, null, rows.Sum(r => r.Qty), null, null, null, null, null, null, null, rows.Sum(r => r.ProfitTotal) };
+        t.Note = "Lệnh có đơn bán: nếu đơn sinh từ báo giá bao bì thì so với giá thành báo giá, không thì chỉ cho lãi lỗ thực tế (cột báo giá để trống). Giá thành thực tế = nguyên vật liệu + nhân công + chung theo lệnh, chia số lượng hoàn thành, cộng khuôn/bản in phân bổ như báo giá. Dòng đỏ là lệnh bán lỗ: kiểm tra quy cách đó đã chào thấp hơn giá vốn thực tế.";
+        return t;
+    }
+
+    public async Task<ReportTable> QuoteActualByCustomerAsync(AssetQuery q)
+    {
+        var t = New("QuoteActualByCustomer", "LÃI LỖ THỰC TẾ BAO BÌ THEO KHÁCH HÀNG", "Lai_lo_bao_bi_theo_khach", q, TFilter.Range); t.Sub.Add(Range(q));
+        t.Cols = new() { new("Khách hàng", FieldKind.Text), new("Số lệnh", FieldKind.Qty), new("Doanh thu", FieldKind.Money), new("Giá vốn thực tế", FieldKind.Money), new("Lãi (lỗ)", FieldKind.Money), new("Lãi gộp (%)", FieldKind.Percent), new("Chênh lệch so báo giá", FieldKind.Money) };
+        var rows = await QuoteActualsAsync(q.From.Date, q.To.Date.AddDays(1).AddTicks(-1));
+        foreach (var g in rows.GroupBy(r => r.Customer).OrderBy(g => g.Sum(r => r.ProfitTotal)))
+        {
+            var rev = g.Sum(r => r.Price * r.Qty); var cost = g.Sum(r => r.ActualCost * r.Qty);
+            t.Add(new object?[] { g.Key, (decimal)g.Count(), Math.Round(rev, 0), Math.Round(cost, 0), Math.Round(rev - cost, 0), rev == 0 ? 0m : Math.Round((rev - cost) / rev * 100m, 1), Math.Round(g.Sum(r => r.Variance * r.Qty), 0) }, null, rev < cost ? "bad" : "");
+        }
+        t.Note = "Sắp từ khách lỗ nhiều nhất. Chênh lệch so báo giá dương nghĩa là thực tế đắt hơn dự toán.";
+        return t;
+    }
+
 }
 
 internal static class DecimalExt

@@ -77,7 +77,7 @@ public class PartnersController : ErpControllerBase
             var p = await Db.Partners.FindAsync(model.Id);
             if (p == null) return NotFound();
             p.Code = model.Code; p.Name = model.Name; p.TaxCode = model.TaxCode; p.Address = model.Address; p.Phone = model.Phone; p.Email = model.Email;
-            p.ContactPerson = model.ContactPerson; p.IsCustomer = model.IsCustomer; p.IsVendor = model.IsVendor; p.PaymentTermDays = model.PaymentTermDays; p.IsActive = model.IsActive;
+            p.ContactPerson = model.ContactPerson; p.DeliveryRoute = string.IsNullOrWhiteSpace(model.DeliveryRoute) ? null : model.DeliveryRoute.Trim(); p.IsCustomer = model.IsCustomer; p.IsVendor = model.IsVendor; p.PaymentTermDays = model.PaymentTermDays; p.IsActive = model.IsActive;
             p.BankAccountNo = model.BankAccountNo; p.BankName = model.BankName;
             p.PartnerGroup = model.PartnerGroup; p.BusinessLicenseNo = model.BusinessLicenseNo; p.LegalRepresentative = model.LegalRepresentative; p.PaymentCondition = model.PaymentCondition;
             if (User.InAny(AppRoles.Accounting + "," + AppRoles.Director)) { p.Grade = model.Grade; p.IsBlocked = model.IsBlocked; p.BlockReason = model.IsBlocked ? model.BlockReason : null; }
