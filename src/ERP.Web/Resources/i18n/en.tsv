@@ -8298,3 +8298,22 @@ Biến động giá giấy	Paper price changes
 Hao hụt vật tư gia công ngoài	Outsourced processing material loss
 Khuôn bế và bản in	Die-cut tools and printing plates
 Khiếu nại chất lượng	Quality complaints
+Lãi gộp theo nhân viên kinh doanh	Gross profit by salesperson
+Doanh thu, giá vốn và lãi gộp của từng nhân viên kinh doanh.	Revenue, cost and gross profit of each salesperson.
+Đơn bán lỗ hoặc lãi gộp âm	Loss-making sales or negative gross profit
+Dòng đơn bán có lãi gộp âm: bán dưới giá vốn, hoặc bị trả hàng và giảm giá nhiều.	Sales lines with negative gross profit: sold below cost, or heavy returns and discounts.
+Kiểm soát lãi gộp khi xác nhận đơn bán	Gross margin control when confirming sales orders
+off = không kiểm tra · warn = cảnh báo (mặc định) · block = chặn, cần Ban Giám đốc xác nhận	off = no check · warn = warning (default) · block = block, needs Board confirmation
+Lãi gộp tối thiểu của đơn bán (%) – 0 nghĩa là không bán dưới giá vốn	Minimum gross margin of sales orders (%) – 0 means never sell below cost
+Đối soát thu hộ (COD)	Cash-on-delivery reconciliation
+Ghép đơn theo khổ cuộn	Roll-width order nesting
+Các khổ cuộn giấy máy sóng có thể chạy (mm, cách nhau bằng dấu phẩy)	Corrugator roll widths available (mm, comma separated)
+Dùng cho gợi ý ghép đơn theo khổ cuộn	Used for roll-width order nesting suggestions
+Biên xén hai mép cuộn (mm)	Edge trim on both sides of the roll (mm)
+Số tấm song song tối đa trên một lượt chạy	Maximum parallel sheets per run
+Cho phép dư so với nhu cầu của đơn lấp thêm (%)	Overrun allowed versus filler order demand (%)
+GHÉP ĐƠN THEO KHỔ CUỘN MÁY SÓNG (GỢI Ý)	CORRUGATOR ROLL-WIDTH ORDER NESTING (SUGGESTION)
+Bao bì	Packaging
+Bao bì	Packaging
+Trượt giá hợp đồng theo giá giấy	Contract price escalation by paper price
+Ngưỡng lệch giá chào (%) để đề xuất trượt giá khung hợp đồng theo giá giấy	Quote price deviation (%) that triggers a framework-price escalation proposal

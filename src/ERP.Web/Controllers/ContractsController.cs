@@ -46,8 +46,9 @@ public class ContractsController : ErpControllerBase
         ViewBag.SalesOrders = c.Type == ContractType.Sale ? await Db.SalesOrders.Where(o => o.ContractId == id).OrderBy(o => o.Date).ToListAsync() : new List<SalesOrder>();
         ViewBag.PurchaseOrders = c.Type == ContractType.Purchase ? await Db.PurchaseOrders.Where(o => o.ContractId == id).OrderBy(o => o.Date).ToListAsync() : new List<PurchaseOrder>();
         var invIds = ((List<Invoice>)ViewBag.Invoices).Select(i => i.Id).ToList();
-        ViewBag.Terms = await Db.ContractLines.Include(t => t.Item).Where(t => t.ContractId == id).OrderBy(t => t.Item!.Code).ToListAsync();
+        ViewBag.Terms = await Db.ContractLines.Include(t => t.Item).Include(t => t.PackQuote).Where(t => t.ContractId == id).OrderBy(t => t.Item!.Code).ToListAsync();
         ViewBag.TermUsed = await HttpContext.RequestServices.GetRequiredService<ContractTermsService>().UsedAsync(id, c.Type == ContractType.Purchase);
+        ViewBag.PackQuotes = c.Type == ContractType.Sale ? await Db.PackQuotes.AsNoTracking().Where(q => q.CustomerId == c.PartnerId && q.ItemId != null).OrderByDescending(q => q.Id).ToListAsync() : new List<PackQuote>();
         ViewBag.TermItems = await Db.Items.Where(i => i.IsActive).OrderBy(i => i.Code).Select(i => new { i.Id, i.Code, i.Name }).ToListAsync();
         ViewBag.Milestones = await Db.ContractMilestones.Where(x => x.ContractId == id).OrderBy(x => x.DueDate).ToListAsync();
         ViewBag.Payments = await Db.PaymentAllocations.Include(a => a.CashVoucher).Include(a => a.Invoice).Where(a => invIds.Contains(a.InvoiceId) && a.CashVoucher!.Status == DocStatus.Posted).OrderBy(a => a.CashVoucher!.Date).ToListAsync();
@@ -65,6 +66,33 @@ public class ContractsController : ErpControllerBase
         t.UnitPrice = unitPrice; t.MaxQty = maxQty; t.Note = note;
         await Db.SaveChangesAsync(); Success("Đã lưu giá khung.");
         return RedirectToAction(nameof(Details), new { id });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> LinkQuote(int contractId, int lineId, int? quoteId)
+    {
+        if (!CanEdit) return Denied();
+        await HttpContext.RequestServices.GetRequiredService<ContractEscalationService>().LinkQuoteAsync(lineId, quoteId);
+        Success(quoteId == null ? "Đã bỏ căn cứ giá bao bì." : "Đã gắn báo giá bao bì làm căn cứ trượt giá.");
+        return RedirectToAction(nameof(Details), new { id = contractId });
+    }
+
+    /// <summary>Đề xuất điều chỉnh giá khung khi giá giấy đổi</summary>
+    public async Task<IActionResult> Escalation(bool all = false)
+    {
+        var svc = HttpContext.RequestServices.GetRequiredService<ContractEscalationService>();
+        ViewBag.All = all; ViewBag.Threshold = await svc.ThresholdAsync(); ViewBag.CanApprove = User.InAny(AppRoles.Approvers);
+        ViewBag.History = await Db.ContractPriceChanges.Include(h => h.ContractLine).ThenInclude(l => l!.Contract).Include(h => h.ContractLine).ThenInclude(l => l!.Item).OrderByDescending(h => h.Id).Take(30).ToListAsync();
+        return View(await svc.ProposalsAsync(all));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> ApplyEscalation(int lineId)
+    {
+        if (!User.InAny(AppRoles.Approvers)) return Denied();
+        var ch = await HttpContext.RequestServices.GetRequiredService<ContractEscalationService>().ApplyAsync(lineId);
+        Success($"Đã điều chỉnh giá khung {ch.OldPrice.ToMoney()} → {ch.NewPrice.ToMoney()}. Đơn đã đặt giữ giá cũ.");
+        return RedirectToAction(nameof(Escalation));
     }
 
     [HttpPost, ValidateAntiForgeryToken]

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using ERP.Web.Data;
+using ERP.Web.Infrastructure;
 using ERP.Web.ViewModels;
 
 namespace ERP.Web.Services;
@@ -19,7 +20,12 @@ public static class UomService
         foreach (var l in picked)
         {
             var c = convs.FirstOrDefault(u => u.ItemId == l.ItemId && u.Unit == l.Unit!.Trim());
-            if (c == null || c.Factor <= 0) continue;
+            if (c == null || c.Factor <= 0)
+            {
+                var item = await db.Items.AsNoTracking().Where(i => i.Id == l.ItemId).Select(i => new { i.Code, i.Unit }).FirstOrDefaultAsync();
+                if (item != null && string.Equals(item.Unit, l.Unit!.Trim(), StringComparison.OrdinalIgnoreCase)) { l.Unit = null; continue; }   // chọn đúng ĐVT cơ bản
+                throw new BusinessException($"Mặt hàng {item?.Code} chưa khai báo quy đổi cho đơn vị “{l.Unit}”. Khai báo ở Danh mục hàng hóa hoặc chọn lại đơn vị.");
+            }
             l.Quantity = Math.Round(l.Quantity * c.Factor, 3);
             if (l.CountedQty != null) l.CountedQty = Math.Round(l.CountedQty.Value * c.Factor, 3);
             if (l.UnitPrice != 0) l.UnitPrice = Math.Round(l.UnitPrice / c.Factor, 4);

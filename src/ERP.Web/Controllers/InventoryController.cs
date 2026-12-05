@@ -86,7 +86,7 @@ public class InventoryController : ErpControllerBase
     {
         if (!CanWrite) return Denied();
         var lines = form.Lines.Where(l => l.ItemId != null).ToList();
-        await UomService.NormalizeAsync(Db, lines);
+        try { await UomService.NormalizeAsync(Db, lines); } catch (BusinessException ex) { ModelState.AddModelError("", ex.Message); }
         if (!lines.Any()) ModelState.AddModelError("", "Nhập ít nhất một dòng hàng.");
         if (form.Type is InvDocType.Receipt or InvDocType.Issue && form.CounterAccountId == null) ModelState.AddModelError(nameof(form.CounterAccountId), "Chọn tài khoản đối ứng.");
         if (form.Type == InvDocType.Transfer && (form.ToWarehouseId == null || form.ToWarehouseId == form.WarehouseId)) ModelState.AddModelError(nameof(form.ToWarehouseId), "Chọn kho nhận khác kho xuất.");

@@ -444,6 +444,41 @@ public class SalesService
     }
 
     /// <summary>Xác nhận đơn: kiểm tra hạn mức công nợ (Ban Giám đốc / Admin được duyệt vượt)</summary>
+    public record LowMarginLine(string ItemCode, string ItemName, decimal NetPrice, decimal Cost, decimal MarginPct);
+
+    /// <summary>Dòng có lãi gộp thấp hơn ngưỡng: lãi gộp % = (giá bán sau chiết khấu − giá vốn bình quân) / giá bán. Hàng chưa có giá vốn bị bỏ qua.</summary>
+    public static List<LowMarginLine> LowMargin(IEnumerable<SalesOrderLine> lines, IReadOnlyDictionary<int, Item> items, decimal minPct)
+    {
+        var res = new List<LowMarginLine>();
+        foreach (var l in lines)
+        {
+            if (!items.TryGetValue(l.ItemId, out var it) || it.AvgCost <= 0) continue;
+            var net = l.NetPrice; var pct = net <= 0 ? -100m : Math.Round((net - it.AvgCost) * 100m / net, 1);
+            if (pct < minPct) res.Add(new LowMarginLine(it.Code, it.Name, net, it.AvgCost, pct));
+        }
+        return res;
+    }
+
+    /// <summary>Kiểm soát lãi gộp khi xác nhận đơn: Sales.MarginGuard = off | warn (mặc định) | block (cần Ban Giám đốc xác nhận), ngưỡng Sales.MinMarginPct (mặc định 0 = không bán dưới giá vốn)</summary>
+    private async Task<string?> MarginGuardAsync(SalesOrder so, bool canOverride)
+    {
+        var set = new SettingsService(_db);
+        var mode = (await set.GetAsync("Sales.MarginGuard", "warn")).ToLowerInvariant();
+        if (mode == "off") return null;
+        var min = await set.DecAsync("Sales.MinMarginPct", 0);
+        var ids = so.Lines.Select(l => l.ItemId).Distinct().ToList();
+        var items = await _db.Items.AsNoTracking().Where(i => ids.Contains(i.Id)).ToDictionaryAsync(i => i.Id);
+        var low = LowMargin(so.Lines, items, min);
+        if (low.Count == 0) return null;
+        var msg = (min <= 0 ? "Bán dưới giá vốn: " : $"Lãi gộp thấp hơn {min:0.#}%: ") + string.Join("; ", low.Select(x => $"{x.ItemCode} giá bán {x.NetPrice.ToMoney()} so với giá vốn {x.Cost.ToMoney()} ({x.MarginPct:0.#}%)")) + ".";
+        if (mode == "block")
+        {
+            if (!canOverride) throw new BusinessException(msg + " Cần Ban Giám đốc xác nhận.");
+            return msg + " Đã được duyệt bán dưới mức lãi gộp tối thiểu.";
+        }
+        return msg;
+    }
+
     public async Task<string?> ConfirmAsync(SalesOrder so, bool canOverride)
     {
         if (so.Status != SoStatus.Draft) throw new BusinessException("Chỉ xác nhận đơn nháp.");
@@ -464,6 +499,8 @@ public class SalesService
                 warn = msg + " Đã được duyệt vượt hạn mức.";
             }
         }
+        var mg = await MarginGuardAsync(so, canOverride);
+        if (mg != null) warn = warn == null ? mg : warn + " " + mg;
         // Luồng duyệt đơn bán (theo giá trị): chưa được duyệt thì gửi duyệt, đơn giữ trạng thái nháp
         if (!await _wf.IsApprovedAsync(ApprovalDocType.SalesOrder, so.Id))
         {

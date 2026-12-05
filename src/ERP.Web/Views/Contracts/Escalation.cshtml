@@ -1,0 +1,26 @@
+@model List<ERP.Web.Services.EscalationProposal>
+@using ERP.Web.Models.Entities
+@{
+    ViewData["Title"] = "Trượt giá hợp đồng theo giá giấy"; bool all = ViewBag.All; decimal th = ViewBag.Threshold; bool can = ViewBag.CanApprove; var hist = (List<ContractPriceChange>)ViewBag.History;
+}
+<div class="toolbar">
+    <span class="text-muted small">Đề xuất khi giá chào tính lại lệch từ @th.ToString("0.##")% so với mốc (chỉnh ở Cài đặt: Pack.EscalationThresholdPct).</span>
+    <a class="btn btn-sm btn-light ms-auto" asp-action="Escalation" asp-route-all="@(!all)">@(all ? "Chỉ dòng vượt ngưỡng" : "Hiện mọi dòng đã gắn báo giá")</a>
+    <a class="btn btn-sm btn-light" asp-action="Index">Hợp đồng</a>
+</div>
+<div class="card mb-3"><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
+    <thead><tr><th>Hợp đồng</th><th>Khách hàng</th><th>Mặt hàng</th><th>Báo giá căn cứ</th><th class="num">Giá khung hiện tại</th><th class="num">Mốc giá chào</th><th class="num">Giá chào tính lại</th><th class="num">Chênh lệch</th><th class="num">Giá khung đề xuất</th><th class="num">Đơn đang mở</th><th></th></tr></thead><tbody>
+    @foreach (var p in Model)
+    {
+        <tr><td><a asp-action="Details" asp-route-id="@p.Line.ContractId">@p.Line.Contract?.Number</a></td><td>@p.Line.Contract?.Partner?.Name</td><td>@p.Line.Item?.Code</td><td>@p.Line.PackQuote?.Number</td>
+            <td class="num">@p.Line.UnitPrice.ToMoney()</td><td class="num">@p.Basis.ToMoney()</td><td class="num">@p.NewBasis.ToMoney()</td>
+            <td class="num @(p.Delta > 0 ? "bad" : "")">@p.Delta.ToMoney() (@p.ChangePct.ToString("+0.##;-0.##;0")%)</td><td class="num fw-semibold">@p.NewPrice.ToMoney()</td><td class="num">@(p.OpenOrders > 0 ? p.OpenOrders.ToString() : "")</td>
+            <td class="text-end">@if (can && p.Delta != 0) { <form asp-action="ApplyEscalation" method="post" data-confirm="Áp dụng giá khung mới? Đơn đã đặt giữ giá cũ."><input type="hidden" name="lineId" value="@p.Line.Id" /><button class="btn btn-sm btn-primary py-0">Áp dụng</button></form> }</td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="11" class="text-center text-muted py-3">Không có dòng giá khung nào cần điều chỉnh.</td></tr> }
+</tbody></table></div></div>
+<div class="small text-muted mb-3">Giá chào tính lại theo giá giấy hiện hành, giữ nguyên tỷ lệ lợi nhuận của báo giá căn cứ. Giá khung đề xuất = giá khung hiện tại + chênh lệch so với mốc. Chỉ Ban Giám đốc hoặc Quản trị được áp dụng; đơn đã đặt giữ giá cũ, đơn mới lấy giá khung mới.</div>
+<div class="card"><div class="card-header">Điều chỉnh gần đây</div><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off"><thead><tr><th>Ngày</th><th>Hợp đồng</th><th>Mặt hàng</th><th class="num">Giá cũ</th><th class="num">Giá mới</th><th>Lý do</th><th>Người duyệt</th></tr></thead><tbody>
+    @foreach (var h in hist) { <tr><td>@h.Date.ToDate()</td><td>@h.ContractLine?.Contract?.Number</td><td>@h.ContractLine?.Item?.Code</td><td class="num">@h.OldPrice.ToMoney()</td><td class="num">@h.NewPrice.ToMoney()</td><td class="small">@h.Reason</td><td>@h.ChangedBy</td></tr> }
+    @if (!hist.Any()) { <tr><td colspan="7" class="text-center text-muted py-3">Chưa có lần điều chỉnh nào.</td></tr> }
+</tbody></table></div></div>

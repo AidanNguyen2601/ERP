@@ -1,0 +1,29 @@
+@model ERP.Web.Models.Entities.CodSettlement
+@using ERP.Web.Models.Entities
+@{ ViewData["Title"] = "Đối soát COD " + Model.Number; bool can = ViewBag.CanSettle; }
+<div class="card mb-3"><div class="card-body">
+    <div class="doc-head"><div><div class="fs-5 fw-semibold">@Model.Number – @Model.Carrier?.Name</div>
+        <div class="meta">@Model.Date.ToDate() · Tài khoản @Model.CashAccount?.Name · Bảng kê @Model.StatementRef · Chứng từ: @Model.VoucherNumbers</div>@if (!string.IsNullOrWhiteSpace(Model.Note)) { <div>@Model.Note</div> }</div>
+        <div class="actions"><a class="btn btn-sm btn-light" asp-action="Index">Quay lại</a></div></div>
+    <table class="table table-sm mt-2 mb-0" style="max-width:480px">
+        <tr><td>Tiền thu hộ khách đã trả</td><td class="num">@Model.CollectedTotal.ToMoney()</td></tr>
+        <tr><td>Phí đơn vị vận chuyển trừ</td><td class="num">@Model.FeeTotal.ToMoney()</td></tr>
+        <tr><td>Dự kiến nhận</td><td class="num">@Model.ExpectedNet.ToMoney()</td></tr>
+        <tr class="fw-bold"><td>Thực nhận theo bảng kê</td><td class="num">@Model.ReceivedAmount.ToMoney()</td></tr>
+        <tr><td>Thiếu (đã chuyển sang TK 1388)</td><td class="num">@Model.Shortage.ToMoney()</td></tr>
+        <tr><td>Đã nhận bù</td><td class="num">@Model.ShortageRecovered.ToMoney()</td></tr>
+        <tr class="@(Model.ShortageOpen > 0 ? "table-danger" : "")"><td>Còn phải đòi</td><td class="num">@Model.ShortageOpen.ToMoney()</td></tr>
+    </table>
+    @if (can && Model.ShortageOpen > 0)
+    {
+        <form asp-action="RecoverShortage" asp-route-id="@Model.Id" method="post" class="row g-2 mt-2">
+            <div class="col-md-3"><select name="cashAccountId" class="form-select form-select-sm">@foreach (var c in ViewBag.CashAccounts) { <option value="@c.Id" selected="@(c.Id == Model.CashAccountId)">@c.Name</option> }</select></div>
+            <div class="col-md-2"><input type="date" name="date" value="@DateTime.Today.Iso()" class="form-control form-control-sm" /></div>
+            <div class="col-md-2"><input name="amount" type="number" step="1" value="@Model.ShortageOpen.ToString("0", System.Globalization.CultureInfo.InvariantCulture)" class="form-control form-control-sm" /></div>
+            <div class="col-md-3"><button class="btn btn-sm btn-outline-primary">Ghi nhận nhận bù</button></div>
+        </form>
+    }
+</div></div>
+<div class="card"><div class="card-header">Vận đơn trong đợt</div><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off"><thead><tr><th>Vận đơn</th><th>Đơn bán</th><th>Khách hàng</th><th class="num">Đã thu</th><th class="num">Phí</th></tr></thead><tbody>
+    @foreach (var s in Model.Shipments) { <tr><td>@s.Number</td><td>@s.SalesOrder?.Number</td><td>@s.SalesOrder?.Customer?.Name</td><td class="num">@s.CodCollected.ToMoney()</td><td class="num">@s.CodFee.ToMoney()</td></tr> }
+</tbody></table></div></div>

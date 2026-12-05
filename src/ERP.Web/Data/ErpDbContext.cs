@@ -243,6 +243,7 @@ public class ErpDbContext : DbContext
     public DbSet<ApprovalDelegation> ApprovalDelegations => Set<ApprovalDelegation>();
     public DbSet<BankMatchRule> BankMatchRules => Set<BankMatchRule>();
     public DbSet<ContractLine> ContractLines => Set<ContractLine>();
+    public DbSet<ContractPriceChange> ContractPriceChanges => Set<ContractPriceChange>();
     public DbSet<PackPaper> PackPapers => Set<PackPaper>();
     public DbSet<PackFlute> PackFlutes => Set<PackFlute>();
     public DbSet<PackQuote> PackQuotes => Set<PackQuote>();
@@ -345,6 +346,7 @@ public class ErpDbContext : DbContext
     public DbSet<SalesQuote> SalesQuotes => Set<SalesQuote>();
     public DbSet<SalesQuoteLine> SalesQuoteLines => Set<SalesQuoteLine>();
     public DbSet<Shipment> Shipments => Set<Shipment>();
+    public DbSet<CodSettlement> CodSettlements => Set<CodSettlement>();
     public DbSet<SalesTarget> SalesTargets => Set<SalesTarget>();
     public DbSet<CommissionTier> CommissionTiers => Set<CommissionTier>();
     public DbSet<ItemGroup> ItemGroups => Set<ItemGroup>();

@@ -24,6 +24,7 @@ public class ShipmentsController : ErpControllerBase
         var q = Db.Shipments.Include(s => s.InventoryDoc).ThenInclude(d => d!.Partner).Include(s => s.SalesOrder).AsQueryable();
         if (status != null) q = q.Where(s => s.Status == status);
         ViewBag.Status = status; ViewBag.CanEdit = CanEdit;
+        ViewBag.Carriers = await Db.Partners.Where(p => p.IsVendor).OrderBy(p => p.Name).Select(p => new { p.Id, p.Name }).ToListAsync();
         return View(await q.OrderByDescending(s => s.Id).Take(300).ToListAsync());
     }
 
@@ -41,7 +42,7 @@ public class ShipmentsController : ErpControllerBase
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Update(int id, ShipmentStatus status, string? carrier, string? vehicleNo, string? driver, string? trackingNo, string? address, string? receiver, decimal freight, string? note)
+    public async Task<IActionResult> Update(int id, ShipmentStatus status, string? carrier, string? vehicleNo, string? driver, string? trackingNo, string? address, string? receiver, decimal freight, string? note, int? carrierPartnerId = null, decimal codAmount = 0, decimal codCollected = 0, decimal codFee = 0)
     {
         if (!CanEdit) return Denied();
         var s = await Db.Shipments.FindAsync(id); if (s == null) return NotFound();
@@ -57,6 +58,17 @@ public class ShipmentsController : ErpControllerBase
             throw new BusinessException("Nhập đơn vị vận chuyển hoặc mã theo dõi trước khi bàn giao vận chuyển.");
         if (status == ShipmentStatus.Delivered && string.IsNullOrWhiteSpace(receiver))
             throw new BusinessException("Ghi nhận người nhận hàng trước khi xác nhận giao thành công.");
+        if (s.CodSettlementId != null) { if (codAmount != s.CodAmount || codCollected != s.CodCollected || codFee != s.CodFee || carrierPartnerId != s.CarrierPartnerId) throw new BusinessException("Vận đơn đã đối soát COD, không sửa số tiền thu hộ được."); }
+        else
+        {
+            codAmount = Math.Max(0, codAmount); codFee = Math.Max(0, codFee); codCollected = Math.Max(0, codCollected);
+            if (status == ShipmentStatus.Delivered && codAmount > 0 && codCollected == 0) codCollected = codAmount;
+            if (status != ShipmentStatus.Delivered) codCollected = 0;
+            if (codCollected > codAmount) throw new BusinessException("Tiền COD đã thu không được lớn hơn số phải thu.");
+            if (codFee > codCollected && codCollected > 0) throw new BusinessException("Phí đơn vị vận chuyển lớn hơn tiền COD đã thu.");
+            if (codAmount > 0 && carrierPartnerId == null) throw new BusinessException("Chọn đơn vị vận chuyển (đối tác) cho vận đơn có thu hộ COD.");
+            s.CodAmount = codAmount; s.CodCollected = codCollected; s.CodFee = codFee; s.CarrierPartnerId = carrierPartnerId;
+        }
         s.Carrier = carrier; s.VehicleNo = vehicleNo; s.Driver = driver; s.TrackingNo = trackingNo; s.Address = address; s.Receiver = receiver; s.Freight = Math.Max(0, freight); s.Note = note;
         if (status != s.Status)
         {

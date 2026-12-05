@@ -95,5 +95,21 @@
             <div class="col-md-1"><button class="btn btn-sm btn-primary w-100">Lưu</button></div>
         </form>
     }
+    @if (Model.Type == ContractType.Sale && terms.Any())
+    {
+        var pq = (List<PackQuote>)ViewBag.PackQuotes;
+        <hr />
+        <div class="fw-semibold mb-1">Trượt giá theo giá giấy (bao bì)</div>
+        <div class="small text-muted mb-2">Gắn dòng giá khung với báo giá bao bì của cùng mặt hàng: khi giá giấy đổi, <a asp-action="Escalation">Trượt giá hợp đồng</a> đề xuất điều chỉnh giá khung theo chênh lệch giá chào tính lại.</div>
+        <table class="table table-sm mb-2" data-grid="off"><tbody>
+        @foreach (var t in terms)
+        {
+            var cand = pq.Where(q => q.ItemId == t.ItemId).ToList();
+            <tr><td>@t.Item?.Code</td><td>@(t.PackQuote != null ? "Căn cứ " + t.PackQuote.Number + ", mốc giá chào " + t.BasisPrice.ToMoney() : "Chưa gắn")</td>
+                <td class="text-end">@if (canTerm && (cand.Any() || t.PackQuoteId != null)) { <form asp-action="LinkQuote" method="post" class="d-inline-flex gap-1"><input type="hidden" name="contractId" value="@Model.Id" /><input type="hidden" name="lineId" value="@t.Id" />
+                    <select name="quoteId" class="form-select form-select-sm" style="width:220px"><option value="">Không gắn</option>@foreach (var q in cand) { <option value="@q.Id" selected="@(t.PackQuoteId == q.Id)">@q.Number – @q.ProductName</option> }</select><button class="btn btn-sm btn-outline-primary">Lưu</button></form> }</td></tr>
+        }
+        </tbody></table>
+    }
 </div></div>
 </div>
