@@ -1,5 +1,6 @@
 @model List<Warehouse>
 @{ ViewData["Title"] = "Danh mục kho"; var can = User.InAny(AppRoles.WarehouseTeam); }
+@if (can) { <div class="mb-2 text-end"><a class="btn btn-sm btn-light" asp-controller="Import" asp-action="Index" title="Nhập danh sách từ file Excel (có file mẫu)"><i class="bi bi-file-earmark-arrow-up"></i> Nhập Excel</a></div> }
 <div class="row g-3">
     <div class="col-lg-8"><div class="card"><div class="card-body p-0"><table class="table mb-0">
         <thead><tr><th>Mã</th><th>Tên kho</th><th>Địa chỉ</th><th>Trạng thái</th></tr></thead>

@@ -2,7 +2,7 @@
 @{
     ViewData["Title"] = "Bảng giá & khuyến mại"; var promos = (List<Promotion>)ViewBag.Promos; var items = (List<Item>)ViewBag.Items; var groups = (List<string>)ViewBag.Groups; bool can = ViewBag.CanEdit;
 }
-<div class="toolbar">@if (can) { <a class="btn btn-sm btn-primary ms-auto" asp-action="Edit"><i class="bi bi-plus-lg"></i> Thêm bảng giá</a> }</div>
+<div class="toolbar">@if (can) { <span class="ms-auto d-flex gap-2"><a class="btn btn-sm btn-light" asp-controller="Import" asp-action="Index" title="Nhập danh sách từ file Excel (có file mẫu)"><i class="bi bi-file-earmark-arrow-up"></i> Nhập Excel</a><a class="btn btn-sm btn-primary" asp-action="Edit"><i class="bi bi-plus-lg"></i> Thêm bảng giá</a></span> }</div>
 <div class="alert alert-info small">Khi chọn giá, hệ thống ưu tiên bảng giá của <b>khách hàng cụ thể</b>, rồi bảng giá theo <b>nhóm khách</b>, rồi bảng giá chung (theo độ ưu tiên, còn hiệu lực, đúng loại tiền); lấy bậc số lượng phù hợp nhất. Không có bảng giá thì dùng giá bán chuẩn của hàng. Khuyến mại (nếu thỏa điều kiện) cộng thêm vào chiết khấu dòng hàng. Trên đơn bán nháp dùng nút <b>Áp dụng bảng giá</b>.</div>
 <div class="card mb-3"><div class="card-body p-0"><table class="table table-sm table-hover mb-0">
     <thead><tr><th>Mã</th><th>Tên bảng giá</th><th>Áp dụng cho</th><th>Loại tiền</th><th>Hiệu lực</th><th class="num">Ưu tiên</th><th class="num">Số dòng giá</th><th>Trạng thái</th><th></th></tr></thead><tbody>

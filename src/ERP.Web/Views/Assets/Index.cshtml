@@ -19,7 +19,7 @@
     <div><label class="form-label small mb-0">Nhóm</label><select name="categoryId" class="form-select form-select-sm"><option value="">-- Tất cả --</option>@foreach (var c in cats) { <option value="@c.Id" selected="@((int?)ViewBag.CategoryId == c.Id)">@c.Name</option> }</select></div>
     <div><label class="form-label small mb-0">Trạng thái</label><select name="status" class="form-select form-select-sm"><option value="">-- Tất cả --</option>@foreach (AssetStatus s in Enum.GetValues<AssetStatus>()) { <option value="@s" selected="@(ViewBag.Status is AssetStatus x && x == s)">@s.GetDisplayName()</option> }</select></div>
     <button class="btn btn-sm btn-outline-primary">Lọc</button>
-    @if (canAcc) { <a class="btn btn-sm btn-primary ms-auto" asp-action="Create">+ Ghi tăng tài sản</a> }
+    @if (canAcc) { <span class="ms-auto d-flex gap-2"><a class="btn btn-sm btn-light" asp-controller="Import" asp-action="Index" title="Nhập danh sách từ file Excel (có file mẫu)"><i class="bi bi-file-earmark-arrow-up"></i> Nhập Excel</a><a class="btn btn-sm btn-primary" asp-action="Create">+ Ghi tăng tài sản</a></span> }
 </form>
 <div class="card mb-3"><div class="card-body p-0"><div class="table-responsive"><table class="table table-hover mb-0">
     <thead><tr><th>Mã</th><th>Tên tài sản</th><th>Nhóm</th><th>Bộ phận</th><th>Bắt đầu KH</th><th class="num">Tháng KH</th><th class="num">Nguyên giá</th><th class="num">KH / tháng</th><th class="num">Hao mòn lũy kế</th><th class="num">Còn lại</th><th style="width:110px">Đã KH</th><th>Trạng thái</th></tr></thead>

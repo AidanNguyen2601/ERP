@@ -7,7 +7,8 @@ namespace ERP.Web.Controllers;
 /// <summary>Các loại nhập Excel bổ sung: thiết bị PCCC, giấy phép, bảng giá mua, định mức nguyên vật liệu</summary>
 public partial class ImportController
 {
-    private static readonly HashSet<string> ExtraKinds = new() { "fire", "license", "pricelist", "bom" };
+    private static readonly HashSet<string> ExtraKinds = new() { "fire", "license", "pricelist", "bom", "asset", "warehouse", "bin", "pallet", "salesprice", "contract" };
+    private static readonly HashSet<string> MasterKinds = new() { "asset", "warehouse", "bin", "pallet", "salesprice", "contract" };
 
     /// <summary>Nhận tên theo đúng enum, theo tên hiển thị hoặc một phần tên hiển thị (VD "ISO", "môi trường")</summary>
     private static T? ParseEnum<T>(string? s) where T : struct, Enum
@@ -24,6 +25,7 @@ public partial class ImportController
     // ------------------------------------------------------------------ kiểm tra
     private async Task<List<ImportPreviewRow>> ValidateExtraAsync(Kind k, List<Dictionary<string, string>> rows)
     {
+        if (MasterKinds.Contains(k.Key)) return await ValidateMasterAsync(k, rows);
         var res = new List<ImportPreviewRow>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var items = (await Db.Items.Select(i => new { i.Code, i.Id }).ToListAsync()).GroupBy(i => i.Code.ToUpperInvariant()).ToDictionary(g => g.Key, g => g.First().Id);
@@ -120,6 +122,7 @@ public partial class ImportController
     // ------------------------------------------------------------------ ghi
     private async Task<(int Added, int Updated)> ApplyExtraAsync(Kind k, List<Dictionary<string, string>> rows)
     {
+        if (MasterKinds.Contains(k.Key)) return await ApplyMasterAsync(k, rows);
         int add = 0, upd = 0;
         var items = (await Db.Items.Select(i => new { i.Code, i.Id }).ToListAsync()).GroupBy(i => i.Code.ToUpperInvariant()).ToDictionary(g => g.Key, g => g.First().Id);
         foreach (var r in rows)
