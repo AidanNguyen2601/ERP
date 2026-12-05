@@ -197,9 +197,9 @@ public class MesIntegrationTests
         try
         {
             await AddOrderAsync(s, "T-P4-X", s.Item1, s.A, 120);
-            var back = DateTime.Now.AddHours(30);
-            await _f.WithDbAsync(async db => { db.ResourceStatusLogs.Add(new ResourceStatusLog { WorkCenterId = s.A.Id, State = ResourceState.Down, Reason = "Hỏng", StartedAt = DateTime.Now, ExpectedBack = back }); await db.SaveChangesAsync(); return 0; });
-            var now = DateTime.Now;
+            var mon = DateTime.Today; while (mon.DayOfWeek != DayOfWeek.Monday || mon <= DateTime.Today.AddDays(1)) mon = mon.AddDays(1);   // cố định vào đầu tuần làm việc để kết quả không phụ thuộc ngày chạy test (lịch bỏ Chủ nhật)
+            var now = mon.AddHours(8.5); var back = now.AddHours(30);
+            await _f.WithDbAsync(async db => { db.ResourceStatusLogs.Add(new ResourceStatusLog { WorkCenterId = s.A.Id, State = ResourceState.Down, Reason = "Hỏng", StartedAt = now.AddHours(-1), ExpectedBack = back }); await db.SaveChangesAsync(); return 0; });
             var wait = Slot(await PlanAsync(new SchedOptions(false, false), now), "T-P4-X");
             Assert.Equal(s.A.Id, wait.Center.Id); Assert.True(wait.Start >= back, "Không xếp việc cho nguồn lực đang dừng trước khi nó chạy lại");
             var alt = Slot(await PlanAsync(new SchedOptions(false, true), now), "T-P4-X");
