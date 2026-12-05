@@ -7,7 +7,7 @@
     <div><label class="form-label small mb-0">Nhà cung cấp</label><select name="vendorId" class="form-select form-select-sm" asp-items="ViewBag.Vendors"><option value="">Tất cả</option></select></div>
     <div class="form-check mt-3"><input type="checkbox" class="form-check-input" name="all" value="true" id="all" checked="@all" /><label class="form-check-label small" for="all">Gồm bảng giá hết hiệu lực</label></div>
     <button class="btn btn-sm btn-outline-primary">Lọc</button>
-    @if (canEdit) { <a class="btn btn-sm btn-primary ms-auto" asp-action="Edit">+ Bảng giá mua</a> }
+    @if (canEdit) { <span class="ms-auto d-flex gap-2"><a class="btn btn-sm btn-light" asp-controller="Import" asp-action="Index" title="Nhập danh sách từ file Excel (có file mẫu)"><i class="bi bi-file-earmark-arrow-up"></i> Nhập Excel</a><a class="btn btn-sm btn-primary" asp-action="Edit">+ Bảng giá mua</a></span> }
 </form>
 <div class="alert alert-info small">Bảng giá mua lưu giá đã thỏa thuận với nhà cung cấp theo mặt hàng và bậc số lượng. Khi lập đơn mua để trống đơn giá, hệ thống lấy giá từ bảng giá; ở Cấu hình chênh lệch giá PR/PO có thể chặn hoặc bắt duyệt đơn có đơn giá vượt bảng giá.</div>
 <div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0">

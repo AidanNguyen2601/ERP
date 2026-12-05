@@ -10,7 +10,7 @@
         @foreach (ItemType t in Enum.GetValues<ItemType>()) { <option value="@t" selected="@(ViewBag.Type is ItemType x && x == t)">@t.GetDisplayName()</option> }</select></div>
     <div><label class="form-label small mb-0">Tìm</label><input name="q" value="@ViewBag.Q" class="form-control form-control-sm" /></div>
     <button class="btn btn-sm btn-outline-primary">Lọc</button>
-    @if ((bool)ViewBag.CanEdit) { <a class="btn btn-sm btn-primary ms-auto" asp-action="Create">+ Thêm hàng hóa</a> }
+    @if ((bool)ViewBag.CanEdit) { <a class="btn btn-sm btn-light ms-auto" asp-controller="Import" asp-action="Index" title="Nhập danh sách từ file Excel (có file mẫu)"><i class="bi bi-file-earmark-arrow-up"></i> Nhập Excel</a><a class="btn btn-sm btn-primary" asp-action="Create">+ Thêm hàng hóa</a> }
 </form>
 <div class="card"><div class="card-body p-0"><div class="table-responsive"><table class="table table-sm table-hover mb-0">
     <thead><tr><th>Mã</th><th>Tên hàng</th><th>ĐVT</th><th>Loại</th><th>TK kho</th><th class="num">Giá bán</th><th class="num">Giá vốn BQ</th><th class="num">VAT</th><th class="num">Tồn</th><th class="num">Tối thiểu</th><th></th></tr></thead>

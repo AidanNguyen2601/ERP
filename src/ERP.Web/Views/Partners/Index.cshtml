@@ -8,7 +8,7 @@
     <input type="hidden" name="type" value="@(customer ? "customer" : "vendor")" />
     <input name="q" value="@ViewBag.Q" class="form-control form-control-sm" style="width:280px" placeholder="Mã, tên, mã số thuế" />
     <button class="btn btn-sm btn-outline-primary">Tìm</button>
-    @if ((bool)ViewBag.CanEdit) { <a class="btn btn-sm btn-primary ms-auto" asp-action="Create" asp-route-type="@(customer ? "customer" : "vendor")">+ Thêm @(customer ? "khách hàng" : "nhà cung cấp")</a> }
+    @if ((bool)ViewBag.CanEdit) { <a class="btn btn-sm btn-light ms-auto" asp-controller="Import" asp-action="Index" title="Nhập danh sách từ file Excel (có file mẫu)"><i class="bi bi-file-earmark-arrow-up"></i> Nhập Excel</a><a class="btn btn-sm btn-primary" asp-action="Create" asp-route-type="@(customer ? "customer" : "vendor")">+ Thêm @(customer ? "khách hàng" : "nhà cung cấp")</a> }
 </form>
 <div class="card"><div class="card-body p-0"><div class="table-responsive"><table class="table table-hover mb-0">
     <thead><tr><th>Mã</th><th>Tên</th><th>MST</th><th>Liên hệ</th><th class="num">Số ngày nợ</th>

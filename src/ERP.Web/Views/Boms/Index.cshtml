@@ -4,7 +4,7 @@
 <div class="toolbar">
     <a class="btn btn-sm @(!all ? "btn-secondary" : "btn-light border")" asp-action="Index">Đang áp dụng</a>
     <a class="btn btn-sm @(all ? "btn-secondary" : "btn-light border")" asp-action="Index" asp-route-all="true">Tất cả phiên bản</a>
-    @if ((bool)ViewBag.CanEdit) { <a class="btn btn-sm btn-primary ms-auto" asp-action="Create">+ Định mức mới</a> }
+    @if ((bool)ViewBag.CanEdit) { <span class="ms-auto d-flex gap-2"><a class="btn btn-sm btn-light" asp-controller="Import" asp-action="Index" title="Nhập danh sách từ file Excel (có file mẫu)"><i class="bi bi-file-earmark-arrow-up"></i> Nhập Excel</a><a class="btn btn-sm btn-primary" asp-action="Create">+ Định mức mới</a></span> }
 </div>
 <div class="row g-3">
 @foreach (var b in Model)
