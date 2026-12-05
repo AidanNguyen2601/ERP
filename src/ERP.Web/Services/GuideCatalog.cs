@@ -25,7 +25,7 @@ public static class GuideCatalog
         {
             T("home", "Trang chủ và tìm chức năng", Q, "Vào đúng phân hệ nhanh, ghim chức năng hay dùng.", "home", new[]
             {
-                "Khối “Việc cần làm hôm nay” ở đầu trang chủ gom việc thuộc vai trò của bạn: chứng từ chờ duyệt, khách lỡ hẹn thanh toán, đơn đến hạn giao, đơn mua quá hạn, lệnh sản xuất trễ, hàng sắp hết hạn... Bấm vào dòng để mở đúng màn hình xử lý; không có việc thì khối không hiện.",
+                "Khối “Việc cần làm hôm nay” ở đầu trang chủ gom việc thuộc vai trò của bạn: chứng từ chờ duyệt, khách lỡ hẹn thanh toán, đơn đến hạn giao, đơn mua quá hạn, lệnh sản xuất trễ, hàng sắp hết hạn, bản kê chi phí chờ duyệt hoặc thanh toán, biên bản đối chiếu công nợ chưa phản hồi, việc an toàn PCCC, giấy phép sắp hết hạn, xe chưa đến cửa kho... Bấm vào dòng để mở đúng màn hình xử lý; không có việc thì khối không hiện.",
                 "Trang chủ hiển thị các phân hệ bạn được phép dùng; bấm tên phân hệ để mở chức năng bên trong.",
                 "Gõ vào ô “Tìm chức năng” ở đầu menu trái để tìm theo tên; bấm dấu sao cạnh tên để thêm vào mục Yêu thích.",
                 "Nếu công ty có nhiều chi nhánh, chọn chi nhánh ở thanh trên trước khi tạo chứng từ — danh sách và số liệu chỉ thuộc chi nhánh đang chọn."
@@ -106,6 +106,8 @@ public static class GuideCatalog
             {
                 "Chọn nhà cung cấp và kỳ đánh giá; nhập điểm 0–10 cho từng tiêu chí.",
                 "Ghi nhận xét và bằng chứng (ví dụ số phiếu kiểm tra, số lần giao trễ).",
+                "Điểm chất lượng, giao hàng và giá được điền sẵn từ dữ liệu thật: tỷ lệ phiếu kiểm tra đầu vào đạt và số lượng lỗi, giao đúng hạn theo đơn mua và xe đến đúng giờ theo lịch cửa kho, giá so với bình quân của mọi nhà cung cấp cùng mặt hàng.",
+                "Bấm Chấm điểm tự động ở danh sách để chấm cả loạt nhà cung cấp có đơn mua trong 12 tháng (điểm dịch vụ lấy mặc định ở Cài đặt Supplier.DefaultServiceScore); xếp hạng cập nhật và được dùng khi Đề xuất đặt hàng chọn nhà cung cấp.",
                 "Dùng điểm để chọn nhà cung cấp khi làm RFQ — chỉ hữu ích khi tiêu chí áp dụng nhất quán."
             }),
             T("pur-price", "Bảng giá mua và lịch sử giá", C, "Lưu giá đã thỏa thuận với từng nhà cung cấp và theo dõi biến động giá.", "pur-pricelist", new[]

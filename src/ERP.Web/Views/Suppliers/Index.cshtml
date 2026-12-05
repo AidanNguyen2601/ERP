@@ -3,6 +3,7 @@
 <div class="toolbar">
     <form method="get" class="d-inline-flex gap-2"><select name="grade" class="form-select form-select-sm" style="width:auto" onchange="this.form.submit()"><option value="">Mọi xếp hạng</option>@foreach (var x in new[] { "A", "B", "C", "D" }) { <option selected="@(g == x)">@x</option> }</select></form>
     <span class="small text-muted">Chỉ số tự động tính 12 tháng gần nhất. Xếp hạng: A ≥ 8,5 · B ≥ 7 · C ≥ 5 · D &lt; 5.</span>
+    @if (User.InAny(AppRoles.PurchaseTeam + "," + AppRoles.Accountant + "," + AppRoles.Director)) { <form asp-action="AutoAll" method="post" class="d-inline ms-2" data-confirm="Chấm điểm tự động mọi nhà cung cấp có đơn mua trong 12 tháng và cập nhật xếp hạng?"><button class="btn btn-sm btn-outline-primary"><i class="bi bi-magic"></i> Chấm điểm tự động</button></form> }
     <a class="btn btn-sm btn-light ms-auto" asp-controller="Partners" asp-action="Index" asp-route-type="vendor">Danh mục nhà cung cấp</a>
 </div>
 <div class="card"><div class="card-body p-0"><div class="table-responsive"><table class="table table-sm table-hover mb-0">

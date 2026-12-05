@@ -129,6 +129,7 @@ public class RequisitionService
 //  ĐÁNH GIÁ NHÀ CUNG CẤP & ĐỐI CHIẾU 3 BÊN
 // =====================================================================
 public record SupplierStats(int Orders, int Deliveries, int OnTime, decimal OnTimePct, int QcChecked, int QcPassed, decimal QcPassPct, decimal Purchased, int Ncrs);
+public record AutoScore(int PartnerId, decimal? Quality, decimal? Delivery, decimal? Price, decimal QcPassPct, decimal DefectQtyPct, decimal OnTimePct, decimal? DockOnTimePct, decimal? PriceIndex, int Orders);
 
 public class SupplierService
 {
@@ -148,6 +149,62 @@ public class SupplierService
         var passed = qc.Count(r => r is QcResult.Pass or QcResult.Conditional);
         var ncr = await _db.QcNonconformances.CountAsync(n => n.Inspection != null && n.Inspection.PartnerId == partnerId && n.Inspection.Date >= from && n.Inspection.Date <= to);
         return new SupplierStats(pos.Count, docs.Count, onTime, docs.Count == 0 ? 0 : Math.Round(onTime * 100m / docs.Count, 1), qc.Count, passed, qc.Count == 0 ? 0 : Math.Round(passed * 100m / qc.Count, 1), pos.Sum(p => p.Total), ncr);
+    }
+
+    // ------------------------------------------------------------ Chấm điểm tự động
+    public static decimal Clamp10(decimal v) => Math.Max(0, Math.Min(10, Math.Round(v, 1)));
+
+    /// <summary>Điểm giá: chỉ số giá = giá bình quân gia quyền theo số lượng của nhà cung cấp / giá bình quân của mọi nhà cung cấp cùng mặt hàng. Bằng hoặc rẻ hơn thị trường được 10; đắt hơn 1% trừ 0,5 điểm</summary>
+    public static decimal PriceScore(decimal index) => index <= 1 ? 10 : Clamp10(10 - (index - 1) * 50);
+
+    /// <summary>Điểm giao hàng: trung bình giao đúng hạn theo đơn mua và xe đến đúng giờ theo lịch cửa kho (nếu có), quy về thang 10</summary>
+    public static decimal DeliveryScore(decimal? onTimePct, decimal? dockOnTimePct)
+    {
+        var parts = new[] { onTimePct, dockOnTimePct }.Where(x => x != null).Select(x => x!.Value).ToList();
+        return parts.Count == 0 ? 0 : Clamp10(parts.Average() / 10);
+    }
+
+    /// <summary>Điểm chất lượng: tỷ lệ phiếu đầu vào đạt, trừ theo tỷ lệ số lượng không đạt (1% lỗi trừ 0,5 điểm)</summary>
+    public static decimal QualityScore(decimal passPct, decimal defectQtyPct) => Clamp10(passPct / 10 - defectQtyPct * 0.5m);
+
+    public async Task<AutoScore> AutoScoreAsync(int partnerId, DateTime from, DateTime to)
+    {
+        var stats = await StatsAsync(partnerId, from, to);
+        var insp = await _db.QcInspections.Where(q => q.PartnerId == partnerId && q.Stage == QcStage.Incoming && q.Status == QcStatus.Completed && q.Date >= from && q.Date <= to).Select(q => new { q.LotQty, q.RejectedQty }).ToListAsync();
+        var lot = insp.Sum(x => x.LotQty); var defectPct = lot > 0 ? Math.Round(insp.Sum(x => x.RejectedQty) * 100m / lot, 2) : 0;
+        var f = from.Date; var t = to.Date.AddDays(1);
+        var dock = await _db.DockAppointments.Where(a => a.PartnerId == partnerId && a.Direction == DockDirection.Inbound && a.Start >= f && a.Start < t && (a.Status == DockStatus.Completed || a.Status == DockStatus.Docked || a.Status == DockStatus.CheckedIn || a.Status == DockStatus.NoShow)).ToListAsync();
+        decimal? dockPct = dock.Count == 0 ? null : Math.Round(dock.Count(a => a.Status != DockStatus.NoShow && (a.ArrivedAt == null || (a.ArrivedAt.Value - a.Start).TotalMinutes <= 15)) * 100m / dock.Count, 1);
+        // chỉ số giá: so với bình quân của mọi nhà cung cấp trên cùng mặt hàng trong kỳ
+        var lines = await _db.PurchaseOrderLines.Where(l => l.PurchaseOrder!.Status != PoStatus.Draft && l.PurchaseOrder.Status != PoStatus.Cancelled && l.PurchaseOrder.Date >= from && l.PurchaseOrder.Date <= to && l.Quantity > 0)
+            .Select(l => new { l.ItemId, l.PurchaseOrder!.VendorId, l.Quantity, l.UnitPrice }).ToListAsync();
+        var mine = lines.Where(l => l.VendorId == partnerId).GroupBy(l => l.ItemId).ToList(); decimal paid = 0, bench = 0;
+        foreach (var g in mine)
+        {
+            var all = lines.Where(l => l.ItemId == g.Key).ToList(); var avg = all.Sum(l => l.Quantity * l.UnitPrice) / all.Sum(l => l.Quantity); var q = g.Sum(l => l.Quantity);
+            paid += g.Sum(l => l.Quantity * l.UnitPrice); bench += q * avg;
+        }
+        decimal? idx = bench > 0 ? Math.Round(paid / bench, 3) : null;
+        var quality = stats.QcChecked == 0 ? (decimal?)null : QualityScore(stats.QcPassPct, defectPct);
+        var delivery = stats.Deliveries == 0 && dockPct == null ? (decimal?)null : DeliveryScore(stats.Deliveries == 0 ? null : stats.OnTimePct, dockPct);
+        var price = idx == null ? (decimal?)null : PriceScore(idx.Value);
+        return new AutoScore(partnerId, quality, delivery, price, stats.QcPassPct, defectPct, stats.OnTimePct, dockPct, idx, stats.Orders);
+    }
+
+    /// <summary>Chấm điểm tự động cho mọi nhà cung cấp có đơn mua trong kỳ. Chỉ tiêu chưa có dữ liệu lấy điểm trung tính; điểm dịch vụ lấy mặc định (Supplier.DefaultServiceScore). Nhà cung cấp đã có đánh giá tự động cùng kỳ thì bỏ qua</summary>
+    public async Task<List<SupplierEvaluation>> AutoEvaluateAllAsync(string period, DateTime from, DateTime to, decimal defaultScore, string by)
+    {
+        var tag = "[Tự động]"; var made = new List<SupplierEvaluation>();
+        var vendorIds = await _db.PurchaseOrders.Where(p => p.VendorId != null && p.Status != PoStatus.Draft && p.Status != PoStatus.Cancelled && p.Date >= from && p.Date <= to).Select(p => p.VendorId!.Value).Distinct().ToListAsync();
+        var done = (await _db.SupplierEvaluations.Where(e => e.Period == period && e.Note != null && e.Note.StartsWith(tag)).Select(e => e.PartnerId).ToListAsync()).ToHashSet();
+        foreach (var id in vendorIds.Where(i => !done.Contains(i)))
+        {
+            var s = await AutoScoreAsync(id, from, to);
+            var e = new SupplierEvaluation { PartnerId = id, Period = period, Date = DateTime.Today, Quality = s.Quality ?? defaultScore, Delivery = s.Delivery ?? defaultScore, Price = s.Price ?? defaultScore, Service = defaultScore,
+                Note = $"{tag} Đạt KT {s.QcPassPct}% · lỗi {s.DefectQtyPct}% SL · giao đúng hạn {s.OnTimePct}%" + (s.DockOnTimePct != null ? $" · xe đúng giờ {s.DockOnTimePct}%" : "") + (s.PriceIndex != null ? $" · chỉ số giá {s.PriceIndex}" : "") };
+            made.Add(await EvaluateAsync(e, by));
+        }
+        return made;
     }
 
     public async Task<SupplierEvaluation> EvaluateAsync(SupplierEvaluation e, string by)

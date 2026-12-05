@@ -6,7 +6,7 @@
 
 1. Mở địa chỉ ERP do quản trị viên cung cấp. Môi trường Docker mặc định trong README dùng `http://localhost:8130`.
 2. Đăng nhập bằng tên tài khoản và mật khẩu được cấp. Bấm **Ghi nhớ đăng nhập** chỉ trên thiết bị cá nhân đáng tin cậy.
-3. Sau khi đăng nhập, dùng menu bên trái để vào phân hệ. Trang chủ/dashboard có thể hiển thị số liệu và lối tắt tùy theo quyền. Đầu trang chủ có khối **Việc cần làm hôm nay** gom việc theo vai trò của bạn (chứng từ chờ duyệt, khách lỡ hẹn thanh toán, đơn đến hạn giao, đơn mua quá hạn, lệnh sản xuất trễ, lô sắp hết hạn...), bấm để mở màn hình xử lý.
+3. Sau khi đăng nhập, dùng menu bên trái để vào phân hệ. Trang chủ/dashboard có thể hiển thị số liệu và lối tắt tùy theo quyền. Đầu trang chủ có khối **Việc cần làm hôm nay** gom việc theo vai trò của bạn (chứng từ chờ duyệt, khách lỡ hẹn thanh toán, đơn đến hạn giao, đơn mua quá hạn, lệnh sản xuất trễ, lô sắp hết hạn, bản kê chi phí chờ duyệt, biên bản đối chiếu công nợ chưa phản hồi, việc an toàn PCCC, giấy phép sắp hết hạn, xe chưa đến cửa kho...), bấm để mở màn hình xử lý.
 4. Mở chức năng **Đổi mật khẩu** trên giao diện để thay mật khẩu. Đăng xuất khi dùng xong.
 
 Các trang yêu cầu đăng nhập. Nếu thiếu menu hoặc nhận thông báo không đủ quyền, liên hệ quản trị viên để kiểm tra vai trò; không dùng chung tài khoản của người khác.

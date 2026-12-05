@@ -12,8 +12,8 @@ namespace ERP.Web.Controllers;
 [Authorize(Roles = AppRoles.PurchaseTeam + "," + AppRoles.Accountant + "," + AppRoles.Director + "," + AppRoles.Quality)]
 public class SuppliersController : ErpControllerBase
 {
-    private readonly SupplierService _svc;
-    public SuppliersController(ErpDbContext db, SupplierService svc) : base(db) => _svc = svc;
+    private readonly SupplierService _svc; private readonly SettingsService _set;
+    public SuppliersController(ErpDbContext db, SupplierService svc, SettingsService set) : base(db) { _svc = svc; _set = set; }
 
     public async Task<IActionResult> Index(string? grade)
     {
@@ -26,12 +26,25 @@ public class SuppliersController : ErpControllerBase
         return View(vendors);
     }
 
+    /// <summary>Chấm điểm tự động mọi nhà cung cấp có đơn mua trong N tháng gần nhất và cập nhật xếp hạng (dùng khi gợi ý nhà cung cấp đặt hàng)</summary>
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> AutoAll(int months = 12)
+    {
+        if (!User.InAny(AppRoles.PurchaseTeam + "," + AppRoles.Accountant + "," + AppRoles.Director)) return Denied();
+        months = Math.Clamp(months, 1, 36);
+        var def = await _set.DecAsync("Supplier.DefaultServiceScore", 7);
+        var made = await _svc.AutoEvaluateAllAsync($"{DateTime.Today:MM/yyyy}", DateTime.Today.AddMonths(-months), DateTime.Today, def, User.GetFullName());
+        Success(made.Count == 0 ? "Không có nhà cung cấp mới cần chấm điểm (đã chấm tự động kỳ này hoặc chưa có đơn mua)." : $"Đã chấm điểm tự động {made.Count} nhà cung cấp và cập nhật xếp hạng.");
+        return RedirectToAction(nameof(Index));
+    }
+
     public async Task<IActionResult> Details(int id)
     {
         var p = await Db.Partners.FindAsync(id);
         if (p == null || !p.IsVendor) return NotFound();
         ViewBag.Evals = await Db.SupplierEvaluations.Where(e => e.PartnerId == id).OrderByDescending(e => e.Date).ToListAsync();
         ViewBag.Stats = await _svc.StatsAsync(id, DateTime.Today.AddMonths(-12), DateTime.Today);
+        ViewBag.Auto = await _svc.AutoScoreAsync(id, DateTime.Today.AddMonths(-12), DateTime.Today);
         ViewBag.Orders = await Db.PurchaseOrders.Where(o => o.VendorId == id).OrderByDescending(o => o.Date).Take(10).ToListAsync();
         ViewBag.CanEval = User.InAny(AppRoles.PurchaseTeam + "," + AppRoles.Accountant + "," + AppRoles.Director + "," + AppRoles.Quality);
         return View(p);
