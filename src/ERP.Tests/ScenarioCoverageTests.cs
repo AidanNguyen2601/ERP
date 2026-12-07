@@ -13,7 +13,8 @@ public class ScenarioCoverageTests
     private static readonly string[] Steps =
     {
         "Đề xuất đặt hàng", "Đánh giá nhà cung cấp", "Chuyến giao hàng", "Hàng ký gửi", "Thu nợ & hẹn thanh toán", "Chiết khấu doanh số cuối kỳ", "Đối chiếu công nợ khách hàng",
-        "Mẫu và chạy thử", "Giá thành thực tế so với báo giá", "Phân tích ABC/XYZ tồn kho", "Lịch nhận / giao hàng tại cửa kho", "Chi phí & hoàn ứng nhân viên", "An toàn lao động & PCCC", "Hồ sơ pháp lý & giấy phép", "Việc cần làm hôm nay"
+        "Mẫu và chạy thử", "Giá thành thực tế so với báo giá", "Phân tích ABC/XYZ tồn kho", "Lịch nhận / giao hàng tại cửa kho", "Chi phí & hoàn ứng nhân viên", "An toàn lao động & PCCC", "Hồ sơ pháp lý & giấy phép", "Việc cần làm hôm nay",
+        "Vị trí, pallet và serial", "Điểm đặt hàng và hàng chậm luân chuyển", "Đưa tài sản hiện có vào bằng Excel", "Kiểm kê, điều chuyển và báo cáo tài sản", "Kiểm tra sổ và tờ khai trước khi chốt", "Giao dịch phải thu, trả trước và cấn trừ", "Vay, tiền gửi và dự báo dòng tiền", "Nhập và xuất danh sách bằng Excel"
     };
 
     [Fact]
@@ -26,6 +27,28 @@ public class ScenarioCoverageTests
         var links = Regex.Matches(html, "href=\"(/(?:Expenses|Rebates|DebtConfirm|AbcXyz|Safety|Licenses|Dock|Replenish|Suppliers|Trips|Consignment|Collections|PackSamples|MfgWorkflow/QuoteActual[A-Za-z]*)[^\"]*)\"").Select(m => WebUtility.HtmlDecode(m.Groups[1].Value)).Distinct().ToList();
         Assert.True(links.Count >= 25, "Số lối tắt tìm thấy: " + links.Count);
         foreach (var l in links) { var r = await admin.GetAsync(l); Assert.True(r.StatusCode == HttpStatusCode.OK, $"{l} → {(int)r.StatusCode}"); }
+    }
+
+    /// <summary>Mọi lối tắt trong trang kịch bản (không chỉ tính năng mới) và mọi trang mà hướng dẫn trỏ tới phải mở được</summary>
+    [Fact]
+    public async Task EveryScenarioAndGuideLink_Opens()
+    {
+        if (!_f.Enabled) return;
+        var admin = await _f.LoginAsync("admin");
+        var bad = new List<string>(); var seen = new HashSet<string>();
+        foreach (var page in new[] { "/Scenarios", "/Help" })
+        {
+            var html = await admin.GetStringAsync(page);
+            foreach (Match m in Regex.Matches(html, "<a [^>]*href=\"(/[A-Za-z][^\"#]*)\""))
+            {
+                var url = WebUtility.HtmlDecode(m.Groups[1].Value);
+                if (url.StartsWith("/lib") || url.StartsWith("/Account") || url.Contains(".") || !seen.Add(url)) continue;
+                var r = await admin.GetAsync(url);
+                if ((int)r.StatusCode >= 400) bad.Add($"{url} → {(int)r.StatusCode}");
+            }
+        }
+        Assert.True(seen.Count > 200, "Số lối tắt: " + seen.Count);
+        Assert.True(bad.Count == 0, string.Join("; ", bad));
     }
 
     [Fact]

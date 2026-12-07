@@ -220,6 +220,10 @@ public class ScenariosController : ErpControllerBase
                 Chips(new[] { A("Phân tích ABC/XYZ", U("Index", "AbcXyz")) })),
             new("Lịch nhận / giao hàng tại cửa kho", "Khai báo cửa kho, đặt khung giờ cho xe, ghi xe đến, vào cửa, bốc dỡ; xe quá giờ vào cảnh báo, báo cáo đúng giờ theo nhà cung cấp.", R(AppRoles.Warehouse),
                 Chips(new[] { A("Lịch cửa kho", U("Index", "Dock")), A("Cửa kho", U("Doors", "Dock")), A("Đúng giờ theo đối tác", U("Report", "Dock")) })),
+            new("Vị trí, pallet và serial", "Khai báo vị trí lưu kho và pallet (nhập tay hoặc Excel), xếp hàng, chuyển vị trí, in tem; hàng theo serial và lịch sử vị trí để truy vết.", R(AppRoles.Warehouse),
+                Chips(new[] { A("Vị trí lưu kho", U("Bins", "Stock")), A("Pallet", U("Pallets", "Stock")), A("Hàng theo serial", U("Serials", "StockCenter")), A("Lịch sử vị trí", U("BinHistory", "StockCenter")) })),
+            new("Điểm đặt hàng và hàng chậm luân chuyển", "Tính tồn an toàn, điểm đặt hàng từ phiếu xuất và thời gian giao; lập đề nghị mua; rà hàng chậm luân chuyển.", R(AppRoles.Warehouse, AppRoles.Purchasing),
+                Chips(new[] { A("Tồn kho an toàn & đặt hàng", U("Reorder", "Planning")), A("Hàng chậm luân chuyển", U("Slow", "StockCenter")) })),
         });
 
     // ------------------------------------------------------------------ 6. Tài sản cố định
@@ -235,6 +239,10 @@ public class ScenariosController : ErpControllerBase
                 Chips(new[] { A("Sổ tài sản & khấu hao", U("Index", "Assets")) })),
             new("Thanh lý / nhượng bán", "Nợ 2141 hao mòn, Nợ 811 giá trị còn lại / Có 211; tiền thu thanh lý Nợ tiền / Có 711.", R(AppRoles.Accountant),
                 Chips((await Db.FixedAssets.Where(a => a.Status == AssetStatus.Disposed).OrderByDescending(a => a.Id).Take(3).ToListAsync()).Select(a => Doc("Details", "Assets", a.Id, a.Code, a.Name)), new[] { A("Cấu hình bút toán thanh lý", U("Index", "PostingRules", new { module = "Tài sản" })) })),
+            new("Đưa tài sản hiện có vào bằng Excel", "Tải mẫu, nhập tài sản kèm hao mòn lũy kế; không tạo bút toán nên số dư TK 211, 214 phải có trong số dư đầu kỳ, kiểm tra ở màn đối chiếu phân hệ.", R(AppRoles.Accountant),
+                Chips(new[] { A("Nhập Excel", U("Index", "Import")), A("Đối chiếu phân hệ – kế toán", U("Index", "Reconciliation")) })),
+            new("Kiểm kê, điều chuyển và báo cáo tài sản", "Lập biên bản kiểm kê từ sổ tài sản, điều chuyển giữa bộ phận / chi nhánh, in thẻ và xem báo cáo tăng giảm.", R(AppRoles.Accountant),
+                Chips(new[] { A("Kiểm kê tài sản", U("Index", "AssetCounts")), A("Điều chuyển", U("Transfers", "Tools")), A("Báo cáo tăng giảm", U("Movement", "AssetReports")) })),
         });
 
     // ------------------------------------------------------------------ 7. Kế toán tổng hợp
@@ -255,6 +263,8 @@ public class ScenariosController : ErpControllerBase
                 Chips(new[] { A("Danh sách chốt kỳ", U("Index", "MonthEnd")), A("Khóa sổ & kết chuyển", U("Periods", "Reports")), A("WIP cuối tháng", U("Wip", "MfgWorkflow")) })),
             new("Vị thế ngoại tệ", "Xem tiền, phải thu, phải trả bằng ngoại tệ theo từng loại tiền và vị thế ròng; sau đó đánh giá lại tỷ giá cuối kỳ để ghi nhận chênh lệch.", R(AppRoles.Accountant),
                 Chips(new[] { A("Báo cáo vị thế ngoại tệ", U("Index", "FxPosition")), A("Đánh giá tỷ giá cuối kỳ", U("Index", "FxRevaluation")) })),
+            new("Kiểm tra sổ và tờ khai trước khi chốt", "Đối chiếu nhật ký chung, cân đối phát sinh, phân bổ trả trước, lập tờ khai thuế GTGT và xuất XML.", R(AppRoles.Accountant),
+                Chips(new[] { A("Nhật ký chung", U("GeneralJournal", "StandardReports")), A("Cân đối phát sinh", U("TrialBalance", "Reports")), A("Phân bổ trả trước", U("Deferrals", "StandardReports")), A("Tờ khai GTGT", U("Vat", "Tax")) })),
         });
 
     // ------------------------------------------------------------------ 8. Dòng tiền
@@ -272,6 +282,10 @@ public class ScenariosController : ErpControllerBase
                 Chips(new[] { A("Báo cáo dòng tiền", U("Flow", "Cash")) })),
             new("Quy tắc tự hạch toán sao kê ngân hàng", "Khai báo từ khóa (phí ngân hàng, lãi tiền gửi…) và tài khoản đối ứng; khi nhập sao kê hoặc Tự khớp, dòng chưa có phiếu mà trùng từ khóa được tự lập phiếu thu / chi.", R(AppRoles.Accountant),
                 Chips(new[] { A("Quy tắc tự hạch toán", U("Crud", "MidSetup", new { key = "bank-rules" })), A("Sao kê ngân hàng", U("Index", "Bank")) })),
+            new("Giao dịch phải thu, trả trước và cấn trừ", "Tăng / giảm công nợ không qua hóa đơn, ghi tiền khách trả trước rồi cấn trừ vào hóa đơn; đối chiếu bằng sổ chi tiết và tuổi nợ.", R(AppRoles.Accountant),
+                Chips(new[] { A("Giao dịch phải thu", U("Transactions", "Receivables")), A("Khách trả trước", U("Advances", "Receivables")), A("Tuổi nợ chi tiết", U("AgingDetail", "Receivables")) })),
+            new("Vay, tiền gửi và dự báo dòng tiền", "Hợp đồng tín dụng, hồ sơ vay / tiền gửi, trả gốc lãi; khai khoản dự kiến và xem dự báo, kiểm soát kế hoạch so thực tế.", R(AppRoles.Accountant, AppRoles.Director),
+                Chips(new[] { A("Hồ sơ vay / tiền gửi", U("Files", "Treasury")), A("Dự báo dòng tiền", U("Forecast", "Treasury")), A("Kiểm soát dòng tiền", U("Control", "Treasury")), A("Lịch thanh toán", U("Schedule", "Offsets")) })),
         });
 
     // ------------------------------------------------------------------ 10. CRM
@@ -350,7 +364,7 @@ public class ScenariosController : ErpControllerBase
             new("Đối chiếu dữ liệu hóa đơn với cổng thuế", "Chọn khoảng ngày và chiều hóa đơn, nhập dữ liệu đối chiếu từ cổng thuế theo hướng dẫn trên màn hình. Xử lý các dòng thiếu hoặc khác thông tin trước khi lập tờ khai.", R(AppRoles.Accountant),
                 Chips(new[] { A("Đối chiếu hóa đơn", U("Match", "Tax")) })),
             new("Lập tờ khai VAT/CIT theo kỳ", "Chọn năm và kỳ kê khai, rà số liệu hệ thống và các chỉ tiêu cần nhập bổ sung. Xem lại số thuế phải nộp/khấu trừ trước khi ghi sổ; xuất XML VAT nếu cần nộp trên cổng thuế.", R(AppRoles.Accountant, AppRoles.Director),
-                Chips(new[] { A("Tờ khai VAT", U("Vat", "Tax")), A("XML VAT", U("VatXml", "Tax")), A("Tạm tính CIT", U("Cit", "Tax")) })),
+                Chips(new[] { A("Tờ khai VAT", U("Vat", "Tax")), A("Tạm tính CIT", U("Cit", "Tax")) })),
             new("Gửi lại hóa đơn điện tử chưa thành công", "Hóa đơn bán đã ghi sổ nhưng chưa phát hành điện tử (chưa gửi hoặc lỗi) được gom ở một màn hình; kiểm tra cấu hình nhà cung cấp rồi chọn và gửi lại hàng loạt trước khi kê khai.", R(AppRoles.Accountant),
                 Chips(new[] { A("Hóa đơn điện tử chưa gửi / lỗi", U("Outbox", "InvoiceCenter")), A("Cấu hình tích hợp (đầu ra)", U("Providers", "InvoiceCenter", new { direction = "out" })) })),
         });
@@ -408,6 +422,8 @@ public class ScenariosController : ErpControllerBase
                 Chips(new[] { A("Giấy phép", U("Index", "Licenses")), A("Thêm giấy phép", U("Edit", "Licenses")) })),
             new("Việc cần làm hôm nay", "Trang chủ gom việc theo vai trò: chứng từ chờ duyệt, thu nợ, đơn đến hạn, bản kê chi phí, đối chiếu công nợ, an toàn PCCC, giấy phép, xe chưa đến cửa kho; bấm vào dòng để mở đúng màn hình xử lý.", R(AppRoles.Admin),
                 Chips(new[] { A("Trang chủ", U("Index", "Home")) })),
+            new("Nhập và xuất danh sách bằng Excel", "Mọi bảng danh sách có nút Xuất Excel (đúng cột và dòng đang xem). Nhập hàng loạt bằng file mẫu: danh mục, bảng giá, định mức, tài sản, kho, hợp đồng, thiết bị PCCC, giấy phép; có bước xem trước báo lỗi từng dòng.", R(AppRoles.Admin, AppRoles.Accountant),
+                Chips(new[] { A("Nhập Excel", U("Index", "Import")), A("Số dư đầu kỳ", U("Index", "OpeningBalance")) })),
         });
 
     // ------------------------------------------------------------------ 9. Tùy biến

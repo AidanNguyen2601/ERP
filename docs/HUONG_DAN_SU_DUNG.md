@@ -92,6 +92,21 @@ Các trang yêu cầu đăng nhập. Nếu thiếu menu hoặc nhận thông bá
 - **Ngân hàng, ngoại tệ, hóa đơn điện tử**: đặt **quy tắc tự hạch toán sao kê** theo từ khóa; xem **vị thế ngoại tệ**; gửi lại hóa đơn điện tử ở **Hóa đơn điện tử chưa gửi / lỗi**.
 - **Dự báo nhu cầu**: xem dự báo theo lịch sử bán và đổ vào kế hoạch tổng thể (MPS) trước khi đề xuất số lượng sản xuất.
 
+### Xuất và nhập danh sách bằng Excel
+
+- Mọi bảng danh sách có nút **Xuất Excel**: đúng cột và dòng đang hiển thị (trang có phân trang chỉ xuất trang đang xem).
+- **Nhập Excel** (có file mẫu và bước xem trước): khách hàng, nhà cung cấp, hàng hóa, nhân viên, chấm công, tài khoản, tỷ giá, bảng giá mua, bảng giá bán, định mức, tài sản cố định, kho, vị trí lưu kho, pallet, hợp đồng, thiết bị PCCC, giấy phép. Tồn kho và số dư đầu kỳ nhập ở **Nạp số dư đầu kỳ**.
+- Tài sản nhập từ Excel không tạo bút toán: nguyên giá và hao mòn phải có trong số dư đầu kỳ kế toán.
+- File CSV: ghi số không có dấu phân cách hàng nghìn.
+
+### Tài sản, dòng tiền và báo cáo định kỳ
+
+- **Tài sản cố định**: khấu hao hằng tháng, kiểm kê, điều chuyển, thẻ và báo cáo tăng giảm.
+- **Công nợ phải thu**: tăng / giảm ngoài hóa đơn, khách trả trước và cấn trừ, tổng hợp / sổ chi tiết / tuổi nợ.
+- **Vay và tiền gửi**: hợp đồng tín dụng, hồ sơ vay / gửi, trả gốc lãi, dự báo và kiểm soát dòng tiền.
+- **Kho**: yêu cầu kho, lấy hàng FEFO / FIFO, báo cáo nhập xuất tồn, bàn giao ca, giá trung bình tháng.
+- Hướng dẫn từng bước của mọi mục menu: trang **Hướng dẫn sử dụng → Theo phân hệ**.
+
 ## 4. Danh mục và quản trị
 
 Danh mục nền thường gồm hàng hóa/vật tư, nhóm hàng, khách hàng, nhà cung cấp, kho, đơn vị tính, phòng ban và hệ thống tài khoản. Hãy tạo/kiểm tra danh mục trước khi lập chứng từ; dùng mã nhất quán và tránh tạo bản ghi trùng. Chức năng nhập Excel cần kiểm tra mẫu cột và xem kết quả nhập trước khi dùng dữ liệu cho giao dịch.
