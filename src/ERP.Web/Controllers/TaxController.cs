@@ -35,6 +35,7 @@ public class TaxController : ErpControllerBase
     /// <summary>Xuất tờ khai dạng XML (cấu trúc tối giản theo mẫu 01/GTGT – TT80/2021) để nộp qua phần mềm HTKK / cổng thuế</summary>
     public async Task<IActionResult> VatXml(int year, int period, [FromServices] Microsoft.Extensions.Options.IOptions<ErpSettings> cfg)
     {
+        if (year < 2000 || year > 2100 || period < 1 || period > 16) { Error("Chọn kỳ kê khai rồi bấm Xuất XML trên tờ khai."); return RedirectToAction(nameof(Vat)); }
         var d = await Db.VatDeclarations.FirstOrDefaultAsync(x => x.Year == year && x.Period == period) ?? await _svc.ComputeAsync(year, period);
         var c = cfg.Value;
         var x = new System.Xml.Linq.XElement("HSoThueDTu",

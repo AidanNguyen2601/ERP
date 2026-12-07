@@ -68,7 +68,7 @@
                             var item = t.MenuKey != null && items.TryGetValue(t.MenuKey, out var mi) ? mi : null;
                             var allowed = t.MenuKey == null || visible.Contains(t.MenuKey);
                             var url = t.Path ?? (item?.Url(Url));
-                            <details class="g-topic" id="t-@t.Id" data-text="@Norm(m.Title + " " + t.Title + " " + t.Summary + " " + string.Join(" ", t.Steps) + " " + t.Tip)">
+                            <details class="g-topic" id="t-@t.Id" data-text="@Norm(m.Title + " " + t.Title + " " + t.Summary + " " + string.Join(" ", t.Steps) + " " + t.Tip + " " + string.Join(" ", (t.Also ?? Array.Empty<string>()).Select(k => items.TryGetValue(k, out var x) ? x.Title : "")))">
                                 <summary><span class="g-badge @LevelClass(t.Level)">@GuideCatalog.LevelLabel(t.Level)</span><span class="g-topic-title">@t.Title</span><span class="g-topic-sum">@t.Summary</span></summary>
                                 <div class="g-body">
                                     <ol>@foreach (var s in t.Steps) { <li>@s</li> }</ol>
@@ -76,6 +76,7 @@
                                     <div class="mt-2">
                                         @if (url != null && allowed) { <a class="btn btn-sm btn-primary" href="@url"><i class="bi bi-box-arrow-up-right me-1"></i>Mở chức năng @(item?.Title)</a> }
                                         else if (url != null) { <span class="small text-muted"><i class="bi bi-lock me-1"></i>Bạn chưa có quyền mở chức năng này. Liên hệ quản trị viên nếu cần dùng.</span> }
+                                        @foreach (var k in t.Also ?? Array.Empty<string>()) { if (visible.Contains(k) && items.TryGetValue(k, out var ai)) { <a class="btn btn-sm btn-outline-primary ms-1 mt-1" href="@ai.Url(Url)">@ai.Title</a> } }
                                     </div>
                                 </div>
                             </details>

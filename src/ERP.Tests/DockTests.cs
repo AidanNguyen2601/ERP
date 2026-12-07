@@ -34,6 +34,7 @@ public class DockTests
         await using var tx = await db.Database.BeginTransactionAsync();
         try
         {
+            await db.DockAppointments.ExecuteDeleteAsync();   // bỏ lịch của dữ liệu mẫu (hoàn tác cùng giao dịch) để đếm "xe không đến" không phụ thuộc ngày chạy
             var tag = Guid.NewGuid().ToString("N")[..5].ToUpper();
             var wh = new Warehouse { Code = "DK" + tag, Name = "Kho dock" }; var v1 = new Partner { Code = "DV" + tag, Name = "NCC A " + tag, IsVendor = true }; var v2 = new Partner { Code = "DW" + tag, Name = "NCC B " + tag, IsVendor = true };
             db.AddRange(wh, v1, v2); await db.SaveChangesAsync();

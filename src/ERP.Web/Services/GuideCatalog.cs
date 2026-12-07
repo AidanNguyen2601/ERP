@@ -4,7 +4,7 @@ namespace ERP.Web.Services;
 public enum GuideLevel { Critical = 1, Common = 2, Advanced = 3 }
 
 /// <summary>Một nghiệp vụ: tóm tắt, các bước làm và chức năng (mục menu) để mở. MenuKey trùng Key trong Menu.cs; Path ghi đè đường dẫn khi cần mở đúng màn hình con.</summary>
-public sealed record GuideTopic(string Id, string Title, GuideLevel Level, string Summary, string? MenuKey, string[] Steps, string? Tip = null, string? Path = null);
+public sealed record GuideTopic(string Id, string Title, GuideLevel Level, string Summary, string? MenuKey, string[] Steps, string? Tip = null, string? Path = null, string[]? Also = null);
 
 public sealed record GuideModule(string Key, string Title, string Icon, string Summary, GuideTopic[] Topics)
 {
@@ -14,12 +14,16 @@ public sealed record GuideModule(string Key, string Title, string Icon, string S
 public sealed record GuideScenarioRef(string Key, string Title, string Icon);
 
 /// <summary>Nội dung hướng dẫn theo phân hệ (tab “Theo phân hệ”) và danh sách kịch bản nghiệp vụ (tab “Kịch bản nghiệp vụ”)</summary>
-public static class GuideCatalog
+public static partial class GuideCatalog
 {
     private const GuideLevel Q = GuideLevel.Critical, C = GuideLevel.Common, A = GuideLevel.Advanced;
     private static GuideTopic T(string id, string title, GuideLevel level, string summary, string? menuKey, string[] steps, string? tip = null, string? path = null) => new(id, title, level, summary, menuKey, steps, tip, path);
 
-    public static readonly GuideModule[] Modules =
+    private static GuideModule[]? _all;
+    /// <summary>Nội dung đầy đủ = chủ đề gốc + chủ đề bổ sung (GuideCatalog.More.cs) theo từng phân hệ</summary>
+    public static GuideModule[] Modules => _all ??= BaseModules.Select(m => More().TryGetValue(m.Key, out var extra) ? m with { Topics = m.Topics.Concat(extra).ToArray() } : m).ToArray();
+
+    private static readonly GuideModule[] BaseModules =
     {
         new("tong-quan", "Tổng quan & báo cáo", "bi-grid-1x2", "Nơi bắt đầu mỗi ngày: xem tình hình, việc cần làm, cảnh báo và báo cáo.", new[]
         {
