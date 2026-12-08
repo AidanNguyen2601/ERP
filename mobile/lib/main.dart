@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'api.dart';
 import 'screens/home.dart';
 import 'screens/login.dart';
+import 'theme.dart';
 
 void main() => runApp(ErpApp(api: Api()));
 
@@ -41,7 +42,7 @@ class _ErpAppState extends State<ErpApp> {
       title: 'ERP Mobile',
       navigatorKey: _navigator,
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(colorSchemeSeed: const Color(0xFF1D4ED8)),
+      theme: appTheme(),
       locale: const Locale('vi'),
       supportedLocales: const [Locale('vi')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,

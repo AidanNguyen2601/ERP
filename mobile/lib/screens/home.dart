@@ -48,13 +48,26 @@ class _HomeScreenState extends State<HomeScreen> {
         title: Text(tabs[index].label),
         actions: [
           PopupMenuButton<String>(
-            icon: const Icon(Icons.account_circle),
+            tooltip: 'Tài khoản',
+            position: PopupMenuPosition.under,
+            icon: CircleAvatar(
+              radius: 17,
+              backgroundColor: Colors.white.withValues(alpha: 0.18),
+              child: Text(
+                me.fullName.trim().isEmpty ? '?' : me.fullName.trim().characters.first.toUpperCase(),
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+              ),
+            ),
             onSelected: (_) => api.logout(),
             itemBuilder: (context) => [
               PopupMenuItem(enabled: false, child: Text('${me.fullName}\n${me.username} · ${me.role}')),
-              const PopupMenuItem(value: 'logout', child: Text('Đăng xuất')),
+              const PopupMenuItem(
+                value: 'logout',
+                child: Row(children: [Icon(Icons.logout, size: 20), SizedBox(width: 10), Text('Đăng xuất')]),
+              ),
             ],
           ),
+          const SizedBox(width: 6),
         ],
       ),
       body: KeyedSubtree(key: ValueKey(tabs[index].key), child: tabs[index].build()),

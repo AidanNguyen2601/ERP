@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../api.dart';
+import '../theme.dart';
 import '../widgets.dart';
 
 class ApprovalsScreen extends StatelessWidget {
@@ -21,11 +22,15 @@ class ApprovalsScreen extends StatelessWidget {
           for (final d in documents)
             _ApprovalCard(
               key: ValueKey('doc-${d['id']}'),
+              icon: Icons.description_outlined,
               title: '${d['type']} ${d['number']}',
               amount: d['amount'] as num,
               lines: [
-                if ((d['summary'] as String?)?.isNotEmpty == true) d['summary'] as String,
-                'Gửi ngày ${date(d['requestedAt'] as String?)}${d['requestedBy'] == null ? '' : ' · ${d['requestedBy']}'}',
+                if ((d['summary'] as String?)?.isNotEmpty == true) (Icons.notes, d['summary'] as String),
+                (
+                  Icons.schedule,
+                  'Gửi ngày ${date(d['requestedAt'] as String?)}${d['requestedBy'] == null ? '' : ' · ${d['requestedBy']}'}',
+                ),
               ],
               decide: (approve, comment) => api.post('approvals/${d['id']}', {'approve': approve, 'comment': comment}),
               reload: reload,
@@ -33,12 +38,13 @@ class ApprovalsScreen extends StatelessWidget {
           for (final c in expenses)
             _ApprovalCard(
               key: ValueKey('expense-${c['id']}'),
+              icon: Icons.receipt_outlined,
               title: 'Chi phí ${c['number']}',
               amount: c['amount'] as num,
               lines: [
-                '${c['employee']} · ${date(c['date'] as String?)}',
-                c['title'] as String,
-                for (final l in c['lines'] as List<dynamic>) '• ${l['description']}: ${money(l['amount'] as num)}',
+                (Icons.person_outline, '${c['employee']} · ${date(c['date'] as String?)}'),
+                (Icons.notes, c['title'] as String),
+                for (final l in c['lines'] as List<dynamic>) (Icons.chevron_right, '${l['description']}: ${money(l['amount'] as num)}'),
               ],
               decide: (approve, comment) => api.post('expenses/${c['id']}', {'approve': approve, 'comment': comment}),
               reload: reload,
@@ -50,10 +56,19 @@ class ApprovalsScreen extends StatelessWidget {
 }
 
 class _ApprovalCard extends StatefulWidget {
-  const _ApprovalCard({super.key, required this.title, required this.amount, required this.lines, required this.decide, required this.reload});
+  const _ApprovalCard({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.amount,
+    required this.lines,
+    required this.decide,
+    required this.reload,
+  });
   final String title;
   final num amount;
-  final List<String> lines;
+  final IconData icon;
+  final List<(IconData, String)> lines;
   final Future<dynamic> Function(bool approve, String? comment) decide;
   final Future<void> Function() reload;
 
@@ -65,7 +80,10 @@ class _ApprovalCardState extends State<_ApprovalCard> {
   bool _busy = false;
 
   Future<void> _decide(bool approve) async {
-    final comment = await showDialog<String>(context: context, builder: (_) => _DecisionDialog(title: widget.title, approve: approve));
+    final comment = await showDialog<String>(
+      context: context,
+      builder: (_) => _DecisionDialog(title: widget.title, approve: approve),
+    );
     if (comment == null || !mounted) return;
     setState(() => _busy = true);
     try {
@@ -82,27 +100,49 @@ class _ApprovalCardState extends State<_ApprovalCard> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(widget.title, style: theme.textTheme.titleMedium),
-            Text(money(widget.amount), style: theme.textTheme.titleLarge?.copyWith(color: theme.colorScheme.primary)),
-            for (final line in widget.lines) Text(line),
-            const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                OutlinedButton(onPressed: _busy ? null : () => _decide(false), child: const Text('Từ chối')),
-                const SizedBox(width: 8),
-                FilledButton(onPressed: _busy ? null : () => _decide(true), child: const Text('Duyệt')),
-              ],
-            ),
-          ],
-        ),
+    return SoftCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              IconBadge(icon: widget.icon, color: AppColors.accent),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(widget.title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                    Text(
+                      money(widget.amount),
+                      style: const TextStyle(color: AppColors.accentDark, fontSize: 21, fontWeight: FontWeight.w700),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          for (final line in widget.lines) MetaLine(line.$1, line.$2),
+          const SizedBox(height: 12),
+          const Divider(height: 1, color: AppColors.border),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  style: OutlinedButton.styleFrom(foregroundColor: AppColors.danger),
+                  onPressed: _busy ? null : () => _decide(false),
+                  child: const Text('Từ chối'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: FilledButton(onPressed: _busy ? null : () => _decide(true), child: const Text('Duyệt')),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

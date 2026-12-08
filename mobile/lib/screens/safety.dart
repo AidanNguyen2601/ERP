@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../api.dart';
+import '../theme.dart';
 import '../widgets.dart';
 
 class SafetyScreen extends StatefulWidget {
@@ -32,21 +33,35 @@ class _SafetyScreenState extends State<SafetyScreen> {
         load: () async => await widget.api.get('safety') as List<dynamic>,
         builder: (context, list, _) {
           if (list.isEmpty) return const [Message(icon: Icons.health_and_safety_outlined, text: 'Chưa có sự cố nào được ghi.')];
-          return [
-            for (final i in list)
-              Card(
-                child: ListTile(
-                  leading: Icon(
-                    i['open'] == true ? Icons.warning_amber : Icons.check_circle_outline,
-                    color: i['open'] == true ? Colors.orange : Colors.green,
-                  ),
-                  title: Text('${i['location']} · ${date(i['date'] as String?)}'),
-                  subtitle: Text('${i['kind']} · ${i['severity']}\n${i['description']}'),
-                ),
-              ),
-            const SizedBox(height: 72),
-          ];
+          return [for (final i in list) _incident(i as Map<String, dynamic>), const SizedBox(height: 72)];
         },
+      ),
+    );
+  }
+
+  Widget _incident(Map<String, dynamic> i) {
+    final open = i['open'] == true;
+    final color = open ? AppColors.warning : AppColors.success;
+    return SoftCard(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          IconBadge(icon: open ? Icons.warning_amber_rounded : Icons.check_circle_outline, color: color),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(i['location'] as String, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                const SizedBox(height: 4),
+                Text(i['description'] as String, style: const TextStyle(height: 1.35)),
+                MetaLine(Icons.event_outlined, '${date(i['date'] as String?)} · ${i['kind']} · ${i['severity']}'),
+                const SizedBox(height: 8),
+                Pill(open ? 'Đang xử lý' : 'Đã đóng', color: color),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -109,7 +124,7 @@ class _ReportIncidentScreenState extends State<ReportIncidentScreen> {
 
   String? _required(String? v) => v == null || v.trim().isEmpty ? 'Bắt buộc nhập' : null;
 
-  InputDecoration _label(String text) => InputDecoration(labelText: text, border: const OutlineInputBorder());
+  InputDecoration _label(String text) => InputDecoration(labelText: text);
 
   @override
   Widget build(BuildContext context) {

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../api.dart';
+import '../theme.dart';
 import '../widgets.dart';
 
 class DockScreen extends StatefulWidget {
@@ -15,12 +16,7 @@ class _DockScreenState extends State<DockScreen> {
   DateTime _day = DateUtils.dateOnly(DateTime.now());
 
   /// Trạng thái → bước tiếp theo (1 đã đặt, 2 xe đến, 3 đang bốc dỡ, 5 không đến).
-  static const _next = {
-    1: ('checkin', 'Xe đến'),
-    5: ('checkin', 'Xe đến'),
-    2: ('start', 'Bắt đầu bốc dỡ'),
-    3: ('done', 'Hoàn thành'),
-  };
+  static const _next = {1: ('checkin', 'Xe đến'), 5: ('checkin', 'Xe đến'), 2: ('start', 'Bắt đầu bốc dỡ'), 3: ('done', 'Hoàn thành')};
 
   String get _param => _day.toIso8601String().substring(0, 10);
 
@@ -46,13 +42,23 @@ class _DockScreenState extends State<DockScreen> {
     final canEdit = widget.api.me!.can('dockEdit');
     return Column(
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            IconButton(icon: const Icon(Icons.chevron_left), onPressed: () => _move(-1)),
-            TextButton.icon(onPressed: _pick, icon: const Icon(Icons.calendar_month), label: Text(date(_param))),
-            IconButton(icon: const Icon(Icons.chevron_right), onPressed: () => _move(1)),
-          ],
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                IconButton(icon: const Icon(Icons.chevron_left), onPressed: () => _move(-1)),
+                TextButton.icon(onPressed: _pick, icon: const Icon(Icons.calendar_month, size: 20), label: Text(date(_param))),
+                IconButton(icon: const Icon(Icons.chevron_right), onPressed: () => _move(1)),
+              ],
+            ),
+          ),
         ),
         Expanded(
           child: Loader<List<dynamic>>(
@@ -60,7 +66,7 @@ class _DockScreenState extends State<DockScreen> {
             load: () async => await widget.api.get('dock?day=$_param') as List<dynamic>,
             builder: (context, list, reload) {
               if (list.isEmpty) return const [Message(icon: Icons.local_shipping_outlined, text: 'Không có lịch xe trong ngày.')];
-              return [for (final a in list) _card(context, a as Map<String, dynamic>, canEdit, reload)];
+              return [for (final a in list) _card(a as Map<String, dynamic>, canEdit, reload)];
             },
           ),
         ),
@@ -68,27 +74,46 @@ class _DockScreenState extends State<DockScreen> {
     );
   }
 
-  Widget _card(BuildContext context, Map<String, dynamic> a, bool canEdit, Future<void> Function() reload) {
+  static Color _statusColor(Object? status) => switch (status) {
+    2 => AppColors.warning,
+    3 => AppColors.accent,
+    4 => AppColors.success,
+    5 => AppColors.danger,
+    _ => AppColors.muted,
+  };
+
+  Widget _card(Map<String, dynamic> a, bool canEdit, Future<void> Function() reload) {
     final next = canEdit ? _next[a['status']] : null;
     final vehicle = [a['plate'], a['driver']].whereType<String>().join(' · ');
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('${time(a['start'] as String?)} – ${time(a['end'] as String?)}', style: Theme.of(context).textTheme.titleMedium),
-            Chip(label: Text(a['statusName'] as String), visualDensity: VisualDensity.compact),
-            Text('Cửa ${a['door']} · ${a['inbound'] == true ? 'Nhận hàng' : 'Giao hàng'} · ${a['number']}'),
-            if (a['partner'] != null) Text(a['partner'] as String),
-            if (vehicle.isNotEmpty) Text(vehicle),
-            if (next != null)
-              Align(
-                alignment: Alignment.centerRight,
-                child: FilledButton.tonal(onPressed: () => _act(a['id'] as num, next.$1, reload), child: Text(next.$2)),
+    final color = _statusColor(a['status']);
+    return SoftCard(
+      stripe: color,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Text(
+                '${time(a['start'] as String?)} – ${time(a['end'] as String?)}',
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
               ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: Pill(a['statusName'] as String, color: color),
+                ),
+              ),
+            ],
+          ),
+          MetaLine(Icons.warehouse_outlined, 'Cửa ${a['door']} · ${a['inbound'] == true ? 'Nhận hàng' : 'Giao hàng'} · ${a['number']}'),
+          if (a['partner'] != null) MetaLine(Icons.business_outlined, a['partner'] as String),
+          if (vehicle.isNotEmpty) MetaLine(Icons.local_shipping_outlined, vehicle),
+          if (next != null) ...[
+            const SizedBox(height: 12),
+            FilledButton(onPressed: () => _act(a['id'] as num, next.$1, reload), child: Text(next.$2)),
           ],
-        ),
+        ],
       ),
     );
   }

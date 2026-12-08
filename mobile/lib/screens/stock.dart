@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../api.dart';
+import '../theme.dart';
 import '../widgets.dart';
 
 class StockScreen extends StatefulWidget {
@@ -33,14 +34,10 @@ class _StockScreenState extends State<StockScreen> {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
           child: TextField(
             onChanged: _search,
-            decoration: const InputDecoration(
-              prefixIcon: Icon(Icons.search),
-              hintText: 'Tìm theo mã hoặc tên hàng',
-              border: OutlineInputBorder(),
-            ),
+            decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Tìm theo mã hoặc tên hàng'),
           ),
         ),
         Expanded(
@@ -73,20 +70,38 @@ class _ItemCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final total = item['total'] as num;
     final min = item['minStock'] as num;
-    return Card(
+    final low = min > 0 && total < min; // Dưới tồn tối thiểu.
+    final color = low ? AppColors.danger : AppColors.accent;
+    return SoftCard(
+      padding: EdgeInsets.zero,
       child: ExpansionTile(
         shape: const Border(),
-        title: Text(item['name'] as String),
-        subtitle: Text(item['code'] as String),
-        trailing: Text(
-          '${number(total)} ${item['unit']}',
-          // Đỏ khi dưới tồn tối thiểu.
-          style: TextStyle(fontWeight: FontWeight.bold, color: min > 0 && total < min ? Theme.of(context).colorScheme.error : null),
+        collapsedShape: const Border(),
+        tilePadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+        leading: IconBadge(icon: low ? Icons.warning_amber_rounded : Icons.inventory_2_outlined, color: color),
+        title: Text(item['name'] as String, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+        subtitle: Text(item['code'] as String, style: const TextStyle(color: AppColors.muted, fontSize: 12.5)),
+        trailing: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Text(
+              number(total),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: low ? AppColors.danger : AppColors.text),
+            ),
+            Text(item['unit'] as String, style: const TextStyle(color: AppColors.muted, fontSize: 12)),
+          ],
         ),
         children: [
+          const Divider(height: 1, color: AppColors.border),
           for (final w in item['warehouses'] as List<dynamic>)
             ListTile(dense: true, title: Text(w['warehouse'] as String), trailing: Text(number(w['quantity'] as num))),
-          if (min > 0) ListTile(dense: true, title: const Text('Tồn tối thiểu'), trailing: Text(number(min))),
+          if (min > 0)
+            ListTile(
+              dense: true,
+              title: const Text('Tồn tối thiểu'),
+              trailing: Pill(number(min), color: color),
+            ),
         ],
       ),
     );

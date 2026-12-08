@@ -33,10 +33,10 @@ class SecureStore implements Store {
 
 class Me {
   Me(Map<String, dynamic> json)
-      : username = json['username'] as String? ?? '',
-        fullName = json['fullName'] as String? ?? '',
-        role = json['role'] as String? ?? '',
-        features = Map<String, dynamic>.from(json['features'] as Map? ?? {});
+    : username = json['username'] as String? ?? '',
+      fullName = json['fullName'] as String? ?? '',
+      role = json['role'] as String? ?? '',
+      features = Map<String, dynamic>.from(json['features'] as Map? ?? {});
   final String username;
   final String fullName;
   final String role;
@@ -46,9 +46,7 @@ class Me {
 
 /// Gọi API /api/mobile của ERP; giữ phiên đăng nhập.
 class Api extends ChangeNotifier {
-  Api({Store? store, http.Client? client})
-      : _store = store ?? SecureStore(),
-        _http = client ?? http.Client();
+  Api({Store? store, http.Client? client}) : _store = store ?? SecureStore(), _http = client ?? http.Client();
 
   final Store _store;
   final http.Client _http;
