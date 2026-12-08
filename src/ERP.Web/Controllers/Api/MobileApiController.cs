@@ -1,0 +1,217 @@
+using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
+using Microsoft.AspNetCore.Authentication.BearerToken;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.EntityFrameworkCore;
+using ERP.Web.Data;
+using ERP.Web.Infrastructure;
+using ERP.Web.Models.Entities;
+using ERP.Web.Services;
+
+namespace ERP.Web.Controllers.Api;
+
+public record MobileLogin(string Username, string Password, string? Code);
+public record MobileDecision(bool Approve, string? Comment);
+public record MobileIncident(DateTime Date, IncidentKind Kind, IncidentSeverity Severity, string Location, string Description, int LostDays);
+
+/// <summary>
+/// Token còn hiệu lực chỉ khi tài khoản chưa đổi: khóa tài khoản, đổi mật khẩu, đổi vai trò / chi nhánh / xác thực hai lớp
+/// đều làm token cũ mất tác dụng ngay (người dùng phải đăng nhập lại).
+/// </summary>
+public class MobileSessionFilter : IAsyncActionFilter
+{
+    public const string StampClaim = "erp:stamp";
+    private readonly ErpDbContext _db;
+    public MobileSessionFilter(ErpDbContext db) => _db = db;
+
+    public static string Stamp(AppUser u) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
+        $"{u.PasswordHash}|{u.Role}|{u.BranchId}|{u.AllBranches}|{u.TwoFactorEnabled}")))[..24];
+
+    public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
+    {
+        var principal = context.HttpContext.User;
+        if (principal.Identity?.IsAuthenticated == true)
+        {
+            var id = principal.GetUserId();
+            var user = await _db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == id);
+            if (user == null || !user.IsActive || Stamp(user) != principal.FindFirstValue(StampClaim)) { context.Result = new UnauthorizedResult(); return; }
+        }
+        await next();
+    }
+}
+
+/// <summary>API JSON cho ứng dụng di động. Dùng lại nghiệp vụ và phân quyền của bản web.</summary>
+[ApiController]
+[Route("api/mobile")]
+[Authorize(AuthenticationSchemes = "BearerToken")]
+[ServiceFilter(typeof(MobileSessionFilter))]
+public class MobileApiController : ControllerBase
+{
+    private const string DockView = AppRoles.FinanceView + "," + AppRoles.Warehouse + "," + AppRoles.Purchasing + "," + AppRoles.Sales;
+    private const string DockEdit = AppRoles.Admin + "," + AppRoles.Warehouse + "," + AppRoles.Purchasing + "," + AppRoles.Sales;
+    private const string SafetyView = AppRoles.FinanceView + "," + AppRoles.Production + "," + AppRoles.Maintenance + "," + AppRoles.Warehouse + "," + AppRoles.Quality;
+    private const string SafetyEdit = AppRoles.Admin + "," + AppRoles.Production + "," + AppRoles.Maintenance + "," + AppRoles.Quality;
+
+    private readonly ErpDbContext _db; private readonly PermissionService _perm;
+    public MobileApiController(ErpDbContext db, PermissionService perm) { _db = db; _perm = perm; }
+
+    /// <summary>Ghi đè phân quyền theo người / vai trò, giống PermissionFilter của bản web</summary>
+    private async Task<bool> AllowedAsync(string menuKey, bool write = false)
+    {
+        var eff = await _perm.EffectiveAsync(User);
+        return !eff.TryGetValue(menuKey, out var mode) || !(mode == PermissionMode.Deny || (write && mode == PermissionMode.ReadOnly));
+    }
+
+    private ObjectResult Forbidden() => StatusCode(StatusCodes.Status403Forbidden, new { error = "Bạn không có quyền thực hiện chức năng này." });
+
+    // ------------------------------------------------------------------ Phiên đăng nhập
+    [AllowAnonymous, HttpPost("login")]
+    public async Task<IActionResult> Login(MobileLogin m, [FromServices] LoginService login)
+    {
+        var ip = HttpContext.Connection.RemoteIpAddress?.ToString();
+        var res = await login.CheckAsync((m.Username ?? "").Trim(), m.Password ?? "", m.Code, ip);
+        if (res.User is not { } user) return Unauthorized(new { error = res.Error, needTwoFactor = res.NeedTwoFactor });
+        var claims = LoginService.ClaimsFor(user);
+        claims.Add(new Claim(MobileSessionFilter.StampClaim, MobileSessionFilter.Stamp(user)));
+        await login.RecordAsync(user, "Đăng nhập (ứng dụng di động)", ip);
+        return SignIn(new ClaimsPrincipal(new ClaimsIdentity(claims, BearerTokenDefaults.AuthenticationScheme)), BearerTokenDefaults.AuthenticationScheme);
+    }
+
+    [HttpGet("me")]
+    public async Task<IActionResult> Me() => Ok(new
+    {
+        username = User.Identity!.Name,
+        fullName = User.GetFullName(),
+        role = User.FindFirstValue(ClaimTypes.Role),
+        features = new
+        {
+            approvals = await AllowedAsync("approvals"),
+            stock = await AllowedAsync("stock-levels"),
+            dock = User.InAny(DockView) && await AllowedAsync("dock"),
+            dockEdit = User.InAny(DockEdit) && await AllowedAsync("dock", true),
+            safety = User.InAny(SafetyView) && await AllowedAsync("safety"),
+            safetyReport = User.InAny(SafetyEdit) && await AllowedAsync("safety", true)
+        }
+    });
+
+    [HttpGet("today")]
+    public async Task<IActionResult> Today([FromServices] TodayService today)
+    {
+        var tasks = await today.BuildAsync(User, null, await _perm.DeniedKeysAsync(User));
+        return Ok(tasks.OrderBy(t => TodayService.Rank(t.Level)).Select(t => new { t.Key, t.Title, t.Count, t.Level }));
+    }
+
+    // ------------------------------------------------------------------ Duyệt
+    [HttpGet("approvals")]
+    public async Task<IActionResult> Approvals([FromServices] WorkflowService wf)
+    {
+        var documents = await AllowedAsync("approvals")
+            ? (await wf.InboxAsync(User)).Select(r => (object)new
+            {
+                r.Id, type = r.DocType.GetDisplayName(), number = r.DocNumber, r.Summary, r.Amount,
+                requestedBy = r.RequestedBy?.FullName, r.RequestedAt
+            }).ToList()
+            : new List<object>();
+        var expenses = User.InAny(AppRoles.Approvers) && await AllowedAsync("expenses")
+            ? await _db.ExpenseClaims.AsNoTracking().Where(c => c.Status == ClaimStatus.Submitted).OrderBy(c => c.Date).Take(100)
+                .Select(c => (object)new
+                {
+                    c.Id, c.Number, c.Title, amount = c.Total, employee = c.Employee!.FullName, c.Date,
+                    lines = c.Lines.Select(l => new { l.Description, l.Amount }).ToList()
+                }).ToListAsync()
+            : new List<object>();
+        return Ok(new { documents, expenses });
+    }
+
+    [HttpPost("approvals/{id:int}")]
+    public async Task<IActionResult> Act(int id, MobileDecision m, [FromServices] ApprovalActionService action)
+    {
+        if (!await AllowedAsync("approvals", true)) return Forbidden();
+        if (!m.Approve && string.IsNullOrWhiteSpace(m.Comment)) return BadRequest(new { error = "Nhập lý do từ chối." });
+        var msg = await action.ActAsync(id, m.Approve, m.Comment?.Trim(), User);
+        return msg == null ? NotFound(new { error = "Không tìm thấy yêu cầu duyệt." }) : Ok(new { message = msg });
+    }
+
+    [HttpPost("expenses/{id:int}")]
+    public async Task<IActionResult> Expense(int id, MobileDecision m, [FromServices] ExpenseService expenses)
+    {
+        if (!User.InAny(AppRoles.Approvers) || !await AllowedAsync("expenses", true)) return Forbidden();
+        if (m.Approve) await expenses.ApproveAsync(id); else await expenses.RejectAsync(id, m.Comment);
+        return Ok(new { message = m.Approve ? "Đã duyệt bản kê." : "Đã từ chối bản kê." });
+    }
+
+    // ------------------------------------------------------------------ Tồn kho (chỉ số lượng, không trả giá vốn)
+    [HttpGet("stock")]
+    public async Task<IActionResult> Stock(string? q)
+    {
+        if (!await AllowedAsync("stock-levels")) return Forbidden();
+        var query = _db.Items.AsNoTracking().Where(i => i.IsActive && i.Type != ItemType.Service);
+        if (!string.IsNullOrWhiteSpace(q)) { var s = q.Trim(); query = query.Where(i => i.Code.Contains(s) || i.Name.Contains(s)); }
+        var items = await query.OrderBy(i => i.Code).Take(50).Select(i => new { i.Id, i.Code, i.Name, i.Unit, i.MinStock }).ToListAsync();
+        var ids = items.Select(i => i.Id).ToList();
+        var levels = await _db.StockLevels.AsNoTracking().Where(l => ids.Contains(l.ItemId) && l.Quantity != 0)
+            .Select(l => new { l.ItemId, Warehouse = l.Warehouse!.Name, l.Quantity }).ToListAsync();
+        return Ok(items.Select(i =>
+        {
+            var by = levels.Where(l => l.ItemId == i.Id).GroupBy(l => l.Warehouse).Select(g => new { warehouse = g.Key, quantity = g.Sum(x => x.Quantity) }).OrderBy(x => x.warehouse).ToList();
+            return new { i.Code, i.Name, i.Unit, i.MinStock, total = by.Sum(x => x.quantity), warehouses = by };
+        }));
+    }
+
+    // ------------------------------------------------------------------ Cửa kho
+    [HttpGet("dock")]
+    public async Task<IActionResult> Dock(DateTime? day)
+    {
+        if (!User.InAny(DockView) || !await AllowedAsync("dock")) return Forbidden();
+        var from = (day ?? DateTime.Today).Date; var to = from.AddDays(1);
+        var list = await _db.DockAppointments.AsNoTracking().Include(a => a.Door).Include(a => a.Partner)
+            .Where(a => a.Start >= from && a.Start < to && a.Status != DockStatus.Cancelled).OrderBy(a => a.Start).ToListAsync();
+        return Ok(list.Select(a => new
+        {
+            a.Id, a.Number, door = a.Door?.Code, inbound = a.Direction == DockDirection.Inbound, partner = a.Partner?.Name,
+            a.Start, a.End, a.Plate, a.Driver, status = (int)a.Status, statusName = a.Status.GetDisplayName()
+        }));
+    }
+
+    [HttpPost("dock/{id:int}/{what}")]
+    public async Task<IActionResult> DockAction(int id, string what, [FromServices] DockService dock)
+    {
+        if (!User.InAny(DockEdit) || !await AllowedAsync("dock", true)) return Forbidden();
+        switch (what)
+        {
+            case "checkin": await dock.CheckInAsync(id); return Ok(new { message = "Đã ghi xe đến." });
+            case "start": await dock.StartAsync(id); return Ok(new { message = "Đã bắt đầu bốc dỡ." });
+            case "done": await dock.CompleteAsync(id); return Ok(new { message = "Đã hoàn thành." });
+            default: return NotFound(new { error = "Thao tác không hợp lệ." });
+        }
+    }
+
+    // ------------------------------------------------------------------ An toàn lao động
+    [HttpGet("safety")]
+    public async Task<IActionResult> Incidents()
+    {
+        if (!User.InAny(SafetyView) || !await AllowedAsync("safety")) return Forbidden();
+        var list = await _db.SafetyIncidents.AsNoTracking().OrderByDescending(i => i.Date).ThenByDescending(i => i.Id).Take(50).ToListAsync();
+        return Ok(list.Select(i => new
+        {
+            i.Number, i.Date, kind = i.Kind.GetDisplayName(), severity = i.Severity.GetDisplayName(), i.Location, i.Description,
+            open = i.Status == IncidentStatus.Open
+        }));
+    }
+
+    [HttpPost("safety")]
+    public async Task<IActionResult> Report(MobileIncident m, [FromServices] SafetyService safety)
+    {
+        if (!User.InAny(SafetyEdit) || !await AllowedAsync("safety", true)) return Forbidden();
+        if (!Enum.IsDefined(m.Kind) || !Enum.IsDefined(m.Severity)) return BadRequest(new { error = "Chọn loại sự cố và mức độ." });
+        if (m.Location?.Length > 150 || m.Description?.Length > 1000) return BadRequest(new { error = "Địa điểm tối đa 150 ký tự, mô tả tối đa 1000 ký tự." });
+        var i = await safety.ReportAsync(new SafetyIncident
+        {
+            Date = m.Date, Kind = m.Kind, Severity = m.Severity, Location = (m.Location ?? "").Trim(), Description = (m.Description ?? "").Trim(), LostDays = m.LostDays
+        });
+        return Ok(new { message = $"Đã ghi sự cố {i.Number}." });
+    }
+}

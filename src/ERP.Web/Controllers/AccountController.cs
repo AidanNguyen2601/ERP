@@ -38,60 +38,24 @@ public class AccountController : Controller
     {
         if (!ModelState.IsValid) return View(vm);
 
-
-        var user = await _db.Users.FirstOrDefaultAsync(u => u.Username == vm.Username);
-        var sec = HttpContext.RequestServices.GetRequiredService<SecurityService>();
-        _db.AuditUserName = vm.Username; _db.AuditIp = HttpContext.Connection.RemoteIpAddress?.ToString();
-
-        if (user != null && user.IsActive && SecurityService.IsLocked(user))
+        var login = HttpContext.RequestServices.GetRequiredService<LoginService>();
+        var ip = HttpContext.Connection.RemoteIpAddress?.ToString();
+        var res = await login.CheckAsync(vm.Username, vm.Password, vm.TwoFactorCode, ip);
+        if (res.User is not { } user)
         {
-            await _db.LogAsync("Đăng nhập bị chặn (khóa tạm)", "AppUser", "Người dùng", user.Id, vm.Username);
-            ModelState.AddModelError(string.Empty, $"Tài khoản bị khóa tạm đến {user.LockoutUntil:HH:mm dd/MM} do nhập sai nhiều lần. Liên hệ quản trị viên để mở khóa ngay.");
+            vm.NeedTwoFactor = res.NeedTwoFactor;
+            ModelState.AddModelError(string.Empty, res.Error!);
             return View(vm);
         }
 
-        if (user == null || !user.IsActive ||
-            _hasher.VerifyHashedPassword(user, user.PasswordHash, vm.Password) == PasswordVerificationResult.Failed)
-        {
-            await _db.LogAsync("Đăng nhập thất bại", "AppUser", "Người dùng", user?.Id, vm.Username);
-            var locked = user != null && user.IsActive && await sec.RegisterFailureAsync(user);
-            ModelState.AddModelError(string.Empty, locked ? "Nhập sai quá số lần cho phép — tài khoản bị khóa tạm." : "Tên đăng nhập hoặc mật khẩu không đúng, hoặc tài khoản đã bị khóa.");
-            return View(vm);
-        }
-
-        if (user.TwoFactorEnabled)
-        {
-            if (string.IsNullOrWhiteSpace(vm.TwoFactorCode)) { vm.NeedTwoFactor = true; ModelState.AddModelError(string.Empty, "Nhập mã xác thực 6 số từ ứng dụng xác thực."); return View(vm); }
-            if (!SecurityService.VerifyCode(user.TotpSecret, vm.TwoFactorCode))
-            {
-                await _db.LogAsync("Đăng nhập thất bại (mã xác thực sai)", "AppUser", "Người dùng", user.Id, vm.Username);
-                var locked2 = await sec.RegisterFailureAsync(user); vm.NeedTwoFactor = true;
-                ModelState.AddModelError(string.Empty, locked2 ? "Nhập sai quá số lần cho phép — tài khoản bị khóa tạm." : "Mã xác thực không đúng hoặc đã hết hạn.");
-                return View(vm);
-            }
-        }
-        await sec.RegisterSuccessAsync(user);
-        var claims = new List<Claim>
-        {
-            new(ClaimTypes.NameIdentifier, user.Id.ToString()),
-            new(ClaimTypes.Name, user.Username),
-            new(ClaimTypes.Role, user.Role),
-            new(ClaimsExtensions.FullNameClaim, user.FullName),
-            new(ClaimsExtensions.DepartmentClaim, user.Department)
-        };
-
-        claims.AddRange(ERP.Web.Services.BranchScope.ClaimsFor(user));
         Response.Cookies.Append(ERP.Web.Infrastructure.Lang.Cookie, user.Language == "en" ? "en" : "vi", new CookieOptions { IsEssential = true, SameSite = SameSiteMode.Lax, Expires = DateTimeOffset.Now.AddYears(1) });
-        var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme));
+        var principal = new ClaimsPrincipal(new ClaimsIdentity(LoginService.ClaimsFor(user), CookieAuthenticationDefaults.AuthenticationScheme));
         await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal,
             new AuthenticationProperties { IsPersistent = vm.RememberMe });
 
-        user.LastLoginAt = DateTime.Now;
-        _db.AuditUserId = user.Id; _db.AuditUserName = user.FullName; _db.AuditIp = HttpContext.Connection.RemoteIpAddress?.ToString();
-        await _db.LogAsync("Đăng nhập", "AppUser", "Người dùng", user.Id, user.Username);
-        _db.AuditUserId = null;
-        await _db.SaveChangesAsync();
+        await login.RecordAsync(user, "Đăng nhập", ip);
 
+        var sec = HttpContext.RequestServices.GetRequiredService<SecurityService>();
         if (await sec.PasswordExpiredAsync(user)) { TempData["Warning"] = "Mật khẩu đã hết hạn theo chính sách bảo mật — vui lòng đổi mật khẩu."; return RedirectToAction(nameof(ChangePassword)); }
         if (!string.IsNullOrEmpty(vm.ReturnUrl) && Url.IsLocalUrl(vm.ReturnUrl))
             return Redirect(vm.ReturnUrl);

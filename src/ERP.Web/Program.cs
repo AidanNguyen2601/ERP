@@ -22,7 +22,10 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         o.AccessDeniedPath = "/Account/AccessDenied";
         o.ExpireTimeSpan = TimeSpan.FromHours(8);
         o.SlidingExpiration = true;
-    });
+    })
+    // Token cho ứng dụng di động (/api/mobile)
+    .AddBearerToken(Microsoft.AspNetCore.Authentication.BearerToken.BearerTokenDefaults.AuthenticationScheme, o => o.BearerTokenExpiration = TimeSpan.FromHours(12));
+builder.Services.AddScoped<ERP.Web.Controllers.Api.MobileSessionFilter>();
 
 // Mặc định mọi trang đều yêu cầu đăng nhập (trừ [AllowAnonymous]); lỗi nghiệp vụ hiển thị thành thông báo
 builder.Services.AddControllersWithViews(o =>
@@ -127,6 +130,8 @@ builder.Services.AddScoped<ERP.Web.Services.DemandForecastService>();
 builder.Services.AddScoped<ERP.Web.Services.FxPositionReport>();
 builder.Services.AddScoped<ERP.Web.Services.ContractTermsService>();
 builder.Services.AddScoped<ERP.Web.Services.SecurityService>();
+builder.Services.AddScoped<ERP.Web.Services.LoginService>();
+builder.Services.AddScoped<ERP.Web.Services.ApprovalActionService>();
 builder.Services.AddScoped<ERP.Web.Services.MonthEndService>();
 builder.Services.AddScoped<ERP.Web.Services.OpeningBalanceService>();
 builder.Services.AddScoped<ERP.Web.Services.PackagingService>();
