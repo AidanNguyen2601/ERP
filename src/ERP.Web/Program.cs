@@ -169,6 +169,7 @@ builder.Services.AddScoped<ERP.Web.Services.BudgetService>();
 builder.Services.AddScoped<ERP.Web.Services.RecurringService>();
 builder.Services.AddScoped<ERP.Web.Services.ProjectService>();
 builder.Services.AddScoped<ERP.Web.Services.LogisticsService>();
+builder.Services.AddScoped<ERP.Web.Services.WarehousePlusService>();
 builder.Services.AddScoped<ERP.Web.Services.ToolService>();
 builder.Services.AddScoped<ERP.Web.Services.OffsetService>();
 builder.Services.AddScoped<ERP.Web.Services.BankService>();

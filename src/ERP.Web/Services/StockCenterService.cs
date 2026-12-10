@@ -91,6 +91,15 @@ public class StockCenterService
         return level - inBins;
     }
 
+    /// <summary>Gợi ý vị trí cất: vị trí đang chứa cùng mặt hàng (nhiều nhất) → vị trí còn trống → vị trí đầu tiên theo mã</summary>
+    public async Task<int?> SuggestPutawayBinAsync(int itemId, int warehouseId)
+    {
+        var same = await _db.StockBins.Where(s => s.ItemId == itemId && s.WarehouseId == warehouseId && s.Quantity > 0).OrderByDescending(s => s.Quantity).Select(s => (int?)s.BinId).FirstOrDefaultAsync();
+        if (same != null) return same;
+        var empty = await _db.BinLocations.Where(b => b.WarehouseId == warehouseId && b.IsActive && !_db.StockBins.Any(s => s.BinId == b.Id && s.Quantity > 0)).OrderBy(b => b.Code).Select(b => (int?)b.Id).FirstOrDefaultAsync();
+        return empty ?? await _db.BinLocations.Where(b => b.WarehouseId == warehouseId && b.IsActive).OrderBy(b => b.Code).Select(b => (int?)b.Id).FirstOrDefaultAsync();
+    }
+
     /// <summary>Tạo công việc từ phiếu kho: phiếu nhập / chuyển đến đã ghi sổ → cất hàng; phiếu xuất / chuyển đi nháp → lấy hàng</summary>
     public async Task<int> GenerateTasksAsync(int docId)
     {
@@ -109,14 +118,16 @@ public class StockCenterService
                 t.WarehouseId = doc.Type == InvDocType.Transfer ? doc.ToWarehouseId!.Value : doc.WarehouseId;
                 if ((doc.Type == InvDocType.Transfer ? l.ToBinId : l.BinId) != null) continue;   // đã chỉ định vị trí ngay khi lập phiếu
                 var pending = await _db.WarehouseTasks.Where(x => x.Kind == WhTaskKind.Putaway && x.Status == WhTaskStatus.Open && x.ItemId == l.ItemId && x.WarehouseId == t.WarehouseId).SumAsync(x => (decimal?)x.Quantity) ?? 0;
-                t.Quantity = Math.Min(l.Quantity, await UnassignedAsync(l.ItemId, t.WarehouseId) - pending);
+                var dockReserved = await _db.CrossDocks.Where(c => c.ReceiptDocId == doc.Id && c.ItemId == l.ItemId && c.Status == CrossDockStatus.Planned).SumAsync(c => (decimal?)c.Quantity) ?? 0;   // phần dành cho cross-dock không cất vào kho
+                t.Quantity = Math.Min(l.Quantity - dockReserved, await UnassignedAsync(l.ItemId, t.WarehouseId) - pending);
                 if (t.Quantity <= 0) continue;
-                var bins = await _db.StockBins.Where(s => s.ItemId == l.ItemId && s.WarehouseId == t.WarehouseId && s.Quantity > 0).OrderByDescending(s => s.Quantity).Select(s => (int?)s.BinId).FirstOrDefaultAsync();
-                t.ToBinId = bins ?? await _db.BinLocations.Where(b => b.WarehouseId == t.WarehouseId && b.IsActive).OrderBy(b => b.Code).Select(b => (int?)b.Id).FirstOrDefaultAsync();
+                t.ToBinId = await SuggestPutawayBinAsync(l.ItemId, t.WarehouseId);
             }
             else
             {
-                t.WarehouseId = doc.WarehouseId; t.Quantity = l.Quantity;
+                t.WarehouseId = doc.WarehouseId;
+                var dockOut = await _db.CrossDocks.Where(c => c.IssueDocId == doc.Id && c.ItemId == l.ItemId && c.Status == CrossDockStatus.Planned).SumAsync(c => (decimal?)c.Quantity) ?? 0;   // phần chuyển thẳng từ cửa nhập, không lấy từ vị trí
+                t.Quantity = l.Quantity - dockOut; if (t.Quantity <= 0) continue;
                 var cand = await _db.StockBins.Where(s => s.ItemId == l.ItemId && s.WarehouseId == t.WarehouseId && s.Quantity > 0).OrderByDescending(s => s.Quantity).ToListAsync();
                 t.FromBinId = (cand.FirstOrDefault(s => s.Quantity >= l.Quantity) ?? cand.FirstOrDefault())?.BinId;
                 if (t.LotNo == null && StockTracker.IsTracked(item))

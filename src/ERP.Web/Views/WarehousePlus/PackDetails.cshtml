@@ -1,0 +1,29 @@
+@model PackUnit
+@using ERP.Web.Models.Entities
+@using ERP.Web.Services
+@{ ViewData["Title"] = "Kiện " + Model.Code; bool canWrite = ViewBag.CanWrite; var prog = (List<WarehousePlusService.PackProgress>)ViewBag.Progress; bool open = Model.Status == PackStatus.Open; }
+<partial name="_StockNav" />
+<div class="d-flex justify-content-between align-items-center mb-2"><div><b>@Model.Code</b> · @Model.Kind.GetDisplayName() · phiếu @Model.InventoryDoc?.Number · <span class="badge @(Model.Status == PackStatus.Sealed ? "bg-success" : open ? "bg-warning text-dark" : "bg-secondary")">@Model.Status.GetDisplayName()</span></div>
+    <div class="d-flex gap-2"><a class="btn btn-sm btn-outline-secondary" asp-action="Pack">Danh sách kiện</a>
+    @if (Model.Status != PackStatus.Cancelled) { <a class="btn btn-sm btn-outline-primary" asp-action="PackLabel" asp-route-id="@Model.Id" target="_blank">In tem</a> }
+    @if (canWrite && open)
+    {
+        <form asp-action="SealPack" asp-route-id="@Model.Id" method="post"><button class="btn btn-sm btn-success">Niêm phong</button></form>
+    }
+    @if (canWrite && Model.Status != PackStatus.Cancelled) { <form asp-action="CancelPack" asp-route-id="@Model.Id" method="post" data-confirm="Hủy kiện hàng này?"><button class="btn btn-sm btn-outline-danger">Hủy kiện</button></form> }</div></div>
+<div class="row g-3">
+    <div class="col-lg-6"><div class="card"><div class="card-header small fw-bold">Hàng trong kiện</div><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
+        <thead><tr><th>Hàng hóa</th><th class="num">Số lượng</th><th></th></tr></thead><tbody>
+        @foreach (var l in Model.Lines) { <tr><td>@l.Item?.Code <span class="small text-muted">@l.Item?.Name</span></td><td class="num">@l.Quantity.ToQty()</td><td class="text-end">@if (canWrite && open) { <form asp-action="RemovePackLine" asp-route-id="@Model.Id" method="post"><input type="hidden" name="lineId" value="@l.Id" /><button class="btn btn-sm btn-outline-danger py-0">Bỏ</button></form> }</td></tr> }
+        @if (!Model.Lines.Any()) { <tr><td colspan="3" class="text-center text-muted py-3">Kiện chưa có hàng.</td></tr> }
+        </tbody></table></div></div>
+        @if (canWrite && open)
+        {
+            <form asp-action="AddPackLine" asp-route-id="@Model.Id" method="post" class="d-flex gap-2 mt-2"><select name="itemId" class="form-select form-select-sm" required><option value="">-- Chọn hàng cần đóng --</option>@foreach (var r in prog.Where(r => r.Remaining > 0)) { <option value="@r.ItemId">@r.Item (còn @r.Remaining.ToQty())</option> }</select>
+                <input name="qty" class="form-control form-control-sm text-end" style="width:100px" inputmode="decimal" placeholder="Số lượng" required /><button class="btn btn-sm btn-primary text-nowrap">Thêm vào kiện</button></form>
+        }</div>
+    <div class="col-lg-6"><div class="card"><div class="card-header small fw-bold">Tiến độ đóng gói của phiếu xuất</div><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
+        <thead><tr><th>Hàng hóa</th><th class="num">Trên phiếu</th><th class="num">Đã đóng</th><th class="num">Còn lại</th></tr></thead><tbody>
+        @foreach (var r in prog) { <tr><td>@r.Item</td><td class="num">@r.DocQty.ToQty()</td><td class="num">@r.Packed.ToQty()</td><td class="num @(r.Remaining == 0 ? "text-success" : "")">@r.Remaining.ToQty()</td></tr> }
+        </tbody></table></div></div></div>
+</div>

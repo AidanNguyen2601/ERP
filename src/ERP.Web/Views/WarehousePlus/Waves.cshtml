@@ -1,0 +1,22 @@
+@model List<PickWave>
+@using ERP.Web.Models.Entities
+@{ ViewData["Title"] = "Lấy hàng theo đợt"; bool canWrite = ViewBag.CanWrite; var docs = (List<InventoryDoc>)ViewBag.Docs; }
+<partial name="_StockNav" />
+<div class="alert alert-info small">Gom nhiều phiếu xuất nháp của một kho thành một đợt: hệ thống tạo công việc lấy hàng cho từng phiếu rồi gộp cùng vị trí, cùng mặt hàng, cùng lô thành một danh sách, sắp theo mã vị trí để thủ kho đi một lượt.</div>
+@if (canWrite)
+{
+    <form asp-action="CreateWave" method="post" class="card mb-3"><div class="card-body">
+        <div class="row g-2 mb-2"><div class="col-md-3"><label class="form-label small mb-0">Kho</label><select name="warehouseId" class="form-select form-select-sm" asp-items="ViewBag.Whs" required onchange="location='?warehouseId='+this.value"><option value="">-- Chọn kho --</option></select></div>
+            <div class="col-md-6"><label class="form-label small mb-0">Ghi chú</label><input name="note" maxlength="300" class="form-control form-control-sm" /></div></div>
+        <table class="table table-sm align-middle mb-2" data-grid="off"><thead><tr><th style="width:32px"></th><th>Phiếu xuất</th><th>Ngày</th><th>Kho</th><th>Đối tượng</th></tr></thead><tbody>
+            @foreach (var d in docs) { <tr><td><input type="checkbox" name="docIds" value="@d.Id" /></td><td><a asp-controller="Inventory" asp-action="Details" asp-route-id="@d.Id">@d.Number</a></td><td>@d.Date.ToString("dd/MM/yyyy")</td><td>@d.Warehouse?.Code</td><td>@d.Partner?.Name</td></tr> }
+            @if (!docs.Any()) { <tr><td colspan="5" class="text-center text-muted py-3">Không có phiếu xuất nháp nào chờ lấy hàng. Chọn kho để lọc.</td></tr> }
+        </tbody></table>
+        <button class="btn btn-primary btn-sm">Tạo đợt lấy hàng từ các phiếu đã chọn</button>
+    </div></form>
+}
+<div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
+    <thead><tr><th>Số đợt</th><th>Ngày</th><th>Kho</th><th class="num">Số phiếu</th><th>Trạng thái</th><th>Ghi chú</th><th></th></tr></thead><tbody>
+    @foreach (var w in Model) { <tr><td>@w.Number</td><td>@w.Date.ToString("dd/MM/yyyy")</td><td>@w.Warehouse?.Code</td><td class="num">@w.Docs.Count</td><td><span class="badge @(w.Status == WaveStatus.Done ? "bg-success" : w.Status == WaveStatus.Open ? "bg-warning text-dark" : "bg-secondary")">@w.Status.GetDisplayName()</span></td><td class="small">@w.Note</td><td class="text-end"><a asp-action="WaveDetails" asp-route-id="@w.Id">Danh sách soạn hàng</a></td></tr> }
+    @if (!Model.Any()) { <tr><td colspan="7" class="text-center text-muted py-3">Chưa có đợt lấy hàng.</td></tr> }
+</tbody></table></div></div>

@@ -412,6 +412,8 @@ public class ScenariosController : ErpControllerBase
                 Chips(new[] { A("Đơn đang vận chuyển", U("Index", "Logistics")) })),
             new("Giữ hàng cho khách (3PL)", "Thêm mã hàng của chủ hàng, ghi nhập và xuất kho kèm số pallet chiếm chỗ. Hàng này không vào tồn kho và sổ kế toán của công ty.", R(AppRoles.Warehouse),
                 Chips(new[] { A("Kho 3PL", U("Stock", "Logistics")) })),
+            new("Soạn hàng theo đợt, cross-dock và đóng gói kiện", "Gom nhiều phiếu xuất thành một đợt lấy hàng đi một lượt theo vị trí; hàng vừa nhập dành thẳng cho phiếu xuất (cross-dock); chia hàng vào thùng / pallet có mã SSCC và in tem.", R(AppRoles.Warehouse),
+                Chips(new[] { A("Lấy hàng theo đợt", U("Waves", "WarehousePlus")), A("Cross-dock", U("CrossDock", "WarehousePlus")), A("Đóng gói và tem", U("Pack", "WarehousePlus")) })),
             new("Tính phí kho và lập hóa đơn", "Khai báo hợp đồng lưu kho (phí lưu pallet-ngày, phí nhập, phí xuất). Hệ thống tính phí kỳ chưa lập hóa đơn; kế toán lập hóa đơn nháp rồi phát hành.", R(AppRoles.Accountant),
                 Chips(new[] { A("Phí kho & hóa đơn", U("Storage", "Logistics")), A("Hóa đơn", U("Index", "Invoices")) })),
             new("Lập hóa đơn cước vận chuyển và lô giao nhận", "Chọn khách ở danh sách đơn, lập hóa đơn cho các đơn đã giao; lô giao nhận nhập doanh thu, chi phí rồi lập hóa đơn.", R(AppRoles.Accountant),
