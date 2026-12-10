@@ -77,6 +77,7 @@ Các trang yêu cầu đăng nhập. Nếu thiếu menu hoặc nhận thông bá
 ### Dịch vụ và dự án
 
 - **Dự án dịch vụ**: lập dự án cho khách (thu theo giờ công hoặc theo mốc nghiệm thu), phân công nhân sự kèm đơn giá giờ, ghi giờ công; người có quyền duyệt giờ ở **Chấm giờ & duyệt giờ**. Bấm **Lập hóa đơn** để gom giờ đã duyệt và mốc đã nghiệm thu thành một hóa đơn bán nháp (mỗi giờ / mốc chỉ lập một lần; xóa hoặc hủy hóa đơn thì được lập lại).
+- **Chấm giờ trên điện thoại**: ứng dụng di động có tab Chấm giờ để ghi giờ công cho dự án (chọn dự án, nhân viên được phân công, số giờ) và để quản lý duyệt hoặc từ chối giờ chờ duyệt.
 - **Hợp đồng thuê bao**: khai báo phí và chu kỳ; mỗi sáng hệ thống tự lập hóa đơn nháp cho kỳ đến hạn (hoặc bấm chạy ngay), mỗi kỳ một lần.
 - **Lãi lỗ dự án & công suất**: doanh thu đã / chưa lập hóa đơn, giá vốn giờ công, lãi gộp theo dự án; tỷ lệ giờ tính tiền trên giờ chuẩn theo nhân viên.
 
