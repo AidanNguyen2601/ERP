@@ -107,6 +107,19 @@ public class WarehousePlusTests
         var admin = await _f.LoginAsync("admin");
         foreach (var p in new[] { "/WarehousePlus/Waves", "/WarehousePlus/CrossDock", "/WarehousePlus/Pack" })
         { var r = await admin.GetAsync(p); Assert.True(r.StatusCode == HttpStatusCode.OK, $"{p} → {r.StatusCode} {ErpFixture.ErrorText(await r.Content.ReadAsStringAsync())}"); }
+        using var scope = _f.Factory!.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ErpDbContext>();
+        var open = await db.PickWaves.Include(w => w.Docs).FirstAsync(w => w.Status == WaveStatus.Open);
+        Assert.Equal(2, open.Docs.Count);
+        var rows = await scope.ServiceProvider.GetRequiredService<WarehousePlusService>().PickListAsync(open.Id);
+        Assert.Contains(rows, r => r.Bin == "A1-01" && r.Quantity == 70m);                      // 30 + 40 thùng carton gộp một dòng
+        Assert.Contains(await db.PickWaves.ToListAsync(), w => w.Status == WaveStatus.Done);
+        Assert.Contains(await db.CrossDocks.ToListAsync(), c => c.Status == CrossDockStatus.Planned && c.Quantity == 40m);
+        Assert.Contains(await db.WarehouseTasks.Where(t => t.Kind == WhTaskKind.Putaway && t.Status == WhTaskStatus.Open).ToListAsync(), t => t.Quantity == 30m);
+        var packs = await db.PackUnits.ToListAsync(); Assert.Contains(packs, p => p.Status == PackStatus.Sealed); Assert.Contains(packs, p => p.Status == PackStatus.Open);
+        foreach (var url in new[] { $"/WarehousePlus/WaveDetails/{open.Id}", $"/WarehousePlus/PackDetails/{packs[0].Id}", $"/WarehousePlus/PackLabel/{packs[0].Id}" })
+        { var r = await admin.GetAsync(url); Assert.True(r.StatusCode == HttpStatusCode.OK, $"{url} → {r.StatusCode} {ErpFixture.ErrorText(await r.Content.ReadAsStringAsync())}"); }
+        Assert.Contains(packs[0].Code, await admin.GetStringAsync($"/WarehousePlus/PackLabel/{packs[0].Id}"));
         var qc = await _f.LoginAsync("qc");
         Assert.NotEqual(HttpStatusCode.OK, (await qc.GetAsync("/WarehousePlus/Pack")).StatusCode);
     }
