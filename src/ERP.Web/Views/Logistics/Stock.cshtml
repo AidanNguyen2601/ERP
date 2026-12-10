@@ -1,0 +1,37 @@
+@model List<StockRow>
+@{ ViewData["Title"] = "Kho 3PL: hàng của khách"; int? oid = ViewBag.OwnerId; var pallets = (Dictionary<int, decimal>)ViewBag.Pallets; var moves = (List<ThirdPartyMove>)ViewBag.Moves; }
+<div class="toolbar">
+    <form method="get" class="d-inline-flex gap-2"><select name="ownerId" class="form-select form-select-sm" style="width:260px" onchange="this.form.submit()"><option value="">Mọi chủ hàng</option>@foreach (var c in ViewBag.Customers) { <option value="@c.Id" selected="@(oid == c.Id)">@c.Code – @c.Name</option> }</select></form>
+    <a class="btn btn-sm btn-light ms-auto" asp-action="Storage">Phí kho & hóa đơn</a>
+</div>
+<div class="row g-3">
+    <div class="col-lg-8">
+        <div class="card mb-3"><div class="card-header">Tồn kho theo chủ hàng@(oid != null && pallets.TryGetValue(oid.Value, out var pl) ? $" · đang chiếm {pl:N0} pallet" : "")</div><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
+            <thead><tr><th>Chủ hàng</th><th>Mã hàng</th><th>Tên hàng</th><th>Vị trí</th><th class="num">Tồn</th><th>ĐVT</th></tr></thead><tbody>
+            @foreach (var r in Model) { <tr><td>@r.Goods.Owner?.Name</td><td>@r.Goods.Sku</td><td>@r.Goods.Name</td><td>@r.Goods.Location</td><td class="num">@r.Quantity.ToString("N0")</td><td>@r.Goods.Unit</td></tr> }
+            @if (!Model.Any()) { <tr><td colspan="6" class="text-center text-muted py-3">Chưa có hàng của khách trong kho.</td></tr> }
+        </tbody></table></div></div>
+        <div class="card"><div class="card-header">Nhập / xuất gần đây</div><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off">
+            <thead><tr><th>Ngày</th><th>Chủ hàng</th><th>Hàng</th><th>Loại</th><th class="num">Số lượng</th><th class="num">Pallet</th><th>Chứng từ</th></tr></thead><tbody>
+            @foreach (var m in moves) { <tr><td>@m.Date.ToDate()</td><td>@m.Goods?.Owner?.Name</td><td>@m.Goods?.Sku</td><td>@m.Kind.GetDisplayName()</td><td class="num">@m.Quantity.ToString("N0")</td><td class="num">@m.Pallets.ToString("0.##")</td><td>@m.Ref</td></tr> }
+        </tbody></table></div></div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card mb-3"><div class="card-header">Ghi nhập / xuất kho</div><div class="card-body">
+            <form asp-action="Move" method="post">
+                <select name="goodsId" class="form-select form-select-sm mb-1" required><option value="">Chọn hàng</option>@foreach (var r in Model) { <option value="@r.Goods.Id">@r.Goods.Owner?.Code · @r.Goods.Sku – @r.Goods.Name (tồn @r.Quantity.ToString("N0"))</option> }</select>
+                <select name="kind" class="form-select form-select-sm mb-1">@foreach (var k in Enum.GetValues<StockMoveKind>()) { <option value="@((int)k)">@k.GetDisplayName()</option> }</select>
+                <input type="date" name="date" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control form-control-sm mb-1" />
+                <div class="d-flex gap-1 mb-1"><input name="quantity" placeholder="Số lượng" class="form-control form-control-sm text-end" inputmode="decimal" required /><input name="pallets" placeholder="Số pallet" class="form-control form-control-sm text-end" inputmode="decimal" value="0" /></div>
+                <input name="reference" placeholder="Chứng từ (PNK, PXK...)" maxlength="60" class="form-control form-control-sm mb-1" /><input name="note" placeholder="Ghi chú" maxlength="300" class="form-control form-control-sm mb-2" />
+                <button class="btn btn-sm btn-primary">Ghi</button>
+            </form></div></div>
+        <div class="card"><div class="card-header">Thêm mã hàng của khách</div><div class="card-body">
+            <form asp-action="SaveGoods" method="post">
+                <select name="OwnerId" class="form-select form-select-sm mb-1" required><option value="">Chủ hàng</option>@foreach (var c in ViewBag.Customers) { <option value="@c.Id" selected="@(oid == c.Id)">@c.Code – @c.Name</option> }</select>
+                <input name="Sku" placeholder="Mã hàng" maxlength="40" class="form-control form-control-sm mb-1" required /><input name="Name" placeholder="Tên hàng" maxlength="200" class="form-control form-control-sm mb-1" required />
+                <div class="d-flex gap-1 mb-2"><input name="Unit" value="Thùng" maxlength="20" class="form-control form-control-sm" /><input name="Location" placeholder="Vị trí kệ" maxlength="60" class="form-control form-control-sm" /></div>
+                <button class="btn btn-sm btn-light">Thêm hàng</button>
+            </form></div></div>
+    </div>
+</div>

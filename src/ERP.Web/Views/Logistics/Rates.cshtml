@@ -1,0 +1,22 @@
+@model List<FreightRate>
+@{ ViewData["Title"] = "Bảng cước vận chuyển"; var e = (FreightRate)ViewBag.Edit; string N(decimal v) => v == 0 ? "" : v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture); }
+<form asp-action="SaveRate" method="post" class="card mb-3"><div class="card-body">
+    <input type="hidden" name="Id" value="@e.Id" />
+    <div class="row g-2">
+        <div class="col-md-3"><label class="form-label small mb-0">Tên bảng cước</label><input name="Name" value="@e.Name" maxlength="150" class="form-control form-control-sm" required /></div>
+        <div class="col-md-2"><label class="form-label small mb-0">Điểm đi</label><input name="Origin" value="@e.Origin" maxlength="150" class="form-control form-control-sm" required /></div>
+        <div class="col-md-2"><label class="form-label small mb-0">Điểm đến</label><input name="Destination" value="@e.Destination" maxlength="150" class="form-control form-control-sm" required /></div>
+        <div class="col-md-1"><label class="form-label small mb-0">Giá / kg</label><input name="PerKg" value="@N(e.PerKg)" class="form-control form-control-sm text-end" inputmode="decimal" /></div>
+        <div class="col-md-1"><label class="form-label small mb-0">Giá / m³</label><input name="PerCbm" value="@N(e.PerCbm)" class="form-control form-control-sm text-end" inputmode="decimal" /></div>
+        <div class="col-md-1"><label class="form-label small mb-0">Tối thiểu</label><input name="MinCharge" value="@N(e.MinCharge)" class="form-control form-control-sm text-end" inputmode="decimal" /></div>
+        <div class="col-md-1"><label class="form-label small mb-0">Nhiên liệu %</label><input name="FuelPct" value="@N(e.FuelPct)" class="form-control form-control-sm text-end" inputmode="decimal" /></div>
+        <div class="col-md-1 d-flex align-items-end"><div class="form-check"><input type="checkbox" class="form-check-input" name="IsActive" value="true" checked="@e.IsActive" /><input type="hidden" name="IsActive" value="false" /><label class="form-check-label small">Dùng</label></div></div>
+    </div>
+    <div class="mt-2"><button class="btn btn-primary btn-sm">Lưu bảng cước</button> @if (e.Id != 0) { <a class="btn btn-light btn-sm" asp-action="Rates">Thêm mới</a> }</div>
+    <div class="text-muted small mt-1">Cước = lớn hơn của (kg × giá kg) và (m³ × giá m³), không thấp hơn cước tối thiểu, cộng phụ phí nhiên liệu.</div>
+</div></form>
+<div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
+    <thead><tr><th>Tên</th><th>Tuyến</th><th class="num">Giá / kg</th><th class="num">Giá / m³</th><th class="num">Tối thiểu</th><th class="num">Nhiên liệu</th><th>Trạng thái</th><th></th></tr></thead><tbody>
+    @foreach (var r in Model) { <tr><td>@r.Name</td><td>@r.Origin → @r.Destination</td><td class="num">@r.PerKg.ToMoney()</td><td class="num">@r.PerCbm.ToMoney()</td><td class="num">@r.MinCharge.ToMoney()</td><td class="num">@r.FuelPct.ToString("0.#")%</td><td>@(r.IsActive ? "Đang dùng" : "Ngừng")</td><td class="text-end"><a asp-action="Rates" asp-route-id="@r.Id">Sửa</a></td></tr> }
+    @if (!Model.Any()) { <tr><td colspan="8" class="text-center text-muted py-3">Chưa có bảng cước.</td></tr> }
+</tbody></table></div></div>

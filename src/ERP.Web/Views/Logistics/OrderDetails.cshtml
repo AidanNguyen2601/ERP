@@ -1,0 +1,44 @@
+@model TransportOrder
+@{ ViewData["Title"] = "Đơn vận chuyển " + Model.Number; var trips = (List<DeliveryTrip>)ViewBag.Trips; var s = Model.Status; }
+<div class="toolbar">
+    @if (s == TransportStatus.Booked) { <a class="btn btn-sm btn-light" asp-action="EditOrder" asp-route-id="@Model.Id">Sửa đơn</a> }
+    @if (s is not (TransportStatus.Delivered or TransportStatus.Cancelled) && Model.InvoiceId == null) { <form asp-action="CancelOrder" asp-route-id="@Model.Id" method="post" class="d-inline-flex gap-1"><input name="reason" placeholder="Lý do hủy" class="form-control form-control-sm" style="width:180px" /><button class="btn btn-sm btn-light text-danger">Hủy đơn</button></form> }
+    <a class="btn btn-sm btn-light ms-auto" asp-action="Index">Danh sách đơn</a>
+</div>
+<div class="row g-3 mb-3">
+    <div class="col-md-8"><div class="card"><div class="card-body small">
+        <div><b>Khách hàng:</b> @Model.Customer?.Name · <b>Trạng thái:</b> @s.GetDisplayName()</div>
+        <div><b>Tuyến:</b> @Model.Origin → @Model.Destination · <b>Giao trước:</b> @(Model.RequiredBy.ToDate() is { Length: > 0 } d ? d : "không yêu cầu")</div>
+        <div><b>Hàng:</b> @Model.Cargo · @Model.WeightKg.ToString("N0") kg · @Model.VolumeCbm.ToString("0.##") m³ · @Model.Pallets.ToString("0.##") pallet</div>
+        <div><b>Cước thu khách:</b> @Model.Freight.ToMoney() (+ VAT @Model.VatRate%)@(Model.FreightRate != null ? " · theo " + Model.FreightRate.Name : "")</div>
+        @if (Model.Trip != null) { <div><b>Chuyến:</b> <a asp-controller="Trips" asp-action="Details" asp-route-id="@Model.TripId">@Model.Trip.Number</a> · xe @Model.Trip.Vehicle?.Plate @Model.Trip.Vehicle?.Driver</div> }
+        @if (Model.PodAt != null) { <div class="text-success"><b>Đã giao</b> lúc @Model.PodAt?.ToString("dd/MM/yyyy HH:mm"), người nhận: @Model.ReceiverName @Model.PodNote</div> }
+        @if (Model.InvoiceId != null) { <div><a asp-controller="Invoices" asp-action="Details" asp-route-id="@Model.InvoiceId">Xem hóa đơn</a></div> }
+    </div></div></div>
+    <div class="col-md-4"><div class="card"><div class="card-body">
+        @if (s == TransportStatus.Booked)
+        {
+            <form asp-action="Assign" asp-route-id="@Model.Id" method="post"><label class="form-label small mb-0">Xếp lên chuyến chưa chạy</label>
+                <div class="d-flex gap-1"><select name="tripId" class="form-select form-select-sm" required><option value="">–</option>@foreach (var t in trips) { <option value="@t.Id">@t.Number · @t.Date.ToDate() · @t.Vehicle?.Plate (@t.Vehicle?.CapacityKg.ToString("N0") kg)</option> }</select><button class="btn btn-sm btn-primary">Xếp</button></div>
+                @if (!trips.Any()) { <div class="text-muted small mt-1">Chưa có chuyến chưa chạy: lập ở mục Chuyến giao hàng.</div> }</form>
+        }
+        else if (s == TransportStatus.Assigned) { <form asp-action="Unassign" asp-route-id="@Model.Id" method="post" class="mb-2"><button class="btn btn-sm btn-light">Gỡ khỏi chuyến</button></form> }
+        @if (s is TransportStatus.Assigned or TransportStatus.PickedUp or TransportStatus.InTransit)
+        {
+            <form asp-action="Track" asp-route-id="@Model.Id" method="post" class="mt-2"><label class="form-label small mb-0">Ghi mốc hành trình</label>
+                <select name="status" class="form-select form-select-sm mb-1">
+                    @if (s == TransportStatus.Assigned) { <option value="@((int)TransportStatus.PickedUp)">Đã lấy hàng</option> }
+                    @if (s != TransportStatus.Assigned) { <option value="@((int)TransportStatus.InTransit)">Đang vận chuyển / qua trạm</option> }
+                    <option value="@((int)TransportStatus.Failed)">Giao thất bại</option></select>
+                <input name="location" placeholder="Vị trí" class="form-control form-control-sm mb-1" /><input name="note" placeholder="Ghi chú (bắt buộc nếu thất bại)" class="form-control form-control-sm mb-1" /><button class="btn btn-sm btn-light">Ghi mốc</button></form>
+        }
+        @if (s is TransportStatus.PickedUp or TransportStatus.InTransit)
+        {
+            <form asp-action="Pod" asp-route-id="@Model.Id" method="post" class="mt-3"><label class="form-label small mb-0">Xác nhận giao hàng (POD)</label>
+                <input name="receiver" placeholder="Tên người nhận" class="form-control form-control-sm mb-1" required /><input name="note" placeholder="Ghi chú" class="form-control form-control-sm mb-1" /><button class="btn btn-sm btn-primary">Đã giao</button></form>
+        }
+    </div></div></div>
+</div>
+<div class="card"><div class="card-header">Hành trình</div><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off"><thead><tr><th>Thời điểm</th><th>Trạng thái</th><th>Vị trí</th><th>Ghi chú</th></tr></thead><tbody>
+    @foreach (var e in Model.Events.OrderByDescending(x => x.At).ThenByDescending(x => x.Id)) { <tr><td>@e.At.ToString("dd/MM/yyyy HH:mm")</td><td>@e.Status.GetDisplayName()</td><td>@e.Location</td><td>@e.Note</td></tr> }
+</tbody></table></div></div>

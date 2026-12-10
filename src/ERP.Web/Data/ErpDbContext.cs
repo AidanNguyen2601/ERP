@@ -354,6 +354,15 @@ public class ErpDbContext : DbContext
     public DbSet<Shipment> Shipments => Set<Shipment>();
     public DbSet<DeliveryVehicle> DeliveryVehicles => Set<DeliveryVehicle>();
     public DbSet<DeliveryTrip> DeliveryTrips => Set<DeliveryTrip>();
+    public DbSet<FreightRate> FreightRates => Set<FreightRate>();
+    public DbSet<TransportOrder> TransportOrders => Set<TransportOrder>();
+    public DbSet<TransportEvent> TransportEvents => Set<TransportEvent>();
+    public DbSet<VehicleProfile> VehicleProfiles => Set<VehicleProfile>();
+    public DbSet<StorageContract> StorageContracts => Set<StorageContract>();
+    public DbSet<StorageBill> StorageBills => Set<StorageBill>();
+    public DbSet<ThirdPartyGoods> ThirdPartyGoods => Set<ThirdPartyGoods>();
+    public DbSet<ThirdPartyMove> ThirdPartyMoves => Set<ThirdPartyMove>();
+    public DbSet<ForwardingJob> ForwardingJobs => Set<ForwardingJob>();
     public DbSet<PackSample> PackSamples => Set<PackSample>();
     public DbSet<DebtFollowUp> DebtFollowUps => Set<DebtFollowUp>();
     public DbSet<ExpenseAdvance> ExpenseAdvances => Set<ExpenseAdvance>();
@@ -395,6 +404,13 @@ public class ErpDbContext : DbContext
     {
         base.OnModelCreating(modelBuilder);
         modelBuilder.Entity<AppUser>().HasIndex(x => x.Username).IsUnique();
+        modelBuilder.Entity<TransportOrder>().HasIndex(x => x.Number).IsUnique();
+        modelBuilder.Entity<ForwardingJob>().HasIndex(x => x.Number).IsUnique();
+        modelBuilder.Entity<VehicleProfile>().HasIndex(x => x.VehicleId).IsUnique();
+        modelBuilder.Entity<StorageContract>().HasIndex(x => x.Code).IsUnique();
+        modelBuilder.Entity<ThirdPartyGoods>().HasIndex(x => new { x.OwnerId, x.Sku }).IsUnique();
+        modelBuilder.Entity<ThirdPartyMove>().HasIndex(x => new { x.GoodsId, x.Date });
+        modelBuilder.Entity<TransportEvent>().HasIndex(x => x.OrderId);
         modelBuilder.Entity<ServiceProject>().HasIndex(x => x.Code).IsUnique();
         modelBuilder.Entity<ProjectMember>().HasIndex(x => new { x.ProjectId, x.EmployeeId }).IsUnique();
         modelBuilder.Entity<ProjectTime>().HasIndex(x => new { x.ProjectId, x.Date });

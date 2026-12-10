@@ -1,0 +1,19 @@
+@model List<DeliveryVehicle>
+@{ ViewData["Title"] = "Đội xe: tải trọng và hạn giấy tờ"; var alerts = (List<FleetAlert>)ViewBag.Alerts; var profiles = (Dictionary<int, VehicleProfile>)ViewBag.Profiles; }
+@if (alerts.Any())
+{
+    <div class="alert alert-warning small py-2">@foreach (var a in alerts) { <div>@a.Vehicle.Plate: @a.What @(a.DaysLeft < 0 ? "đã hết hạn " + (-a.DaysLeft) + " ngày" : "còn " + a.DaysLeft + " ngày") (@a.Expiry.ToDate())</div> }</div>
+}
+<div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
+    <thead><tr><th>Biển số</th><th>Tài xế</th><th class="num">Tải trọng (kg)</th><th style="width:110px">Thùng (m³)</th><th style="width:150px">Hạn đăng kiểm</th><th style="width:150px">Hạn bảo hiểm</th><th></th></tr></thead><tbody>
+    @foreach (var v in Model)
+    {
+        profiles.TryGetValue(v.Id, out var p);
+        <tr><td><form id="pf@v.Id" asp-action="SaveProfile" method="post"><input type="hidden" name="vehicleId" value="@v.Id" /></form>@v.Plate@(v.IsHired ? " (thuê ngoài)" : "")</td><td>@v.Driver</td><td class="num">@v.CapacityKg.ToString("N0")</td>
+            <td><input form="pf@v.Id" name="maxCbm" value="@(p?.MaxCbm.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) ?? "")" class="form-control form-control-sm text-end" inputmode="decimal" /></td>
+            <td><input form="pf@v.Id" type="date" name="inspectionExpiry" value="@(p?.InspectionExpiry?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></td>
+            <td><input form="pf@v.Id" type="date" name="insuranceExpiry" value="@(p?.InsuranceExpiry?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></td>
+            <td class="text-end"><button form="pf@v.Id" class="btn btn-sm btn-light">Lưu</button></td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="7" class="text-center text-muted py-3">Chưa có xe. Khai báo xe ở mục Chuyến giao hàng.</td></tr> }
+</tbody></table></div></div>

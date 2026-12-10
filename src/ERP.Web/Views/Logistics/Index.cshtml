@@ -1,0 +1,20 @@
+@model List<TransportOrder>
+@{ ViewData["Title"] = "Đơn vận chuyển"; TransportStatus? st = ViewBag.Status; int? cid = ViewBag.CustomerId;
+   string Cls(TransportStatus s) => s switch { TransportStatus.Delivered => "text-success", TransportStatus.Failed or TransportStatus.Cancelled => "bad", TransportStatus.Booked => "text-warning fw-semibold", _ => "" }; }
+<div class="toolbar">
+    <form method="get" class="d-inline-flex gap-2">
+        <select name="status" class="form-select form-select-sm" style="width:180px" onchange="this.form.submit()"><option value="">Mọi trạng thái</option>@foreach (var s in Enum.GetValues<TransportStatus>()) { <option value="@((int)s)" selected="@(st == s)">@s.GetDisplayName()</option> }</select>
+        <select name="customerId" class="form-select form-select-sm" style="width:240px" onchange="this.form.submit()"><option value="">Mọi khách hàng</option>@foreach (var c in ViewBag.Customers) { <option value="@c.Id" selected="@(cid == c.Id)">@c.Code – @c.Name</option> }</select>
+    </form>
+    <a class="btn btn-sm btn-primary" asp-action="EditOrder">Nhận đơn vận chuyển</a>
+    @if (cid != null) { <form asp-action="InvoiceOrders" method="post" class="d-inline"><input type="hidden" name="customerId" value="@cid" /><button class="btn btn-sm btn-light">Lập hóa đơn các đơn đã giao</button></form> }
+    <a class="btn btn-sm btn-light ms-auto" asp-action="Reports"><i class="bi bi-bar-chart"></i> Báo cáo</a>
+</div>
+<div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
+    <thead><tr><th>Số đơn</th><th>Ngày</th><th>Khách hàng</th><th>Tuyến</th><th class="num">kg</th><th class="num">m³</th><th class="num">Cước</th><th>Giao trước</th><th>Chuyến</th><th>Trạng thái</th></tr></thead><tbody>
+    @foreach (var o in Model)
+    {
+        <tr><td><a asp-action="OrderDetails" asp-route-id="@o.Id">@o.Number</a></td><td>@o.Date.ToDate()</td><td>@o.Customer?.Name</td><td>@o.Origin → @o.Destination</td><td class="num">@o.WeightKg.ToString("N0")</td><td class="num">@o.VolumeCbm.ToString("0.##")</td><td class="num">@o.Freight.ToMoney()</td><td>@o.RequiredBy.ToDate()</td><td>@o.Trip?.Number</td><td class="@Cls(o.Status)">@o.Status.GetDisplayName()@(o.InvoiceId != null ? " · đã lập HĐ" : "")</td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="10" class="text-center text-muted py-3">Chưa có đơn vận chuyển.</td></tr> }
+</tbody></table></div></div>

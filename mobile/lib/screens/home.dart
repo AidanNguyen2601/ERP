@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api.dart';
 import 'approvals.dart';
+import 'delivery.dart';
 import 'dock.dart';
 import 'safety.dart';
 import 'timesheet.dart';
@@ -40,6 +41,7 @@ class _HomeScreenState extends State<HomeScreen> {
       if (me.can('stock')) _Tab('stock', 'Tồn kho', Icons.inventory_2_outlined, () => StockScreen(api: api)),
       if (me.can('dock')) _Tab('dock', 'Cửa kho', Icons.local_shipping_outlined, () => DockScreen(api: api)),
       if (me.can('safety')) _Tab('safety', 'An toàn', Icons.health_and_safety_outlined, () => SafetyScreen(api: api)),
+      if (me.can('logistics')) _Tab('delivery', 'Giao hàng', Icons.local_shipping, () => DeliveryScreen(api: api)),
       if (me.can('timesheet')) _Tab('timesheet', 'Chấm giờ', Icons.timer_outlined, () => TimesheetScreen(api: api)),
     ];
     var index = tabs.indexWhere((t) => t.key == _current);
@@ -77,6 +79,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ? null
           : NavigationBar(
               selectedIndex: index,
+              labelBehavior: tabs.length > 5 ? NavigationDestinationLabelBehavior.onlyShowSelected : NavigationDestinationLabelBehavior.alwaysShow,
               onDestinationSelected: (i) => _open(tabs[i].key),
               destinations: [for (final t in tabs) NavigationDestination(icon: Icon(t.icon), label: t.label)],
             ),

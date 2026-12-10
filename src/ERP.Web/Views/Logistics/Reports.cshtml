@@ -1,0 +1,18 @@
+@{ ViewData["Title"] = "Báo cáo logistics"; var trips = (List<TripProfit>)ViewBag.Trips; var (total, onTime) = ((int, int))ViewBag.OnTime; var alerts = (List<FleetAlert>)ViewBag.Alerts; var jobs = (List<ForwardingJob>)ViewBag.Jobs; DateTime from = ViewBag.From, to = ViewBag.To; }
+<div class="toolbar"><form method="get" class="d-inline-flex gap-2"><input type="date" name="from" value="@from.ToString("yyyy-MM-dd")" class="form-control form-control-sm" /><input type="date" name="to" value="@to.ToString("yyyy-MM-dd")" class="form-control form-control-sm" /><button class="btn btn-sm btn-light">Xem</button></form></div>
+<div class="row g-3 mb-3">
+    <div class="col-md-4"><div class="card"><div class="card-body"><div class="text-muted small">Giao đúng hạn (đơn có hạn giao)</div><div class="fs-4 fw-semibold">@(total == 0 ? "–" : (onTime * 100m / total).ToString("0.#") + "%")</div><div class="small text-muted">@onTime / @total đơn đã giao trong kỳ</div></div></div></div>
+    <div class="col-md-8"><div class="card"><div class="card-body small"><div class="fw-semibold mb-1">Giấy tờ xe sắp hết hạn (30 ngày)</div>
+        @foreach (var a in alerts) { <div>@a.Vehicle.Plate: @a.What @(a.DaysLeft < 0 ? "đã hết hạn " + (-a.DaysLeft) + " ngày" : "còn " + a.DaysLeft + " ngày") (@a.Expiry.ToDate())</div> }
+        @if (!alerts.Any()) { <div class="text-muted">Không có.</div> }</div></div></div>
+</div>
+<div class="card mb-3"><div class="card-header">Lãi lỗ theo chuyến (doanh thu cước các đơn trên chuyến trừ cước xe)</div><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
+    <thead><tr><th>Chuyến</th><th>Ngày</th><th>Xe</th><th>Tuyến</th><th class="num">Số đơn</th><th class="num">kg</th><th class="num">m³</th><th class="num">Doanh thu</th><th class="num">Chi phí xe</th><th class="num">Lãi</th><th class="num">%</th></tr></thead><tbody>
+    @foreach (var t in trips) { <tr><td><a asp-controller="Trips" asp-action="Details" asp-route-id="@t.Trip.Id">@t.Trip.Number</a></td><td>@t.Trip.Date.ToDate()</td><td>@t.Trip.Vehicle?.Plate</td><td>@t.Trip.RouteName</td><td class="num">@t.Orders</td><td class="num">@t.WeightKg.ToString("N0")</td><td class="num">@t.VolumeCbm.ToString("0.##")</td><td class="num">@t.Revenue.ToMoney()</td><td class="num">@t.Cost.ToMoney()</td><td class="num @(t.Margin < 0 ? "bad" : "")">@t.Margin.ToMoney()</td><td class="num">@t.MarginPct.ToString("0.#")%</td></tr> }
+    @if (trips.Any()) { <tr class="fw-semibold"><td colspan="7">Cộng</td><td class="num">@trips.Sum(t => t.Revenue).ToMoney()</td><td class="num">@trips.Sum(t => t.Cost).ToMoney()</td><td class="num">@trips.Sum(t => t.Margin).ToMoney()</td><td></td></tr> } else { <tr><td colspan="11" class="text-center text-muted py-3">Không có chuyến trong kỳ.</td></tr> }
+</tbody></table></div></div>
+<div class="card"><div class="card-header">Lô giao nhận trong kỳ</div><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off">
+    <thead><tr><th>Số lô</th><th>Khách hàng</th><th>Phương thức</th><th class="num">Doanh thu</th><th class="num">Chi phí</th><th class="num">Lãi</th></tr></thead><tbody>
+    @foreach (var j in jobs) { <tr><td><a asp-action="EditJob" asp-route-id="@j.Id">@j.Number</a></td><td>@j.Customer?.Name</td><td>@j.Mode.GetDisplayName()</td><td class="num">@j.Revenue.ToMoney()</td><td class="num">@j.Cost.ToMoney()</td><td class="num @(j.Margin < 0 ? "bad" : "")">@j.Margin.ToMoney()</td></tr> }
+    @if (!jobs.Any()) { <tr><td colspan="6" class="text-center text-muted py-3">Không có lô trong kỳ.</td></tr> }
+</tbody></table></div></div>

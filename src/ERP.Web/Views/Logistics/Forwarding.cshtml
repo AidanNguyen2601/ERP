@@ -1,0 +1,16 @@
+@model List<ForwardingJob>
+@{ ViewData["Title"] = "Lô hàng giao nhận"; ForwardStatus? st = ViewBag.Status; }
+<div class="toolbar">
+    <form method="get" class="d-inline-flex gap-2"><select name="status" class="form-select form-select-sm" style="width:200px" onchange="this.form.submit()"><option value="">Mọi trạng thái</option>@foreach (var s in Enum.GetValues<ForwardStatus>()) { <option value="@((int)s)" selected="@(st == s)">@s.GetDisplayName()</option> }</select></form>
+    <a class="btn btn-sm btn-primary" asp-action="EditJob">Nhận lô giao nhận</a>
+</div>
+<div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
+    <thead><tr><th>Số lô</th><th>Khách hàng</th><th>Phương thức</th><th>Tuyến</th><th>Vận đơn / container</th><th>ETD → ETA</th><th>Trạng thái</th><th class="num">Doanh thu</th><th class="num">Chi phí</th><th class="num">Lãi</th><th></th></tr></thead><tbody>
+    @foreach (var j in Model)
+    {
+        <tr><td><a asp-action="EditJob" asp-route-id="@j.Id">@j.Number</a></td><td>@j.Customer?.Name</td><td>@j.Mode.GetDisplayName()</td><td>@j.Origin → @j.Destination</td><td>@j.BillNo @j.ContainerNo</td><td>@j.Etd.ToDate() → @j.Eta.ToDate()</td><td>@j.Status.GetDisplayName()</td>
+            <td class="num">@j.Revenue.ToMoney()</td><td class="num">@j.Cost.ToMoney()</td><td class="num @(j.Margin < 0 ? "bad" : "")">@j.Margin.ToMoney()</td>
+            <td class="text-end">@if (j.InvoiceId == null && j.Revenue > 0 && j.Status != ForwardStatus.Cancelled) { <form asp-action="InvoiceJob" asp-route-id="@j.Id" method="post" class="d-inline"><button class="btn btn-sm btn-light">Lập hóa đơn</button></form> } else if (j.InvoiceId != null) { <a asp-controller="Invoices" asp-action="Details" asp-route-id="@j.InvoiceId">Hóa đơn</a> }</td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="11" class="text-center text-muted py-3">Chưa có lô giao nhận.</td></tr> }
+</tbody></table></div></div>

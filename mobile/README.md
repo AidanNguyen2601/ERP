@@ -1,7 +1,7 @@
 # ERP Mobile (Flutter)
 
 Ứng dụng Android cho ERP: đăng nhập (có xác thực hai lớp), việc hôm nay, duyệt chứng từ và bản kê chi phí,
-tra tồn kho, lịch xe tại cửa kho, báo sự cố an toàn, chấm giờ dự án dịch vụ (ghi giờ, quản lý duyệt giờ). Dữ liệu lấy từ API `/api/mobile` của `src/ERP.Web`.
+tra tồn kho, lịch xe tại cửa kho, báo sự cố an toàn, chấm giờ dự án dịch vụ (ghi giờ, quản lý duyệt giờ), giao hàng cho tài xế (mốc hành trình, xác nhận giao POD). Dữ liệu lấy từ API `/api/mobile` của `src/ERP.Web`.
 
 ## Cần có
 - Flutter (kênh stable), JDK 17, Android SDK 36 và một máy ảo Android.

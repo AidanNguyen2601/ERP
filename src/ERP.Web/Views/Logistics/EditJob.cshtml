@@ -1,0 +1,26 @@
+@model ForwardingJob
+@{ ViewData["Title"] = Model.Id == 0 ? "Nhận lô giao nhận" : "Lô giao nhận " + Model.Number; string N(decimal v) => v == 0 ? "" : v.ToString("0", System.Globalization.CultureInfo.InvariantCulture); string D(DateTime? d) => d?.ToString("yyyy-MM-dd") ?? ""; }
+<form asp-action="SaveJob" method="post" class="card"><div class="card-body">
+    <input type="hidden" name="Id" value="@Model.Id" />
+    <div asp-validation-summary="ModelOnly" class="text-danger small"></div>
+    <div class="row g-2">
+        <div class="col-md-4"><label class="form-label small mb-0">Khách hàng</label><select name="CustomerId" class="form-select form-select-sm" required><option value="">–</option>@foreach (var c in ViewBag.Customers) { <option value="@c.Id" selected="@(Model.CustomerId == c.Id)">@c.Code – @c.Name</option> }</select></div>
+        <div class="col-md-2"><label class="form-label small mb-0">Ngày nhận</label><input type="date" name="Date" value="@Model.Date.ToString("yyyy-MM-dd")" class="form-control form-control-sm" required /></div>
+        <div class="col-md-3"><label class="form-label small mb-0">Phương thức</label><select name="Mode" class="form-select form-select-sm">@foreach (var m in Enum.GetValues<ForwardMode>()) { <option value="@((int)m)" selected="@(Model.Mode == m)">@m.GetDisplayName()</option> }</select></div>
+        <div class="col-md-3"><label class="form-label small mb-0">Trạng thái</label><select name="Status" class="form-select form-select-sm">@foreach (var m in Enum.GetValues<ForwardStatus>()) { <option value="@((int)m)" selected="@(Model.Status == m)">@m.GetDisplayName()</option> }</select></div>
+        <div class="col-md-3"><label class="form-label small mb-0">Cảng / điểm đi</label><input name="Origin" value="@Model.Origin" maxlength="150" class="form-control form-control-sm" /></div>
+        <div class="col-md-3"><label class="form-label small mb-0">Cảng / điểm đến</label><input name="Destination" value="@Model.Destination" maxlength="150" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-0">Incoterms</label><input name="Incoterm" value="@Model.Incoterm" maxlength="10" class="form-control form-control-sm" placeholder="FOB, CIF..." /></div>
+        <div class="col-md-2"><label class="form-label small mb-0">ETD</label><input type="date" name="Etd" value="@D(Model.Etd)" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-0">ETA</label><input type="date" name="Eta" value="@D(Model.Eta)" class="form-control form-control-sm" /></div>
+        <div class="col-md-3"><label class="form-label small mb-0">Số vận đơn (B/L, AWB)</label><input name="BillNo" value="@Model.BillNo" maxlength="60" class="form-control form-control-sm" /></div>
+        <div class="col-md-3"><label class="form-label small mb-0">Số container / chuyến bay</label><input name="ContainerNo" value="@Model.ContainerNo" maxlength="60" class="form-control form-control-sm" /></div>
+        <div class="col-md-3"><label class="form-label small mb-0">Tàu / chuyến</label><input name="Vessel" value="@Model.Vessel" maxlength="60" class="form-control form-control-sm" /></div>
+        <div class="col-md-3"><label class="form-label small mb-0">Số tờ khai hải quan</label><input name="CustomsNo" value="@Model.CustomsNo" maxlength="60" class="form-control form-control-sm" /></div>
+        <div class="col-md-3"><label class="form-label small mb-0">Doanh thu (chưa VAT)</label><input name="Revenue" value="@N(Model.Revenue)" class="form-control form-control-sm text-end" inputmode="decimal" /></div>
+        <div class="col-md-2"><label class="form-label small mb-0">VAT (%)</label><input name="VatRate" value="@Model.VatRate" class="form-control form-control-sm text-end" inputmode="numeric" /></div>
+        <div class="col-md-3"><label class="form-label small mb-0">Chi phí (hãng tàu, thuê xe, thủ tục)</label><input name="Cost" value="@N(Model.Cost)" class="form-control form-control-sm text-end" inputmode="decimal" /></div>
+        <div class="col-12"><label class="form-label small mb-0">Ghi chú</label><input name="Note" value="@Model.Note" maxlength="500" class="form-control form-control-sm" /></div>
+    </div>
+    <div class="mt-3"><button class="btn btn-primary btn-sm">Lưu lô</button> <a class="btn btn-light btn-sm" asp-action="Forwarding">Quay lại</a></div>
+</div></form>

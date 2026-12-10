@@ -17,6 +17,8 @@ public record MobileLogin(string Username, string Password, string? Code);
 public record MobileDecision(bool Approve, string? Comment);
 public record MobileIncident(DateTime Date, IncidentKind Kind, IncidentSeverity Severity, string Location, string Description, int LostDays);
 public record MobileTime(int ProjectId, int EmployeeId, DateTime Date, decimal Hours, string Description, bool Billable = true);
+public record MobileTrack(TransportStatus Status, string? Location, string? Note);
+public record MobilePod(string Receiver, string? Note);
 
 /// <summary>
 /// Token còn hiệu lực chỉ khi tài khoản chưa đổi: khóa tài khoản, đổi mật khẩu, đổi vai trò / chi nhánh / xác thực hai lớp
@@ -56,6 +58,7 @@ public class MobileApiController : ControllerBase
     private const string SafetyView = AppRoles.FinanceView + "," + AppRoles.Production + "," + AppRoles.Maintenance + "," + AppRoles.Warehouse + "," + AppRoles.Quality;
     private const string SafetyEdit = AppRoles.Admin + "," + AppRoles.Production + "," + AppRoles.Maintenance + "," + AppRoles.Quality;
     private const string TimeView = AppRoles.FinanceView + "," + AppRoles.Sales;
+    private const string LogiView = AppRoles.FinanceView + "," + AppRoles.Warehouse + "," + AppRoles.Sales;
 
     private readonly ErpDbContext _db; private readonly PermissionService _perm;
     public MobileApiController(ErpDbContext db, PermissionService perm) { _db = db; _perm = perm; }
@@ -97,7 +100,8 @@ public class MobileApiController : ControllerBase
             safety = User.InAny(SafetyView) && await AllowedAsync("safety"),
             safetyReport = User.InAny(SafetyEdit) && await AllowedAsync("safety", true),
             timesheet = User.InAny(TimeView) && await AllowedAsync("timesheets"),
-            timesheetApprove = User.InAny(AppRoles.FinanceView) && await AllowedAsync("timesheets", true)
+            timesheetApprove = User.InAny(AppRoles.FinanceView) && await AllowedAsync("timesheets", true),
+            logistics = User.InAny(LogiView) && await AllowedAsync("logi-orders")
         }
     });
 
@@ -259,5 +263,39 @@ public class MobileApiController : ControllerBase
         if (what is not ("approve" or "reject")) return NotFound();
         var n = await svc.ApproveTimesAsync(new[] { id }, what == "approve");
         return n == 0 ? BadRequest(new { error = "Dòng giờ công không còn ở trạng thái chờ duyệt." }) : Ok(new { message = what == "approve" ? "Đã duyệt giờ công." : "Đã từ chối giờ công." });
+    }
+
+    // ------------------------------------------------------------------ Tài xế: đơn vận chuyển, mốc hành trình, POD
+    [HttpGet("driver")]
+    public async Task<IActionResult> Driver()
+    {
+        if (!User.InAny(LogiView) || !await AllowedAsync("logi-orders")) return Forbidden();
+        var active = new[] { TransportStatus.Assigned, TransportStatus.PickedUp, TransportStatus.InTransit };
+        var list = await _db.TransportOrders.AsNoTracking().Include(o => o.Customer).Include(o => o.Trip).ThenInclude(t => t!.Vehicle)
+            .Where(o => active.Contains(o.Status)).OrderBy(o => o.RequiredBy ?? DateTime.MaxValue).ThenBy(o => o.Id).Take(60).ToListAsync();
+        return Ok(list.Select(o => new
+        {
+            o.Id, o.Number, customer = o.Customer?.Name, o.Origin, o.Destination, o.Cargo, o.WeightKg, o.VolumeCbm, o.Pallets, o.RequiredBy,
+            trip = o.Trip?.Number, plate = o.Trip?.Vehicle?.Plate, status = o.Status.GetDisplayName(), canPickUp = o.Status == TransportStatus.Assigned,
+            canDeliver = o.Status is TransportStatus.PickedUp or TransportStatus.InTransit
+        }));
+    }
+
+    [HttpPost("driver/{id:int}/track")]
+    public async Task<IActionResult> DriverTrack(int id, MobileTrack m, [FromServices] LogisticsService svc)
+    {
+        if (!User.InAny(LogiView) || !await AllowedAsync("logi-orders", true)) return Forbidden();
+        if (m.Location?.Length > 250 || m.Note?.Length > 500) return BadRequest(new { error = "Vị trí tối đa 250 ký tự, ghi chú tối đa 500 ký tự." });
+        await svc.TrackAsync(id, m.Status, m.Location, m.Note);
+        return Ok(new { message = "Đã ghi mốc hành trình." });
+    }
+
+    [HttpPost("driver/{id:int}/pod")]
+    public async Task<IActionResult> DriverPod(int id, MobilePod m, [FromServices] LogisticsService svc)
+    {
+        if (!User.InAny(LogiView) || !await AllowedAsync("logi-orders", true)) return Forbidden();
+        if (m.Receiver?.Length > 100 || m.Note?.Length > 500) return BadRequest(new { error = "Tên người nhận tối đa 100 ký tự, ghi chú tối đa 500 ký tự." });
+        await svc.ConfirmPodAsync(id, m.Receiver ?? "", m.Note);
+        return Ok(new { message = "Đã xác nhận giao hàng." });
     }
 }

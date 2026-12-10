@@ -140,6 +140,53 @@ public static partial class GuideCatalog
             })
         }),
 
+        new("logistics", "Logistics & vận tải", "bi-truck-front", "Nhận đơn vận chuyển, xếp xe, theo dõi giao hàng, kho 3PL tính phí lưu kho, lô giao nhận và lãi lỗ từng chuyến.", new[]
+        {
+            T("logi-orders", "Đơn vận chuyển, xếp xe và giao hàng (POD)", Q, "Nhận đơn của khách, xếp lên chuyến theo tải trọng, theo dõi hành trình và xác nhận giao.", "logi-orders", new[]
+            {
+                "Bấm Nhận đơn vận chuyển: chọn khách, điểm lấy / giao, trọng lượng, thể tích, số pallet và hạn giao. Chọn bảng cước để hệ thống tự tính cước, hoặc nhập cước tay.",
+                "Mở đơn, xếp lên một chuyến chưa chạy (lập chuyến và khai báo xe ở mục Chuyến giao hàng). Hệ thống chặn khi tổng tải vượt tải trọng, vượt thể tích thùng hoặc xe hết hạn đăng kiểm.",
+                "Khi hàng đi, ghi mốc Đã lấy hàng, Đang vận chuyển (kèm vị trí) hoặc Giao thất bại (bắt buộc lý do). Tài xế cũng làm được trên ứng dụng di động.",
+                "Giao xong bấm Đã giao và nhập tên người nhận (POD). Đơn đã giao được lập hóa đơn cước: chọn khách ở danh sách rồi bấm Lập hóa đơn các đơn đã giao; xóa hoặc hủy hóa đơn thì đơn được lập lại.",
+            }, "Đơn đã xếp xe chỉ gỡ được khi chưa lấy hàng."),
+            M("logi-rates", "Bảng cước vận chuyển", C, "Khai báo giá cước theo tuyến để báo giá và tính cước nhanh.", "logi-rates", null, new[]
+            {
+                "Tạo bảng cước cho từng tuyến: điểm đi, điểm đến, giá mỗi kg, giá mỗi m³, cước tối thiểu và phụ phí nhiên liệu.",
+                "Cước tính theo giá trị cao hơn giữa trọng lượng và thể tích, không thấp hơn cước tối thiểu, rồi cộng phụ phí nhiên liệu.",
+                "Khi nhận đơn, chọn bảng cước và để trống ô cước để hệ thống tự điền; muốn giá riêng cho khách thì nhập cước tay.",
+            }),
+            M("logi-fleet", "Đội xe: tải trọng và hạn giấy tờ", C, "Bổ sung thể tích thùng, hạn đăng kiểm và bảo hiểm cho xe giao hàng.", "logi-fleet", null, new[]
+            {
+                "Xe được khai báo ở mục Chuyến giao hàng (biển số, tài xế, tải trọng). Ở đây nhập thêm thể tích thùng, hạn đăng kiểm và hạn bảo hiểm.",
+                "Giấy tờ sắp hết hạn trong 30 ngày hiện thành cảnh báo ở đầu trang và trong Báo cáo logistics.",
+                "Xe hết hạn đăng kiểm không được xếp đơn vào chuyến chạy sau ngày hết hạn.",
+            }),
+            T("logi-3pl", "Kho 3PL: hàng của khách", C, "Quản lý hàng của khách gửi kho, tách khỏi tồn kho và sổ kế toán của công ty.", "logi-3pl", new[]
+            {
+                "Thêm mã hàng của từng chủ hàng (mã, tên, đơn vị, vị trí kệ).",
+                "Ghi nhập kho và xuất kho: số lượng và số pallet chiếm chỗ. Hệ thống chặn xuất quá tồn của hàng và quá số pallet chủ hàng đang chiếm.",
+                "Đã tính phí kho đến ngày nào thì không ghi thêm giao dịch trong kỳ đó, để hóa đơn không bị lệch.",
+            }, "Hàng 3PL không phải tài sản của công ty nên không vào tồn kho và không hạch toán."),
+            T("logi-fees", "Phí kho và hóa đơn lưu kho", Q, "Tính phí lưu kho theo pallet-ngày và phí nhập / xuất, lập hóa đơn cho chủ hàng.", "logi-fees", new[]
+            {
+                "Lập hợp đồng lưu kho cho chủ hàng: phí lưu mỗi pallet mỗi ngày, phí nhập và phí xuất mỗi pallet, thuế GTGT, thời hạn.",
+                "Trang này tự tính phí kỳ chưa lập hóa đơn (đến hết hôm qua): pallet-ngày lấy tồn cuối mỗi ngày nhân đơn giá, cộng phí nhập / xuất.",
+                "Bấm Lập hóa đơn để tạo hóa đơn bán nháp (ba dòng: lưu kho, nhập, xuất). Kỳ sau tự bắt đầu ngay sau kỳ trước.",
+                "Xóa hoặc hủy hóa đơn thì kỳ đó được tính lại. Hợp đồng đã tính phí không đổi được ngày bắt đầu và đơn giá.",
+            }),
+            T("logi-forwarding", "Lô hàng giao nhận", C, "Theo dõi lô hàng xuất nhập khẩu: vận đơn, container, thông quan, doanh thu và chi phí.", "logi-forwarding", new[]
+            {
+                "Nhận lô giao nhận: khách, phương thức (biển, không, bộ, sắt), Incoterms, cảng đi / đến, ETD, ETA.",
+                "Cập nhật số vận đơn (B/L, AWB), số container, tàu hoặc chuyến, số tờ khai hải quan và trạng thái theo từng chặng.",
+                "Nhập doanh thu và chi phí của lô để xem lãi; bấm Lập hóa đơn để tạo hóa đơn bán nháp cho khách.",
+            }),
+            T("logi-reports", "Báo cáo logistics", C, "Lãi lỗ từng chuyến, tỷ lệ giao đúng hạn, giấy tờ xe sắp hết hạn, lãi lỗ lô giao nhận.", "logi-reports", new[]
+            {
+                "Chọn kỳ cần xem.",
+                "Lãi lỗ chuyến: doanh thu cước của các đơn trên chuyến trừ cước xe (cước thực tế nếu đã nhập, nếu chưa thì cước dự kiến).",
+                "Giao đúng hạn: đơn đã giao có hạn giao, so ngày giao thực tế với hạn. Xem thêm cảnh báo giấy tờ xe và lãi lỗ các lô giao nhận trong kỳ.",
+            }),
+        }),
         new("dich-vu", "Dịch vụ & dự án", "bi-kanban", "Dự án dịch vụ: chấm giờ, thu tiền theo giờ công hoặc mốc nghiệm thu, hợp đồng thuê bao tự lập hóa đơn, lãi lỗ dự án.", new[]
         {
             T("projects", "Dự án dịch vụ, giờ công và mốc nghiệm thu", Q, "Lập dự án cho khách, chấm giờ, duyệt giờ và lập hóa đơn theo giờ công hoặc theo mốc.", "projects", new[]
