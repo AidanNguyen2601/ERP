@@ -44,6 +44,8 @@ public static class Menu
     private static bool Fin(ClaimsPrincipal u) => u.SeesFinance();
     private static bool SalesV(ClaimsPrincipal u) => u.InAny(AppRoles.FinanceView + "," + AppRoles.Sales);
     private static bool LogiV(ClaimsPrincipal u) => u.InAny(AppRoles.FinanceView + "," + AppRoles.Warehouse + "," + AppRoles.Sales);
+    private static bool ConV(ClaimsPrincipal u) => u.InAny(AppRoles.FinanceView + "," + AppRoles.Sales + "," + AppRoles.Purchasing);
+    private static bool FoodV(ClaimsPrincipal u) => u.InAny(AppRoles.FinanceView + "," + AppRoles.QcInspectors);
     private static bool PurV(ClaimsPrincipal u) => u.InAny(AppRoles.FinanceView + "," + AppRoles.Purchasing + "," + AppRoles.Warehouse);
     private static bool Admin(ClaimsPrincipal u) => u.IsAdmin();
 
@@ -340,6 +342,28 @@ public static class Menu
             new() { Key = "logi-fees", Title = "Phí kho & hóa đơn lưu kho", Icon = "bi-cash-stack", Controller = "Logistics", Action = "Storage", Visible = LogiV, Active = m => m.Is("Logistics", "Storage") },
             new() { Key = "logi-forwarding", Title = "Lô hàng giao nhận", Icon = "bi-globe-asia-australia", Controller = "Logistics", Action = "Forwarding", Visible = LogiV, Active = m => m.Is("Logistics") && m.Action is "Forwarding" or "EditJob" },
             new() { Key = "logi-reports", Title = "Báo cáo logistics", Icon = "bi-bar-chart-line", Controller = "Logistics", Action = "Reports", Visible = LogiV, Active = m => m.Is("Logistics", "Reports") },
+        }},
+        new() { Key = "distribution", Title = "Phân phối & bán hàng tuyến", Icon = "bi-signpost-split", Tint = "#fdf2f8", Items = new MenuItem[]
+        {
+            new() { Key = "dist-routes", Title = "Tuyến bán hàng", Icon = "bi-signpost-2", Controller = "Distribution", Action = "Routes", Visible = SalesV, Active = m => m.Is("Distribution") && m.Action is "Routes" or "RouteDetails" },
+            new() { Key = "dist-visits", Title = "Lịch viếng thăm", Icon = "bi-calendar-check", Controller = "Distribution", Action = "Visits", Visible = SalesV, Active = m => m.Is("Distribution", "Visits") },
+            new() { Key = "dist-promos", Title = "Khuyến mại mua X tặng Y", Icon = "bi-gift", Controller = "Distribution", Action = "FreeGoods", Visible = SalesV, Active = m => m.Is("Distribution", "FreeGoods") },
+            new() { Key = "dist-reports", Title = "Độ phủ & công nợ theo tuyến", Icon = "bi-bar-chart-line", Controller = "Distribution", Action = "Reports", Visible = SalesV, Active = m => m.Is("Distribution", "Reports") },
+        }},
+        new() { Key = "construction", Title = "Xây dựng & công trình", Icon = "bi-bricks", Tint = "#fefce8", Items = new MenuItem[]
+        {
+            new() { Key = "con-progress", Title = "Công trình: tiến độ & lãi lỗ", Icon = "bi-speedometer2", Controller = "Construction", Visible = ConV, Active = m => m.Is("Construction", "Index") },
+            new() { Key = "con-boq", Title = "Dự toán / BoQ", Icon = "bi-list-ol", Controller = "Construction", Action = "Boq", Visible = ConV, Active = m => m.Is("Construction", "Boq") },
+            new() { Key = "con-accept", Title = "Nghiệm thu & thanh toán", Icon = "bi-clipboard2-check", Controller = "Construction", Action = "Acceptances", Visible = ConV, Active = m => m.Is("Construction") && m.Action is "Acceptances" or "EditAcceptance" },
+            new() { Key = "con-sub", Title = "Thầu phụ", Icon = "bi-people", Controller = "Construction", Action = "Subcontracts", Visible = ConV, Active = m => m.Is("Construction", "Subcontracts") },
+            new() { Key = "con-costs", Title = "Chi phí công trình", Icon = "bi-cash-coin", Controller = "Construction", Action = "Costs", Visible = ConV, Active = m => m.Is("Construction", "Costs") },
+        }},
+        new() { Key = "food", Title = "Thực phẩm & đồ uống", Icon = "bi-egg-fried", Tint = "#fff7ed", Items = new MenuItem[]
+        {
+            new() { Key = "food-recall", Title = "Thu hồi sản phẩm", Icon = "bi-arrow-return-left", Controller = "Food", Action = "Recalls", Visible = FoodV, Active = m => m.Is("Food") && m.Action is "Recalls" or "RecallDetails" },
+            new() { Key = "food-cold", Title = "Kho lạnh & nhiệt độ", Icon = "bi-thermometer-snow", Controller = "Food", Action = "ColdChain", Visible = FoodV, Active = m => m.Is("Food") && m.Action is "ColdChain" or "Excursion" },
+            new() { Key = "food-spec", Title = "Điều kiện bảo quản", Icon = "bi-thermometer-half", Controller = "Food", Action = "StorageSpecs", Visible = FoodV, Active = m => m.Is("Food", "StorageSpecs") },
+            new() { Key = "food-yield", Title = "Tỷ lệ thu hồi & phụ phẩm", Icon = "bi-percent", Controller = "Food", Action = "Yield", Visible = FoodV, Active = m => m.Is("Food", "Yield") },
         }},
         new() { Key = "services", Title = "Dịch vụ & dự án", Icon = "bi-kanban", Tint = "#f0fdf4", Items = new MenuItem[]
         {

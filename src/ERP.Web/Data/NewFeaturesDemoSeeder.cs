@@ -9,7 +9,7 @@ namespace ERP.Web.Data;
 /// Dữ liệu mẫu cho các tính năng mới: chi phí &amp; tạm ứng nhân viên, chiết khấu doanh số, đối chiếu công nợ, an toàn lao động &amp; PCCC,
 /// giấy phép, cửa kho &amp; lịch giao nhận. Mỗi bước chạy một lần (tự bỏ qua nếu bảng đã có dữ liệu); tắt bằng Database:SeedProcessDemo = false.
 /// </summary>
-public static class NewFeaturesDemoSeeder
+public static partial class NewFeaturesDemoSeeder
 {
     public static async Task SeedAsync(IServiceProvider sp, ErpDbContext db, ILogger log)
     {
@@ -28,6 +28,9 @@ public static class NewFeaturesDemoSeeder
         await Run("Dịch vụ & dự án", () => Services(sp, db));
         await Run("Logistics", () => Logistics(sp, db));
         await Run("Kho nâng cao", () => WarehousePlus(sp, db));
+        await Run("Xây dựng", () => Construction(sp, db));
+        await Run("Phân phối", () => Distribution(sp, db));
+        await Run("Thực phẩm", () => Food(sp, db));
         log.LogInformation("Đã nạp dữ liệu mẫu các tính năng mới.");
     }
 

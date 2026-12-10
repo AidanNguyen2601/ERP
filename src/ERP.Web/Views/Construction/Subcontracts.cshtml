@@ -1,0 +1,26 @@
+@model List<Subcontract>
+@using ERP.Web.Models.Entities
+@{ ViewData["Title"] = "Thầu phụ"; bool canManage = ViewBag.CanManage; int? pid = ViewBag.ProjectId; var e = (Subcontract)ViewBag.Edit; var vendors = (IEnumerable<dynamic>)ViewBag.Vendors; string N(decimal v) => v == 0 ? "" : v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture); }
+<partial name="_ConProject" />
+@if (pid != null && canManage)
+{
+    <form asp-action="SaveSubcontract" method="post" class="card mb-3"><div class="card-body"><input type="hidden" name="Id" value="@e.Id" /><input type="hidden" name="ProjectId" value="@pid" />
+        <div class="row g-2">
+            <div class="col-md-3"><label class="form-label small mb-0">Nhà thầu phụ</label><select name="VendorId" class="form-select form-select-sm" required><option value="">-- Chọn --</option>@foreach (var v in vendors) { <option value="@v.Id" selected="@(e.VendorId == v.Id)">@v.Code · @v.Name</option> }</select></div>
+            <div class="col-md-4"><label class="form-label small mb-0">Phạm vi công việc</label><input name="Scope" value="@e.Scope" maxlength="300" class="form-control form-control-sm" required /></div>
+            <div class="col-md-2"><label class="form-label small mb-0">Giá trị hợp đồng</label><input name="Value" value="@N(e.Value)" class="form-control form-control-sm text-end" inputmode="decimal" required /></div>
+            <div class="col-md-1"><label class="form-label small mb-0">Giữ lại %</label><input name="RetentionPct" value="@N(e.RetentionPct)" class="form-control form-control-sm text-end" inputmode="decimal" /></div>
+            <div class="col-md-2"><label class="form-label small mb-0">Trạng thái</label><select name="Status" class="form-select form-select-sm"><option value="Active" selected="@(e.Status == SubcontractStatus.Active)">Đang thực hiện</option><option value="Closed" selected="@(e.Status == SubcontractStatus.Closed)">Đã nghiệm thu xong</option></select></div>
+        </div><div class="mt-2"><button class="btn btn-primary btn-sm">Lưu hợp đồng thầu phụ</button> @if (e.Id != 0) { <a class="btn btn-light btn-sm" asp-action="Subcontracts" asp-route-projectId="@pid">Thêm mới</a> }</div></div></form>
+}
+@foreach (var s in Model)
+{
+    <div class="card mb-3"><div class="card-header d-flex justify-content-between small"><div><b>@s.Number</b> · @s.Vendor?.Name · @s.Scope <span class="text-muted">(@s.Project?.Code)</span></div>
+        <div>HĐ @s.Value.ToMoney() · xác nhận @s.Certified.ToMoney() · giữ lại @s.RetentionHeld.ToMoney() · đã trả @s.Paid.ToMoney() · <b>còn phải trả @s.Payable.ToMoney()</b> @if (canManage) { <a asp-action="Subcontracts" asp-route-projectId="@s.ProjectId" asp-route-id="@s.Id">Sửa</a> }</div></div>
+        <div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off"><thead><tr><th>Ngày</th><th>Nội dung</th><th class="num">Xác nhận</th><th class="num">Giữ lại</th><th class="num">Đã trả</th><th></th></tr></thead><tbody>
+            @foreach (var p in s.Payments.OrderBy(p => p.Date)) { <tr><td>@p.Date.ToString("dd/MM/yyyy")</td><td>@p.Description</td><td class="num">@p.Certified.ToMoney()</td><td class="num">@p.Retention.ToMoney()</td><td class="num">@p.Paid.ToMoney()</td>
+                <td class="text-end">@if (canManage && p.Paid < p.Certified - p.Retention) { <form asp-action="PaySub" method="post" class="d-flex gap-1 justify-content-end"><input type="hidden" name="paymentId" value="@p.Id" /><input type="hidden" name="projectId" value="@s.ProjectId" /><input type="date" name="date" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control form-control-sm" style="width:140px" /><input name="amount" value="@((p.Certified - p.Retention - p.Paid).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))" class="form-control form-control-sm text-end" style="width:120px" /><button class="btn btn-sm btn-outline-success text-nowrap">Thanh toán</button></form> }</td></tr> }
+            @if (canManage && s.Status == SubcontractStatus.Active) { <tr><td colspan="6"><form asp-action="AddSubPayment" method="post" class="d-flex gap-2"><input type="hidden" name="id" value="@s.Id" /><input type="hidden" name="projectId" value="@s.ProjectId" /><input type="date" name="date" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control form-control-sm" style="width:150px" /><input name="description" class="form-control form-control-sm" placeholder="Nội dung khối lượng xác nhận" /><input name="certified" class="form-control form-control-sm text-end" style="width:150px" placeholder="Giá trị xác nhận" inputmode="decimal" required /><button class="btn btn-sm btn-primary text-nowrap">Xác nhận khối lượng</button></form></td></tr> }
+        </tbody></table></div></div>
+}
+@if (!Model.Any()) { <div class="text-muted text-center py-4">Chưa có hợp đồng thầu phụ.</div> }

@@ -1,0 +1,14 @@
+@model List<BoqProgress>
+@using ERP.Web.Services
+@{ ViewData["Title"] = "Lập biên bản nghiệm thu"; int? pid = ViewBag.ProjectId; }
+<partial name="_ConProject" />
+<form asp-action="SaveAcceptance" method="post" class="card"><div class="card-body"><input type="hidden" name="projectId" value="@pid" />
+    <div class="row g-2 mb-3"><div class="col-md-2"><label class="form-label small mb-0">Ngày nghiệm thu</label><input type="date" name="date" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-0">Giữ lại bảo hành (%)</label><input name="retentionPct" value="5" class="form-control form-control-sm text-end" inputmode="decimal" /></div>
+        <div class="col-md-5"><label class="form-label small mb-0">Ghi chú</label><input name="note" maxlength="300" class="form-control form-control-sm" /></div></div>
+    <table class="table table-sm align-middle" data-grid="off"><thead><tr><th>Mã</th><th>Hạng mục</th><th>ĐVT</th><th class="num">KL hợp đồng</th><th class="num">Đã nghiệm thu</th><th class="num">Còn lại</th><th class="num" style="width:150px">Nghiệm thu đợt này</th></tr></thead><tbody>
+    @foreach (var r in Model) { <tr><td>@r.Item.Code</td><td>@r.Item.Name</td><td>@r.Item.Unit</td><td class="num">@r.Item.Quantity.ToQty()</td><td class="num">@r.Accepted.ToQty()</td><td class="num">@r.Remaining.ToQty()</td>
+        <td><input type="hidden" name="boqId" value="@r.Item.Id" /><input name="qty" value="0" class="form-control form-control-sm text-end" inputmode="decimal" readonly="@(r.Remaining <= 0)" /></td></tr> }
+    </tbody></table>
+    <button class="btn btn-primary btn-sm">Lập biên bản</button> <a class="btn btn-light btn-sm" asp-action="Acceptances" asp-route-projectId="@pid">Quay lại</a>
+</div></form>

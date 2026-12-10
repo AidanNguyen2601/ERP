@@ -1,0 +1,22 @@
+@model SalesRoute
+@{ ViewData["Title"] = "Tuyến " + Model.Code; bool canManage = ViewBag.CanManage; var custs = (IEnumerable<dynamic>)ViewBag.Customers;
+   var days = new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday };
+   string Vn(DayOfWeek d) => d switch { DayOfWeek.Monday => "Thứ hai", DayOfWeek.Tuesday => "Thứ ba", DayOfWeek.Wednesday => "Thứ tư", DayOfWeek.Thursday => "Thứ năm", DayOfWeek.Friday => "Thứ sáu", DayOfWeek.Saturday => "Thứ bảy", _ => "Chủ nhật" }; }
+<div class="d-flex justify-content-between mb-2"><div><b>@Model.Code</b> · @Model.Name · nhân viên: @(Model.RepUser?.FullName ?? "chưa phân công")</div><a class="btn btn-sm btn-outline-secondary" asp-action="Routes">Danh sách tuyến</a></div>
+@if (canManage)
+{
+    <form asp-action="AddRouteCustomer" method="post" class="card mb-3"><div class="card-body"><input type="hidden" name="routeId" value="@Model.Id" /><div class="row g-2 align-items-end">
+        <div class="col-md-4"><label class="form-label small mb-0">Khách hàng</label><select name="customerId" class="form-select form-select-sm" required><option value="">-- Chọn khách --</option>@foreach (var c in custs) { <option value="@c.Id">@c.Code · @c.Name</option> }</select></div>
+        <div class="col-md-2"><label class="form-label small mb-0">Thứ viếng thăm</label><select name="weekday" class="form-select form-select-sm">@foreach (var d in days) { <option value="@d">@Vn(d)</option> }</select></div>
+        <div class="col-md-1"><label class="form-label small mb-0">Thứ tự</label><input name="sequence" value="1" class="form-control form-control-sm text-end" /></div>
+        <div class="col-md-2"><button class="btn btn-primary btn-sm">Thêm vào tuyến</button></div></div></div></form>
+}
+<div class="row g-3">
+@foreach (var d in days)
+{
+    var list = Model.Customers.Where(c => c.Weekday == d).OrderBy(c => c.Sequence).ToList();
+    <div class="col-lg-4"><div class="card h-100"><div class="card-header small fw-bold">@Vn(d) <span class="text-muted">(@list.Count khách)</span></div><ul class="list-group list-group-flush small">
+        @foreach (var c in list) { <li class="list-group-item d-flex justify-content-between align-items-center"><span>@c.Sequence. @c.Customer?.Name</span>@if (canManage) { <form asp-action="RemoveRouteCustomer" method="post" data-confirm="Bỏ khách khỏi tuyến vào @Vn(d)?"><input type="hidden" name="id" value="@c.Id" /><input type="hidden" name="routeId" value="@Model.Id" /><button class="btn btn-link btn-sm p-0 text-danger">Bỏ</button></form> }</li> }
+        @if (!list.Any()) { <li class="list-group-item text-muted">Chưa có khách.</li> }</ul></div></div>
+}
+</div>

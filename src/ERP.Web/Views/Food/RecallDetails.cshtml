@@ -1,0 +1,39 @@
+@model RecallCase
+@using ERP.Web.Models.Entities
+@{ ViewData["Title"] = "Thu hồi " + Model.Number; bool canWrite = ViewBag.CanWrite; bool open = Model.Status == RecallStatus.Open;
+   var onHand = Model.Lines.Where(l => l.Kind == RecallLineKind.OnHand).ToList(); var shipped = Model.Lines.Where(l => l.Kind == RecallLineKind.Shipped).ToList(); var related = Model.Lines.Where(l => l.Kind == RecallLineKind.Related).ToList(); }
+<div class="d-flex justify-content-between align-items-start mb-3"><div><b>@Model.Number</b> · @Model.Item?.Code @Model.Item?.Name · lô <b>@Model.LotNo</b> · @Model.Class.GetDisplayName() · <span class="badge @(open ? "bg-danger" : "bg-secondary")">@Model.Status.GetDisplayName()</span>
+    <div class="small text-muted">Lý do: @Model.Reason @if (Model.Outcome != null) { <span>· Kết luận: @Model.Outcome</span> }</div></div>
+    <div class="no-print d-flex gap-2"><a class="btn btn-sm btn-outline-secondary" asp-action="Recalls">Danh sách</a><a class="btn btn-sm btn-outline-secondary" asp-controller="Trace" asp-action="Index" asp-route-lot="@Model.LotNo">Truy xuất lô</a><button class="btn btn-sm btn-outline-secondary" onclick="window.print()">In</button></div></div>
+<div class="card mb-3"><div class="card-header small fw-bold">Khách hàng đã nhận hàng (cần thông báo và thu hồi)</div><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
+    <thead><tr><th>Khách hàng</th><th>Phiếu xuất</th><th>Lô</th><th class="num">Đã giao</th><th>Thông báo</th><th class="num">Trả về</th><th>Ghi chú</th><th></th></tr></thead><tbody>
+    @foreach (var l in shipped)
+    {
+        <tr><td>@l.Target</td><td>@l.DocNumber</td><td>@l.LotNo</td><td class="num">@l.Quantity.ToQty()</td>
+        @if (open && canWrite)
+        {
+            <td colspan="4"><form asp-action="MarkLine" method="post" class="d-flex gap-2 align-items-center"><input type="hidden" name="lineId" value="@l.Id" /><input type="hidden" name="caseId" value="@Model.Id" />
+                <div class="form-check"><input type="checkbox" class="form-check-input" name="notified" value="true" checked="@l.Notified" /><input type="hidden" name="notified" value="false" /><label class="form-check-label small">Đã thông báo</label></div>
+                <input name="returnedQty" value="@l.ReturnedQty.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" class="form-control form-control-sm text-end" style="width:90px" title="Số lượng trả về" /><input name="note" value="@l.Note" maxlength="200" class="form-control form-control-sm" placeholder="Ghi chú" /><button class="btn btn-sm btn-outline-primary">Lưu</button></form></td>
+        }
+        else { <td>@(l.Notified ? "Đã báo " + l.NotifiedAt?.ToString("dd/MM HH:mm") : "Chưa")</td><td class="num">@l.ReturnedQty.ToQty()</td><td class="small">@l.Note</td><td></td> }
+        </tr>
+    }
+    @if (!shipped.Any()) { <tr><td colspan="8" class="text-center text-muted py-3">Lô chưa giao cho khách nào theo phiếu xuất bán.</td></tr> }
+</tbody></table></div></div>
+<div class="row g-3 mb-3">
+    <div class="col-lg-6"><div class="card h-100"><div class="card-header small fw-bold">Hàng còn trong kho (đã bị giữ)</div><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off"><thead><tr><th>Kho</th><th>Hàng</th><th>Lô</th><th class="num">Tồn</th></tr></thead><tbody>
+        @foreach (var l in onHand) { <tr><td>@l.Target</td><td>@l.ItemCode</td><td>@l.LotNo</td><td class="num">@l.Quantity.ToQty()</td></tr> }
+        @if (!onHand.Any()) { <tr><td colspan="4" class="text-center text-muted py-3">Không còn tồn.</td></tr> }</tbody></table></div></div></div>
+    <div class="col-lg-6"><div class="card h-100"><div class="card-header small fw-bold">Lô thành phẩm làm từ lô này (đã bị giữ)</div><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off"><thead><tr><th>Hàng</th><th>Lô</th><th>Lệnh SX</th><th class="num">Sản lượng</th></tr></thead><tbody>
+        @foreach (var l in related) { <tr><td>@l.Target</td><td>@l.LotNo</td><td>@l.DocNumber</td><td class="num">@l.Quantity.ToQty()</td></tr> }
+        @if (!related.Any()) { <tr><td colspan="4" class="text-center text-muted py-3">Không có lô liên quan.</td></tr> }</tbody></table></div></div></div>
+</div>
+@if (open && canWrite)
+{
+    <form asp-action="CloseRecall" asp-route-id="@Model.Id" method="post" class="card"><div class="card-body"><div class="row g-2 align-items-end">
+        <div class="col-md-6"><label class="form-label small mb-0">Kết luận xử lý</label><input name="outcome" maxlength="300" class="form-control form-control-sm" placeholder="Ví dụ: tiêu hủy toàn bộ lô, biên bản số..." required /></div>
+        <div class="col-md-3"><div class="form-check"><input type="checkbox" class="form-check-input" name="release" value="true" id="rel" /><input type="hidden" name="release" value="false" /><label class="form-check-label small" for="rel">Giải phóng lô (kết luận không có vấn đề)</label></div></div>
+        <div class="col-md-3"><button class="btn btn-sm btn-danger">Đóng vụ thu hồi</button></div></div>
+        <div class="small text-muted mt-1">Chỉ đóng được khi mọi khách đã nhận hàng đã được thông báo. Không chọn giải phóng thì lô vẫn bị giữ để xử lý tiêu hủy.</div></div></form>
+}

@@ -1,0 +1,19 @@
+@model List<ItemStorage>
+@using ERP.Web.Models.Entities
+@{ ViewData["Title"] = "Điều kiện bảo quản của hàng"; bool canWrite = ViewBag.CanWrite; var items = (IEnumerable<dynamic>)ViewBag.Items; var e = (ItemStorage?)ViewBag.Edit; int? sel = ViewBag.ItemId; }
+<div class="alert alert-info small">Khai báo khoảng nhiệt độ cho phép và hạn dùng chuẩn của từng mặt hàng. Dữ liệu này dùng để chỉ ra lô bị ảnh hưởng khi kho lạnh vượt nhiệt độ và cảnh báo hàng đặt sai khu bảo quản.</div>
+@if (canWrite)
+{
+    <form asp-action="SaveItemStorage" method="post" class="card mb-3"><div class="card-body"><div class="row g-2">
+        <div class="col-md-4"><label class="form-label small mb-0">Mặt hàng</label><select name="ItemId" class="form-select form-select-sm" required><option value="">-- Chọn --</option>@foreach (var i in items) { <option value="@i.Id" selected="@(sel == i.Id)">@i.Code · @i.Name</option> }</select></div>
+        <div class="col-md-2"><label class="form-label small mb-0">Thấp nhất (°C)</label><input name="MinTemp" value="@e?.MinTemp?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" class="form-control form-control-sm text-end" inputmode="decimal" /></div>
+        <div class="col-md-2"><label class="form-label small mb-0">Cao nhất (°C)</label><input name="MaxTemp" value="@e?.MaxTemp?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" class="form-control form-control-sm text-end" inputmode="decimal" /></div>
+        <div class="col-md-2"><label class="form-label small mb-0">Hạn dùng (ngày)</label><input name="ShelfLifeDays" value="@e?.ShelfLifeDays" class="form-control form-control-sm text-end" /></div>
+        <div class="col-md-12"><label class="form-label small mb-0">Ghi chú</label><input name="Note" value="@e?.Note" maxlength="200" class="form-control form-control-sm" /></div></div>
+        <div class="mt-2"><button class="btn btn-primary btn-sm">Lưu yêu cầu bảo quản</button></div></div></form>
+}
+<div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
+    <thead><tr><th>Hàng hóa</th><th class="num">Thấp nhất</th><th class="num">Cao nhất</th><th class="num">Hạn dùng (ngày)</th><th>Ghi chú</th><th></th></tr></thead><tbody>
+    @foreach (var s in Model) { <tr><td>@s.Item?.Code <span class="small text-muted">@s.Item?.Name</span></td><td class="num">@(s.MinTemp?.ToString("0.#") ?? "–")</td><td class="num">@(s.MaxTemp?.ToString("0.#") ?? "–")</td><td class="num">@s.ShelfLifeDays</td><td class="small">@s.Note</td><td class="text-end">@if (canWrite) { <a asp-action="StorageSpecs" asp-route-itemId="@s.ItemId">Sửa</a> }</td></tr> }
+    @if (!Model.Any()) { <tr><td colspan="6" class="text-center text-muted py-3">Chưa khai báo yêu cầu bảo quản.</td></tr> }
+</tbody></table></div></div>

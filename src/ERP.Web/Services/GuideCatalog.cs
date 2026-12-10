@@ -187,6 +187,97 @@ public static partial class GuideCatalog
                 "Giao đúng hạn: đơn đã giao có hạn giao, so ngày giao thực tế với hạn. Xem thêm cảnh báo giấy tờ xe và lãi lỗ các lô giao nhận trong kỳ.",
             }),
         }),
+        new("construction", "Xây dựng & công trình", "bi-bricks", "Dự toán BoQ, nghiệm thu từng đợt, giữ lại bảo hành, thầu phụ, chi phí công trình và dự báo lãi lỗ.", new[]
+        {
+            T("con-progress", "Tiến độ và lãi lỗ công trình", Q, "Xem % hoàn thành, chi phí thực tế và dự báo lãi lỗ khi xong của từng công trình.", "con-progress", new[]
+            {
+                "Chọn công trình (dự án đã lập ở Dịch vụ & dự án). Trang hiện giá trị hợp đồng, giá trị đã nghiệm thu, % hoàn thành và tiền giữ lại bảo hành.",
+                "Chi phí thực tế gồm các khoản ghi ở Chi phí công trình và khối lượng thầu phụ đã xác nhận.",
+                "Dự báo chi phí khi xong = chi phí thực tế chia % hoàn thành; so với giá trị hợp đồng ra dự báo lãi lỗ. Công trình mới nghiệm thu rất ít thì dự báo chưa đáng tin.",
+            }, "Dự báo chỉ là ngoại suy theo tiến độ, không thay thế dự toán chi phí của bạn."),
+            T("con-boq", "Dự toán / BoQ", Q, "Khai báo các hạng mục công việc của hợp đồng: khối lượng, đơn giá và giá vốn dự toán.", "con-boq", new[]
+            {
+                "Chọn công trình rồi thêm hạng mục: mã, tên, đơn vị, khối lượng, đơn giá bán và giá vốn dự toán.",
+                "Hạng mục phát sinh (ngoài hợp đồng gốc) đánh dấu Phát sinh để tách riêng trong báo cáo.",
+                "Cột Đã nghiệm thu và Còn lại cho thấy khối lượng đã thanh toán. Hạng mục đã có nghiệm thu thì không xóa được.",
+            }),
+            T("con-accept", "Nghiệm thu và thanh toán theo đợt", Q, "Lập biên bản nghiệm thu khối lượng, giữ lại bảo hành và lập hóa đơn cho khách.", "con-accept", new[]
+            {
+                "Bấm Tạo nghiệm thu, chọn công trình, kỳ thanh toán và % giữ lại bảo hành; nhập khối lượng nghiệm thu từng hạng mục. Hệ thống chặn khi lũy kế vượt khối lượng hợp đồng.",
+                "Duyệt biên bản để chốt khối lượng. Biên bản đã duyệt mới lập được hóa đơn.",
+                "Bấm Lập hóa đơn để tạo hóa đơn bán nháp theo toàn bộ giá trị nghiệm thu; tiền giữ lại chỉ được theo dõi, không trừ khỏi hóa đơn. Xóa hoặc hủy hóa đơn thì biên bản được lập lại.",
+                "Hết thời hạn bảo hành, bấm Hoàn trả tiền giữ lại để ghi nhận số đã trả.",
+            }),
+            T("con-sub", "Thầu phụ", C, "Hợp đồng thầu phụ, nghiệm thu thanh toán và giữ lại bảo hành cho nhà thầu phụ.", "con-sub", new[]
+            {
+                "Lập hợp đồng thầu phụ: công trình, nhà cung cấp, phạm vi công việc, giá trị và % giữ lại.",
+                "Ghi từng đợt xác nhận khối lượng của thầu phụ; hệ thống tự tính tiền giữ lại theo % của hợp đồng. Phải trả của đợt = xác nhận trừ giữ lại trừ đã thanh toán.",
+                "Bấm Thanh toán ở từng đợt để ghi số đã trả. Hệ thống chặn thanh toán vượt số phải trả và xác nhận vượt giá trị hợp đồng.",
+            }),
+            T("con-costs", "Chi phí công trình", C, "Ghi các chi phí vật tư, nhân công, máy thi công và chi phí khác theo công trình.", "con-costs", new[]
+            {
+                "Chọn công trình rồi thêm chi phí: ngày, loại (vật tư, nhân công, máy, khác), diễn giải và số tiền.",
+                "Chi phí ở đây là số ghi tay, không tự lấy từ phiếu xuất kho; thầu phụ không ghi ở đây vì đã có ở mục Thầu phụ.",
+                "Tổng chi phí được dùng trong trang Tiến độ & lãi lỗ để dự báo kết quả khi xong.",
+            }),
+        }),
+        new("distribution", "Phân phối & bán hàng tuyến", "bi-signpost-split", "Tuyến bán hàng, lịch viếng thăm, đặt đơn tại điểm bán trên điện thoại, khuyến mại mua X tặng Y, độ phủ và công nợ theo tuyến.", new[]
+        {
+            T("dist-routes", "Tuyến bán hàng", Q, "Gán khách vào tuyến và sắp lịch ghé theo thứ trong tuần.", "dist-routes", new[]
+            {
+                "Tạo tuyến: mã, tên và nhân viên phụ trách.",
+                "Mở tuyến, thêm khách vào thứ ghé và thứ tự ghé trong ngày. Một khách có thể ghé nhiều thứ trong tuần.",
+                "Có thể bỏ khách khỏi tuyến; các lượt viếng đã sinh trước đó vẫn giữ nguyên.",
+            }),
+            T("dist-visits", "Lịch viếng thăm và đặt đơn tại điểm bán", Q, "Sinh lịch ghé trong ngày, check-in, đặt đơn và ghi kết quả; làm được trên ứng dụng di động.", "dist-visits", new[]
+            {
+                "Chọn ngày rồi bấm Lập lịch: hệ thống sinh lượt viếng theo tuyến và thứ. Bấm lại không sinh trùng.",
+                "Nhân viên mở tab Tuyến trên điện thoại, check-in tại điểm bán (có thể kèm tọa độ), chọn hàng và số lượng, xem báo giá rồi gửi đơn.",
+                "Đơn tạo ra là đơn bán nháp, đã áp bảng giá của khách và các hàng tặng ở giá 0; nếu vượt hạn mức công nợ sẽ có cảnh báo để người duyệt xử lý.",
+                "Không bán được thì ghi kết quả Không đặt hàng kèm lý do (bắt buộc). Lượt đã đóng không sửa được.",
+            }, "Ứng dụng chỉ ghi tọa độ lúc check-in, không theo dõi hành trình liên tục."),
+            T("dist-promos", "Khuyến mại mua X tặng Y", C, "Tặng hàng khi khách mua đủ số lượng trong thời gian khuyến mại.", "dist-promos", new[]
+            {
+                "Tạo chương trình: hàng phải mua, số lượng tối thiểu, hàng tặng, số lượng tặng, thời gian áp dụng.",
+                "Khi báo giá và đặt đơn, hệ thống tự thêm dòng hàng tặng giá 0 theo từng bội số của mức tối thiểu.",
+                "Khuyến mại giảm phần trăm vẫn khai báo ở mục Bảng giá và khuyến mại như trước.",
+            }),
+            T("dist-reports", "Độ phủ và công nợ theo tuyến", C, "Tỷ lệ viếng thăm, tỷ lệ có đơn, doanh số và công nợ của từng tuyến.", "dist-reports", new[]
+            {
+                "Chọn kỳ cần xem.",
+                "Độ phủ: số lượt đã ghé trên số lượt kế hoạch và tỷ lệ lượt có đơn của từng tuyến.",
+                "Doanh số theo tuyến lấy từ các đơn đặt tại điểm bán; công nợ theo tuyến cộng dư nợ của khách thuộc tuyến.",
+            }),
+        }),
+        new("food", "Thực phẩm & đồ uống", "bi-egg-fried", "Thu hồi sản phẩm theo lô, kho lạnh và nhiệt độ bảo quản, yêu cầu bảo quản của hàng, hiệu suất sản xuất và sản phẩm phụ.", new[]
+        {
+            T("food-recall", "Thu hồi sản phẩm theo lô", Q, "Khi lô có vấn đề: giữ lô, tìm khách đã nhận và các lô liên quan, theo dõi thông báo và thu hồi.", "food-recall", new[]
+            {
+                "Bấm Mở vụ thu hồi: chọn hàng, số lô, lý do và mức độ. Hệ thống giữ lô (không xuất được nữa).",
+                "Trang chi tiết liệt kê hàng còn trong kho, khách đã nhận theo phiếu xuất bán và các lô thành phẩm làm từ lô nguyên liệu đó; các lô liên quan cũng bị giữ.",
+                "Với mỗi khách đã nhận, ghi đã thông báo, số lượng trả về và ghi chú.",
+                "Đóng vụ kèm kết luận xử lý. Chỉ đóng được khi mọi khách đã được thông báo; chọn Giải phóng lô nếu kết luận không có vấn đề, còn không lô vẫn bị giữ để tiêu hủy.",
+            }, "Truy xuất hai chiều của một lô xem được ở mục Truy xuất nguồn gốc."),
+            T("food-cold", "Kho lạnh và nhiệt độ", Q, "Khai báo khu bảo quản, ghi số đo nhiệt độ và xử lý sai lệch.", "food-cold", new[]
+            {
+                "Khai báo khu bảo quản: kho, khoảng nhiệt độ cho phép và chu kỳ đo (giờ).",
+                "Ghi số đo ở từng khu. Số ngoài khoảng cho phép tạo sai lệch; khu quá chu kỳ đo được đánh dấu Quá hạn đo.",
+                "Mở sai lệch để xem các lô bị ảnh hưởng (hàng có yêu cầu nhiệt độ không chứa số đo) và bấm Giữ lô.",
+                "Ghi hành động khắc phục; chọn giải phóng lô nếu kiểm tra xong không có vấn đề.",
+            }),
+            T("food-spec", "Điều kiện bảo quản của hàng", C, "Khoảng nhiệt độ cho phép và hạn dùng chuẩn của từng mặt hàng.", "food-spec", new[]
+            {
+                "Chọn mặt hàng, nhập nhiệt độ thấp nhất, cao nhất (có thể để trống một đầu), hạn dùng và ghi chú.",
+                "Dữ liệu này dùng để tìm lô bị ảnh hưởng khi kho vượt nhiệt độ.",
+                "Trang Kho lạnh cảnh báo hàng đang nằm ở khu có nhiệt độ không phù hợp.",
+            }),
+            T("food-yield", "Hiệu suất sản xuất và sản phẩm phụ", C, "So tỷ lệ thu hồi thực tế với định mức, ghi hao hụt và sản phẩm phụ.", "food-yield", new[]
+            {
+                "Khai báo định mức của thành phẩm: tỷ lệ thu hồi chuẩn, dung sai và sản phẩm phụ (nếu có).",
+                "Với lệnh sản xuất đang chạy hoặc đã xong, ghi nguyên liệu vào, thành phẩm đạt và sản phẩm phụ. Hao hụt là phần còn lại.",
+                "Lệnh có hiệu suất thấp hơn chuẩn trừ dung sai được đánh dấu bất thường. Sản phẩm phụ tạo phiếu nhập kho nháp, giá 0, thủ kho định giá rồi ghi sổ.",
+            }),
+        }),
         new("dich-vu", "Dịch vụ & dự án", "bi-kanban", "Dự án dịch vụ: chấm giờ, thu tiền theo giờ công hoặc mốc nghiệm thu, hợp đồng thuê bao tự lập hóa đơn, lãi lỗ dự án.", new[]
         {
             T("projects", "Dự án dịch vụ, giờ công và mốc nghiệm thu", Q, "Lập dự án cho khách, chấm giờ, duyệt giờ và lập hóa đơn theo giờ công hoặc theo mốc.", "projects", new[]

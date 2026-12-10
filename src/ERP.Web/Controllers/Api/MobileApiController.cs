@@ -19,6 +19,10 @@ public record MobileIncident(DateTime Date, IncidentKind Kind, IncidentSeverity 
 public record MobileTime(int ProjectId, int EmployeeId, DateTime Date, decimal Hours, string Description, bool Billable = true);
 public record MobileTrack(TransportStatus Status, string? Location, string? Note);
 public record MobilePod(string Receiver, string? Note);
+public record MobileCheckIn(decimal? Latitude, decimal? Longitude);
+public record MobileVisitResult(VisitResult Result, string? Note);
+public record MobileOrderLine(int ItemId, decimal Quantity);
+public record MobileOrder(List<MobileOrderLine> Lines);
 
 /// <summary>
 /// Token còn hiệu lực chỉ khi tài khoản chưa đổi: khóa tài khoản, đổi mật khẩu, đổi vai trò / chi nhánh / xác thực hai lớp
@@ -59,6 +63,7 @@ public class MobileApiController : ControllerBase
     private const string SafetyEdit = AppRoles.Admin + "," + AppRoles.Production + "," + AppRoles.Maintenance + "," + AppRoles.Quality;
     private const string TimeView = AppRoles.FinanceView + "," + AppRoles.Sales;
     private const string LogiView = AppRoles.FinanceView + "," + AppRoles.Warehouse + "," + AppRoles.Sales;
+    private const string SalesView = AppRoles.FinanceView + "," + AppRoles.Sales;
 
     private readonly ErpDbContext _db; private readonly PermissionService _perm;
     public MobileApiController(ErpDbContext db, PermissionService perm) { _db = db; _perm = perm; }
@@ -101,7 +106,8 @@ public class MobileApiController : ControllerBase
             safetyReport = User.InAny(SafetyEdit) && await AllowedAsync("safety", true),
             timesheet = User.InAny(TimeView) && await AllowedAsync("timesheets"),
             timesheetApprove = User.InAny(AppRoles.FinanceView) && await AllowedAsync("timesheets", true),
-            logistics = User.InAny(LogiView) && await AllowedAsync("logi-orders")
+            logistics = User.InAny(LogiView) && await AllowedAsync("logi-orders"),
+            distribution = User.InAny(SalesView) && await AllowedAsync("dist-visits")
         }
     });
 
@@ -297,5 +303,61 @@ public class MobileApiController : ControllerBase
         if (m.Receiver?.Length > 100 || m.Note?.Length > 500) return BadRequest(new { error = "Tên người nhận tối đa 100 ký tự, ghi chú tối đa 500 ký tự." });
         await svc.ConfirmPodAsync(id, m.Receiver ?? "", m.Note);
         return Ok(new { message = "Đã xác nhận giao hàng." });
+    }
+
+    // ------------------------------------------------------------------ Bán hàng theo tuyến (phân phối)
+    [HttpGet("route")]
+    public async Task<IActionResult> RouteToday([FromServices] DistributionService svc, DateTime? date)
+    {
+        if (!User.InAny(SalesView) || !await AllowedAsync("dist-visits")) return Forbidden();
+        var day = (date ?? DateTime.Today).Date; var me = User.GetUserId();
+        await svc.PlanVisitsAsync(day);
+        var list = await _db.CustomerVisits.AsNoTracking().Include(v => v.Customer).Include(v => v.Route).Include(v => v.SalesOrder).Where(v => v.Date == day && v.UserId == me).OrderBy(v => v.Sequence).ToListAsync();
+        return Ok(list.Select(v => new
+        {
+            v.Id, v.Sequence, customer = v.Customer?.Name, address = v.Customer?.Address, phone = v.Customer?.Phone, route = v.Route?.Name, result = v.Result.GetDisplayName(), resultCode = v.Result.ToString(),
+            v.CheckInAt, order = v.SalesOrder?.Number, orderTotal = v.SalesOrder?.Total, v.Note, canCheckIn = v.Result == VisitResult.Planned, canAct = v.Result is VisitResult.Planned or VisitResult.InProgress
+        }));
+    }
+
+    [HttpPost("route/{id:int}/checkin")]
+    public async Task<IActionResult> RouteCheckIn(int id, MobileCheckIn m, [FromServices] DistributionService svc)
+    {
+        if (!User.InAny(SalesView) || !await AllowedAsync("dist-visits", true)) return Forbidden();
+        await svc.CheckInAsync(id, m.Latitude, m.Longitude); return Ok(new { message = "Đã ghi nhận giờ đến cửa hàng." });
+    }
+
+    [HttpPost("route/{id:int}/result")]
+    public async Task<IActionResult> RouteResult(int id, MobileVisitResult m, [FromServices] DistributionService svc)
+    {
+        if (!User.InAny(SalesView) || !await AllowedAsync("dist-visits", true)) return Forbidden();
+        if (m.Note?.Length > 300) return BadRequest(new { error = "Ghi chú tối đa 300 ký tự." });
+        await svc.CompleteAsync(id, m.Result, m.Note); return Ok(new { message = "Đã ghi kết quả viếng thăm." });
+    }
+
+    [HttpGet("route/catalog")]
+    public async Task<IActionResult> RouteCatalog()
+    {
+        if (!User.InAny(SalesView) || !await AllowedAsync("dist-visits")) return Forbidden();
+        var items = await _db.Items.AsNoTracking().Where(i => i.IsActive && i.Type != ItemType.Service && i.SalePrice > 0).OrderBy(i => i.Code).Take(300).Select(i => new { i.Id, i.Code, i.Name, i.Unit, price = i.SalePrice }).ToListAsync();
+        return Ok(items);
+    }
+
+    /// <summary>Xem trước đơn: giá theo bảng giá của khách, khuyến mại giảm % và hàng tặng</summary>
+    [HttpPost("route/{id:int}/quote")]
+    public async Task<IActionResult> RouteQuote(int id, MobileOrder m, [FromServices] DistributionService svc)
+    {
+        if (!User.InAny(SalesView) || !await AllowedAsync("dist-visits")) return Forbidden();
+        var v = await _db.CustomerVisits.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id); if (v == null) return NotFound();
+        var lines = await svc.PriceAsync(m.Lines.Select(l => (l.ItemId, l.Quantity)), v.CustomerId, DateTime.Today);
+        return Ok(new { lines = lines.Select(l => new { l.ItemId, l.ItemCode, l.ItemName, l.Unit, l.Quantity, l.UnitPrice, l.DiscountPct, l.Amount, l.Promo }), total = lines.Sum(l => l.Amount) });
+    }
+
+    [HttpPost("route/{id:int}/order")]
+    public async Task<IActionResult> RouteOrder(int id, MobileOrder m, [FromServices] DistributionService svc)
+    {
+        if (!User.InAny(SalesView) || !await AllowedAsync("dist-visits", true)) return Forbidden();
+        var r = await svc.CreateOrderAsync(id, m.Lines.Select(l => (l.ItemId, l.Quantity)));
+        return Ok(new { message = $"Đã lên đơn {r.Order.Number}, tổng {r.Order.Total:N0}.", number = r.Order.Number, total = r.Order.Total, warning = r.Warning });
     }
 }

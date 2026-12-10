@@ -1,0 +1,18 @@
+@model TempLog
+@using ERP.Web.Models.Entities
+@{ ViewData["Title"] = "Sai lệch nhiệt độ"; bool canWrite = ViewBag.CanWrite; var affected = (List<(StockLot Lot, ItemStorage Spec)>)ViewBag.Affected; }
+<div class="mb-3"><b>@Model.Zone?.Name</b> (@Model.Zone?.Warehouse?.Name) · đo <b>@Model.Temperature.ToString("0.#")°C</b> lúc @Model.At.ToString("dd/MM/yyyy HH:mm") · giới hạn @Model.Zone?.MinTemp.ToString("0.#")…@Model.Zone?.MaxTemp.ToString("0.#")°C
+    · <span class="badge @(Model.Resolved ? "bg-secondary" : "bg-danger")">@(Model.Resolved ? "Đã xử lý" : "Chưa xử lý")</span> <a class="btn btn-sm btn-outline-secondary ms-2" asp-action="ColdChain">Quay lại</a></div>
+<div class="card mb-3"><div class="card-header small fw-bold d-flex justify-content-between"><span>Lô bị ảnh hưởng (hàng có yêu cầu nhiệt độ không chứa @Model.Temperature.ToString("0.#")°C)</span>
+    @if (canWrite && !Model.Resolved && affected.Any()) { <form asp-action="HoldAffected" asp-route-id="@Model.Id" method="post"><button class="btn btn-sm btn-warning">Giữ @affected.Count lô</button></form> }</div>
+    <div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off"><thead><tr><th>Hàng</th><th>Lô</th><th class="num">Tồn</th><th>Yêu cầu</th></tr></thead><tbody>
+    @foreach (var a in affected) { <tr><td>@a.Lot.Item?.Code @a.Lot.Item?.Name</td><td>@a.Lot.LotNo</td><td class="num">@a.Lot.Quantity.ToQty()</td><td class="small">@(a.Spec.MinTemp?.ToString("0.#") ?? "–")…@(a.Spec.MaxTemp?.ToString("0.#") ?? "–")°C</td></tr> }
+    @if (!affected.Any()) { <tr><td colspan="4" class="text-center text-muted py-3">Không có hàng nào có yêu cầu nhiệt độ bị ảnh hưởng ở kho này.</td></tr> }</tbody></table></div></div>
+@if (Model.Resolved) { <div class="alert alert-secondary small">Hành động khắc phục: @Model.Action</div> }
+else if (canWrite)
+{
+    <form asp-action="ResolveTemp" asp-route-id="@Model.Id" method="post" class="card"><div class="card-body"><div class="row g-2 align-items-end">
+        <div class="col-md-7"><label class="form-label small mb-0">Hành động khắc phục</label><input name="action" maxlength="300" class="form-control form-control-sm" placeholder="Sửa máy lạnh, kiểm tra cảm quan, loại bỏ lô…" required /></div>
+        <div class="col-md-3"><div class="form-check"><input type="checkbox" class="form-check-input" name="release" value="true" id="rel" /><input type="hidden" name="release" value="false" /><label class="form-check-label small" for="rel">Giải phóng các lô đã giữ</label></div></div>
+        <div class="col-md-2"><button class="btn btn-sm btn-primary">Ghi nhận xử lý</button></div></div></div></form>
+}

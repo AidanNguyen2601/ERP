@@ -1,0 +1,23 @@
+@model List<FreeGoodsPromo>
+@{ ViewData["Title"] = "Khuyến mại mua X tặng Y"; bool canManage = ViewBag.CanManage; var e = (FreeGoodsPromo)ViewBag.Edit; var items = (IEnumerable<dynamic>)ViewBag.Items; string N(decimal v) => v == 0 ? "" : v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture); }
+<div class="alert alert-info small">Quy tắc này tự thêm hàng tặng khi lên đơn tại tuyến (mua đủ số lượng, tặng theo từng bội số). Giảm giá % và bảng giá riêng từng khách dùng chương trình sẵn có ở mục <a asp-controller="Pricing" asp-action="Index">Giá bán</a>; đơn lên tại tuyến tự áp các chương trình đó.</div>
+@if (canManage)
+{
+    <form asp-action="SaveFreeGoods" method="post" class="card mb-3"><div class="card-body"><input type="hidden" name="Id" value="@e.Id" />
+        <div class="row g-2">
+            <div class="col-md-1"><label class="form-label small mb-0">Mã</label><input name="Code" value="@e.Code" maxlength="20" class="form-control form-control-sm" required /></div>
+            <div class="col-md-3"><label class="form-label small mb-0">Tên chương trình</label><input name="Name" value="@e.Name" maxlength="200" class="form-control form-control-sm" required /></div>
+            <div class="col-md-2"><label class="form-label small mb-0">Từ ngày</label><input type="date" name="FromDate" value="@e.FromDate.ToString("yyyy-MM-dd")" class="form-control form-control-sm" /></div>
+            <div class="col-md-2"><label class="form-label small mb-0">Đến ngày</label><input type="date" name="ToDate" value="@e.ToDate.ToString("yyyy-MM-dd")" class="form-control form-control-sm" /></div>
+            <div class="col-md-4"><label class="form-label small mb-0">Hàng mua</label><select name="ItemId" class="form-select form-select-sm" required><option value="">-- Chọn --</option>@foreach (var i in items) { <option value="@i.Id" selected="@(e.ItemId == i.Id)">@i.Code · @i.Name</option> }</select></div>
+            <div class="col-md-1"><label class="form-label small mb-0">Mua từ</label><input name="MinQty" value="@N(e.MinQty)" class="form-control form-control-sm text-end" inputmode="decimal" /></div>
+            <div class="col-md-4"><label class="form-label small mb-0">Hàng tặng</label><select name="FreeItemId" class="form-select form-select-sm" required><option value="">-- Chọn --</option>@foreach (var i in items) { <option value="@i.Id" selected="@(e.FreeItemId == i.Id)">@i.Code · @i.Name</option> }</select></div>
+            <div class="col-md-1"><label class="form-label small mb-0">Tặng</label><input name="FreeQty" value="@N(e.FreeQty)" class="form-control form-control-sm text-end" inputmode="decimal" /></div>
+            <div class="col-md-1 d-flex align-items-end"><div class="form-check"><input type="checkbox" class="form-check-input" name="IsActive" value="true" checked="@e.IsActive" /><input type="hidden" name="IsActive" value="false" /><label class="form-check-label small">Chạy</label></div></div>
+        </div><div class="mt-2"><button class="btn btn-primary btn-sm">Lưu chương trình</button> @if (e.Id != 0) { <a class="btn btn-light btn-sm" asp-action="FreeGoods">Thêm mới</a> }</div></div></form>
+}
+<div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
+    <thead><tr><th>Mã</th><th>Chương trình</th><th>Thời gian</th><th>Mua</th><th>Tặng</th><th>Trạng thái</th><th></th></tr></thead><tbody>
+    @foreach (var p in Model) { <tr><td>@p.Code</td><td>@p.Name</td><td class="small">@p.FromDate.ToString("dd/MM/yyyy") – @p.ToDate.ToString("dd/MM/yyyy")</td><td>@p.MinQty.ToString("0.##") × @p.Item?.Code</td><td>@p.FreeQty.ToString("0.##") × @p.FreeItem?.Code</td><td>@(p.RunningOn(DateTime.Today) ? "Đang chạy" : p.IsActive ? "Ngoài thời gian" : "Tắt")</td><td class="text-end">@if (canManage) { <a asp-action="FreeGoods" asp-route-id="@p.Id">Sửa</a> }</td></tr> }
+    @if (!Model.Any()) { <tr><td colspan="7" class="text-center text-muted py-3">Chưa có chương trình mua X tặng Y.</td></tr> }
+</tbody></table></div></div>

@@ -1,0 +1,14 @@
+@model List<SiteProgress>
+@using ERP.Web.Services
+@{ ViewData["Title"] = "Công trình: tiến độ và lãi lỗ dự báo"; }
+<div class="alert alert-info small">Công trình là các dự án dịch vụ có bảng khối lượng (BoQ). % hoàn thành = giá trị đã nghiệm thu ÷ giá trị hợp đồng; chi phí dự báo = chi phí thực tế ÷ % hoàn thành, so với giá trị hợp đồng để thấy lãi lỗ khi xong công trình. Công trình mới: khai báo ở <a asp-controller="Projects" asp-action="Index">Dự án dịch vụ</a>, rồi lập <a asp-action="Boq">BoQ</a>.</div>
+<div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
+    <thead><tr><th>Công trình</th><th>Chủ đầu tư</th><th class="num">Giá trị HĐ</th><th class="num">Đã nghiệm thu</th><th class="num">% HT</th><th class="num">Đã lập HĐ</th><th class="num">Giữ lại BH</th><th class="num">Dự toán chi phí</th><th class="num">Chi phí thực tế</th><th class="num">Lãi dự báo</th><th class="num">%</th></tr></thead><tbody>
+    @foreach (var r in Model)
+    {
+        <tr><td><a asp-action="Boq" asp-route-projectId="@r.Project.Id">@r.Project.Code</a> <span class="small text-muted">@r.Project.Name</span></td><td class="small">@r.Project.Customer?.Name</td><td class="num">@r.ContractValue.ToMoney()</td><td class="num">@r.Accepted.ToMoney()</td>
+            <td class="num"><div class="progress" style="height:6px"><div class="progress-bar" style="width:@(Math.Min(100, r.Pct))%"></div></div>@r.Pct.ToString("0.#")%</td><td class="num">@r.Invoiced.ToMoney()</td><td class="num">@r.Retention.ToMoney()</td><td class="num">@r.BudgetCost.ToMoney()</td><td class="num">@r.ActualCost.ToMoney()</td>
+            <td class="num @(r.ForecastMargin < 0 ? "text-danger" : "")">@r.ForecastMargin.ToMoney()</td><td class="num @(r.ForecastMargin < 0 ? "text-danger" : "")">@r.ForecastMarginPct.ToString("0.#")%</td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="11" class="text-center text-muted py-4">Chưa có công trình nào có BoQ. Chọn công trình ở mục Dự toán / BoQ để bắt đầu.</td></tr> }
+</tbody></table></div></div>

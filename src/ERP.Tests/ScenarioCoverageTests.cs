@@ -57,7 +57,7 @@ public class ScenarioCoverageTests
         if (!_f.Enabled) return;
         var admin = await _f.LoginAsync("admin");
         var html = WebUtility.HtmlDecode(await admin.GetStringAsync("/Help"));
-        foreach (var k in new[] { "Việc cần làm hôm nay", "Chấm điểm tự động", "Chiết khấu doanh số cuối kỳ", "Đối chiếu công nợ khách hàng", "ABC/XYZ", "Hàng ký gửi", "Chuyến giao hàng", "hoàn ứng", "Hợp đồng thuê bao", "Lãi lỗ dự án", "Kho 3PL", "Lô hàng giao nhận", "Cross-dock", "An toàn lao động", "giấy phép", "Giá thành thực tế so với báo giá" })
+        foreach (var k in new[] { "Việc cần làm hôm nay", "Chấm điểm tự động", "Chiết khấu doanh số cuối kỳ", "Đối chiếu công nợ khách hàng", "ABC/XYZ", "Hàng ký gửi", "Chuyến giao hàng", "hoàn ứng", "Hợp đồng thuê bao", "Lãi lỗ dự án", "Kho 3PL", "Lô hàng giao nhận", "Cross-dock", "Nghiệm thu và thanh toán theo đợt", "Khuyến mại mua X tặng Y", "Thu hồi sản phẩm theo lô", "An toàn lao động", "giấy phép", "Giá thành thực tế so với báo giá" })
             Assert.Contains(k, html, StringComparison.OrdinalIgnoreCase);
     }
 }

@@ -83,6 +83,25 @@ Các trang yêu cầu đăng nhập. Nếu thiếu menu hoặc nhận thông bá
 - **Lô hàng giao nhận**: vận đơn, container, tờ khai hải quan, ETD / ETA, doanh thu, chi phí và hóa đơn của từng lô.
 - **Báo cáo logistics**: lãi lỗ từng chuyến, tỷ lệ giao đúng hạn, giấy tờ xe sắp hết hạn, lãi lỗ lô giao nhận.
 
+### Xây dựng và công trình
+
+- **Dự toán BoQ**: hạng mục của công trình (dự án dịch vụ) kèm khối lượng, đơn giá bán, giá vốn dự toán; hạng mục phát sinh đánh dấu riêng.
+- **Nghiệm thu và thanh toán**: biên bản nghiệm thu theo đợt, chặn khi lũy kế vượt khối lượng hợp đồng; duyệt rồi lập hóa đơn bán nháp. Tiền giữ lại bảo hành chỉ được theo dõi và hoàn trả khi hết hạn bảo hành, không trừ vào hóa đơn.
+- **Thầu phụ và chi phí**: hợp đồng thầu phụ, xác nhận khối lượng từng đợt, thanh toán sau khi trừ giữ lại; chi phí công trình ghi tay theo loại.
+- **Tiến độ và lãi lỗ**: % hoàn thành, chi phí thực tế và dự báo lãi lỗ khi xong (ngoại suy theo tiến độ).
+
+### Phân phối và bán hàng tuyến
+
+- **Tuyến và lịch viếng thăm**: gán khách vào tuyến theo thứ, sinh lịch ghé mỗi ngày (không sinh trùng). Nhân viên check-in và đặt đơn tại điểm bán trên tab **Tuyến** của ứng dụng di động; đơn là đơn bán nháp, có cảnh báo vượt hạn mức công nợ.
+- **Khuyến mại mua X tặng Y**: tự thêm dòng hàng tặng giá 0 khi báo giá và đặt đơn; khuyến mại giảm phần trăm vẫn ở bảng giá.
+- **Độ phủ và công nợ theo tuyến**: tỷ lệ viếng thăm, tỷ lệ có đơn, doanh số và công nợ từng tuyến. Ứng dụng chỉ ghi tọa độ lúc check-in.
+
+### Thực phẩm và đồ uống
+
+- **Thu hồi sản phẩm theo lô**: giữ lô, liệt kê hàng còn trong kho, khách đã nhận và lô thành phẩm liên quan; ghi thông báo và hàng trả về, đóng vụ kèm kết luận.
+- **Kho lạnh và yêu cầu bảo quản**: khu bảo quản có khoảng nhiệt độ và chu kỳ đo; số đo sai lệch cho giữ các lô bị ảnh hưởng và ghi hành động khắc phục.
+- **Hiệu suất và sản phẩm phụ**: so tỷ lệ thu hồi thực tế với định mức; phụ phẩm tạo phiếu nhập kho nháp giá 0. Kiểm soát điểm tới hạn (CCP) vẫn ở phân hệ sản xuất MES.
+
 ### Dịch vụ và dự án
 
 - **Dự án dịch vụ**: lập dự án cho khách (thu theo giờ công hoặc theo mốc nghiệm thu), phân công nhân sự kèm đơn giá giờ, ghi giờ công; người có quyền duyệt giờ ở **Chấm giờ & duyệt giờ**. Bấm **Lập hóa đơn** để gom giờ đã duyệt và mốc đã nghiệm thu thành một hóa đơn bán nháp (mỗi giờ / mốc chỉ lập một lần; xóa hoặc hủy hóa đơn thì được lập lại).

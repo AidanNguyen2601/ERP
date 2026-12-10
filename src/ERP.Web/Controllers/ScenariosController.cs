@@ -36,7 +36,7 @@ public class ScenariosController : ErpControllerBase
         {
             await PurchaseAsync(), await SalesAsync(), await ProductionAsync(), await QualityAsync(),
             await InventoryAsync(), await AssetsAsync(), await AccountingAsync(), await CashAsync(), CustomizeFlow(),
-            CrmFlow(), HrPayrollFlow(), MesFlow(), MaintenanceFlow(), TaxFlow(), ReportsFlow(), TalentFlow(), AdminFlow(), ServiceFlow(), LogisticsFlow()
+            CrmFlow(), HrPayrollFlow(), MesFlow(), MaintenanceFlow(), TaxFlow(), ReportsFlow(), TalentFlow(), AdminFlow(), ServiceFlow(), LogisticsFlow(), ConstructionFlow(), DistributionFlow(), FoodFlow()
         };
         ViewBag.Flows = flows;
         // Chỉ liệt kê tài khoản còn dùng mật khẩu mẫu (đã đổi mật khẩu thì không hiển thị)
@@ -420,6 +420,55 @@ public class ScenariosController : ErpControllerBase
                 Chips(new[] { A("Đơn vận chuyển", U("Index", "Logistics")), A("Lô giao nhận", U("Forwarding", "Logistics")) })),
             new("Xem lãi lỗ chuyến và giao đúng hạn", "Đối chiếu doanh thu cước với cước xe từng chuyến, tỷ lệ giao đúng hạn và giấy tờ xe sắp hết hạn.", R(AppRoles.Director, AppRoles.Accountant),
                 Chips(new[] { A("Báo cáo logistics", U("Reports", "Logistics")) })),
+        });
+
+    // ------------------------------------------------------------------ 20. Xây dựng
+    private ScFlow ConstructionFlow() => new("construction", "20. Xây dựng: BoQ → nghiệm thu → hóa đơn → thầu phụ → lãi lỗ", "bi-bricks",
+        "Nhà thầu xây dựng: lập dự toán BoQ cho công trình, nghiệm thu khối lượng từng đợt kèm giữ lại bảo hành, lập hóa đơn, trả thầu phụ và theo dõi lãi lỗ dự báo.",
+        new List<ScStep>
+        {
+            new("Lập dự toán BoQ", "Chọn công trình (dự án dịch vụ), nhập các hạng mục: khối lượng, đơn giá và giá vốn dự toán. Hạng mục phát sinh đánh dấu riêng.", R(AppRoles.Sales, AppRoles.Accountant),
+                Chips(new[] { A("Dự toán / BoQ", U("Boq", "Construction")) })),
+            new("Nghiệm thu khối lượng và duyệt", "Tạo biên bản nghiệm thu theo đợt, nhập khối lượng từng hạng mục (không vượt hợp đồng), % giữ lại bảo hành, rồi duyệt.", R(AppRoles.Sales, AppRoles.Accountant),
+                Chips(new[] { A("Nghiệm thu & thanh toán", U("Acceptances", "Construction")) })),
+            new("Lập hóa đơn thanh toán đợt", "Từ biên bản đã duyệt lập hóa đơn bán nháp, kế toán kiểm tra rồi phát hành. Tiền giữ lại bảo hành được theo dõi riêng.", R(AppRoles.Accountant),
+                Chips(new[] { A("Nghiệm thu & thanh toán", U("Acceptances", "Construction")), A("Hóa đơn", U("Index", "Invoices")) })),
+            new("Quản lý thầu phụ và chi phí", "Lập hợp đồng thầu phụ, xác nhận khối lượng từng đợt, thanh toán sau khi trừ tiền giữ lại; ghi các chi phí công trình khác.", R(AppRoles.Purchasing, AppRoles.Accountant),
+                Chips(new[] { A("Thầu phụ", U("Subcontracts", "Construction")), A("Chi phí công trình", U("Costs", "Construction")) })),
+            new("Xem tiến độ và lãi lỗ dự báo", "So giá trị nghiệm thu với hợp đồng, chi phí thực tế với dự toán và dự báo lãi lỗ khi xong công trình.", R(AppRoles.Director, AppRoles.Accountant),
+                Chips(new[] { A("Tiến độ & lãi lỗ", U("Index", "Construction")) })),
+        });
+
+    // ------------------------------------------------------------------ 21. Phân phối
+    private ScFlow DistributionFlow() => new("distribution", "21. Phân phối: tuyến → viếng thăm → đặt đơn tại điểm bán → độ phủ", "bi-signpost-split",
+        "Nhà phân phối bán buôn: chia khách theo tuyến và thứ ghé, nhân viên check-in và lên đơn ngay tại điểm bán trên điện thoại, khuyến mại mua X tặng Y, theo dõi độ phủ và công nợ từng tuyến.",
+        new List<ScStep>
+        {
+            new("Lập tuyến và gán khách", "Tạo tuyến, chọn nhân viên phụ trách, thêm khách vào thứ ghé và thứ tự ghé.", R(AppRoles.Sales),
+                Chips(new[] { A("Tuyến bán hàng", U("Routes", "Distribution")) })),
+            new("Khai báo khuyến mại mua X tặng Y", "Chọn hàng mua, số lượng tối thiểu, hàng tặng và thời gian áp dụng.", R(AppRoles.Sales),
+                Chips(new[] { A("Khuyến mại mua X tặng Y", U("FreeGoods", "Distribution")) })),
+            new("Lập lịch viếng thăm trong ngày", "Chọn ngày và bấm Lập lịch để sinh lượt viếng theo tuyến; không sinh trùng.", R(AppRoles.Sales),
+                Chips(new[] { A("Lịch viếng thăm", U("Visits", "Distribution")) })),
+            new("Check-in và đặt đơn tại điểm bán", "Trên điện thoại, nhân viên mở tab Tuyến, check-in, chọn hàng, xem báo giá có hàng tặng rồi gửi đơn bán nháp; không bán được thì ghi lý do.", R(AppRoles.Sales),
+                Chips(new[] { A("Lịch viếng thăm", U("Visits", "Distribution")), A("Đơn bán", U("Index", "SalesOrders")) })),
+            new("Xem độ phủ và công nợ theo tuyến", "Tỷ lệ viếng thăm, tỷ lệ có đơn, doanh số và công nợ của từng tuyến.", R(AppRoles.Director, AppRoles.Sales),
+                Chips(new[] { A("Độ phủ & công nợ", U("Reports", "Distribution")) })),
+        });
+
+    // ------------------------------------------------------------------ 22. Thực phẩm & đồ uống
+    private ScFlow FoodFlow() => new("food", "22. Thực phẩm & đồ uống: bảo quản lạnh → hiệu suất → thu hồi theo lô", "bi-egg-fried",
+        "Nhà sản xuất thực phẩm: khai báo yêu cầu bảo quản, theo dõi nhiệt độ kho lạnh và xử lý sai lệch, ghi hiệu suất và sản phẩm phụ, thu hồi sản phẩm theo lô khi có sự cố.",
+        new List<ScStep>
+        {
+            new("Khai báo yêu cầu bảo quản và khu lạnh", "Nhập khoảng nhiệt độ cho phép của hàng; khai báo khu bảo quản với giới hạn và chu kỳ đo.", R(AppRoles.Quality, AppRoles.Warehouse),
+                Chips(new[] { A("Yêu cầu bảo quản", U("StorageSpecs", "Food")), A("Kho lạnh", U("ColdChain", "Food")) })),
+            new("Ghi nhiệt độ và xử lý sai lệch", "Ghi số đo từng khu; số ngoài giới hạn tạo sai lệch, giữ các lô bị ảnh hưởng và ghi hành động khắc phục.", R(AppRoles.Quality),
+                Chips(new[] { A("Kho lạnh", U("ColdChain", "Food")) })),
+            new("Ghi hiệu suất và sản phẩm phụ", "Khai báo định mức thu hồi; ghi nguyên liệu vào, thành phẩm và sản phẩm phụ của lệnh sản xuất. Phụ phẩm tạo phiếu nhập nháp.", R(AppRoles.Production, AppRoles.Quality),
+                Chips(new[] { A("Hiệu suất & phụ phẩm", U("Yield", "Food")) })),
+            new("Thu hồi sản phẩm theo lô", "Mở vụ thu hồi: giữ lô, xem khách đã nhận và lô liên quan, ghi thông báo, trả về và đóng vụ.", R(AppRoles.Quality),
+                Chips(new[] { A("Thu hồi sản phẩm", U("Recalls", "Food")), A("Truy xuất nguồn gốc", U("Index", "Trace")) })),
         });
 
     // ------------------------------------------------------------------ 18. Dịch vụ & dự án
