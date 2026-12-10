@@ -267,6 +267,12 @@ public class ErpDbContext : DbContext
     public DbSet<Currency> Currencies => Set<Currency>();
     public DbSet<ExchangeRate> ExchangeRates => Set<ExchangeRate>();
     public DbSet<Contract> Contracts => Set<Contract>();
+    public DbSet<ServiceProject> ServiceProjects => Set<ServiceProject>();
+    public DbSet<ProjectMember> ProjectMembers => Set<ProjectMember>();
+    public DbSet<ProjectTime> ProjectTimes => Set<ProjectTime>();
+    public DbSet<ProjectMilestone> ProjectMilestones => Set<ProjectMilestone>();
+    public DbSet<Subscription> Subscriptions => Set<Subscription>();
+    public DbSet<SubscriptionBill> SubscriptionBills => Set<SubscriptionBill>();
     public DbSet<DebtOffset> DebtOffsets => Set<DebtOffset>();
     public DbSet<DebtOffsetLine> DebtOffsetLines => Set<DebtOffsetLine>();
     public DbSet<BankStatement> BankStatements => Set<BankStatement>();
@@ -389,6 +395,11 @@ public class ErpDbContext : DbContext
     {
         base.OnModelCreating(modelBuilder);
         modelBuilder.Entity<AppUser>().HasIndex(x => x.Username).IsUnique();
+        modelBuilder.Entity<ServiceProject>().HasIndex(x => x.Code).IsUnique();
+        modelBuilder.Entity<ProjectMember>().HasIndex(x => new { x.ProjectId, x.EmployeeId }).IsUnique();
+        modelBuilder.Entity<ProjectTime>().HasIndex(x => new { x.ProjectId, x.Date });
+        modelBuilder.Entity<Subscription>().HasIndex(x => x.Code).IsUnique();
+        modelBuilder.Entity<SubscriptionBill>().HasIndex(x => new { x.SubscriptionId, x.PeriodIndex }).IsUnique();
         modelBuilder.Entity<Account>().HasIndex(x => x.Code).IsUnique();
         modelBuilder.Entity<FiscalPeriod>().HasIndex(x => new { x.Year, x.Month }).IsUnique();
         modelBuilder.Entity<JournalEntry>().HasIndex(x => x.Number).IsUnique();

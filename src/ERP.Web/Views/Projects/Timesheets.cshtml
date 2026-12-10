@@ -1,0 +1,22 @@
+@model List<ProjectTime>
+@{ ViewData["Title"] = "Chấm giờ & duyệt giờ"; TimeStatus st = ViewBag.Status; int? eid = ViewBag.EmployeeId; int? pid = ViewBag.ProjectId; bool manage = ViewBag.CanManage; }
+<div class="toolbar">
+    <form method="get" class="d-inline-flex gap-2">
+        <select name="status" class="form-select form-select-sm" style="width:170px" onchange="this.form.submit()">@foreach (var s in Enum.GetValues<TimeStatus>()) { <option value="@((int)s)" selected="@(st == s)">@s.GetDisplayName()</option> }</select>
+        <select name="projectId" class="form-select form-select-sm" style="width:160px" onchange="this.form.submit()"><option value="">Mọi dự án</option>@foreach (var p in ViewBag.Projects) { <option value="@p.Id" selected="@(pid == p.Id)">@p.Code</option> }</select>
+        <select name="employeeId" class="form-select form-select-sm" style="width:220px" onchange="this.form.submit()"><option value="">Mọi nhân viên</option>@foreach (var e in ViewBag.Employees) { <option value="@e.Id" selected="@(eid == e.Id)">@e.Code – @e.FullName</option> }</select>
+    </form>
+</div>
+<form asp-action="ApproveTimes" method="post"><div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
+    <thead><tr>@if (manage && st == TimeStatus.Draft) { <th style="width:30px"></th> }<th>Ngày</th><th>Dự án</th><th>Nhân viên</th><th>Công việc</th><th class="num">Giờ</th><th class="num">Thành tiền</th></tr></thead><tbody>
+    @foreach (var t in Model)
+    {
+        <tr>@if (manage && st == TimeStatus.Draft) { <td><input type="checkbox" name="ids" value="@t.Id" /></td> }<td>@t.Date.ToDate()</td><td><a asp-action="Details" asp-route-id="@t.ProjectId">@t.Project?.Code</a></td><td>@t.Employee?.FullName</td><td>@t.Description</td><td class="num">@t.Hours.ToString("0.##")</td><td class="num">@t.BillAmount.ToMoney()</td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="7" class="text-center text-muted py-3">Không có dòng giờ công.</td></tr> }
+</tbody></table></div></div>
+@if (manage && st == TimeStatus.Draft && Model.Any())
+{
+    <div class="mt-2"><button name="approve" value="true" class="btn btn-sm btn-primary">Duyệt các dòng chọn</button> <button name="approve" value="false" class="btn btn-sm btn-light">Từ chối</button></div>
+}
+</form>

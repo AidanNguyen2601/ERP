@@ -167,6 +167,7 @@ builder.Services.AddScoped<ERP.Web.Services.FxService>();
 builder.Services.AddScoped<ERP.Web.Services.EInvoiceService>();
 builder.Services.AddScoped<ERP.Web.Services.BudgetService>();
 builder.Services.AddScoped<ERP.Web.Services.RecurringService>();
+builder.Services.AddScoped<ERP.Web.Services.ProjectService>();
 builder.Services.AddScoped<ERP.Web.Services.ToolService>();
 builder.Services.AddScoped<ERP.Web.Services.OffsetService>();
 builder.Services.AddScoped<ERP.Web.Services.BankService>();
