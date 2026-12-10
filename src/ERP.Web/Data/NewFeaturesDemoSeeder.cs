@@ -26,6 +26,7 @@ public static class NewFeaturesDemoSeeder
         await Run("Giấy phép", () => Licenses(sp, db));
         await Run("Cửa kho & lịch hẹn", () => Dock(sp, db));
         await Run("Dịch vụ & dự án", () => Services(sp, db));
+        await Run("Logistics", () => Logistics(sp, db));
         log.LogInformation("Đã nạp dữ liệu mẫu các tính năng mới.");
     }
 
@@ -76,6 +77,61 @@ public static class NewFeaturesDemoSeeder
             new Subscription { Code = "TB-DEMO2", Name = "Thuê máy chủ và sao lưu theo quý", CustomerId = custs[1].Id, Amount = 12_000_000, VatRate = 10, PeriodMonths = 3, StartDate = startA.AddMonths(-1), Note = "Thu trước mỗi quý" });
         await db.SaveChangesAsync();
         await svc.RunSubscriptionsAsync(today);
+    }
+
+    /// <summary>Logistics: bảng cước, xe, đơn vận chuyển ở nhiều trạng thái, kho 3PL, hợp đồng lưu kho, lô giao nhận</summary>
+    private static async Task Logistics(IServiceProvider sp, ErpDbContext db)
+    {
+        if (await db.TransportOrders.AnyAsync() || await db.FreightRates.AnyAsync()) return;
+        var custs = await db.Partners.Where(p => p.IsCustomer && p.IsActive).OrderBy(p => p.Id).Take(3).ToListAsync(); if (custs.Count < 2) return;
+        var svc = sp.GetRequiredService<LogisticsService>();
+        var today = DateTime.Today;
+
+        var hn = new FreightRate { Name = "Hà Nội – TP.HCM đường bộ", Origin = "Hà Nội", Destination = "TP.HCM", PerKg = 1_800, PerCbm = 450_000, MinCharge = 1_200_000, FuelPct = 5 };
+        var dn = new FreightRate { Name = "Hà Nội – Đà Nẵng đường bộ", Origin = "Hà Nội", Destination = "Đà Nẵng", PerKg = 1_100, PerCbm = 300_000, MinCharge = 800_000, FuelPct = 5 };
+        db.FreightRates.AddRange(hn, dn);
+
+        var vehicles = new List<DeliveryVehicle> { new() { Plate = "29C-123.45", Driver = "Nguyễn Văn Hùng", CapacityKg = 5000, RatePerTrip = 3_000_000 }, new() { Plate = "30H-678.90", Driver = "Trần Văn Nam", CapacityKg = 1500, RatePerTrip = 1_200_000 } };
+        db.DeliveryVehicles.AddRange(vehicles);
+        await db.SaveChangesAsync();
+        db.VehicleProfiles.AddRange(
+            new VehicleProfile { VehicleId = vehicles[0].Id, MaxCbm = 30, InspectionExpiry = today.AddDays(18), InsuranceExpiry = today.AddDays(200) },
+            new VehicleProfile { VehicleId = vehicles[1].Id, MaxCbm = 9, InspectionExpiry = today.AddDays(150), InsuranceExpiry = today.AddDays(10) });
+        var trip = new DeliveryTrip { Number = "CH-LG-" + today.ToString("MMdd"), Date = today, VehicleId = vehicles[0].Id, RouteName = "Hà Nội – TP.HCM", DistanceKm = 1700, PlannedFreight = 9_000_000, ActualFreight = 9_500_000 };
+        db.DeliveryTrips.Add(trip);
+        await db.SaveChangesAsync();
+
+        async Task<TransportOrder> Order(Partner c, FreightRate r, string cargo, decimal kg, decimal cbm, decimal pal, int dueIn)
+            => await svc.SaveOrderAsync(new TransportOrder { CustomerId = c.Id, Date = today.AddDays(-3), Origin = r.Origin, Destination = r.Destination, Cargo = cargo, WeightKg = kg, VolumeCbm = cbm, Pallets = pal, RequiredBy = today.AddDays(dueIn), FreightRateId = r.Id });
+        var o1 = await Order(custs[0], hn, "Thùng carton thành phẩm", 2200, 14, 4, 2);
+        var o2 = await Order(custs[1], hn, "Linh kiện điện tử", 800, 6, 2, 3);
+        var o3 = await Order(custs[0], dn, "Hàng tiêu dùng", 600, 4, 2, 5);
+        var o4 = await Order(custs[1], dn, "Vật tư bao bì", 1200, 8, 3, -1);
+        await svc.AssignAsync(o1.Id, trip.Id); await svc.AssignAsync(o2.Id, trip.Id);
+        await svc.TrackAsync(o1.Id, TransportStatus.PickedUp, "Kho Hà Nội", "Đã bốc hàng lên xe");
+        await svc.TrackAsync(o1.Id, TransportStatus.InTransit, "Vinh, Nghệ An", "Xe đang chạy đúng lịch");
+        await svc.TrackAsync(o2.Id, TransportStatus.PickedUp, "Kho Hà Nội", null);
+        await svc.ConfirmPodAsync(o2.Id, "Lê Thị Hoa", "Đủ hàng, nguyên niêm phong", "TP.HCM");
+        // o3 chưa xếp xe; o4 đã nhận nhưng quá hạn giao
+
+        // Kho 3PL
+        var g1 = new ThirdPartyGoods { OwnerId = custs[0].Id, Sku = "TP-CARTON-A", Name = "Thùng carton A5", Unit = "Thùng", Location = "A-01-02" };
+        var g2 = new ThirdPartyGoods { OwnerId = custs[0].Id, Sku = "TP-NHAN", Name = "Nhãn dán sản phẩm", Unit = "Cuộn", Location = "A-02-01" };
+        var g3 = new ThirdPartyGoods { OwnerId = custs[1].Id, Sku = "TP-LINHKIEN", Name = "Linh kiện lắp ráp", Unit = "Hộp", Location = "B-01-01" };
+        db.ThirdPartyGoods.AddRange(g1, g2, g3); await db.SaveChangesAsync();
+        await svc.MoveAsync(g1.Id, StockMoveKind.In, today.AddDays(-40), 2000, 10, "PNK-001", null);
+        await svc.MoveAsync(g2.Id, StockMoveKind.In, today.AddDays(-40), 500, 2, "PNK-001", null);
+        await svc.MoveAsync(g1.Id, StockMoveKind.Out, today.AddDays(-20), 800, 4, "PXK-001", "Giao đại lý Hải Phòng");
+        await svc.MoveAsync(g3.Id, StockMoveKind.In, today.AddDays(-25), 300, 6, "PNK-002", null);
+        await svc.MoveAsync(g3.Id, StockMoveKind.Out, today.AddDays(-5), 100, 2, "PXK-002", null);
+        db.StorageContracts.AddRange(
+            new StorageContract { Code = "LK-DEMO1", CustomerId = custs[0].Id, PalletDayRate = 12_000, InRate = 30_000, OutRate = 30_000, VatRate = 8, StartDate = today.AddDays(-45), Note = "Lưu kho thường" },
+            new StorageContract { Code = "LK-DEMO2", CustomerId = custs[1].Id, PalletDayRate = 15_000, InRate = 35_000, OutRate = 35_000, VatRate = 8, StartDate = today.AddDays(-30) });
+
+        db.ForwardingJobs.AddRange(
+            new ForwardingJob { Number = "GN-DEMO1", CustomerId = custs[0].Id, Date = today.AddDays(-10), Mode = ForwardMode.Sea, Incoterm = "FOB", Origin = "Cảng Hải Phòng", Destination = "Singapore", BillNo = "HPH-SIN-88231", ContainerNo = "MSKU1234567", Vessel = "MV Ocean Star 021", Etd = today.AddDays(-4), Eta = today.AddDays(3), CustomsNo = "30112233445", Status = ForwardStatus.InTransit, Revenue = 28_000_000, Cost = 21_500_000 },
+            new ForwardingJob { Number = "GN-DEMO2", CustomerId = custs[1].Id, Date = today.AddDays(-6), Mode = ForwardMode.Air, Incoterm = "EXW", Origin = "Nội Bài", Destination = "Frankfurt", BillNo = "176-55443322", ContainerNo = "VN-37", Etd = today.AddDays(1), Eta = today.AddDays(2), Status = ForwardStatus.Booked, Revenue = 15_000_000, Cost = 12_800_000 });
+        await db.SaveChangesAsync();
     }
 
     private static async Task Expenses(IServiceProvider sp, ErpDbContext db)

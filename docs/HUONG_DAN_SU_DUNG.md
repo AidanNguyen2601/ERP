@@ -74,6 +74,14 @@ Các trang yêu cầu đăng nhập. Nếu thiếu menu hoặc nhận thông bá
 - **Tài sản cố định**: khai báo nhóm/tài sản, ghi tăng, theo dõi khấu hao và thanh lý theo quy trình kế toán.
 - Trước khóa sổ, hoàn thành chứng từ trong kỳ, kiểm tra **Đối chiếu phân hệ – kế toán**, cân đối phát sinh và báo cáo liên quan. Chỉ người có quyền mới thực hiện kết chuyển/khóa sổ; kỳ đã khóa có thể chặn chứng từ mới và thao tác mở khóa cần quyền quản lý.
 
+### Logistics và vận tải
+
+- **Đơn vận chuyển**: nhận đơn của khách, chọn bảng cước để tự tính cước, xếp lên chuyến (chặn khi vượt tải trọng, thể tích hoặc xe hết hạn đăng kiểm), ghi mốc hành trình và xác nhận giao có tên người nhận (POD). Đơn đã giao được lập hóa đơn cước theo khách. Tài xế dùng tab **Giao hàng** trên ứng dụng di động.
+- **Bảng cước và đội xe**: cước theo kg hoặc m³ (lấy giá cao hơn), cước tối thiểu, phụ phí nhiên liệu; xe có thể tích thùng, hạn đăng kiểm, hạn bảo hiểm và cảnh báo trước 30 ngày.
+- **Kho 3PL và phí kho**: hàng của khách gửi kho được theo dõi riêng (không vào tồn kho và sổ kế toán). Hợp đồng lưu kho tính phí theo pallet-ngày cộng phí nhập / xuất, lập hóa đơn nháp theo kỳ.
+- **Lô hàng giao nhận**: vận đơn, container, tờ khai hải quan, ETD / ETA, doanh thu, chi phí và hóa đơn của từng lô.
+- **Báo cáo logistics**: lãi lỗ từng chuyến, tỷ lệ giao đúng hạn, giấy tờ xe sắp hết hạn, lãi lỗ lô giao nhận.
+
 ### Dịch vụ và dự án
 
 - **Dự án dịch vụ**: lập dự án cho khách (thu theo giờ công hoặc theo mốc nghiệm thu), phân công nhân sự kèm đơn giá giờ, ghi giờ công; người có quyền duyệt giờ ở **Chấm giờ & duyệt giờ**. Bấm **Lập hóa đơn** để gom giờ đã duyệt và mốc đã nghiệm thu thành một hóa đơn bán nháp (mỗi giờ / mốc chỉ lập một lần; xóa hoặc hủy hóa đơn thì được lập lại).

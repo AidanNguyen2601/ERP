@@ -43,6 +43,7 @@ public static class Menu
 {
     private static bool Fin(ClaimsPrincipal u) => u.SeesFinance();
     private static bool SalesV(ClaimsPrincipal u) => u.InAny(AppRoles.FinanceView + "," + AppRoles.Sales);
+    private static bool LogiV(ClaimsPrincipal u) => u.InAny(AppRoles.FinanceView + "," + AppRoles.Warehouse + "," + AppRoles.Sales);
     private static bool PurV(ClaimsPrincipal u) => u.InAny(AppRoles.FinanceView + "," + AppRoles.Purchasing + "," + AppRoles.Warehouse);
     private static bool Admin(ClaimsPrincipal u) => u.IsAdmin();
 
@@ -326,6 +327,16 @@ public static class Menu
             new() { Key = "mt-orders", Title = "Phiếu bảo dưỡng & sửa chữa", Icon = "bi-tools", Controller = "MaintenanceOrders", Active = m => m.Is("MaintenanceOrders") },
             new() { Key = "mt-history", Title = "Lịch sử & chi phí", Icon = "bi-clock-history", Controller = "MaintenanceReports", Action = "History", Active = m => m.Is("MaintenanceReports") && m.Action is "History" or "Costs" },
             new() { Key = "mt-kpi", Title = "MTBF / MTTR", Icon = "bi-graph-up-arrow", Controller = "MaintenanceReports", Action = "Kpi", Active = m => m.Is("MaintenanceReports", "Kpi") },
+        }},
+        new() { Key = "logistics", Title = "Logistics & vận tải", Icon = "bi-truck-front", Tint = "#fff7ed", Items = new MenuItem[]
+        {
+            new() { Key = "logi-orders", Title = "Đơn vận chuyển", Icon = "bi-box-seam", Controller = "Logistics", Visible = LogiV, Active = m => m.Is("Logistics") && m.Action is "Index" or "EditOrder" or "OrderDetails" },
+            new() { Key = "logi-rates", Title = "Bảng cước vận chuyển", Icon = "bi-currency-exchange", Controller = "Logistics", Action = "Rates", Visible = LogiV, Active = m => m.Is("Logistics", "Rates") },
+            new() { Key = "logi-fleet", Title = "Đội xe: tải trọng & hạn giấy tờ", Icon = "bi-truck", Controller = "Logistics", Action = "Fleet", Visible = LogiV, Active = m => m.Is("Logistics", "Fleet") },
+            new() { Key = "logi-3pl", Title = "Kho 3PL: hàng của khách", Icon = "bi-building", Controller = "Logistics", Action = "Stock", Visible = LogiV, Active = m => m.Is("Logistics", "Stock") },
+            new() { Key = "logi-fees", Title = "Phí kho & hóa đơn lưu kho", Icon = "bi-cash-stack", Controller = "Logistics", Action = "Storage", Visible = LogiV, Active = m => m.Is("Logistics", "Storage") },
+            new() { Key = "logi-forwarding", Title = "Lô hàng giao nhận", Icon = "bi-globe-asia-australia", Controller = "Logistics", Action = "Forwarding", Visible = LogiV, Active = m => m.Is("Logistics") && m.Action is "Forwarding" or "EditJob" },
+            new() { Key = "logi-reports", Title = "Báo cáo logistics", Icon = "bi-bar-chart-line", Controller = "Logistics", Action = "Reports", Visible = LogiV, Active = m => m.Is("Logistics", "Reports") },
         }},
         new() { Key = "services", Title = "Dịch vụ & dự án", Icon = "bi-kanban", Tint = "#f0fdf4", Items = new MenuItem[]
         {

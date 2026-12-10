@@ -36,7 +36,7 @@ public class ScenariosController : ErpControllerBase
         {
             await PurchaseAsync(), await SalesAsync(), await ProductionAsync(), await QualityAsync(),
             await InventoryAsync(), await AssetsAsync(), await AccountingAsync(), await CashAsync(), CustomizeFlow(),
-            CrmFlow(), HrPayrollFlow(), MesFlow(), MaintenanceFlow(), TaxFlow(), ReportsFlow(), TalentFlow(), AdminFlow(), ServiceFlow()
+            CrmFlow(), HrPayrollFlow(), MesFlow(), MaintenanceFlow(), TaxFlow(), ReportsFlow(), TalentFlow(), AdminFlow(), ServiceFlow(), LogisticsFlow()
         };
         ViewBag.Flows = flows;
         // Chỉ liệt kê tài khoản còn dùng mật khẩu mẫu (đã đổi mật khẩu thì không hiển thị)
@@ -397,6 +397,27 @@ public class ScenariosController : ErpControllerBase
                 Chips(new[] { A("Tài sản nhân viên", U("Assets", "Talent")), A("Đào tạo", U("Training", "Talent")) })),
             new("Đánh giá hiệu suất và ghi nhận thưởng", "Tạo chu kỳ, thời gian và tiêu chí đánh giá; nhân viên và quản lý hoàn thành phần nhận xét/điểm theo quy định. Rà soát kết quả trước khi chuyển khoản thưởng vào kỳ lương.", R(AppRoles.Admin, AppRoles.Director),
                 Chips(new[] { A("Chu kỳ đánh giá", U("Appraisals", "Talent")), A("Bảng lương", U("Index", "Payroll")) }))
+        });
+
+    // ------------------------------------------------------------------ 19. Logistics
+    private ScFlow LogisticsFlow() => new("logistics", "19. Logistics: đơn vận chuyển → giao hàng → kho 3PL → hóa đơn", "bi-truck-front",
+        "Công ty vận tải và kho: nhận đơn của khách, tính cước, xếp xe theo tải trọng, theo dõi giao hàng đến POD, giữ hàng cho khách (3PL) và tính phí lưu kho, xử lý lô giao nhận xuất nhập khẩu, xem lãi lỗ từng chuyến.",
+        new List<ScStep>
+        {
+            new("Khai báo bảng cước và giấy tờ xe", "Tạo bảng cước theo tuyến (giá kg, giá m³, cước tối thiểu, phụ phí nhiên liệu). Nhập thể tích thùng, hạn đăng kiểm và bảo hiểm cho xe.", R(AppRoles.Admin, AppRoles.Sales),
+                Chips(new[] { A("Bảng cước", U("Rates", "Logistics")), A("Đội xe", U("Fleet", "Logistics")), A("Chuyến giao hàng", U("Index", "Trips")) })),
+            new("Nhận đơn vận chuyển và xếp xe", "Nhập đơn của khách, tự tính cước theo bảng cước, rồi xếp lên chuyến chưa chạy. Hệ thống chặn khi vượt tải trọng, thể tích thùng hoặc xe hết hạn đăng kiểm.", R(AppRoles.Sales, AppRoles.Warehouse),
+                Chips(new[] { A("Đơn vận chuyển", U("Index", "Logistics")), A("Nhận đơn mới", U("EditOrder", "Logistics")) })),
+            new("Theo dõi hành trình và xác nhận giao (POD)", "Ghi các mốc lấy hàng, đang vận chuyển, giao thất bại; giao xong nhập tên người nhận. Tài xế làm được trên ứng dụng di động ở tab Giao hàng.", R(AppRoles.Warehouse, AppRoles.Sales),
+                Chips(new[] { A("Đơn đang vận chuyển", U("Index", "Logistics")) })),
+            new("Giữ hàng cho khách (3PL)", "Thêm mã hàng của chủ hàng, ghi nhập và xuất kho kèm số pallet chiếm chỗ. Hàng này không vào tồn kho và sổ kế toán của công ty.", R(AppRoles.Warehouse),
+                Chips(new[] { A("Kho 3PL", U("Stock", "Logistics")) })),
+            new("Tính phí kho và lập hóa đơn", "Khai báo hợp đồng lưu kho (phí lưu pallet-ngày, phí nhập, phí xuất). Hệ thống tính phí kỳ chưa lập hóa đơn; kế toán lập hóa đơn nháp rồi phát hành.", R(AppRoles.Accountant),
+                Chips(new[] { A("Phí kho & hóa đơn", U("Storage", "Logistics")), A("Hóa đơn", U("Index", "Invoices")) })),
+            new("Lập hóa đơn cước vận chuyển và lô giao nhận", "Chọn khách ở danh sách đơn, lập hóa đơn cho các đơn đã giao; lô giao nhận nhập doanh thu, chi phí rồi lập hóa đơn.", R(AppRoles.Accountant),
+                Chips(new[] { A("Đơn vận chuyển", U("Index", "Logistics")), A("Lô giao nhận", U("Forwarding", "Logistics")) })),
+            new("Xem lãi lỗ chuyến và giao đúng hạn", "Đối chiếu doanh thu cước với cước xe từng chuyến, tỷ lệ giao đúng hạn và giấy tờ xe sắp hết hạn.", R(AppRoles.Director, AppRoles.Accountant),
+                Chips(new[] { A("Báo cáo logistics", U("Reports", "Logistics")) })),
         });
 
     // ------------------------------------------------------------------ 18. Dịch vụ & dự án

@@ -181,6 +181,7 @@ public class InvoiceService
         if (inv.Status == InvoiceStatus.Issued) await _acc.ReverseAsync(inv.JournalEntryId, DateTime.Today, reason);
         await ReleaseOrderQtyAsync(inv);
         await ProjectService.ReleaseInvoiceAsync(_db, inv.Id);
+        await LogisticsService.ReleaseInvoiceAsync(_db, inv.Id);
         await _einv.CancelAsync(inv, reason);
         inv.Status = InvoiceStatus.Cancelled;
         inv.Note = string.IsNullOrWhiteSpace(reason) ? inv.Note : $"{inv.Note} [Hủy: {reason}]".Trim();
@@ -220,6 +221,7 @@ public class InvoiceService
         if (inv.Status != InvoiceStatus.Draft) throw new BusinessException("Chỉ xóa được hóa đơn nháp.");
         await ReleaseOrderQtyAsync(inv);
         await ProjectService.ReleaseInvoiceAsync(_db, inv.Id);
+        await LogisticsService.ReleaseInvoiceAsync(_db, inv.Id);
         var so = inv.SalesOrderId; var po = inv.PurchaseOrderId;
         _db.InvoiceLines.RemoveRange(inv.Lines.ToList());
         _db.Invoices.Remove(inv);

@@ -1,0 +1,35 @@
+@model List<StorageContract>
+@{ ViewData["Title"] = "Phí kho và hóa đơn lưu kho"; var e = (StorageContract)ViewBag.Edit; var fees = (Dictionary<int, FeeCalc?>)ViewBag.Fees; var bills = (List<StorageBill>)ViewBag.Bills; string N(decimal v) => v == 0 ? "" : v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture); }
+<form asp-action="SaveContract" method="post" class="card mb-3"><div class="card-body">
+    <input type="hidden" name="Id" value="@e.Id" />
+    <div class="row g-2">
+        <div class="col-md-2"><label class="form-label small mb-0">Mã hợp đồng</label><input name="Code" value="@e.Code" maxlength="20" class="form-control form-control-sm" required /></div>
+        <div class="col-md-3"><label class="form-label small mb-0">Chủ hàng</label><select name="CustomerId" class="form-select form-select-sm" required><option value="">–</option>@foreach (var c in ViewBag.Customers) { <option value="@c.Id" selected="@(e.CustomerId == c.Id)">@c.Code – @c.Name</option> }</select></div>
+        <div class="col-md-2"><label class="form-label small mb-0">Lưu kho / pallet / ngày</label><input name="PalletDayRate" value="@N(e.PalletDayRate)" class="form-control form-control-sm text-end" inputmode="decimal" /></div>
+        <div class="col-md-1"><label class="form-label small mb-0">Nhập / pallet</label><input name="InRate" value="@N(e.InRate)" class="form-control form-control-sm text-end" inputmode="decimal" /></div>
+        <div class="col-md-1"><label class="form-label small mb-0">Xuất / pallet</label><input name="OutRate" value="@N(e.OutRate)" class="form-control form-control-sm text-end" inputmode="decimal" /></div>
+        <div class="col-md-1"><label class="form-label small mb-0">VAT %</label><input name="VatRate" value="@e.VatRate" class="form-control form-control-sm text-end" inputmode="numeric" /></div>
+        <div class="col-md-2"><label class="form-label small mb-0">Hiệu lực từ</label><input type="date" name="StartDate" value="@e.StartDate.ToString("yyyy-MM-dd")" class="form-control form-control-sm" required /></div>
+        <div class="col-md-2"><label class="form-label small mb-0">Đến</label><input type="date" name="EndDate" value="@(e.EndDate?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
+        <div class="col-md-3"><label class="form-label small mb-0">Ghi chú</label><input name="Note" value="@e.Note" maxlength="300" class="form-control form-control-sm" /></div>
+        <div class="col-md-2 d-flex align-items-end"><div class="form-check"><input type="checkbox" class="form-check-input" name="IsActive" value="true" checked="@e.IsActive" /><input type="hidden" name="IsActive" value="false" /><label class="form-check-label small">Đang hiệu lực</label></div></div>
+    </div>
+    <div class="mt-2"><button class="btn btn-primary btn-sm">Lưu hợp đồng</button> @if (e.Id != 0) { <a class="btn btn-light btn-sm" asp-action="Storage">Thêm mới</a> }</div>
+</div></form>
+<div class="card mb-3"><div class="card-header">Hợp đồng lưu kho và phí chưa lập hóa đơn (đến hết hôm qua)</div><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
+    <thead><tr><th>Mã</th><th>Chủ hàng</th><th class="num">Lưu / pallet-ngày</th><th class="num">Nhập</th><th class="num">Xuất</th><th>Kỳ chưa tính</th><th class="num">Pallet-ngày</th><th class="num">Phí chưa VAT</th><th></th></tr></thead><tbody>
+    @foreach (var c in Model)
+    {
+        var f = fees.GetValueOrDefault(c.Id);
+        <tr><td><a asp-action="Storage" asp-route-id="@c.Id">@c.Code</a>@(c.IsActive ? "" : " (ngừng)")</td><td>@c.Customer?.Name</td><td class="num">@c.PalletDayRate.ToMoney()</td><td class="num">@c.InRate.ToMoney()</td><td class="num">@c.OutRate.ToMoney()</td>
+            <td>@(f == null ? "–" : $"{f.From:dd/MM/yyyy} – {f.To:dd/MM/yyyy}")</td><td class="num">@(f?.PalletDays.ToString("N0"))</td><td class="num">@(f?.Total.ToMoney())</td>
+            <td class="text-end">@if (f != null && f.Total > 0) { <form asp-action="InvoiceStorage" asp-route-id="@c.Id" method="post" class="d-inline"><button class="btn btn-sm btn-light">Lập hóa đơn</button></form> }</td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="9" class="text-center text-muted py-3">Chưa có hợp đồng lưu kho.</td></tr> }
+</tbody></table></div></div>
+@if (bills.Any())
+{
+    <div class="card"><div class="card-header">Các kỳ đã tính phí</div><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off"><thead><tr><th>Hợp đồng</th><th>Từ ngày</th><th>Đến ngày</th><th>Hóa đơn</th></tr></thead><tbody>
+    @foreach (var b in bills) { <tr><td>@b.Contract?.Code</td><td>@b.FromDate.ToDate()</td><td>@b.ToDate.ToDate()</td><td><a asp-controller="Invoices" asp-action="Details" asp-route-id="@b.InvoiceId">Xem</a></td></tr> }
+    </tbody></table></div></div>
+}

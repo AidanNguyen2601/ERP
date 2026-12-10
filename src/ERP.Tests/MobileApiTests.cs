@@ -312,4 +312,37 @@ public class MobileApiTests
         var wh = await ApiAsync("thukho");
         Assert.Equal(HttpStatusCode.Forbidden, (await wh.GetAsync("/api/mobile/timesheet")).StatusCode);
     }
+
+    [Fact]
+    public async Task Driver_TrackAndPod_ViaApi()
+    {
+        if (!_f.Enabled) return;
+        var admin = await ApiAsync("admin");
+        var tag = Guid.NewGuid().ToString("N")[..5].ToUpper();
+        var id = await _f.WithDbAsync(async db =>
+        {
+            var c = new Partner { Code = "DR" + tag, Name = "Khách " + tag, IsCustomer = true };
+            var v = new DeliveryVehicle { Plate = "DR" + tag, CapacityKg = 2000 };
+            db.AddRange(c, v); await db.SaveChangesAsync();
+            var t = new DeliveryTrip { Number = "DR" + tag, Date = DateTime.Today, VehicleId = v.Id };
+            db.DeliveryTrips.Add(t); await db.SaveChangesAsync();
+            var o = new TransportOrder { Number = "DR" + tag, CustomerId = c.Id, Origin = "A", Destination = "B", WeightKg = 100, Status = TransportStatus.Assigned, TripId = t.Id };
+            db.TransportOrders.Add(o); await db.SaveChangesAsync();
+            return o.Id;
+        });
+        Assert.True((await JsonAsync(admin, "/api/mobile/me")).GetProperty("features").GetProperty("logistics").GetBoolean());
+        Assert.Contains((await JsonAsync(admin, "/api/mobile/driver")).EnumerateArray(), o => o.GetProperty("id").GetInt32() == id && o.GetProperty("canPickUp").GetBoolean());
+
+        var bad = await admin.PostAsJsonAsync($"/api/mobile/driver/{id}/pod", new { receiver = "An", note = "" });   // chưa lấy hàng
+        Assert.Equal(HttpStatusCode.BadRequest, bad.StatusCode);
+        Assert.True((await admin.PostAsJsonAsync($"/api/mobile/driver/{id}/track", new { status = (int)TransportStatus.PickedUp, location = "Kho A", note = "" })).IsSuccessStatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsJsonAsync($"/api/mobile/driver/{id}/track", new { status = (int)TransportStatus.Failed, location = "", note = "" })).StatusCode);   // thiếu lý do
+        var ok = await admin.PostAsJsonAsync($"/api/mobile/driver/{id}/pod", new { receiver = "Lê Hoa", note = "Đủ hàng" });
+        Assert.True(ok.IsSuccessStatusCode, await ok.Content.ReadAsStringAsync());
+        Assert.Equal(TransportStatus.Delivered, await _f.WithDbAsync(db => db.TransportOrders.Where(o => o.Id == id).Select(o => o.Status).SingleAsync()));
+        Assert.DoesNotContain((await JsonAsync(admin, "/api/mobile/driver")).EnumerateArray(), o => o.GetProperty("id").GetInt32() == id);
+
+        var sales = await ApiAsync("thukho");
+        Assert.True((await sales.GetAsync("/api/mobile/driver")).IsSuccessStatusCode);   // thủ kho có quyền logistics
+    }
 }
