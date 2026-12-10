@@ -1,0 +1,63 @@
+@model ServiceProject
+@{ ViewData["Title"] = $"{Model.Code} – {Model.Name}"; var times = (List<ProjectTime>)ViewBag.Times; var pr = (ProjectProfit)ViewBag.Profit; bool manage = ViewBag.CanManage; var invoices = (List<Invoice>)ViewBag.Invoices;
+   string Cls(TimeStatus s) => s switch { TimeStatus.Invoiced => "text-success", TimeStatus.Rejected => "bad", TimeStatus.Draft => "text-warning fw-semibold", _ => "" }; }
+<div class="toolbar">
+    @if (manage) { <a class="btn btn-sm btn-light" asp-action="Edit" asp-route-id="@Model.Id">Sửa dự án</a>
+        <form asp-action="CreateInvoice" asp-route-id="@Model.Id" method="post" class="d-inline"><button class="btn btn-sm btn-primary">Lập hóa đơn từ giờ công đã duyệt & mốc nghiệm thu</button></form> }
+    <a class="btn btn-sm btn-light ms-auto" asp-action="Index">Danh sách dự án</a>
+</div>
+<div class="row g-3 mb-3">
+    <div class="col-md-8"><div class="card"><div class="card-body small">
+        <div><b>Khách hàng:</b> @Model.Customer?.Name · <b>Phụ trách:</b> @(Model.Manager?.FullName ?? "–") · <b>Cách thu tiền:</b> @Model.Billing.GetDisplayName() · <b>Trạng thái:</b> @Model.Status.GetDisplayName()</div>
+        <div><b>Thời gian:</b> @Model.StartDate.ToDate() – @(Model.EndDate?.ToDate() ?? "chưa định") · <b>Ngân sách doanh thu:</b> @Model.Budget.ToMoney() · <b>Giá giờ mặc định:</b> @Model.DefaultRate.ToMoney() · VAT @Model.VatRate%</div>
+        <div class="mt-1 text-muted">@Model.Note</div>
+    </div></div></div>
+    <div class="col-md-4"><div class="card"><div class="card-body small">
+        <div class="d-flex justify-content-between"><span>Đã lập hóa đơn</span><b>@pr.Billed.ToMoney()</b></div>
+        <div class="d-flex justify-content-between"><span>Chưa lập hóa đơn (giờ đã duyệt, mốc đã nghiệm thu)</span><b>@pr.Unbilled.ToMoney()</b></div>
+        <div class="d-flex justify-content-between"><span>Giá vốn giờ công</span><b>@pr.Cost.ToMoney()</b></div>
+        <div class="d-flex justify-content-between border-top pt-1 mt-1"><span>Lãi gộp</span><b class="@(pr.Margin < 0 ? "bad" : "text-success")">@pr.Margin.ToMoney() (@pr.MarginPct.ToString("0.#")%)</b></div>
+        <div class="text-muted">Giờ công: @pr.Hours.ToString("0.##") (tính tiền @pr.BillableHours.ToString("0.##"))</div>
+    </div></div></div>
+</div>
+
+<div class="card mb-3"><div class="card-header">Mốc nghiệm thu</div><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
+    <thead><tr><th>Mốc</th><th>Hạn</th><th class="num">Số tiền</th><th>Trạng thái</th><th></th></tr></thead><tbody>
+    @foreach (var m in Model.Milestones.OrderBy(x => x.DueDate))
+    {
+        <tr><td>@m.Name</td><td>@m.DueDate.ToDate()</td><td class="num">@m.Amount.ToMoney()</td><td>@m.Status.GetDisplayName()@(m.AcceptedOn != null ? " " + m.AcceptedOn.ToDate() : "")</td>
+            <td class="text-end">@if (manage && m.Status == MilestoneStatus.Planned) { <form asp-action="AcceptMilestone" method="post" class="d-inline"><input type="hidden" name="id" value="@m.Id" /><input type="hidden" name="projectId" value="@Model.Id" /><button class="btn btn-sm btn-light">Nghiệm thu</button></form> }</td></tr>
+    }
+    @if (!Model.Milestones.Any()) { <tr><td colspan="5" class="text-center text-muted py-2">Chưa khai báo mốc nghiệm thu.</td></tr> }
+</tbody></table></div></div>
+
+<div class="card mb-3"><div class="card-header">Chấm giờ</div><div class="card-body">
+    @if (Model.Status == ProjectStatus.Active)
+    {
+        <form asp-action="LogTime" method="post" class="row g-2 align-items-end mb-3">
+            <input type="hidden" name="ProjectId" value="@Model.Id" />
+            <div class="col-md-3"><label class="form-label small mb-0">Nhân viên</label><select name="EmployeeId" class="form-select form-select-sm" required><option value="">–</option>@foreach (var m in Model.Members) { <option value="@m.EmployeeId">@m.Employee?.Code – @m.Employee?.FullName</option> }</select></div>
+            <div class="col-md-2"><label class="form-label small mb-0">Ngày</label><input type="date" name="Date" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control form-control-sm" required /></div>
+            <div class="col-md-1"><label class="form-label small mb-0">Giờ</label><input name="Hours" class="form-control form-control-sm text-end" inputmode="decimal" required /></div>
+            <div class="col-md-4"><label class="form-label small mb-0">Công việc</label><input name="Description" maxlength="300" class="form-control form-control-sm" required /></div>
+            <div class="col-md-1"><div class="form-check"><input type="checkbox" class="form-check-input" name="Billable" value="true" checked /><input type="hidden" name="Billable" value="false" /><label class="form-check-label small">Tính tiền</label></div></div>
+            <div class="col-md-1"><button class="btn btn-sm btn-primary w-100">Ghi giờ</button></div>
+        </form>
+    }
+    <table class="table table-sm align-middle mb-0" data-grid="off">
+        <thead><tr><th>Ngày</th><th>Nhân viên</th><th>Công việc</th><th class="num">Giờ</th><th class="num">Thành tiền</th><th class="num">Giá vốn</th><th>Trạng thái</th><th></th></tr></thead><tbody>
+        @foreach (var t in times)
+        {
+            <tr><td>@t.Date.ToDate()</td><td>@t.Employee?.FullName</td><td>@t.Description@(t.Billable ? "" : " (không tính tiền)")</td><td class="num">@t.Hours.ToString("0.##")</td><td class="num">@t.BillAmount.ToMoney()</td><td class="num">@t.CostAmount.ToMoney()</td><td class="@Cls(t.Status)">@t.Status.GetDisplayName()</td>
+                <td class="text-end">@if (t.Status is TimeStatus.Draft or TimeStatus.Rejected) { <form asp-action="DeleteTime" method="post" class="d-inline"><input type="hidden" name="id" value="@t.Id" /><input type="hidden" name="projectId" value="@Model.Id" /><button class="btn btn-sm btn-link text-danger p-0">Xóa</button></form> }</td></tr>
+        }
+        @if (!times.Any()) { <tr><td colspan="8" class="text-center text-muted py-2">Chưa có giờ công.</td></tr> }
+    </tbody></table>
+</div></div>
+
+@if (invoices.Any())
+{
+    <div class="card"><div class="card-header">Hóa đơn của dự án</div><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off"><thead><tr><th>Số</th><th>Ngày</th><th class="num">Tổng</th><th>Trạng thái</th></tr></thead><tbody>
+    @foreach (var i in invoices) { <tr><td><a asp-controller="Invoices" asp-action="Details" asp-route-id="@i.Id">@i.Number</a></td><td>@i.Date.ToDate()</td><td class="num">@i.Total.ToMoney()</td><td>@i.Status.GetDisplayName()</td></tr> }
+    </tbody></table></div></div>
+}

@@ -74,6 +74,12 @@ Các trang yêu cầu đăng nhập. Nếu thiếu menu hoặc nhận thông bá
 - **Tài sản cố định**: khai báo nhóm/tài sản, ghi tăng, theo dõi khấu hao và thanh lý theo quy trình kế toán.
 - Trước khóa sổ, hoàn thành chứng từ trong kỳ, kiểm tra **Đối chiếu phân hệ – kế toán**, cân đối phát sinh và báo cáo liên quan. Chỉ người có quyền mới thực hiện kết chuyển/khóa sổ; kỳ đã khóa có thể chặn chứng từ mới và thao tác mở khóa cần quyền quản lý.
 
+### Dịch vụ và dự án
+
+- **Dự án dịch vụ**: lập dự án cho khách (thu theo giờ công hoặc theo mốc nghiệm thu), phân công nhân sự kèm đơn giá giờ, ghi giờ công; người có quyền duyệt giờ ở **Chấm giờ & duyệt giờ**. Bấm **Lập hóa đơn** để gom giờ đã duyệt và mốc đã nghiệm thu thành một hóa đơn bán nháp (mỗi giờ / mốc chỉ lập một lần; xóa hoặc hủy hóa đơn thì được lập lại).
+- **Hợp đồng thuê bao**: khai báo phí và chu kỳ; mỗi sáng hệ thống tự lập hóa đơn nháp cho kỳ đến hạn (hoặc bấm chạy ngay), mỗi kỳ một lần.
+- **Lãi lỗ dự án & công suất**: doanh thu đã / chưa lập hóa đơn, giá vốn giờ công, lãi gộp theo dự án; tỷ lệ giờ tính tiền trên giờ chuẩn theo nhân viên.
+
 ### Nhân sự, chất lượng, bảo trì và báo cáo
 
 - **Nhân sự · Tiền lương**: các màn hình nhân viên, ca/chấm công, nghỉ phép, thành phần lương, bảng lương, bảo hiểm và thuế chỉ hiện cho người được phân quyền. Kiểm tra kỳ, nhân viên và dữ liệu đầu vào trước khi chốt.

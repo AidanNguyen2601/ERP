@@ -1,0 +1,17 @@
+@model List<ProjectProfit>
+@{ ViewData["Title"] = "Dự án dịch vụ"; ProjectStatus? st = ViewBag.Status; }
+<div class="toolbar">
+    <form method="get" class="d-inline-flex gap-2"><select name="status" class="form-select form-select-sm" style="width:180px" onchange="this.form.submit()"><option value="">Mọi trạng thái</option>@foreach (var s in Enum.GetValues<ProjectStatus>()) { <option value="@((int)s)" selected="@(st == s)">@s.GetDisplayName()</option> }</select></form>
+    <a class="btn btn-sm btn-primary" asp-action="Edit">Lập dự án</a>
+    <a class="btn btn-sm btn-light" asp-action="Timesheets">Duyệt giờ công</a>
+    <a class="btn btn-sm btn-light ms-auto" asp-action="Reports"><i class="bi bi-bar-chart"></i> Lãi lỗ & công suất</a>
+</div>
+<div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
+    <thead><tr><th>Mã</th><th>Dự án</th><th>Khách hàng</th><th>Cách thu tiền</th><th class="num">Giờ công</th><th class="num">Doanh thu</th><th class="num">Giá vốn giờ công</th><th class="num">Lãi gộp</th><th class="num">%</th><th>Trạng thái</th></tr></thead><tbody>
+    @foreach (var r in Model)
+    {
+        <tr><td><a asp-action="Details" asp-route-id="@r.Project.Id">@r.Project.Code</a></td><td>@r.Project.Name</td><td>@r.Project.Customer?.Name</td><td>@r.Project.Billing.GetDisplayName()</td>
+            <td class="num">@r.Hours.ToString("0.##")</td><td class="num">@r.Revenue.ToMoney()</td><td class="num">@r.Cost.ToMoney()</td><td class="num @(r.Margin < 0 ? "bad" : "")">@r.Margin.ToMoney()</td><td class="num">@r.MarginPct.ToString("0.#")%</td><td>@r.Project.Status.GetDisplayName()</td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="10" class="text-center text-muted py-3">Chưa có dự án dịch vụ.</td></tr> }
+</tbody></table></div></div>

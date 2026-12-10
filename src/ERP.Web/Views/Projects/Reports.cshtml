@@ -1,0 +1,21 @@
+@{ ViewData["Title"] = "Lãi lỗ dự án & công suất nhân sự"; var profit = (List<ProjectProfit>)ViewBag.Profit; var util = (List<UtilizationRow>)ViewBag.Util; DateTime from = ViewBag.From, to = ViewBag.To; }
+<div class="card mb-3"><div class="card-header">Lãi lỗ theo dự án (toàn thời gian)</div><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
+    <thead><tr><th>Dự án</th><th>Khách hàng</th><th class="num">Ngân sách</th><th class="num">Đã lập HĐ</th><th class="num">Chưa lập HĐ</th><th class="num">Giá vốn giờ công</th><th class="num">Lãi gộp</th><th class="num">%</th></tr></thead><tbody>
+    @foreach (var r in profit)
+    {
+        <tr><td><a asp-action="Details" asp-route-id="@r.Project.Id">@r.Project.Code – @r.Project.Name</a></td><td>@r.Project.Customer?.Name</td><td class="num">@r.Project.Budget.ToMoney()</td><td class="num">@r.Billed.ToMoney()</td><td class="num">@r.Unbilled.ToMoney()</td><td class="num">@r.Cost.ToMoney()</td><td class="num @(r.Margin < 0 ? "bad" : "")">@r.Margin.ToMoney()</td><td class="num">@r.MarginPct.ToString("0.#")%</td></tr>
+    }
+    @if (profit.Count > 0) { <tr class="fw-semibold"><td colspan="3">Cộng</td><td class="num">@profit.Sum(r => r.Billed).ToMoney()</td><td class="num">@profit.Sum(r => r.Unbilled).ToMoney()</td><td class="num">@profit.Sum(r => r.Cost).ToMoney()</td><td class="num">@profit.Sum(r => r.Margin).ToMoney()</td><td></td></tr> }
+    else { <tr><td colspan="8" class="text-center text-muted py-3">Chưa có dự án.</td></tr> }
+</tbody></table></div></div>
+
+<div class="card"><div class="card-header d-flex align-items-center gap-2">Công suất sử dụng nhân sự
+    <form method="get" class="d-inline-flex gap-2 ms-auto"><input type="date" name="from" value="@from.ToString("yyyy-MM-dd")" class="form-control form-control-sm" /><input type="date" name="to" value="@to.ToString("yyyy-MM-dd")" class="form-control form-control-sm" /><button class="btn btn-sm btn-light">Xem</button></form></div>
+<div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
+    <thead><tr><th>Nhân viên</th><th class="num">Tổng giờ đã duyệt</th><th class="num">Giờ tính tiền</th><th class="num">Giờ chuẩn (8 giờ x ngày làm việc)</th><th class="num">Công suất</th></tr></thead><tbody>
+    @foreach (var r in util)
+    {
+        <tr><td>@r.Employee.Display</td><td class="num">@r.Hours.ToString("0.##")</td><td class="num">@r.BillableHours.ToString("0.##")</td><td class="num">@r.Available.ToString("0.##")</td><td class="num">@r.Pct.ToString("0.#")%</td></tr>
+    }
+    @if (!util.Any()) { <tr><td colspan="5" class="text-center text-muted py-3">Không có giờ công đã duyệt trong kỳ.</td></tr> }
+</tbody></table></div></div>

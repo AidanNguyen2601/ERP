@@ -36,7 +36,7 @@ public class ScenariosController : ErpControllerBase
         {
             await PurchaseAsync(), await SalesAsync(), await ProductionAsync(), await QualityAsync(),
             await InventoryAsync(), await AssetsAsync(), await AccountingAsync(), await CashAsync(), CustomizeFlow(),
-            CrmFlow(), HrPayrollFlow(), MesFlow(), MaintenanceFlow(), TaxFlow(), ReportsFlow(), TalentFlow(), AdminFlow()
+            CrmFlow(), HrPayrollFlow(), MesFlow(), MaintenanceFlow(), TaxFlow(), ReportsFlow(), TalentFlow(), AdminFlow(), ServiceFlow()
         };
         ViewBag.Flows = flows;
         // Chỉ liệt kê tài khoản còn dùng mật khẩu mẫu (đã đổi mật khẩu thì không hiển thị)
@@ -397,6 +397,25 @@ public class ScenariosController : ErpControllerBase
                 Chips(new[] { A("Tài sản nhân viên", U("Assets", "Talent")), A("Đào tạo", U("Training", "Talent")) })),
             new("Đánh giá hiệu suất và ghi nhận thưởng", "Tạo chu kỳ, thời gian và tiêu chí đánh giá; nhân viên và quản lý hoàn thành phần nhận xét/điểm theo quy định. Rà soát kết quả trước khi chuyển khoản thưởng vào kỳ lương.", R(AppRoles.Admin, AppRoles.Director),
                 Chips(new[] { A("Chu kỳ đánh giá", U("Appraisals", "Talent")), A("Bảng lương", U("Index", "Payroll")) }))
+        });
+
+    // ------------------------------------------------------------------ 18. Dịch vụ & dự án
+    private ScFlow ServiceFlow() => new("services", "18. Dịch vụ & dự án → chấm giờ → hóa đơn → lãi lỗ", "bi-kanban",
+        "Dịch vụ theo dự án: ghi giờ công, duyệt giờ, thu tiền theo giờ hoặc theo mốc nghiệm thu, thu phí thuê bao định kỳ và theo dõi lãi lỗ từng dự án.",
+        new List<ScStep>
+        {
+            new("Lập dự án và phân công nhân sự", "Chọn khách hàng, cách thu tiền (theo giờ công hoặc mốc nghiệm thu), đơn giá giờ mặc định và VAT. Thêm nhân sự tham gia kèm đơn giá thu / giá vốn mỗi giờ và các mốc nghiệm thu có số tiền.", R(AppRoles.Sales, AppRoles.Accountant),
+                Chips(new[] { A("Danh sách dự án", U("Index", "Projects")), A("Lập dự án", U("Edit", "Projects")) })),
+            new("Ghi giờ công", "Mở dự án, ghi giờ cho nhân viên đã được phân công (không quá 24 giờ mỗi ngày); bỏ chọn Tính tiền với giờ nội bộ. Đơn giá được chốt tại lúc ghi.", R(AppRoles.Sales, AppRoles.Accountant),
+                Chips(new[] { A("Dự án đang thực hiện", U("Index", "Projects")) })),
+            new("Duyệt giờ công", "Người có quyền chọn các dòng chờ duyệt rồi Duyệt hoặc Từ chối. Chỉ giờ đã duyệt mới được lập hóa đơn và tính vào lãi lỗ.", R(AppRoles.Accountant, AppRoles.Director),
+                Chips(new[] { A("Chấm giờ & duyệt giờ", U("Timesheets", "Projects")) })),
+            new("Nghiệm thu mốc và lập hóa đơn", "Khi khách nghiệm thu một mốc, bấm Nghiệm thu. Bấm Lập hóa đơn để gom giờ đã duyệt và mốc đã nghiệm thu thành hóa đơn bán nháp; kiểm tra rồi phát hành ở mục Hóa đơn. Xóa hoặc hủy hóa đơn thì giờ và mốc được trả về để lập lại.", R(AppRoles.Accountant),
+                Chips(new[] { A("Dự án", U("Index", "Projects")), A("Hóa đơn", U("Index", "Invoices")) })),
+            new("Thu phí thuê bao định kỳ", "Khai báo hợp đồng thuê bao (phí, chu kỳ tháng, ngày bắt đầu / kết thúc). Mỗi sáng hệ thống tự lập hóa đơn nháp cho kỳ đến hạn, mỗi kỳ một lần; có thể bấm chạy ngay. Kế toán kiểm tra rồi phát hành.", R(AppRoles.Accountant),
+                Chips(new[] { A("Hợp đồng thuê bao", U("Subscriptions", "Projects")), A("Lập hợp đồng", U("EditSubscription", "Projects")) })),
+            new("Xem lãi lỗ dự án và công suất nhân sự", "Đối chiếu doanh thu đã / chưa lập hóa đơn với giá vốn giờ công để biết lãi gộp từng dự án; xem tỷ lệ giờ tính tiền trên giờ chuẩn của từng nhân viên để cân đối nhân lực.", R(AppRoles.Director, AppRoles.Accountant),
+                Chips(new[] { A("Lãi lỗ & công suất", U("Reports", "Projects")) })),
         });
 
     // ------------------------------------------------------------------ 17. Quản trị và vận hành hệ thống

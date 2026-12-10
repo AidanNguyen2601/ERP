@@ -1,0 +1,16 @@
+@model List<Subscription>
+@{ ViewData["Title"] = "Hợp đồng thuê bao"; bool manage = ViewBag.CanManage; var billed = (Dictionary<int, int>)ViewBag.Billed; }
+<div class="toolbar">
+    @if (manage) { <a class="btn btn-sm btn-primary" asp-action="EditSubscription">Lập hợp đồng thuê bao</a>
+        <form asp-action="RunSubscriptions" method="post" class="d-inline"><button class="btn btn-sm btn-light"><i class="bi bi-play"></i> Lập hóa đơn các kỳ đến hạn</button></form> }
+    <span class="text-muted small ms-auto">Hệ thống tự chạy mỗi sáng và chỉ lập hóa đơn nháp; mỗi kỳ chỉ lập một lần.</span>
+</div>
+<div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
+    <thead><tr><th>Mã</th><th>Dịch vụ</th><th>Khách hàng</th><th class="num">Phí mỗi kỳ</th><th class="num">Chu kỳ</th><th>Từ</th><th>Đến</th><th class="num">Số kỳ đã lập</th><th>Trạng thái</th><th></th></tr></thead><tbody>
+    @foreach (var s in Model)
+    {
+        <tr><td>@s.Code</td><td>@s.Name</td><td>@s.Customer?.Name</td><td class="num">@s.Amount.ToMoney()</td><td class="num">@s.PeriodMonths tháng</td><td>@s.StartDate.ToDate()</td><td>@s.EndDate.ToDate()</td><td class="num">@(billed.TryGetValue(s.Id, out var n) ? n : 0)</td><td>@(s.IsActive ? "Hiệu lực" : "Ngừng")</td>
+            <td class="text-end">@if (manage) { <a asp-action="EditSubscription" asp-route-id="@s.Id">Sửa</a> }</td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="10" class="text-center text-muted py-3">Chưa có hợp đồng thuê bao.</td></tr> }
+</tbody></table></div></div>

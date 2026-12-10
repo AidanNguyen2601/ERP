@@ -1,0 +1,40 @@
+@model ServiceProject
+@{ ViewData["Title"] = Model.Id == 0 ? "Lập dự án dịch vụ" : "Sửa dự án " + Model.Code;
+   var members = Model.Members.ToList(); while (members.Count < 6) members.Add(new ProjectMember());
+   var miles = Model.Milestones.Where(m => m.Status == MilestoneStatus.Planned).ToList(); while (miles.Count < 5) miles.Add(new ProjectMilestone());
+   string D(DateTime? d) => d?.ToString("yyyy-MM-dd") ?? ""; string N(decimal v) => v == 0 ? "" : v.ToString("0", System.Globalization.CultureInfo.InvariantCulture); }
+<form asp-action="Save" method="post" class="card"><div class="card-body">
+    <input type="hidden" name="Id" value="@Model.Id" />
+    <div asp-validation-summary="ModelOnly" class="text-danger small"></div>
+    <div class="row g-2">
+        <div class="col-md-2"><label class="form-label small mb-0">Mã dự án</label><input name="Code" value="@Model.Code" maxlength="20" class="form-control form-control-sm" required /></div>
+        <div class="col-md-6"><label class="form-label small mb-0">Tên dự án</label><input name="Name" value="@Model.Name" maxlength="200" class="form-control form-control-sm" required /></div>
+        <div class="col-md-4"><label class="form-label small mb-0">Khách hàng</label><select name="CustomerId" class="form-select form-select-sm" required><option value="">–</option>@foreach (var c in ViewBag.Customers) { <option value="@c.Id" selected="@(Model.CustomerId == c.Id)">@c.Code – @c.Name</option> }</select></div>
+        <div class="col-md-3"><label class="form-label small mb-0">Cách thu tiền</label><select name="Billing" class="form-select form-select-sm">@foreach (var b in Enum.GetValues<ProjectBilling>()) { <option value="@((int)b)" selected="@(Model.Billing == b)">@b.GetDisplayName()</option> }</select></div>
+        <div class="col-md-3"><label class="form-label small mb-0">Trạng thái</label><select name="Status" class="form-select form-select-sm">@foreach (var b in Enum.GetValues<ProjectStatus>()) { <option value="@((int)b)" selected="@(Model.Status == b)">@b.GetDisplayName()</option> }</select></div>
+        <div class="col-md-3"><label class="form-label small mb-0">Bắt đầu</label><input type="date" name="StartDate" value="@Model.StartDate.ToString("yyyy-MM-dd")" class="form-control form-control-sm" required /></div>
+        <div class="col-md-3"><label class="form-label small mb-0">Kết thúc dự kiến</label><input type="date" name="EndDate" value="@D(Model.EndDate)" class="form-control form-control-sm" /></div>
+        <div class="col-md-3"><label class="form-label small mb-0">Giá trị hợp đồng / ngân sách doanh thu</label><input name="Budget" value="@N(Model.Budget)" class="form-control form-control-sm text-end" inputmode="decimal" /></div>
+        <div class="col-md-3"><label class="form-label small mb-0">Đơn giá giờ mặc định</label><input name="DefaultRate" value="@N(Model.DefaultRate)" class="form-control form-control-sm text-end" inputmode="decimal" /></div>
+        <div class="col-md-2"><label class="form-label small mb-0">VAT (%)</label><input name="VatRate" value="@Model.VatRate" class="form-control form-control-sm text-end" inputmode="numeric" /></div>
+        <div class="col-md-4"><label class="form-label small mb-0">Người phụ trách</label><select name="ManagerId" class="form-select form-select-sm"><option value="">–</option>@foreach (var e in ViewBag.Employees) { <option value="@e.Id" selected="@(Model.ManagerId == e.Id)">@e.Code – @e.FullName</option> }</select></div>
+        <div class="col-12"><label class="form-label small mb-0">Ghi chú</label><input name="Note" value="@Model.Note" maxlength="500" class="form-control form-control-sm" /></div>
+    </div>
+    <h6 class="mt-3">Nhân sự tham gia</h6>
+    <table class="table table-sm mb-0" data-grid="off"><thead><tr><th>Nhân viên</th><th style="width:180px">Đơn giá thu / giờ (0 = mặc định)</th><th style="width:180px">Giá vốn / giờ (0 = lương / 176)</th></tr></thead><tbody>
+    @foreach (var m in members)
+    {
+        <tr><td><select name="memberId" class="form-select form-select-sm"><option value="0">–</option>@foreach (var e in ViewBag.Employees) { <option value="@e.Id" selected="@(m.EmployeeId == e.Id)">@e.Code – @e.FullName</option> }</select></td>
+            <td><input name="billRate" value="@N(m.BillRate)" class="form-control form-control-sm text-end" inputmode="decimal" /></td><td><input name="costRate" value="@N(m.CostRate)" class="form-control form-control-sm text-end" inputmode="decimal" /></td></tr>
+    }
+    </tbody></table>
+    <h6 class="mt-3">Mốc nghiệm thu chưa thực hiện</h6>
+    <table class="table table-sm mb-0" data-grid="off"><thead><tr><th>Tên mốc</th><th style="width:170px">Hạn</th><th style="width:180px">Số tiền (chưa VAT)</th></tr></thead><tbody>
+    @foreach (var m in miles)
+    {
+        <tr><td><input name="msName" value="@m.Name" maxlength="200" class="form-control form-control-sm" /></td><td><input type="date" name="msDue" value="@D(m.DueDate)" class="form-control form-control-sm" /></td>
+            <td><input name="msAmount" value="@N(m.Amount)" class="form-control form-control-sm text-end" inputmode="decimal" /></td></tr>
+    }
+    </tbody></table>
+    <div class="mt-3"><button class="btn btn-primary btn-sm">Lưu dự án</button> <a class="btn btn-light btn-sm" asp-action="Index">Quay lại</a></div>
+</div></form>

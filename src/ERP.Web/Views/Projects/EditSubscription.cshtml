@@ -1,0 +1,20 @@
+@model Subscription
+@{ ViewData["Title"] = Model.Id == 0 ? "Lập hợp đồng thuê bao" : "Sửa hợp đồng " + Model.Code; }
+<form asp-action="SaveSubscription" method="post" class="card"><div class="card-body">
+    <input type="hidden" name="Id" value="@Model.Id" />
+    <div asp-validation-summary="ModelOnly" class="text-danger small"></div>
+    <div class="row g-2">
+        <div class="col-md-2"><label class="form-label small mb-0">Mã</label><input name="Code" value="@Model.Code" maxlength="20" class="form-control form-control-sm" required /></div>
+        <div class="col-md-6"><label class="form-label small mb-0">Dịch vụ thuê bao</label><input name="Name" value="@Model.Name" maxlength="200" class="form-control form-control-sm" required /></div>
+        <div class="col-md-4"><label class="form-label small mb-0">Khách hàng</label><select name="CustomerId" class="form-select form-select-sm" required><option value="">–</option>@foreach (var c in ViewBag.Customers) { <option value="@c.Id" selected="@(Model.CustomerId == c.Id)">@c.Code – @c.Name</option> }</select></div>
+        <div class="col-md-4"><label class="form-label small mb-0">Dịch vụ trong danh mục (tùy chọn)</label><select name="ItemId" class="form-select form-select-sm"><option value="">–</option>@foreach (var i in ViewBag.Items) { <option value="@i.Id" selected="@(Model.ItemId == i.Id)">@i.Code – @i.Name</option> }</select></div>
+        <div class="col-md-3"><label class="form-label small mb-0">Phí mỗi kỳ (chưa VAT)</label><input name="Amount" value="@(Model.Amount == 0 ? "" : Model.Amount.ToString("0", System.Globalization.CultureInfo.InvariantCulture))" class="form-control form-control-sm text-end" inputmode="decimal" required /></div>
+        <div class="col-md-2"><label class="form-label small mb-0">VAT (%)</label><input name="VatRate" value="@Model.VatRate" class="form-control form-control-sm text-end" inputmode="numeric" /></div>
+        <div class="col-md-3"><label class="form-label small mb-0">Chu kỳ (tháng)</label><input name="PeriodMonths" value="@Model.PeriodMonths" class="form-control form-control-sm text-end" inputmode="numeric" required /></div>
+        <div class="col-md-3"><label class="form-label small mb-0">Bắt đầu (kỳ đầu lập hóa đơn ngay ngày này)</label><input type="date" name="StartDate" value="@Model.StartDate.ToString("yyyy-MM-dd")" class="form-control form-control-sm" required /></div>
+        <div class="col-md-3"><label class="form-label small mb-0">Kết thúc</label><input type="date" name="EndDate" value="@(Model.EndDate?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
+        <div class="col-md-3 d-flex align-items-end"><div class="form-check"><input type="checkbox" class="form-check-input" name="IsActive" value="true" checked="@Model.IsActive" /><input type="hidden" name="IsActive" value="false" /><label class="form-check-label small">Đang hiệu lực</label></div></div>
+        <div class="col-12"><label class="form-label small mb-0">Ghi chú</label><input name="Note" value="@Model.Note" maxlength="500" class="form-control form-control-sm" /></div>
+    </div>
+    <div class="mt-3"><button class="btn btn-primary btn-sm">Lưu</button> <a class="btn btn-light btn-sm" asp-action="Subscriptions">Quay lại</a></div>
+</div></form>

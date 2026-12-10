@@ -327,6 +327,13 @@ public static class Menu
             new() { Key = "mt-history", Title = "Lịch sử & chi phí", Icon = "bi-clock-history", Controller = "MaintenanceReports", Action = "History", Active = m => m.Is("MaintenanceReports") && m.Action is "History" or "Costs" },
             new() { Key = "mt-kpi", Title = "MTBF / MTTR", Icon = "bi-graph-up-arrow", Controller = "MaintenanceReports", Action = "Kpi", Active = m => m.Is("MaintenanceReports", "Kpi") },
         }},
+        new() { Key = "services", Title = "Dịch vụ & dự án", Icon = "bi-kanban", Tint = "#f0fdf4", Items = new MenuItem[]
+        {
+            new() { Key = "projects", Title = "Dự án dịch vụ", Icon = "bi-kanban", Controller = "Projects", Visible = SalesV, Active = m => m.Is("Projects") && m.Action is "Index" or "Edit" or "Details" },
+            new() { Key = "timesheets", Title = "Chấm giờ & duyệt giờ", Icon = "bi-stopwatch", Controller = "Projects", Action = "Timesheets", Visible = SalesV, Active = m => m.Is("Projects", "Timesheets") },
+            new() { Key = "subscriptions", Title = "Hợp đồng thuê bao", Icon = "bi-arrow-repeat", Controller = "Projects", Action = "Subscriptions", Visible = SalesV, Active = m => m.Is("Projects") && m.Action is "Subscriptions" or "EditSubscription" },
+            new() { Key = "project-reports", Title = "Lãi lỗ dự án & công suất", Icon = "bi-bar-chart-line", Controller = "Projects", Action = "Reports", Visible = SalesV, Active = m => m.Is("Projects", "Reports") },
+        }},
         new() { Key = "hr", Title = "Nhân sự · Tiền lương", Icon = "bi-people", Tint = "#fef3c7", Items = new MenuItem[]
         {
             new() { Key = "employees", Title = "Nhân viên", Icon = "bi-person-vcard", Controller = "Payroll", Action = "Employees", Visible = Fin, Active = m => m.Is("Payroll", "Employees") || m.Is("Payroll", "EditEmployee") },

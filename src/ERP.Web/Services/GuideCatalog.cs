@@ -140,6 +140,36 @@ public static partial class GuideCatalog
             })
         }),
 
+        new("dich-vu", "Dịch vụ & dự án", "bi-kanban", "Dự án dịch vụ: chấm giờ, thu tiền theo giờ công hoặc mốc nghiệm thu, hợp đồng thuê bao tự lập hóa đơn, lãi lỗ dự án.", new[]
+        {
+            T("projects", "Dự án dịch vụ, giờ công và mốc nghiệm thu", Q, "Lập dự án cho khách, chấm giờ, duyệt giờ và lập hóa đơn theo giờ công hoặc theo mốc.", "projects", new[]
+            {
+                "Lập dự án: chọn khách hàng, cách thu tiền (theo giờ công hoặc theo mốc nghiệm thu), đơn giá giờ mặc định, thuế GTGT; thêm nhân sự tham gia (đơn giá thu và giá vốn mỗi giờ, để 0 thì lấy giá mặc định / lương chia 176 giờ) và các mốc nghiệm thu kèm số tiền.",
+                "Mở dự án, ghi giờ công cho từng nhân viên (không quá 24 giờ mỗi ngày, chỉ nhân viên đã được phân công). Đơn giá được chốt tại lúc ghi giờ; bỏ chọn Tính tiền cho giờ nội bộ không thu của khách.",
+                "Người có quyền vào Chấm giờ & duyệt giờ, chọn các dòng và bấm Duyệt hoặc Từ chối. Chỉ giờ đã duyệt mới được lập hóa đơn.",
+                "Khi khách nghiệm thu một mốc, bấm Nghiệm thu ở trang dự án.",
+                "Bấm Lập hóa đơn: hệ thống gom giờ đã duyệt (theo từng nhân viên) và các mốc đã nghiệm thu thành một hóa đơn bán nháp. Kiểm tra rồi phát hành ở mục Hóa đơn; xóa hoặc hủy hóa đơn thì giờ công và mốc được trả về để lập lại.",
+            }, "Giờ công và mốc chỉ được lập hóa đơn một lần; không cần đối chiếu tay để tránh thu tiền trùng."),
+            M("timesheets", "Chấm giờ và duyệt giờ", C, "Duyệt hàng loạt giờ công chờ duyệt của mọi dự án.", "timesheets", null, new[]
+            {
+                "Mở Chấm giờ & duyệt giờ, lọc theo dự án hoặc nhân viên (mặc định hiện các dòng chờ duyệt).",
+                "Chọn các dòng cần duyệt rồi bấm Duyệt; dòng sai thì Từ chối và nhân viên ghi lại.",
+                "Giờ đã duyệt được tính vào lãi lỗ dự án và công suất nhân sự.",
+            }),
+            T("subscriptions", "Hợp đồng thuê bao tự lập hóa đơn", C, "Thu phí định kỳ (tháng, quý, năm) mà không phải lập hóa đơn tay.", "subscriptions", new[]
+            {
+                "Lập hợp đồng thuê bao: khách hàng, phí mỗi kỳ (chưa VAT), chu kỳ theo tháng, ngày bắt đầu, ngày kết thúc nếu có.",
+                "Mỗi sáng hệ thống tự lập hóa đơn bán nháp cho các kỳ đã đến hạn (thu trước, kỳ đầu lập ngay ngày bắt đầu); bấm Lập hóa đơn các kỳ đến hạn để chạy ngay.",
+                "Mỗi kỳ chỉ lập một lần, chạy lại không bị trùng. Hóa đơn luôn ở trạng thái nháp để kế toán kiểm tra rồi phát hành.",
+                "Muốn ngừng thu, bỏ chọn Đang hiệu lực hoặc đặt ngày kết thúc. Hóa đơn nháp bị xóa hoặc hủy thì kỳ đó được lập lại ở lần chạy sau.",
+            }),
+            T("project-reports", "Lãi lỗ dự án và công suất nhân sự", C, "Biết dự án nào có lãi và nhân viên nào đang chạy đủ giờ tính tiền.", "project-reports", new[]
+            {
+                "Lãi lỗ dự án: doanh thu đã lập hóa đơn, doanh thu chưa lập hóa đơn (giờ đã duyệt, mốc đã nghiệm thu), giá vốn giờ công và lãi gộp.",
+                "Công suất nhân sự: giờ tính tiền chia cho giờ chuẩn (8 giờ mỗi ngày làm việc T2–T6) trong kỳ chọn.",
+                "Chỉ giờ công đã duyệt mới được tính; nếu số liệu thấp bất thường, vào Chấm giờ & duyệt giờ xem còn dòng nào chờ duyệt.",
+            }, "Giá vốn giờ công lấy theo giá vốn chốt lúc ghi giờ, không phải lương thực chi trong bảng lương."),
+        }),
         new("ban-hang", "Bán hàng", "bi-bag-check", "Từ khách tiềm năng, báo giá, đơn bán, giao hàng đến thu tiền.", new[]
         {
             T("crm", "CRM: khách tiềm năng và cơ hội", C, "Theo dõi khách tiềm năng, hoạt động chăm sóc và pipeline cơ hội.", "crm", new[]
