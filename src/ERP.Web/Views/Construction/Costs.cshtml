@@ -1,0 +1,21 @@
+@model List<SiteCost>
+@using ERP.Web.Models.Entities
+@{ ViewData["Title"] = "Chi phí công trình"; bool canManage = ViewBag.CanManage; int? pid = ViewBag.ProjectId; var boq = (List<BoqItem>)ViewBag.Boq; }
+<partial name="_ConProject" />
+@if (pid != null)
+{
+    <form asp-action="SaveCost" method="post" class="card mb-3"><div class="card-body"><input type="hidden" name="ProjectId" value="@pid" /><div class="row g-2">
+        <div class="col-md-2"><label class="form-label small mb-0">Ngày</label><input type="date" name="Date" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-0">Loại</label><select name="Kind" class="form-select form-select-sm"><option value="Material">Vật tư</option><option value="Labor">Nhân công</option><option value="Machine">Máy thi công</option><option value="Other">Chi phí khác</option></select></div>
+        <div class="col-md-3"><label class="form-label small mb-0">Hạng mục</label><select name="BoqItemId" class="form-select form-select-sm"><option value="">(chung công trình)</option>@foreach (var b in boq) { <option value="@b.Id">@b.Code · @b.Name</option> }</select></div>
+        <div class="col-md-3"><label class="form-label small mb-0">Nội dung</label><input name="Description" maxlength="250" class="form-control form-control-sm" required /></div>
+        <div class="col-md-2"><label class="form-label small mb-0">Số tiền</label><input name="Amount" class="form-control form-control-sm text-end" inputmode="decimal" required /></div></div>
+        <div class="mt-2"><button class="btn btn-primary btn-sm">Ghi chi phí</button></div></div></form>
+}
+<div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
+    <thead><tr><th>Ngày</th><th>Công trình</th><th>Loại</th><th>Hạng mục</th><th>Nội dung</th><th class="num">Số tiền</th><th></th></tr></thead><tbody>
+    @foreach (var c in Model) { <tr><td>@c.Date.ToString("dd/MM/yyyy")</td><td class="small">@c.Project?.Code</td><td>@c.Kind.GetDisplayName()</td><td class="small">@c.BoqItem?.Code</td><td>@c.Description</td><td class="num">@c.Amount.ToMoney()</td>
+        <td class="text-end">@if (canManage) { <form asp-action="DeleteCost" method="post" class="d-inline" data-confirm="Xóa chi phí này?"><input type="hidden" name="id" value="@c.Id" /><input type="hidden" name="projectId" value="@c.ProjectId" /><button class="btn btn-link btn-sm p-0 text-danger">Xóa</button></form> }</td></tr> }
+    @if (!Model.Any()) { <tr><td colspan="7" class="text-center text-muted py-3">Chưa có chi phí.</td></tr> }
+    @if (Model.Any()) { <tr class="fw-bold"><td colspan="5">Tổng cộng (chưa gồm thầu phụ)</td><td class="num">@Model.Sum(c => c.Amount).ToMoney()</td><td></td></tr> }
+</tbody></table></div></div>

@@ -1,0 +1,33 @@
+@model List<ERP.Web.Services.YieldSummary>
+@using ERP.Web.Models.Entities
+@using ERP.Web.Services
+@{ ViewData["Title"] = "Hiệu suất sản xuất và sản phẩm phụ"; bool canWrite = ViewBag.CanWrite; DateTime f = ViewBag.From; DateTime t = ViewBag.To; var rows = (List<YieldRow>)ViewBag.Rows; var items = (IEnumerable<dynamic>)ViewBag.Items; var stds = (List<YieldStandard>)ViewBag.Standards; var orders = (IEnumerable<dynamic>)ViewBag.Orders; }
+<div class="alert alert-info small">Ghi lượng nguyên liệu chính đưa vào, thành phẩm đạt và sản phẩm phụ của từng lệnh sản xuất; hao hụt = phần còn lại. So với tỷ lệ thu hồi chuẩn của thành phẩm: thấp hơn chuẩn trừ dung sai là bất thường. Sản phẩm phụ tự tạo phiếu nhập kho nháp (chưa có giá, thủ kho định giá rồi ghi sổ).</div>
+<div class="row g-3 mb-3">
+    @if (canWrite)
+    {
+        <div class="col-lg-6"><form asp-action="RecordYield" method="post" class="card h-100"><div class="card-header small fw-bold">Ghi hiệu suất lệnh sản xuất</div><div class="card-body"><div class="row g-2">
+            <div class="col-12"><select name="orderId" class="form-select form-select-sm" required><option value="">-- Chọn lệnh sản xuất --</option>@foreach (var o in orders) { <option value="@o.Id">@o.Number · @o.Item</option> }</select></div>
+            <div class="col-4"><label class="form-label small mb-0">Nguyên liệu vào</label><input name="input" class="form-control form-control-sm text-end" inputmode="decimal" required /></div>
+            <div class="col-4"><label class="form-label small mb-0">Thành phẩm đạt</label><input name="output" class="form-control form-control-sm text-end" inputmode="decimal" required /></div>
+            <div class="col-4"><label class="form-label small mb-0">Sản phẩm phụ</label><input name="byProduct" value="0" class="form-control form-control-sm text-end" inputmode="decimal" /></div>
+            <div class="col-12"><input name="note" maxlength="300" class="form-control form-control-sm" placeholder="Ghi chú" /></div></div><div class="mt-2"><button class="btn btn-primary btn-sm">Ghi hiệu suất</button></div></div></form></div>
+        <div class="col-lg-6"><form asp-action="SaveStandard" method="post" class="card h-100"><div class="card-header small fw-bold">Định mức hiệu suất của thành phẩm</div><div class="card-body"><div class="row g-2">
+            <div class="col-12"><select name="ItemId" class="form-select form-select-sm" required><option value="">-- Chọn thành phẩm --</option>@foreach (var i in items) { <option value="@i.Id">@i.Code · @i.Name</option> }</select></div>
+            <div class="col-4"><label class="form-label small mb-0">Thu hồi chuẩn (%)</label><input name="StdYieldPct" value="90" class="form-control form-control-sm text-end" inputmode="decimal" /></div>
+            <div class="col-4"><label class="form-label small mb-0">Dung sai (điểm %)</label><input name="TolerancePct" value="2" class="form-control form-control-sm text-end" inputmode="decimal" /></div>
+            <div class="col-4"><label class="form-label small mb-0">Sản phẩm phụ</label><select name="ByProductItemId" class="form-select form-select-sm"><option value="">(không có)</option>@foreach (var i in items) { <option value="@i.Id">@i.Code</option> }</select></div></div><div class="mt-2"><button class="btn btn-outline-primary btn-sm">Lưu định mức</button></div></div></form></div>
+    }
+</div>
+<form method="get" class="d-flex gap-2 mb-3 no-print"><input type="date" name="from" value="@f.ToString("yyyy-MM-dd")" class="form-control form-control-sm" style="width:150px" /><input type="date" name="to" value="@t.ToString("yyyy-MM-dd")" class="form-control form-control-sm" style="width:150px" /><button class="btn btn-sm btn-outline-primary">Xem</button></form>
+<div class="card mb-3"><div class="card-header small fw-bold">Tổng hợp theo thành phẩm</div><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
+    <thead><tr><th>Thành phẩm</th><th class="num">Số lệnh</th><th class="num">Nguyên liệu vào</th><th class="num">Thành phẩm</th><th class="num">Sản phẩm phụ</th><th class="num">Hao hụt</th><th class="num">Hiệu suất</th><th class="num">Chuẩn</th></tr></thead><tbody>
+    @foreach (var s in Model) { <tr><td>@s.Item.Code <span class="small text-muted">@s.Item.Name</span></td><td class="num">@s.Runs</td><td class="num">@s.Input.ToQty()</td><td class="num">@s.Output.ToQty()</td><td class="num">@s.ByProduct.ToQty()</td><td class="num">@s.Waste.ToQty()</td><td class="num">@s.YieldPct.ToString("0.#")%</td><td class="num">@(s.StdPct == null ? "" : s.StdPct.Value.ToString("0.#") + "%")</td></tr> }
+    @if (!Model.Any()) { <tr><td colspan="8" class="text-center text-muted py-3">Chưa có bản ghi hiệu suất trong kỳ.</td></tr> }
+</tbody></table></div></div>
+<div class="card"><div class="card-header small fw-bold">Từng lệnh sản xuất</div><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
+    <thead><tr><th>Ngày</th><th>Lệnh SX</th><th>Thành phẩm</th><th class="num">Vào</th><th class="num">Thành phẩm</th><th class="num">Phụ phẩm</th><th class="num">Hao hụt</th><th class="num">Hiệu suất</th><th>Đánh giá</th><th></th></tr></thead><tbody>
+    @foreach (var r in rows) { <tr><td>@r.Record.Date.ToString("dd/MM/yyyy")</td><td>@r.Record.ProductionOrder?.Number</td><td>@r.Record.ProductionOrder?.Item?.Name</td><td class="num">@r.Record.InputQty.ToQty()</td><td class="num">@r.Record.OutputQty.ToQty()</td><td class="num">@r.Record.ByProductQty.ToQty()</td><td class="num">@r.Record.WasteQty.ToQty()</td><td class="num">@r.Record.YieldPct.ToString("0.#")%</td>
+        <td>@if (r.Low) { <span class="badge bg-danger">Thấp hơn chuẩn @r.Std!.StdYieldPct.ToString("0.#")%</span> } else if (r.Std != null) { <span class="badge bg-success">Đạt</span> }</td><td class="text-end">@if (r.Record.ReceiptDocId != null) { <a asp-controller="Inventory" asp-action="Details" asp-route-id="@r.Record.ReceiptDocId" class="small">Phiếu nhập phụ phẩm</a> }</td></tr> }
+    @if (!rows.Any()) { <tr><td colspan="10" class="text-center text-muted py-3">Chưa có bản ghi.</td></tr> }
+</tbody></table></div></div>

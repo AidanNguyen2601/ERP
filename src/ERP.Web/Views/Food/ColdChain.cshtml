@@ -1,0 +1,45 @@
+@model List<TempLog>
+@using ERP.Web.Models.Entities
+@using ERP.Web.Services
+@{ ViewData["Title"] = "Kho lạnh và nhiệt độ bảo quản"; bool canWrite = ViewBag.CanWrite; var zones = (List<ZoneStatus>)ViewBag.Zones; var mis = (List<StorageMismatch>)ViewBag.Mismatch; var e = (StorageZone)ViewBag.Edit; string N(decimal v) => v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture); }
+<div class="alert alert-info small">Khai báo các khu bảo quản có nhiệt độ yêu cầu và ghi số đo theo chu kỳ. Số đo vượt giới hạn tạo sai lệch: hệ thống chỉ ra các lô bị ảnh hưởng (hàng có yêu cầu nhiệt độ không chứa số đo), cho giữ lô và ghi hành động khắc phục. Yêu cầu nhiệt độ của từng hàng khai báo ở <a asp-action="StorageSpecs">Yêu cầu bảo quản</a>.</div>
+<div class="row g-3 mb-3">
+@foreach (var z in zones)
+{
+    <div class="col-lg-4"><div class="card h-100 @(z.Overdue || z.OpenExcursions > 0 ? "border-danger" : "")"><div class="card-body">
+        <div class="d-flex justify-content-between"><b>@z.Zone.Name</b><span class="small text-muted">@z.Zone.Warehouse?.Code</span></div>
+        <div class="small text-muted">Giới hạn @N(z.Zone.MinTemp)…@N(z.Zone.MaxTemp)°C · đo mỗi @z.Zone.CheckEveryHours giờ</div>
+        <div class="fs-4 @(z.Last != null && !z.Last.InRange ? "text-danger" : "")">@(z.Last == null ? "–" : N(z.Last.Temperature) + "°C")</div>
+        <div class="small">@(z.Last == null ? "Chưa có số đo" : "Lúc " + z.Last.At.ToString("dd/MM HH:mm"))
+            @if (z.Overdue) { <span class="badge bg-danger">Quá hạn đo</span> } @if (z.OpenExcursions > 0) { <span class="badge bg-warning text-dark">@z.OpenExcursions sai lệch chưa xử lý</span> }</div>
+        @if (canWrite) { <form asp-action="LogTemp" method="post" class="d-flex gap-2 mt-2"><input type="hidden" name="zoneId" value="@z.Zone.Id" /><input name="temperature" class="form-control form-control-sm text-end" placeholder="°C" inputmode="decimal" required /><button class="btn btn-sm btn-primary text-nowrap">Ghi số đo</button></form><a class="small" asp-action="ColdChain" asp-route-zoneId="@z.Zone.Id">Sửa khu</a> }
+    </div></div></div>
+}
+@if (!zones.Any()) { <div class="col-12 text-muted text-center py-3">Chưa có khu bảo quản. Thêm khu ở bên dưới.</div> }
+</div>
+@if (mis.Any())
+{
+    <div class="card border-warning mb-3"><div class="card-header small fw-bold">Hàng đang tồn ở khu không đạt yêu cầu nhiệt độ</div><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off"><thead><tr><th>Khu</th><th>Hàng</th><th class="num">Tồn</th><th>Vấn đề</th></tr></thead><tbody>
+        @foreach (var m in mis) { <tr><td>@m.Zone.Name</td><td>@m.Item.Code @m.Item.Name</td><td class="num">@m.Quantity.ToQty()</td><td class="small">@m.Problem</td></tr> }</tbody></table></div></div>
+}
+@if (canWrite)
+{
+    <form asp-action="SaveZone" method="post" class="card mb-3"><div class="card-body"><input type="hidden" name="Id" value="@e.Id" /><div class="row g-2">
+        <div class="col-md-3"><label class="form-label small mb-0">Kho</label><select name="WarehouseId" class="form-select form-select-sm" asp-items="ViewBag.Whs" required></select></div>
+        <div class="col-md-3"><label class="form-label small mb-0">Tên khu</label><input name="Name" value="@e.Name" maxlength="100" class="form-control form-control-sm" required /></div>
+        <div class="col-md-2"><label class="form-label small mb-0">Thấp nhất (°C)</label><input name="MinTemp" value="@N(e.MinTemp)" class="form-control form-control-sm text-end" inputmode="decimal" /></div>
+        <div class="col-md-2"><label class="form-label small mb-0">Cao nhất (°C)</label><input name="MaxTemp" value="@N(e.MaxTemp)" class="form-control form-control-sm text-end" inputmode="decimal" /></div>
+        <div class="col-md-1"><label class="form-label small mb-0">Đo mỗi (giờ)</label><input name="CheckEveryHours" value="@e.CheckEveryHours" class="form-control form-control-sm text-end" /></div>
+        <div class="col-md-1 d-flex align-items-end"><div class="form-check"><input type="checkbox" class="form-check-input" name="IsActive" value="true" checked="@e.IsActive" /><input type="hidden" name="IsActive" value="false" /><label class="form-check-label small">Dùng</label></div></div></div>
+        <div class="mt-2"><button class="btn btn-primary btn-sm">Lưu khu bảo quản</button> @if (e.Id != 0) { <a class="btn btn-light btn-sm" asp-action="ColdChain">Thêm mới</a> }</div></div></form>
+}
+<div class="card"><div class="card-header small fw-bold">Số đo gần đây</div><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
+    <thead><tr><th>Thời điểm</th><th>Khu</th><th class="num">Nhiệt độ</th><th>Kết quả</th><th>Người đo</th><th>Xử lý</th><th></th></tr></thead><tbody>
+    @foreach (var l in Model)
+    {
+        <tr><td>@l.At.ToString("dd/MM/yyyy HH:mm")</td><td>@l.Zone?.Name <span class="small text-muted">@l.Zone?.Warehouse?.Code</span></td><td class="num">@N(l.Temperature)°C</td>
+            <td><span class="badge @(l.InRange ? "bg-success" : l.Resolved ? "bg-secondary" : "bg-danger")">@(l.InRange ? "Đạt" : l.Resolved ? "Sai lệch – đã xử lý" : "Sai lệch")</span></td><td class="small">@l.RecordedBy</td><td class="small">@l.Action</td>
+            <td class="text-end">@if (!l.InRange) { <a asp-action="Excursion" asp-route-id="@l.Id">@(l.Resolved ? "Xem" : "Xử lý")</a> }</td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="7" class="text-center text-muted py-3">Chưa có số đo.</td></tr> }
+</tbody></table></div></div>

@@ -182,6 +182,7 @@ public class InvoiceService
         await ReleaseOrderQtyAsync(inv);
         await ProjectService.ReleaseInvoiceAsync(_db, inv.Id);
         await LogisticsService.ReleaseInvoiceAsync(_db, inv.Id);
+        await ConstructionService.ReleaseInvoiceAsync(_db, inv.Id);
         await _einv.CancelAsync(inv, reason);
         inv.Status = InvoiceStatus.Cancelled;
         inv.Note = string.IsNullOrWhiteSpace(reason) ? inv.Note : $"{inv.Note} [Hủy: {reason}]".Trim();
@@ -222,6 +223,7 @@ public class InvoiceService
         await ReleaseOrderQtyAsync(inv);
         await ProjectService.ReleaseInvoiceAsync(_db, inv.Id);
         await LogisticsService.ReleaseInvoiceAsync(_db, inv.Id);
+        await ConstructionService.ReleaseInvoiceAsync(_db, inv.Id);
         var so = inv.SalesOrderId; var po = inv.PurchaseOrderId;
         _db.InvoiceLines.RemoveRange(inv.Lines.ToList());
         _db.Invoices.Remove(inv);

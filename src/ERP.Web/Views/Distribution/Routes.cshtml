@@ -1,0 +1,18 @@
+@model List<SalesRoute>
+@{ ViewData["Title"] = "Tuyến bán hàng"; bool canManage = ViewBag.CanManage; var e = (SalesRoute)ViewBag.Edit; var users = (IEnumerable<dynamic>)ViewBag.Users; }
+<div class="alert alert-info small">Mỗi tuyến do một nhân viên bán hàng phụ trách; trong tuyến, khách được xếp theo thứ trong tuần và thứ tự ghé. Lịch viếng thăm từng ngày tạo ở mục Lịch viếng thăm, nhân viên xem và lên đơn trên ứng dụng di động.</div>
+@if (canManage)
+{
+    <form asp-action="SaveRoute" method="post" class="card mb-3"><div class="card-body"><input type="hidden" name="Id" value="@e.Id" />
+        <div class="row g-2">
+            <div class="col-md-2"><label class="form-label small mb-0">Mã tuyến</label><input name="Code" value="@e.Code" maxlength="20" class="form-control form-control-sm" required /></div>
+            <div class="col-md-4"><label class="form-label small mb-0">Tên tuyến</label><input name="Name" value="@e.Name" maxlength="150" class="form-control form-control-sm" required /></div>
+            <div class="col-md-3"><label class="form-label small mb-0">Nhân viên bán hàng</label><select name="RepUserId" class="form-select form-select-sm"><option value="">(chưa phân công)</option>@foreach (var u in users) { <option value="@u.Id" selected="@(e.RepUserId == u.Id)">@u.FullName</option> }</select></div>
+            <div class="col-md-1 d-flex align-items-end"><div class="form-check"><input type="checkbox" class="form-check-input" name="IsActive" value="true" checked="@e.IsActive" /><input type="hidden" name="IsActive" value="false" /><label class="form-check-label small">Dùng</label></div></div>
+        </div><div class="mt-2"><button class="btn btn-primary btn-sm">Lưu tuyến</button> @if (e.Id != 0) { <a class="btn btn-light btn-sm" asp-action="Routes">Thêm mới</a> }</div></div></form>
+}
+<div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
+    <thead><tr><th>Mã</th><th>Tên tuyến</th><th>Nhân viên</th><th class="num">Số khách</th><th>Trạng thái</th><th></th></tr></thead><tbody>
+    @foreach (var r in Model) { <tr><td>@r.Code</td><td>@r.Name</td><td>@r.RepUser?.FullName</td><td class="num">@r.Customers.Select(c => c.CustomerId).Distinct().Count()</td><td>@(r.IsActive ? "Đang dùng" : "Ngừng")</td><td class="text-end"><a asp-action="RouteDetails" asp-route-id="@r.Id">Khách trong tuyến</a> @if (canManage) { <span>·</span> <a asp-action="Routes" asp-route-id="@r.Id">Sửa</a> }</td></tr> }
+    @if (!Model.Any()) { <tr><td colspan="6" class="text-center text-muted py-3">Chưa có tuyến bán hàng.</td></tr> }
+</tbody></table></div></div>

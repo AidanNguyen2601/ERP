@@ -1,0 +1,30 @@
+@model List<SiteAcceptance>
+@using ERP.Web.Models.Entities
+@{ ViewData["Title"] = "Nghiệm thu và thanh toán theo đợt"; bool canManage = ViewBag.CanManage; int? pid = ViewBag.ProjectId; decimal held = ViewBag.Held; var rel = (List<RetentionRelease>)ViewBag.Releases; }
+<partial name="_ConProject" />
+@if (pid != null)
+{
+    <div class="d-flex flex-wrap gap-3 align-items-center mb-3">
+        @if (canManage) { <a class="btn btn-primary btn-sm" asp-action="EditAcceptance" asp-route-projectId="@pid">Lập biên bản nghiệm thu mới</a> }
+        <div class="small">Tiền giữ lại bảo hành chưa hoàn trả: <b>@held.ToMoney()</b></div>
+        @if (canManage && held > 0)
+        {
+            <form asp-action="ReleaseRetention" method="post" class="d-flex gap-2"><input type="hidden" name="projectId" value="@pid" /><input type="date" name="date" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control form-control-sm" style="width:150px" />
+                <input name="amount" class="form-control form-control-sm text-end" style="width:130px" placeholder="Số tiền" inputmode="decimal" required /><input name="note" class="form-control form-control-sm" style="width:180px" placeholder="Ghi chú" /><button class="btn btn-sm btn-outline-success text-nowrap">Hoàn trả giữ lại</button></form>
+        }
+    </div>
+}
+<div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
+    <thead><tr><th>Số BB</th><th>Công trình</th><th class="num">Đợt</th><th>Ngày</th><th class="num">Giá trị</th><th class="num">Giữ lại</th><th class="num">Thanh toán đợt</th><th>Trạng thái</th><th></th></tr></thead><tbody>
+    @foreach (var a in Model)
+    {
+        <tr><td>@a.Number</td><td class="small">@a.Project?.Code</td><td class="num">@a.PeriodNo</td><td>@a.Date.ToString("dd/MM/yyyy")</td><td class="num">@a.Value.ToMoney()</td><td class="num">@a.Retention.ToMoney() <span class="small text-muted">(@a.RetentionPct.ToString("0.#")%)</span></td><td class="num">@((a.Value - a.Retention).ToMoney())</td>
+            <td><span class="badge @(a.Status == AcceptanceStatus.Invoiced ? "bg-success" : a.Status == AcceptanceStatus.Approved ? "bg-primary" : a.Status == AcceptanceStatus.Draft ? "bg-warning text-dark" : "bg-secondary")">@a.Status.GetDisplayName()</span> @if (a.InvoiceId != null) { <a asp-controller="Invoices" asp-action="Details" asp-route-id="@a.InvoiceId" class="small">Hóa đơn</a> }</td>
+            <td class="text-end text-nowrap">@if (canManage) {
+                if (a.Status == AcceptanceStatus.Draft) { <form asp-action="ApproveAcceptance" method="post" class="d-inline"><input type="hidden" name="id" value="@a.Id" /><input type="hidden" name="projectId" value="@a.ProjectId" /><button class="btn btn-sm btn-success py-0">Duyệt</button></form> }
+                if (a.Status == AcceptanceStatus.Approved) { <form asp-action="InvoiceAcceptance" method="post" class="d-inline"><input type="hidden" name="id" value="@a.Id" /><input type="hidden" name="projectId" value="@a.ProjectId" /><button class="btn btn-sm btn-primary py-0">Lập hóa đơn</button></form> }
+                if (a.Status is AcceptanceStatus.Draft or AcceptanceStatus.Approved) { <form asp-action="CancelAcceptance" method="post" class="d-inline" data-confirm="Hủy biên bản @a.Number?"><input type="hidden" name="id" value="@a.Id" /><input type="hidden" name="projectId" value="@a.ProjectId" /><button class="btn btn-sm btn-outline-danger py-0">Hủy</button></form> } }</td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="9" class="text-center text-muted py-3">Chưa có biên bản nghiệm thu.</td></tr> }
+</tbody></table></div></div>
+@if (rel.Any()) { <div class="small text-muted mt-3">Đã hoàn trả: @string.Join("; ", rel.Select(r => $"{r.Date:dd/MM/yyyy} {r.Amount:N0}"))</div> }

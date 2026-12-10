@@ -1,0 +1,17 @@
+@model List<CustomerVisit>
+@using ERP.Web.Models.Entities
+@{ ViewData["Title"] = "Lịch viếng thăm"; bool canManage = ViewBag.CanManage; DateTime day = ViewBag.Date; int? uid = ViewBag.UserId; var users = (IEnumerable<dynamic>)ViewBag.Users; }
+<div class="d-flex flex-wrap gap-2 mb-3 no-print">
+    <form method="get" class="d-flex gap-2"><input type="date" name="date" value="@day.ToString("yyyy-MM-dd")" class="form-control form-control-sm" /><select name="userId" class="form-select form-select-sm"><option value="">Mọi nhân viên</option>@foreach (var u in users) { <option value="@u.Id" selected="@(uid == u.Id)">@u.FullName</option> }</select><button class="btn btn-sm btn-outline-primary">Xem</button></form>
+    @if (canManage) { <form asp-action="PlanVisits" method="post"><input type="hidden" name="date" value="@day.ToString("yyyy-MM-dd")" /><button class="btn btn-sm btn-primary">Tạo lịch ngày @day.ToString("dd/MM") từ các tuyến</button></form> }
+</div>
+<div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
+    <thead><tr><th>Nhân viên</th><th>Tuyến</th><th class="num">TT</th><th>Khách hàng</th><th>Kết quả</th><th>Giờ đến</th><th>Giờ đi</th><th>Đơn hàng</th><th class="num">Giá trị</th><th>Ghi chú</th></tr></thead><tbody>
+    @foreach (var v in Model)
+    {
+        <tr><td>@v.User?.FullName</td><td class="small">@v.Route?.Code</td><td class="num">@v.Sequence</td><td>@v.Customer?.Name</td>
+            <td><span class="badge @(v.Result == VisitResult.Ordered ? "bg-success" : v.Result == VisitResult.Planned ? "bg-secondary" : v.Result == VisitResult.InProgress ? "bg-primary" : "bg-warning text-dark")">@v.Result.GetDisplayName()</span></td>
+            <td>@v.CheckInAt?.ToString("HH:mm")</td><td>@v.CheckOutAt?.ToString("HH:mm")</td><td>@if (v.SalesOrder != null) { <a asp-controller="SalesOrders" asp-action="Details" asp-route-id="@v.SalesOrderId">@v.SalesOrder.Number</a> }</td><td class="num">@(v.SalesOrder?.Total.ToMoney())</td><td class="small">@v.Note</td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="10" class="text-center text-muted py-4">Chưa có lịch viếng thăm ngày này. Bấm Tạo lịch để lấy từ các tuyến có khách vào thứ này.</td></tr> }
+</tbody></table></div></div>

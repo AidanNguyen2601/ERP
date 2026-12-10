@@ -1,0 +1,18 @@
+@using ERP.Web.Services
+@{ ViewData["Title"] = "Báo cáo phân phối"; DateTime f = ViewBag.From; DateTime t = ViewBag.To; var cov = (List<CoverageRow>)ViewBag.Coverage; var sales = (List<RouteSalesRow>)ViewBag.Sales; var debt = (List<RouteDebtRow>)ViewBag.Debt; }
+<form method="get" class="d-flex gap-2 mb-3 no-print"><input type="date" name="from" value="@f.ToString("yyyy-MM-dd")" class="form-control form-control-sm" style="width:150px" /><input type="date" name="to" value="@t.ToString("yyyy-MM-dd")" class="form-control form-control-sm" style="width:150px" /><button class="btn btn-sm btn-outline-primary">Xem</button></form>
+<div class="card mb-3"><div class="card-header small fw-bold">Độ phủ và tỷ lệ chốt đơn theo nhân viên</div><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
+    <thead><tr><th>Nhân viên</th><th class="num">Kế hoạch</th><th class="num">Đã viếng thăm</th><th class="num">Độ phủ</th><th class="num">Có đơn</th><th class="num">Tỷ lệ chốt</th><th class="num">Đóng cửa</th><th class="num">Giá trị đơn</th></tr></thead><tbody>
+    @foreach (var r in cov) { <tr><td>@r.Rep</td><td class="num">@r.Planned</td><td class="num">@r.Visited</td><td class="num">@r.Coverage.ToString("0.#")%</td><td class="num">@r.Ordered</td><td class="num">@r.Strike.ToString("0.#")%</td><td class="num">@r.Closed</td><td class="num">@r.OrderValue.ToMoney()</td></tr> }
+    @if (!cov.Any()) { <tr><td colspan="8" class="text-center text-muted py-3">Không có lượt viếng thăm trong kỳ.</td></tr> }
+</tbody></table></div></div>
+<div class="card mb-3"><div class="card-header small fw-bold">Doanh số theo tuyến</div><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
+    <thead><tr><th>Tuyến</th><th>Nhân viên</th><th class="num">Số khách</th><th class="num">Lượt viếng thăm</th><th class="num">Đơn hàng</th><th class="num">Doanh số</th></tr></thead><tbody>
+    @foreach (var r in sales) { <tr><td>@r.Route.Code <span class="small text-muted">@r.Route.Name</span></td><td>@r.Route.RepUser?.FullName</td><td class="num">@r.Customers</td><td class="num">@r.Visits</td><td class="num">@r.Orders</td><td class="num">@r.Revenue.ToMoney()</td></tr> }
+    @if (!sales.Any()) { <tr><td colspan="6" class="text-center text-muted py-3">Chưa có tuyến.</td></tr> }
+</tbody></table></div></div>
+<div class="card"><div class="card-header small fw-bold">Công nợ khách hàng theo tuyến</div><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
+    <thead><tr><th>Tuyến</th><th>Khách hàng</th><th class="num">Công nợ</th><th class="num">Đơn chưa lập hóa đơn</th><th class="num">Hạn mức</th></tr></thead><tbody>
+    @foreach (var r in debt) { <tr><td>@r.Route.Code</td><td>@r.Customer.Name</td><td class="num @(r.Customer.CreditLimit > 0 && r.Balance > r.Customer.CreditLimit ? "text-danger" : "")">@r.Balance.ToMoney()</td><td class="num">@r.OpenOrders.ToMoney()</td><td class="num">@(r.Customer.CreditLimit == 0 ? "" : r.Customer.CreditLimit.ToMoney())</td></tr> }
+    @if (!debt.Any()) { <tr><td colspan="5" class="text-center text-muted py-3">Không có công nợ trong các tuyến.</td></tr> }
+</tbody></table></div></div>

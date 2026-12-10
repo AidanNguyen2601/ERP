@@ -1,0 +1,31 @@
+@model List<BoqProgress>
+@using ERP.Web.Services
+@{ ViewData["Title"] = "Dự toán / BoQ"; bool canManage = ViewBag.CanManage; int? pid = ViewBag.ProjectId; var e = (BoqItem)ViewBag.Edit; string N(decimal v) => v == 0 ? "" : v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture); }
+<partial name="_ConProject" />
+@if (pid != null)
+{
+    if (canManage)
+    {
+        <form asp-action="SaveBoq" method="post" class="card mb-3"><div class="card-body"><input type="hidden" name="Id" value="@e.Id" /><input type="hidden" name="ProjectId" value="@pid" />
+            <div class="row g-2">
+                <div class="col-md-1"><label class="form-label small mb-0">Mã</label><input name="Code" value="@e.Code" maxlength="30" class="form-control form-control-sm" required /></div>
+                <div class="col-md-3"><label class="form-label small mb-0">Hạng mục</label><input name="Name" value="@e.Name" maxlength="250" class="form-control form-control-sm" required /></div>
+                <div class="col-md-1"><label class="form-label small mb-0">ĐVT</label><input name="Unit" value="@e.Unit" maxlength="20" class="form-control form-control-sm" /></div>
+                <div class="col-md-2"><label class="form-label small mb-0">Khối lượng HĐ</label><input name="Quantity" value="@N(e.Quantity)" class="form-control form-control-sm text-end" inputmode="decimal" required /></div>
+                <div class="col-md-2"><label class="form-label small mb-0">Đơn giá HĐ</label><input name="UnitPrice" value="@N(e.UnitPrice)" class="form-control form-control-sm text-end" inputmode="decimal" /></div>
+                <div class="col-md-2"><label class="form-label small mb-0">Đơn giá chi phí</label><input name="CostPrice" value="@N(e.CostPrice)" class="form-control form-control-sm text-end" inputmode="decimal" /></div>
+                <div class="col-md-1 d-flex align-items-end"><div class="form-check"><input type="checkbox" class="form-check-input" name="IsVariation" value="true" checked="@e.IsVariation" /><input type="hidden" name="IsVariation" value="false" /><label class="form-check-label small">Phát sinh</label></div></div>
+            </div>
+            <div class="mt-2"><button class="btn btn-primary btn-sm">Lưu hạng mục</button> @if (e.Id != 0) { <a class="btn btn-light btn-sm" asp-action="Boq" asp-route-projectId="@pid">Thêm mới</a> }</div></div></form>
+    }
+    <div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
+        <thead><tr><th>Mã</th><th>Hạng mục</th><th>ĐVT</th><th class="num">KL hợp đồng</th><th class="num">Đơn giá</th><th class="num">Thành tiền</th><th class="num">Đã nghiệm thu</th><th class="num">Còn lại</th><th class="num">%</th><th class="num">Dự toán CP</th><th class="num">CP thực tế</th><th></th></tr></thead><tbody>
+        @foreach (var r in Model)
+        {
+            <tr><td>@r.Item.Code @if (r.Item.IsVariation) { <span class="badge bg-warning text-dark">PS</span> }</td><td>@r.Item.Name</td><td>@r.Item.Unit</td><td class="num">@r.Item.Quantity.ToQty()</td><td class="num">@r.Item.UnitPrice.ToMoney()</td><td class="num">@r.Item.Value.ToMoney()</td><td class="num">@r.Accepted.ToQty()</td><td class="num">@r.Remaining.ToQty()</td><td class="num">@r.Pct.ToString("0.#")%</td><td class="num">@r.Item.BudgetCost.ToMoney()</td><td class="num @(r.Cost > r.Item.BudgetCost && r.Item.BudgetCost > 0 ? "text-danger" : "")">@r.Cost.ToMoney()</td>
+                <td class="text-end text-nowrap">@if (canManage) { <a asp-action="Boq" asp-route-projectId="@pid" asp-route-id="@r.Item.Id">Sửa</a> <form asp-action="DeleteBoq" method="post" class="d-inline" data-confirm="Xóa hạng mục @r.Item.Code?"><input type="hidden" name="id" value="@r.Item.Id" /><input type="hidden" name="projectId" value="@pid" /><button class="btn btn-link btn-sm p-0 text-danger">Xóa</button></form> }</td></tr>
+        }
+        @if (!Model.Any()) { <tr><td colspan="12" class="text-center text-muted py-3">Công trình chưa có hạng mục.</td></tr> }
+        @if (Model.Any()) { <tr class="fw-bold"><td colspan="5">Tổng cộng</td><td class="num">@Model.Sum(r => r.Item.Value).ToMoney()</td><td colspan="3"></td><td class="num">@Model.Sum(r => r.Item.BudgetCost).ToMoney()</td><td class="num">@Model.Sum(r => r.Cost).ToMoney()</td><td></td></tr> }
+    </tbody></table></div></div>
+}

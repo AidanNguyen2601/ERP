@@ -1,0 +1,4 @@
+@{ var projects = (IEnumerable<dynamic>)ViewBag.Projects; int? sel = ViewBag.ProjectId; }
+<form method="get" class="d-flex gap-2 mb-3 no-print"><select name="projectId" class="form-select form-select-sm" style="max-width:420px" onchange="this.form.submit()"><option value="">-- Chọn công trình --</option>
+    @foreach (var p in projects) { <option value="@p.Id" selected="@(sel == p.Id)">@p.Code · @p.Name</option> }</select>
+    <a class="btn btn-sm btn-outline-secondary" asp-controller="Construction" asp-action="Index">Tiến độ chung</a></form>

@@ -1,0 +1,23 @@
+@model List<RecallCase>
+@using ERP.Web.Models.Entities
+@{ ViewData["Title"] = "Thu hồi sản phẩm theo lô"; bool canWrite = ViewBag.CanWrite; var items = (IEnumerable<dynamic>)ViewBag.Items; var lots = (List<string>)ViewBag.Lots; }
+<div class="alert alert-info small">Khi phát hiện lô có vấn đề, mở vụ thu hồi: hệ thống giữ lô (không xuất được nữa), liệt kê hàng còn trong kho, các khách đã nhận hàng theo phiếu xuất bán và các lô thành phẩm làm từ lô nguyên liệu đó. Theo dõi thông báo cho từng khách và số hàng trả về, đóng vụ khi đã xử lý xong.</div>
+@if (canWrite)
+{
+    <form asp-action="OpenRecall" method="post" class="card mb-3"><div class="card-body"><div class="row g-2">
+        <div class="col-md-3"><label class="form-label small mb-0">Mặt hàng</label><select name="itemId" class="form-select form-select-sm" required><option value="">-- Chọn --</option>@foreach (var i in items) { <option value="@i.Id">@i.Code · @i.Name</option> }</select></div>
+        <div class="col-md-2"><label class="form-label small mb-0">Số lô</label><input name="lotNo" list="lotlist" maxlength="40" class="form-control form-control-sm" required /><datalist id="lotlist">@foreach (var l in lots) { <option value="@l"></option> }</datalist></div>
+        <div class="col-md-4"><label class="form-label small mb-0">Lý do thu hồi</label><input name="reason" maxlength="300" class="form-control form-control-sm" required /></div>
+        <div class="col-md-3"><label class="form-label small mb-0">Mức độ</label><select name="cls" class="form-select form-select-sm"><option value="ClassI">Loại I – nguy hiểm đến sức khỏe</option><option value="ClassII" selected>Loại II – ảnh hưởng tạm thời</option><option value="ClassIII">Loại III – không gây hại</option></select></div></div>
+        <div class="mt-2"><button class="btn btn-danger btn-sm">Mở vụ thu hồi và giữ lô</button></div></div></form>
+}
+<div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
+    <thead><tr><th>Số vụ</th><th>Ngày</th><th>Hàng hóa</th><th>Lô</th><th>Mức độ</th><th class="num">Khách đã nhận</th><th class="num">Đã thông báo</th><th>Trạng thái</th><th></th></tr></thead><tbody>
+    @foreach (var r in Model)
+    {
+        var ship = r.Lines.Where(l => l.Kind == RecallLineKind.Shipped).ToList();
+        <tr><td>@r.Number</td><td>@r.Date.ToString("dd/MM/yyyy")</td><td>@r.Item?.Code <span class="small text-muted">@r.Item?.Name</span></td><td>@r.LotNo</td><td class="small">@r.Class.GetDisplayName()</td><td class="num">@ship.Count</td><td class="num">@ship.Count(l => l.Notified)</td>
+            <td><span class="badge @(r.Status == RecallStatus.Open ? "bg-danger" : "bg-secondary")">@r.Status.GetDisplayName()</span></td><td class="text-end"><a asp-action="RecallDetails" asp-route-id="@r.Id">Chi tiết</a></td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="9" class="text-center text-muted py-3">Chưa có vụ thu hồi.</td></tr> }
+</tbody></table></div></div>
