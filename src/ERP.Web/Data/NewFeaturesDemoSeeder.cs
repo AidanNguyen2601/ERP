@@ -25,6 +25,7 @@ public static class NewFeaturesDemoSeeder
         await Run("An toàn lao động", () => Safety(sp, db));
         await Run("Giấy phép", () => Licenses(sp, db));
         await Run("Cửa kho & lịch hẹn", () => Dock(sp, db));
+        await Run("Dịch vụ & dự án", () => Services(sp, db));
         log.LogInformation("Đã nạp dữ liệu mẫu các tính năng mới.");
     }
 
@@ -34,6 +35,47 @@ public static class NewFeaturesDemoSeeder
         var d = want.Date;
         while (d < DateTime.Today && await db.FiscalPeriods.AnyAsync(p => p.Year == d.Year && p.Month == d.Month && p.IsClosed)) d = new DateTime(d.Year, d.Month, 1).AddMonths(1);
         return d > DateTime.Today ? DateTime.Today : d;
+    }
+
+    /// <summary>Dịch vụ & dự án: 2 dự án (theo giờ, theo mốc), giờ công đã duyệt / chờ duyệt, một hóa đơn nháp và 2 hợp đồng thuê bao</summary>
+    private static async Task Services(IServiceProvider sp, ErpDbContext db)
+    {
+        if (await db.ServiceProjects.AnyAsync() || await db.Subscriptions.AnyAsync()) return;
+        var emps = await db.Employees.Where(e => e.IsActive).OrderBy(e => e.Id).Take(3).ToListAsync(); if (emps.Count < 3) return;
+        var custs = await db.Partners.Where(p => p.IsCustomer && p.IsActive).OrderBy(p => p.Id).Take(2).ToListAsync(); if (custs.Count < 2) return;
+        var svc = sp.GetRequiredService<ProjectService>();
+        var today = DateTime.Today;
+        DateTime Workday(int back) { var d = today.AddDays(-back); while (d.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday) d = d.AddDays(-1); return d; }
+
+        var tm = new ServiceProject { Code = "DA-DEMO1", Name = "Tư vấn triển khai ERP", CustomerId = custs[0].Id, Billing = ProjectBilling.TimeAndMaterial, StartDate = today.AddDays(-30), Budget = 60_000_000, DefaultRate = 500_000, VatRate = 10, ManagerId = emps[0].Id };
+        tm.Members.Add(new ProjectMember { EmployeeId = emps[0].Id, BillRate = 700_000, CostRate = 250_000 });
+        tm.Members.Add(new ProjectMember { EmployeeId = emps[1].Id, CostRate = 150_000 });
+        var ms = new ServiceProject { Code = "DA-DEMO2", Name = "Thiết kế bộ nhận diện thương hiệu", CustomerId = custs[1].Id, Billing = ProjectBilling.Milestone, StartDate = today.AddDays(-40), EndDate = today.AddDays(30), Budget = 45_000_000, DefaultRate = 400_000, VatRate = 10, ManagerId = emps[2].Id };
+        ms.Members.Add(new ProjectMember { EmployeeId = emps[2].Id, CostRate = 120_000 });
+        ms.Members.Add(new ProjectMember { EmployeeId = emps[1].Id, CostRate = 150_000 });
+        ms.Milestones.Add(new ProjectMilestone { Name = "Nghiệm thu bản phác thảo", DueDate = today.AddDays(-15), Amount = 15_000_000 });
+        ms.Milestones.Add(new ProjectMilestone { Name = "Nghiệm thu bộ nhận diện hoàn chỉnh", DueDate = today.AddDays(20), Amount = 30_000_000 });
+        db.ServiceProjects.AddRange(tm, ms); await db.SaveChangesAsync();
+
+        var done = new List<int>();
+        foreach (var (back, e, h, what) in new[] { (20, emps[0], 8m, "Khảo sát quy trình"), (19, emps[0], 8m, "Phân tích yêu cầu"), (18, emps[1], 6m, "Thiết lập danh mục"), (17, emps[1], 8m, "Nhập dữ liệu đầu kỳ"), (14, emps[0], 4m, "Đào tạo người dùng") })
+            done.Add((await svc.LogTimeAsync(new ProjectTime { ProjectId = tm.Id, EmployeeId = e.Id, Date = Workday(back), Hours = h, Description = what })).Id);
+        done.Add((await svc.LogTimeAsync(new ProjectTime { ProjectId = tm.Id, EmployeeId = emps[0].Id, Date = Workday(13), Hours = 2, Description = "Họp nội bộ", Billable = false })).Id);
+        done.Add((await svc.LogTimeAsync(new ProjectTime { ProjectId = ms.Id, EmployeeId = emps[2].Id, Date = Workday(30), Hours = 8, Description = "Phác thảo logo" })).Id);
+        done.Add((await svc.LogTimeAsync(new ProjectTime { ProjectId = ms.Id, EmployeeId = emps[2].Id, Date = Workday(29), Hours = 8, Description = "Phác thảo bảng màu" })).Id);
+        await svc.ApproveTimesAsync(done, true);
+        await svc.AcceptMilestoneAsync(ms.Milestones.OrderBy(m => m.DueDate).First().Id);
+        await svc.CreateInvoiceAsync(tm.Id, today.AddDays(-12));   // hóa đơn nháp cho phần giờ công đã duyệt
+        // Giờ mới ghi, còn chờ duyệt
+        await svc.LogTimeAsync(new ProjectTime { ProjectId = tm.Id, EmployeeId = emps[1].Id, Date = Workday(2), Hours = 6, Description = "Kiểm thử và hiệu chỉnh" });
+        await svc.LogTimeAsync(new ProjectTime { ProjectId = tm.Id, EmployeeId = emps[0].Id, Date = Workday(1), Hours = 5, Description = "Hỗ trợ vận hành thử" });
+
+        var startA = new DateTime(today.Year, today.Month, 1).AddMonths(-1);
+        db.Subscriptions.AddRange(
+            new Subscription { Code = "TB-DEMO1", Name = "Dịch vụ bảo trì phần mềm hằng tháng", CustomerId = custs[0].Id, Amount = 3_000_000, VatRate = 10, PeriodMonths = 1, StartDate = startA, Note = "Thu trước đầu mỗi tháng" },
+            new Subscription { Code = "TB-DEMO2", Name = "Thuê máy chủ và sao lưu theo quý", CustomerId = custs[1].Id, Amount = 12_000_000, VatRate = 10, PeriodMonths = 3, StartDate = startA.AddMonths(-1), Note = "Thu trước mỗi quý" });
+        await db.SaveChangesAsync();
+        await svc.RunSubscriptionsAsync(today);
     }
 
     private static async Task Expenses(IServiceProvider sp, ErpDbContext db)

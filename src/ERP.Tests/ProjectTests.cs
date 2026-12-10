@@ -99,19 +99,19 @@ public class ProjectTests
             Assert.True(made >= 3);   // các kỳ -2, -1 tháng và kỳ hiện tại
             var mine = await db.SubscriptionBills.Where(b => b.SubscriptionId == s.Id).ToListAsync();
             Assert.Equal(3, mine.Count);
-            Assert.Equal(0, await svc.RunSubscriptionsAsync(today));   // chạy lại không trùng
+            await svc.RunSubscriptionsAsync(today); Assert.Equal(3, await db.SubscriptionBills.CountAsync(b => b.SubscriptionId == s.Id));   // chạy lại không trùng
             var bill = mine.OrderBy(b => b.PeriodIndex).First();
             var invoice = await db.Invoices.Include(i => i.Lines).FirstAsync(i => i.Id == bill.InvoiceId);
             Assert.Equal(InvoiceStatus.Draft, invoice.Status); Assert.Equal(2_000_000m, invoice.Subtotal); Assert.Equal(2_200_000m, invoice.Total);
 
             // Hóa đơn nháp bị xóa → kỳ đó được lập lại
             await inv.DeleteDraftAsync(invoice);
-            Assert.Equal(1, await svc.RunSubscriptionsAsync(today));
+            await svc.RunSubscriptionsAsync(today); Assert.Equal(3, await db.SubscriptionBills.CountAsync(b => b.SubscriptionId == s.Id));
 
             // Hết hiệu lực thì không lập tiếp
             s.EndDate = today.AddMonths(-1); await db.SaveChangesAsync();
             s.IsActive = false; await db.SaveChangesAsync();
-            Assert.Equal(0, await svc.RunSubscriptionsAsync(today.AddMonths(3)));
+            await svc.RunSubscriptionsAsync(today.AddMonths(3)); Assert.Equal(3, await db.SubscriptionBills.CountAsync(b => b.SubscriptionId == s.Id));
         }
         finally { await tx.RollbackAsync(); }
     }
@@ -129,5 +129,19 @@ public class ProjectTests
         var wh = await _f.LoginAsync("thukho");
         var denied = await wh.GetAsync("/Projects");
         Assert.False(denied.IsSuccessStatusCode && denied.RequestMessage?.RequestUri?.AbsolutePath == "/Projects");
+    }
+
+    [Fact]
+    public async Task DemoData_HasProjectsTimesAndSubscriptions()
+    {
+        if (!_f.Enabled) return;
+        await _f.LoginAsync("admin");
+        using var scope = _f.Factory!.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ErpDbContext>(); var svc = scope.ServiceProvider.GetRequiredService<ProjectService>();
+        var p = (await svc.ProfitAsync()).Where(x => x.Project.Code.StartsWith("DA-DEMO")).ToList();
+        Assert.Equal(2, p.Count);
+        Assert.All(p, x => Assert.True(x.Revenue > 0));
+        Assert.True(await db.ProjectTimes.AnyAsync(t => t.Status == TimeStatus.Draft));
+        Assert.True(await db.SubscriptionBills.AnyAsync());
     }
 }
