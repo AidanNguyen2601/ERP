@@ -13,7 +13,7 @@ public class ScenarioCoverageTests
     private static readonly string[] Steps =
     {
         "Đề xuất đặt hàng", "Đánh giá nhà cung cấp", "Chuyến giao hàng", "Hàng ký gửi", "Thu nợ & hẹn thanh toán", "Chiết khấu doanh số cuối kỳ", "Đối chiếu công nợ khách hàng",
-        "Mẫu và chạy thử", "Giá thành thực tế so với báo giá", "Phân tích ABC/XYZ tồn kho", "Lịch nhận / giao hàng tại cửa kho", "Chi phí & hoàn ứng nhân viên", "Lập dự án và phân công nhân sự", "Nhận đơn vận chuyển và xếp xe", "Giữ hàng cho khách (3PL)", "Tính phí kho và lập hóa đơn", "Duyệt giờ công", "Thu phí thuê bao định kỳ", "Xem lãi lỗ dự án và công suất nhân sự", "An toàn lao động & PCCC", "Hồ sơ pháp lý & giấy phép", "Việc cần làm hôm nay",
+        "Mẫu và chạy thử", "Giá thành thực tế so với báo giá", "Phân tích ABC/XYZ tồn kho", "Lịch nhận / giao hàng tại cửa kho", "Chi phí & hoàn ứng nhân viên", "Lập dự án và phân công nhân sự", "Nhận đơn vận chuyển và xếp xe", "Giữ hàng cho khách (3PL)", "Soạn hàng theo đợt, cross-dock và đóng gói kiện", "Tính phí kho và lập hóa đơn", "Duyệt giờ công", "Thu phí thuê bao định kỳ", "Xem lãi lỗ dự án và công suất nhân sự", "An toàn lao động & PCCC", "Hồ sơ pháp lý & giấy phép", "Việc cần làm hôm nay",
         "Vị trí, pallet và serial", "Điểm đặt hàng và hàng chậm luân chuyển", "Đưa tài sản hiện có vào bằng Excel", "Kiểm kê, điều chuyển và báo cáo tài sản", "Kiểm tra sổ và tờ khai trước khi chốt", "Giao dịch phải thu, trả trước và cấn trừ", "Vay, tiền gửi và dự báo dòng tiền", "Nhập và xuất danh sách bằng Excel"
     };
 
@@ -57,7 +57,7 @@ public class ScenarioCoverageTests
         if (!_f.Enabled) return;
         var admin = await _f.LoginAsync("admin");
         var html = WebUtility.HtmlDecode(await admin.GetStringAsync("/Help"));
-        foreach (var k in new[] { "Việc cần làm hôm nay", "Chấm điểm tự động", "Chiết khấu doanh số cuối kỳ", "Đối chiếu công nợ khách hàng", "ABC/XYZ", "Hàng ký gửi", "Chuyến giao hàng", "hoàn ứng", "Hợp đồng thuê bao", "Lãi lỗ dự án", "Kho 3PL", "Lô hàng giao nhận", "An toàn lao động", "giấy phép", "Giá thành thực tế so với báo giá" })
+        foreach (var k in new[] { "Việc cần làm hôm nay", "Chấm điểm tự động", "Chiết khấu doanh số cuối kỳ", "Đối chiếu công nợ khách hàng", "ABC/XYZ", "Hàng ký gửi", "Chuyến giao hàng", "hoàn ứng", "Hợp đồng thuê bao", "Lãi lỗ dự án", "Kho 3PL", "Lô hàng giao nhận", "Cross-dock", "An toàn lao động", "giấy phép", "Giá thành thực tế so với báo giá" })
             Assert.Contains(k, html, StringComparison.OrdinalIgnoreCase);
     }
 }

@@ -54,6 +54,7 @@ Các trang yêu cầu đăng nhập. Nếu thiếu menu hoặc nhận thông bá
 - **Phân tích ABC/XYZ tồn kho** phân hạng hàng theo giá trị xuất dùng và độ biến động nhu cầu, gợi ý chiến lược tồn kho cho từng ô; **Lịch nhận / giao hàng tại cửa kho** đặt khung giờ cho xe theo cửa, ghi xe đến, bốc dỡ và báo cáo đúng giờ theo nhà cung cấp.
 - Tra cứu **Tồn kho**, **Thẻ kho**, **Lô/serial & hạn dùng**, cảnh báo tồn và tuổi hàng để kiểm tra trước khi xuất hoặc đặt hàng.
 - **Yêu cầu kho** (nhập/xuất/điều chuyển/kiểm kê) → thủ kho xử lý bằng **Cất hàng**/**Lấy hàng** theo vị trí; xem **Lịch sử vị trí**, báo cáo nhập xuất tồn, bàn giao ca. Cuối tháng chạy **Job giá trung bình tháng** trước khi khóa sổ.
+- **Kho nâng cao**: **Lấy hàng theo đợt** gom nhiều phiếu xuất thành một danh sách soạn hàng gộp theo vị trí; **Cross-dock** dành hàng vừa nhập cho phiếu xuất để không phải cất rồi lấy lại; **Đóng gói và tem kiện** chia hàng phiếu xuất vào thùng / pallet, cấp mã SSCC 18 số và in tem mã vạch + QR. Gợi ý vị trí cất ưu tiên vị trí đang chứa cùng mặt hàng, rồi vị trí còn trống.
 
 ### Sản xuất và MES
 

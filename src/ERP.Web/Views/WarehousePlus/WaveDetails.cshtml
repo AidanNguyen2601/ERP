@@ -1,0 +1,20 @@
+@model PickWave
+@using ERP.Web.Models.Entities
+@using ERP.Web.Services
+@{ ViewData["Title"] = "Đợt lấy hàng " + Model.Number; bool canWrite = ViewBag.CanWrite; var rows = (List<WarehousePlusService.WaveRow>)ViewBag.Rows; bool open = Model.Status == WaveStatus.Open; }
+<partial name="_StockNav" />
+<div class="d-flex justify-content-between align-items-center mb-2"><div><b>@Model.Number</b> · kho @Model.Warehouse?.Name · <span class="badge @(Model.Status == WaveStatus.Done ? "bg-success" : open ? "bg-warning text-dark" : "bg-secondary")">@Model.Status.GetDisplayName()</span>
+    <div class="small text-muted">Phiếu xuất: @foreach (var d in Model.Docs) { <a asp-controller="Inventory" asp-action="Details" asp-route-id="@d.InventoryDocId" class="me-2">@d.InventoryDoc?.Number</a> }</div></div>
+    <div class="no-print d-flex gap-2"><button class="btn btn-sm btn-outline-secondary" onclick="window.print()">In danh sách</button>
+    @if (open && canWrite)
+    {
+        <form asp-action="CompleteWave" asp-route-id="@Model.Id" method="post" data-confirm="Xác nhận đã lấy đủ hàng theo danh sách?"><button class="btn btn-sm btn-success">Hoàn thành đợt</button></form>
+        <form asp-action="CancelWave" asp-route-id="@Model.Id" method="post" data-confirm="Hủy đợt và các công việc lấy hàng chưa làm?"><button class="btn btn-sm btn-outline-danger">Hủy đợt</button></form>
+    }</div></div>
+<div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
+    <thead><tr><th style="width:40px">#</th><th>Vị trí</th><th>Hàng hóa</th><th>Số lô</th><th class="num">Tổng cần lấy</th><th>Cho phiếu</th><th>Xong</th></tr></thead><tbody>
+    @{ var n = 0; }
+    @foreach (var r in rows) { <tr><td>@(++n)</td><td><b>@(r.Bin == "" ? "(chưa gán vị trí)" : r.Bin)</b></td><td>@r.Item</td><td>@r.Lot</td><td class="num">@r.Quantity.ToQty()</td><td class="small">@r.Docs</td><td>@(r.Done ? "✓" : "")</td></tr> }
+    @if (!rows.Any()) { <tr><td colspan="7" class="text-center text-muted py-3">Không có dòng lấy hàng.</td></tr> }
+</tbody></table></div></div>
+<div class="text-muted small mt-2">Thứ tự đi theo mã vị trí; dòng chưa gán vị trí xếp cuối. Hoàn thành đợt sẽ ghi vị trí và lô đã lấy vào từng phiếu xuất.</div>

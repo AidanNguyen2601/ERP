@@ -10,6 +10,9 @@
     <a class="@Rq("Stocktake")" asp-controller="WarehouseRequests" asp-action="Index" asp-route-type="Stocktake">Yêu cầu kiểm kê</a>
     <a class="@On("WarehouseTasks", "Putaway")" asp-controller="WarehouseTasks" asp-action="Putaway">Cất hàng</a>
     <a class="@On("WarehouseTasks", "Pick")" asp-controller="WarehouseTasks" asp-action="Pick">Lấy hàng</a>
+    <a class="@On("WarehousePlus", "Waves", "WaveDetails")" asp-controller="WarehousePlus" asp-action="Waves">Lấy hàng theo đợt</a>
+    <a class="@On("WarehousePlus", "CrossDock")" asp-controller="WarehousePlus" asp-action="CrossDock">Cross-dock</a>
+    <a class="@On("WarehousePlus", "Pack", "PackDetails")" asp-controller="WarehousePlus" asp-action="Pack">Đóng gói và tem</a>
     <a asp-controller="Inventory" asp-action="Docs">Phiếu nhập / xuất kho</a>
     <a asp-controller="Inventory" asp-action="Docs" asp-route-type="Issue">Giao dịch xuất kho</a>
     <a asp-controller="Stock" asp-action="Lots">Tồn theo lô</a>

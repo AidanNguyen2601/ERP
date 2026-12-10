@@ -1,0 +1,18 @@
+@model List<PackUnit>
+@using ERP.Web.Models.Entities
+@{ ViewData["Title"] = "Đóng gói và tem kiện"; bool canWrite = ViewBag.CanWrite; var docs = (List<InventoryDoc>)ViewBag.Docs; }
+<partial name="_StockNav" />
+<div class="alert alert-info small">Đóng hàng của phiếu xuất vào thùng hoặc pallet. Mỗi kiện có mã SSCC 18 số, in tem mã vạch và QR để quét khi xếp xe và giao hàng.</div>
+@if (canWrite)
+{
+    <form asp-action="CreatePack" method="post" class="card mb-3"><div class="card-body"><div class="row g-2 align-items-end">
+        <div class="col-md-5"><label class="form-label small mb-0">Phiếu xuất</label><select name="docId" class="form-select form-select-sm" required><option value="">-- Chọn phiếu xuất --</option>@foreach (var d in docs) { <option value="@d.Id">@d.Number · @d.Date.ToString("dd/MM/yyyy") · @d.Partner?.Name</option> }</select></div>
+        <div class="col-md-2"><label class="form-label small mb-0">Loại kiện</label><select name="kind" class="form-select form-select-sm"><option value="Carton">Thùng</option><option value="Pallet">Pallet</option></select></div>
+        <div class="col-md-2"><label class="form-label small mb-0">Trọng lượng (kg)</label><input name="weightKg" class="form-control form-control-sm text-end" inputmode="decimal" value="0" /></div>
+        <div class="col-md-2"><button class="btn btn-primary btn-sm">Tạo kiện</button></div></div></div></form>
+}
+<div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
+    <thead><tr><th>Mã kiện (SSCC)</th><th>Loại</th><th>Phiếu xuất</th><th class="num">Mặt hàng</th><th class="num">Kg</th><th>Trạng thái</th><th></th></tr></thead><tbody>
+    @foreach (var p in Model) { <tr><td><a asp-action="PackDetails" asp-route-id="@p.Id">@p.Code</a></td><td>@p.Kind.GetDisplayName()</td><td>@p.InventoryDoc?.Number</td><td class="num">@p.Lines.Count</td><td class="num">@(p.WeightKg == 0 ? "" : p.WeightKg.ToString("0.##"))</td><td><span class="badge @(p.Status == PackStatus.Sealed ? "bg-success" : p.Status == PackStatus.Open ? "bg-warning text-dark" : "bg-secondary")">@p.Status.GetDisplayName()</span></td><td class="text-end">@if (p.Status != PackStatus.Cancelled) { <a asp-action="PackLabel" asp-route-id="@p.Id" target="_blank">In tem</a> }</td></tr> }
+    @if (!Model.Any()) { <tr><td colspan="7" class="text-center text-muted py-3">Chưa có kiện hàng.</td></tr> }
+</tbody></table></div></div>

@@ -1,0 +1,30 @@
+@model List<CrossDock>
+@using ERP.Web.Models.Entities
+@{ ViewData["Title"] = "Cross-dock"; bool canWrite = ViewBag.CanWrite; var cands = (List<(InventoryDocLine Rc, InventoryDocLine Iss, decimal Max)>)ViewBag.Cands; }
+<partial name="_StockNav" />
+<div class="alert alert-info small">Cross-dock: hàng vừa nhập (phiếu nhập đã ghi sổ) được dành sẵn cho một phiếu xuất nháp cùng kho. Phần này không còn bị tạo công việc cất hàng và lấy hàng; sau khi ghi sổ phiếu xuất, bấm Hoàn tất.</div>
+@if (canWrite)
+{
+    <div class="card mb-3"><div class="card-header small fw-bold">Gợi ý: hàng nhập 30 ngày qua trùng với phiếu xuất đang chờ</div><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
+        <thead><tr><th>Hàng hóa</th><th>Phiếu nhập</th><th>Phiếu xuất</th><th>Khách</th><th class="num">Tối đa</th><th></th></tr></thead><tbody>
+        @foreach (var c in cands)
+        {
+            <tr><td>@c.Rc.Item?.Code <span class="small text-muted">@c.Rc.Item?.Name</span></td><td>@c.Rc.InventoryDoc?.Number</td><td>@c.Iss.InventoryDoc?.Number</td><td class="small">@c.Iss.InventoryDoc?.Partner?.Name</td><td class="num">@c.Max.ToQty()</td>
+            <td><form asp-action="SaveCrossDock" method="post" class="d-flex gap-1"><input type="hidden" name="receiptDocId" value="@c.Rc.InventoryDocId" /><input type="hidden" name="issueDocId" value="@c.Iss.InventoryDocId" /><input type="hidden" name="itemId" value="@c.Rc.ItemId" />
+                <input name="qty" value="@c.Max.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" class="form-control form-control-sm text-end" style="width:90px" inputmode="decimal" /><button class="btn btn-sm btn-primary text-nowrap">Chuyển thẳng</button></form></td></tr>
+        }
+        @if (!cands.Any()) { <tr><td colspan="6" class="text-center text-muted py-3">Không có cặp phiếu nhập – xuất nào trùng mặt hàng.</td></tr> }
+    </tbody></table></div></div>
+}
+<div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
+    <thead><tr><th>Số lệnh</th><th>Ngày</th><th>Hàng hóa</th><th class="num">Số lượng</th><th>Phiếu nhập</th><th>Phiếu xuất</th><th>Trạng thái</th><th></th></tr></thead><tbody>
+    @foreach (var c in Model)
+    {
+        <tr><td>@c.Number</td><td>@c.Date.ToString("dd/MM/yyyy")</td><td>@c.Item?.Code <span class="small text-muted">@c.Item?.Name</span></td><td class="num">@c.Quantity.ToQty()</td><td>@c.ReceiptDoc?.Number</td><td>@c.IssueDoc?.Number <span class="small text-muted">(@c.IssueDoc?.Status.GetDisplayName())</span></td>
+        <td><span class="badge @(c.Status == CrossDockStatus.Done ? "bg-success" : c.Status == CrossDockStatus.Planned ? "bg-warning text-dark" : "bg-secondary")">@c.Status.GetDisplayName()</span></td>
+        <td class="text-end text-nowrap">@if (canWrite && c.Status == CrossDockStatus.Planned) {
+            <form asp-action="CompleteCrossDock" asp-route-id="@c.Id" method="post" class="d-inline"><button class="btn btn-sm btn-success py-0">Hoàn tất</button></form>
+            <form asp-action="CancelCrossDock" asp-route-id="@c.Id" method="post" class="d-inline" data-confirm="Hủy lệnh cross-dock?"><button class="btn btn-sm btn-outline-danger py-0">Hủy</button></form> }</td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="8" class="text-center text-muted py-3">Chưa có lệnh cross-dock.</td></tr> }
+</tbody></table></div></div>

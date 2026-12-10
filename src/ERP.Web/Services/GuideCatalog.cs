@@ -440,6 +440,24 @@ public static partial class GuideCatalog
                 "Kho → Lấy hàng: chọn phiếu xuất, hệ thống gợi ý vị trí cần lấy; xác nhận số lượng đã lấy.",
                 "Xem Quản lý lịch sử vị trí hàng hóa để biết hàng đã chuyển đến đâu và khi nào."
             }, "Đặt vị trí ở Kho → Vị trí lưu kho trước khi dùng cất hàng."),
+            T("wh-wave", "Lấy hàng theo đợt", C, "Gom nhiều phiếu xuất thành một danh sách soạn hàng đi một lượt theo vị trí.", "wh-wave", new[]
+            {
+                "Kho → Lấy hàng theo đợt: chọn kho, tick các phiếu xuất nháp cần soạn cùng lúc rồi bấm Tạo đợt lấy hàng.",
+                "Mở đợt để xem danh sách soạn hàng: cùng vị trí, mặt hàng và lô của nhiều phiếu được cộng thành một dòng, sắp theo mã vị trí. Bấm In danh sách để đưa cho người soạn.",
+                "Soạn xong bấm Hoàn thành đợt: vị trí và lô đã lấy được ghi vào từng phiếu xuất, sau đó ghi sổ các phiếu như bình thường. Muốn bỏ thì bấm Hủy đợt.",
+            }, "Mỗi phiếu chỉ nằm trong một đợt đang soạn; hàng đã dành cho cross-dock không xuất hiện trong danh sách."),
+            T("wh-crossdock", "Cross-dock: hàng nhập chuyển thẳng ra xuất", C, "Dành hàng vừa nhập cho phiếu xuất của khách, không cất vào kho.", "wh-crossdock", new[]
+            {
+                "Kho → Cross-dock: hệ thống gợi ý các cặp phiếu nhập đã ghi sổ (30 ngày) và phiếu xuất nháp cùng kho, cùng mặt hàng. Nhập số lượng rồi bấm Chuyển thẳng.",
+                "Phần đã dành sẽ không còn tạo công việc cất hàng cho phiếu nhập và công việc lấy hàng cho phiếu xuất.",
+                "Giao hàng và ghi sổ phiếu xuất, sau đó bấm Hoàn tất lệnh cross-dock. Chưa ghi sổ phiếu xuất thì chưa hoàn tất được.",
+            }),
+            T("wh-pack", "Đóng gói kiện và in tem SSCC", C, "Chia hàng của phiếu xuất vào thùng hoặc pallet, mỗi kiện có mã vạch riêng.", "wh-pack", new[]
+            {
+                "Kho → Đóng gói và tem kiện: chọn phiếu xuất, loại kiện (thùng hoặc pallet), trọng lượng rồi bấm Tạo kiện. Mã SSCC 18 số được cấp tự động.",
+                "Mở kiện, chọn mặt hàng và số lượng cần đóng; bảng bên phải cho biết phiếu còn bao nhiêu chưa đóng. Hệ thống không cho đóng quá số lượng trên phiếu.",
+                "Bấm Niêm phong khi đóng xong, rồi In tem: tem có mã vạch Code 128 và QR của mã kiện để quét khi xếp xe và giao hàng.",
+            }),
             T("wh-reports", "Báo cáo nhập xuất tồn và bàn giao ca", C, "Báo cáo nhập – xuất – tồn theo kho, mặt hàng và biên bản bàn giao ca.", "stock-levels", new[]
             {
                 "Kho → Báo cáo nhập xuất tồn: chọn kỳ, kho, nhóm hàng; xem tồn đầu, nhập, xuất, tồn cuối cả số lượng lẫn giá trị.",

@@ -291,6 +291,11 @@ public class ErpDbContext : DbContext
     public DbSet<WarehouseRequest> WarehouseRequests => Set<WarehouseRequest>();
     public DbSet<WarehouseRequestLine> WarehouseRequestLines => Set<WarehouseRequestLine>();
     public DbSet<WarehouseTask> WarehouseTasks => Set<WarehouseTask>();
+    public DbSet<PickWave> PickWaves => Set<PickWave>();
+    public DbSet<PickWaveDoc> PickWaveDocs => Set<PickWaveDoc>();
+    public DbSet<CrossDock> CrossDocks => Set<CrossDock>();
+    public DbSet<PackUnit> PackUnits => Set<PackUnit>();
+    public DbSet<PackLine> PackLines => Set<PackLine>();
     public DbSet<BinMoveLog> BinMoveLogs => Set<BinMoveLog>();
     public DbSet<AvgCostRun> AvgCostRuns => Set<AvgCostRun>();
     public DbSet<AvgCostLine> AvgCostLines => Set<AvgCostLine>();
@@ -406,6 +411,10 @@ public class ErpDbContext : DbContext
         modelBuilder.Entity<AppUser>().HasIndex(x => x.Username).IsUnique();
         modelBuilder.Entity<TransportOrder>().HasIndex(x => x.Number).IsUnique();
         modelBuilder.Entity<ForwardingJob>().HasIndex(x => x.Number).IsUnique();
+        modelBuilder.Entity<PickWave>().HasIndex(x => x.Number).IsUnique();
+        modelBuilder.Entity<CrossDock>().HasIndex(x => x.Number).IsUnique();
+        modelBuilder.Entity<PackUnit>().HasIndex(x => x.Code).IsUnique();
+        modelBuilder.Entity<PickWaveDoc>().HasIndex(x => x.InventoryDocId);
         modelBuilder.Entity<VehicleProfile>().HasIndex(x => x.VehicleId).IsUnique();
         modelBuilder.Entity<StorageContract>().HasIndex(x => x.Code).IsUnique();
         modelBuilder.Entity<ThirdPartyGoods>().HasIndex(x => new { x.OwnerId, x.Sku }).IsUnique();
