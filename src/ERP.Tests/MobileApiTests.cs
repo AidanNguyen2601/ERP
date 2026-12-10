@@ -276,4 +276,40 @@ public class MobileApiTests
         Assert.True((await DecideAsync(director, $"/api/mobile/expenses/{second}", false, "Thiếu hóa đơn")).IsSuccessStatusCode);
         Assert.Equal(ClaimStatus.Rejected, await StatusAsync(second));
     }
+
+    [Fact]
+    public async Task Timesheet_LogAndApprove_ViaApi()
+    {
+        if (!_f.Enabled) return;
+        var admin = await ApiAsync("admin");
+        var tag = Guid.NewGuid().ToString("N")[..5].ToUpper();
+        var (pid, eid) = await _f.WithDbAsync(async db =>
+        {
+            var c = new Partner { Code = "MT" + tag, Name = "Khách " + tag, IsCustomer = true };
+            var e = new Employee { Code = "MT" + tag, FullName = "NV " + tag, BaseSalary = 8_800_000 };
+            db.AddRange(c, e); await db.SaveChangesAsync();
+            var p = new ServiceProject { Code = "MT" + tag, Name = "DA " + tag, CustomerId = c.Id, DefaultRate = 400_000 };
+            p.Members.Add(new ProjectMember { EmployeeId = e.Id });
+            db.ServiceProjects.Add(p); await db.SaveChangesAsync();
+            return (p.Id, e.Id);
+        });
+        var me = await JsonAsync(admin, "/api/mobile/me");
+        Assert.True(me.GetProperty("features").GetProperty("timesheet").GetBoolean());
+        var list = await JsonAsync(admin, "/api/mobile/timesheet");
+        Assert.Contains(list.GetProperty("projects").EnumerateArray(), p => p.GetProperty("id").GetInt32() == pid);
+
+        var bad = await admin.PostAsJsonAsync("/api/mobile/timesheet", new { projectId = pid, employeeId = eid, date = DateTime.Today, hours = 30, description = "x", billable = true });
+        Assert.Equal(HttpStatusCode.BadRequest, bad.StatusCode);
+        var ok = await admin.PostAsJsonAsync("/api/mobile/timesheet", new { projectId = pid, employeeId = eid, date = DateTime.Today, hours = 6.5, description = "Cài đặt " + tag, billable = true });
+        Assert.True(ok.IsSuccessStatusCode, await ok.Content.ReadAsStringAsync());
+        var id = await _f.WithDbAsync(db => db.ProjectTimes.Where(t => t.ProjectId == pid).Select(t => t.Id).SingleAsync());
+        Assert.Contains((await JsonAsync(admin, "/api/mobile/timesheet")).GetProperty("pending").EnumerateArray(), t => t.GetProperty("id").GetInt32() == id);
+
+        Assert.True((await admin.PostAsync($"/api/mobile/timesheet/{id}/approve", null)).IsSuccessStatusCode);
+        Assert.Equal(TimeStatus.Approved, await _f.WithDbAsync(db => db.ProjectTimes.Where(t => t.Id == id).Select(t => t.Status).SingleAsync()));
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsync($"/api/mobile/timesheet/{id}/approve", null)).StatusCode);   // không duyệt hai lần
+
+        var wh = await ApiAsync("thukho");
+        Assert.Equal(HttpStatusCode.Forbidden, (await wh.GetAsync("/api/mobile/timesheet")).StatusCode);
+    }
 }

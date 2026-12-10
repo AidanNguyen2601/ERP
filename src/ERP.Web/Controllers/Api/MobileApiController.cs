@@ -16,6 +16,7 @@ namespace ERP.Web.Controllers.Api;
 public record MobileLogin(string Username, string Password, string? Code);
 public record MobileDecision(bool Approve, string? Comment);
 public record MobileIncident(DateTime Date, IncidentKind Kind, IncidentSeverity Severity, string Location, string Description, int LostDays);
+public record MobileTime(int ProjectId, int EmployeeId, DateTime Date, decimal Hours, string Description, bool Billable = true);
 
 /// <summary>
 /// Token còn hiệu lực chỉ khi tài khoản chưa đổi: khóa tài khoản, đổi mật khẩu, đổi vai trò / chi nhánh / xác thực hai lớp
@@ -54,6 +55,7 @@ public class MobileApiController : ControllerBase
     private const string DockEdit = AppRoles.Admin + "," + AppRoles.Warehouse + "," + AppRoles.Purchasing + "," + AppRoles.Sales;
     private const string SafetyView = AppRoles.FinanceView + "," + AppRoles.Production + "," + AppRoles.Maintenance + "," + AppRoles.Warehouse + "," + AppRoles.Quality;
     private const string SafetyEdit = AppRoles.Admin + "," + AppRoles.Production + "," + AppRoles.Maintenance + "," + AppRoles.Quality;
+    private const string TimeView = AppRoles.FinanceView + "," + AppRoles.Sales;
 
     private readonly ErpDbContext _db; private readonly PermissionService _perm;
     public MobileApiController(ErpDbContext db, PermissionService perm) { _db = db; _perm = perm; }
@@ -93,7 +95,9 @@ public class MobileApiController : ControllerBase
             dock = User.InAny(DockView) && await AllowedAsync("dock"),
             dockEdit = User.InAny(DockEdit) && await AllowedAsync("dock", true),
             safety = User.InAny(SafetyView) && await AllowedAsync("safety"),
-            safetyReport = User.InAny(SafetyEdit) && await AllowedAsync("safety", true)
+            safetyReport = User.InAny(SafetyEdit) && await AllowedAsync("safety", true),
+            timesheet = User.InAny(TimeView) && await AllowedAsync("timesheets"),
+            timesheetApprove = User.InAny(AppRoles.FinanceView) && await AllowedAsync("timesheets", true)
         }
     });
 
@@ -213,5 +217,47 @@ public class MobileApiController : ControllerBase
             Date = m.Date, Kind = m.Kind, Severity = m.Severity, Location = (m.Location ?? "").Trim(), Description = (m.Description ?? "").Trim(), LostDays = m.LostDays
         });
         return Ok(new { message = $"Đã ghi sự cố {i.Number}." });
+    }
+
+    // ------------------------------------------------------------------ Chấm giờ dự án
+    private static object TimeRow(ProjectTime t) => new
+    {
+        t.Id, t.Date, t.Hours, t.Description, t.Billable, project = t.Project?.Code, employee = t.Employee?.FullName, status = t.Status.GetDisplayName(), pending = t.Status == TimeStatus.Draft
+    };
+
+    [HttpGet("timesheet")]
+    public async Task<IActionResult> Timesheet()
+    {
+        if (!User.InAny(TimeView) || !await AllowedAsync("timesheets")) return Forbidden();
+        var projects = await _db.ServiceProjects.AsNoTracking().Include(p => p.Members).ThenInclude(m => m.Employee)
+            .Where(p => p.Status == ProjectStatus.Active).OrderBy(p => p.Code).ToListAsync();
+        var canApprove = User.InAny(AppRoles.FinanceView) && await AllowedAsync("timesheets", true);
+        var q = _db.ProjectTimes.AsNoTracking().Include(t => t.Project).Include(t => t.Employee).AsQueryable();
+        var recent = await q.OrderByDescending(t => t.Date).ThenByDescending(t => t.Id).Take(30).ToListAsync();
+        var pending = canApprove ? await q.Where(t => t.Status == TimeStatus.Draft).OrderBy(t => t.Date).Take(50).ToListAsync() : new List<ProjectTime>();
+        return Ok(new
+        {
+            projects = projects.Select(p => new { p.Id, p.Code, p.Name, members = p.Members.OrderBy(m => m.Employee!.Code).Select(m => new { id = m.EmployeeId, name = m.Employee!.FullName }) }),
+            recent = recent.Select(TimeRow),
+            pending = pending.Select(TimeRow)
+        });
+    }
+
+    [HttpPost("timesheet")]
+    public async Task<IActionResult> LogTime(MobileTime m, [FromServices] ProjectService svc)
+    {
+        if (!User.InAny(TimeView) || !await AllowedAsync("timesheets", true)) return Forbidden();
+        if (m.Description?.Length > 300) return BadRequest(new { error = "Nội dung công việc tối đa 300 ký tự." });
+        await svc.LogTimeAsync(new ProjectTime { ProjectId = m.ProjectId, EmployeeId = m.EmployeeId, Date = m.Date, Hours = m.Hours, Description = (m.Description ?? "").Trim(), Billable = m.Billable });
+        return Ok(new { message = "Đã ghi giờ công, chờ duyệt." });
+    }
+
+    [HttpPost("timesheet/{id:int}/{what}")]
+    public async Task<IActionResult> ApproveTime(int id, string what, [FromServices] ProjectService svc)
+    {
+        if (!User.InAny(AppRoles.FinanceView) || !await AllowedAsync("timesheets", true)) return Forbidden();
+        if (what is not ("approve" or "reject")) return NotFound();
+        var n = await svc.ApproveTimesAsync(new[] { id }, what == "approve");
+        return n == 0 ? BadRequest(new { error = "Dòng giờ công không còn ở trạng thái chờ duyệt." }) : Ok(new { message = what == "approve" ? "Đã duyệt giờ công." : "Đã từ chối giờ công." });
     }
 }

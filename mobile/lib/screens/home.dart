@@ -4,6 +4,7 @@ import '../api.dart';
 import 'approvals.dart';
 import 'dock.dart';
 import 'safety.dart';
+import 'timesheet.dart';
 import 'stock.dart';
 import 'today.dart';
 
@@ -39,6 +40,7 @@ class _HomeScreenState extends State<HomeScreen> {
       if (me.can('stock')) _Tab('stock', 'Tồn kho', Icons.inventory_2_outlined, () => StockScreen(api: api)),
       if (me.can('dock')) _Tab('dock', 'Cửa kho', Icons.local_shipping_outlined, () => DockScreen(api: api)),
       if (me.can('safety')) _Tab('safety', 'An toàn', Icons.health_and_safety_outlined, () => SafetyScreen(api: api)),
+      if (me.can('timesheet')) _Tab('timesheet', 'Chấm giờ', Icons.timer_outlined, () => TimesheetScreen(api: api)),
     ];
     var index = tabs.indexWhere((t) => t.key == _current);
     if (index < 0) index = 0;
