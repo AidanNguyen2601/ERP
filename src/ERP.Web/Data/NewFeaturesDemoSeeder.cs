@@ -27,6 +27,7 @@ public static class NewFeaturesDemoSeeder
         await Run("Cửa kho & lịch hẹn", () => Dock(sp, db));
         await Run("Dịch vụ & dự án", () => Services(sp, db));
         await Run("Logistics", () => Logistics(sp, db));
+        await Run("Kho nâng cao", () => WarehousePlus(sp, db));
         log.LogInformation("Đã nạp dữ liệu mẫu các tính năng mới.");
     }
 
@@ -259,6 +260,69 @@ public static class NewFeaturesDemoSeeder
             new() { Name = "Kiểm định nồi hơi", Kind = LicenseKind.Labor, Number = "KD-NH-19", Authority = "Trung tâm kiểm định", IssuedDate = today.AddMonths(-11), ExpiryDate = today.AddDays(18), AlertDays = 30 },
         };
         foreach (var l in list) await svc.SaveAsync(l);
+    }
+
+
+    /// <summary>Kho nâng cao: một kho riêng có vị trí, hàng đã cất, đợt lấy hàng đang soạn và đã xong, lệnh cross-dock, công việc cất hàng và các kiện đóng gói</summary>
+    private static async Task WarehousePlus(IServiceProvider sp, ErpDbContext db)
+    {
+        if (await db.PickWaves.AnyAsync() || await db.CrossDocks.AnyAsync() || await db.PackUnits.AnyAsync()) return;
+        var customers = await db.Partners.Where(p => p.IsCustomer && p.IsActive).OrderBy(p => p.Id).Take(2).ToListAsync(); if (customers.Count < 2) return;
+        async Task<int?> Acc(string code) => await db.Accounts.Where(a => a.IsPostable && a.IsActive && a.Code.StartsWith(code)).OrderBy(a => a.Code).Select(a => (int?)a.Id).FirstOrDefaultAsync();
+        var capital = await Acc("4111") ?? await Acc("711"); var cogs = await Acc("632") ?? await Acc("711"); if (capital == null || cogs == null) return;
+        var inv = sp.GetRequiredService<InventoryService>(); var stock = sp.GetRequiredService<StockCenterService>(); var plus = sp.GetRequiredService<WarehousePlusService>();
+        var day = await OpenDay(db, DateTime.Today.AddDays(-3));
+
+        var wh = await db.Warehouses.FirstOrDefaultAsync(w => w.Code == "KNC") ?? db.Warehouses.Add(new Warehouse { Code = "KNC", Name = "Kho thao tác nâng cao (mẫu)", IsActive = true }).Entity;
+        await db.SaveChangesAsync();
+        var items = new List<Item>();
+        foreach (var (code, name, cost) in new[] { ("NC-SP01", "Thùng carton 5 lớp 40x30x30", 12_000m), ("NC-SP02", "Màng co PE cuộn 50cm", 85_000m), ("NC-SP03", "Băng keo OPP 100 yard", 18_000m) })
+        {
+            var it = await db.Items.FirstOrDefaultAsync(i => i.Code == code) ?? db.Items.Add(new Item { Code = code, Name = name, Unit = "Cái", Type = ItemType.Merchandise, AvgCost = cost }).Entity;
+            items.Add(it);
+        }
+        await db.SaveChangesAsync();
+        var bins = new List<BinLocation>();
+        foreach (var (code, name) in new[] { ("A1-01", "Dãy A tầng 1 ô 1"), ("A1-02", "Dãy A tầng 1 ô 2"), ("B2-01", "Dãy B tầng 2 ô 1"), ("B2-02", "Dãy B tầng 2 ô 2 (trống)") })
+        {
+            bins.Add(await db.BinLocations.FirstOrDefaultAsync(b => b.WarehouseId == wh.Id && b.Code == code) ?? db.BinLocations.Add(new BinLocation { WarehouseId = wh.Id, Code = code, Name = name }).Entity);
+        }
+        await db.SaveChangesAsync();
+
+        async Task<InventoryDoc> Doc(InvDocType type, int? partner, string reason, bool post, params (Item I, decimal Q)[] lines)
+        {
+            var d = new InventoryDoc { Type = type, Origin = type == InvDocType.Issue ? DocOrigin.Sales : DocOrigin.Manual, Date = day, WarehouseId = wh.Id, PartnerId = partner, CounterAccountId = type == InvDocType.Receipt ? capital : cogs, Reason = reason, Number = await inv.NextNumberAsync(type, day) };
+            foreach (var l in lines) d.Lines.Add(new InventoryDocLine { ItemId = l.I.Id, Quantity = l.Q, UnitCost = l.I.AvgCost });
+            db.InventoryDocs.Add(d); await db.SaveChangesAsync();
+            if (post) await inv.PostAsync(d);
+            return d;
+        }
+
+        // 1) tồn đầu đã cất đúng vị trí
+        await Doc(InvDocType.Receipt, null, "Tồn đầu kho thao tác (mẫu)", true, (items[0], 200), (items[1], 120), (items[2], 80));
+        void Place(Item it, BinLocation b, decimal q) { db.StockBins.Add(new StockBin { ItemId = it.Id, WarehouseId = wh.Id, BinId = b.Id, Quantity = q }); db.BinMoveLogs.Add(new BinMoveLog { ItemId = it.Id, WarehouseId = wh.Id, ToBinId = b.Id, Quantity = q, Source = "Cất hàng (mẫu)", CreatedBy = "Dữ liệu mẫu" }); }
+        Place(items[0], bins[0], 200); Place(items[1], bins[1], 120); Place(items[2], bins[2], 80);
+        await db.SaveChangesAsync();
+
+        // 2) hàng mới về: 30 thùng chờ cất, 40 băng keo dành thẳng cho khách (cross-dock)
+        var inbound = await Doc(InvDocType.Receipt, null, "Hàng mới về chờ cất (mẫu)", true, (items[0], 30), (items[2], 40));
+        var direct = await Doc(InvDocType.Issue, customers[1].Id, "Giao thẳng băng keo cho khách (mẫu)", false, (items[2], 40));
+        await plus.CreateCrossDockAsync(inbound.Id, direct.Id, items[2].Id, 40, "Khách lấy ngay khi hàng về");
+        await stock.GenerateTasksAsync(inbound.Id);   // chỉ còn công việc cất 30 thùng
+
+        // 3) đợt lấy hàng đang soạn gom 2 phiếu xuất
+        var x1 = await Doc(InvDocType.Issue, customers[0].Id, "Xuất bán đơn 1 (mẫu)", false, (items[0], 30), (items[1], 20));
+        var x2 = await Doc(InvDocType.Issue, customers[1].Id, "Xuất bán đơn 2 (mẫu)", false, (items[0], 40), (items[2], 10));
+        await plus.CreateWaveAsync(wh.Id, new[] { x1.Id, x2.Id }, "Đợt sáng: gom 2 đơn cùng dãy A");
+
+        // 4) đợt đã xong, phiếu đã ghi sổ và đóng gói
+        var x3 = await Doc(InvDocType.Issue, customers[0].Id, "Xuất bán đơn 3 (mẫu)", false, (items[1], 15));
+        var done = await plus.CreateWaveAsync(wh.Id, new[] { x3.Id }, "Đợt chiều đã soạn xong");
+        await plus.CompleteWaveAsync(done.Id);
+        x3 = await db.InventoryDocs.Include(d => d.Lines).FirstAsync(d => d.Id == x3.Id); await inv.PostAsync(x3);
+        var carton = await plus.CreatePackAsync(x3.Id, PackKind.Carton, 9, "Thùng 1"); await plus.AddPackLineAsync(carton.Id, items[1].Id, 8); await plus.SealPackAsync(carton.Id);
+        var pallet = await plus.CreatePackAsync(x3.Id, PackKind.Pallet, 0, "Pallet còn lại"); await plus.AddPackLineAsync(pallet.Id, items[1].Id, 4);
+        var packX1 = await plus.CreatePackAsync(x1.Id, PackKind.Carton, 14, "Kiện đơn 1"); await plus.AddPackLineAsync(packX1.Id, items[0].Id, 30); await plus.AddPackLineAsync(packX1.Id, items[1].Id, 10); await plus.SealPackAsync(packX1.Id);
     }
 
     private static async Task Dock(IServiceProvider sp, ErpDbContext db)
