@@ -1,0 +1,63 @@
+@model ForwardingJob
+@using ERP.Web.Models.Entities
+@using ERP.Web.Services
+@{
+    ViewData["Title"] = "Lô giao nhận " + Model.Number;
+    var cons = (List<ContainerRow>)ViewBag.Containers; var decls = (List<CustomsDeclaration>)ViewBag.Declarations; var docs = (List<ShipmentDocument>)ViewBag.Documents;
+    var dem = cons.Sum(c => c.Total);
+}
+<div class="d-flex flex-wrap gap-2 align-items-start mb-3"><div><b>@Model.Number</b> · @Model.Customer?.Name · @Model.Mode.GetDisplayName() · @Model.Origin → @Model.Destination · B/L @Model.BillNo · ETD @Model.Etd?.ToString("dd/MM") · ETA @Model.Eta?.ToString("dd/MM")
+    <span class="badge bg-secondary">@Model.Status.GetDisplayName()</span></div>
+    <div class="ms-auto d-flex gap-2"><a class="btn btn-sm btn-outline-secondary" asp-controller="Logistics" asp-action="EditJob" asp-route-id="@Model.Id">Sửa lô / doanh thu, chi phí</a><a class="btn btn-sm btn-outline-secondary" asp-action="Containers">Container</a></div></div>
+<div class="row g-3 mb-3">
+    <div class="col-md-3"><div class="card h-100"><div class="card-body"><div class="small text-muted">Doanh thu / chi phí của lô</div><div class="fs-5">@Model.Revenue.ToMoney() / @Model.Cost.ToMoney()</div><div class="small">Lãi gộp @Model.Margin.ToMoney()</div></div></div></div>
+    <div class="col-md-3"><div class="card h-100"><div class="card-body"><div class="small text-muted">Phí DEM / DET tạm tính</div><div class="fs-5 @(dem > 0 ? "text-danger" : "")">@dem.ToMoney()</div><div class="small text-muted">Nếu phải trả hãng tàu, cộng vào chi phí lô.</div></div></div></div>
+    <div class="col-md-3"><div class="card h-100"><div class="card-body"><div class="small text-muted">Chứng từ đã đủ</div><div class="fs-5">@docs.Count(d => d.Received) / @docs.Count</div></div></div></div>
+    <div class="col-md-3"><div class="card h-100"><div class="card-body"><div class="small text-muted">Thuế đã khai</div><div class="fs-5">@decls.Sum(d => d.DutyAmount + d.VatAmount).ToMoney()</div></div></div></div>
+</div>
+
+<div class="card mb-3"><div class="card-header small fw-bold">Container</div><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
+    <thead><tr><th>Số</th><th>Loại / seal</th><th>Mốc</th><th class="num">DEM</th><th class="num">DET</th><th style="width:330px">Ghi mốc tiếp theo</th></tr></thead><tbody>
+    @foreach (var r in cons)
+    {
+        var u = r.Unit; var next = u.Status == ContainerStatus.Returned ? (ContainerStatus?)null : u.Status + 1;
+        <tr><td class="fw-bold">@u.ContainerNo<div class="small text-muted">@u.ShippingLine</div></td><td class="small">@u.SizeType @(u.IsImport ? "nhập" : "xuất") · @u.SealNo</td>
+            <td class="small">@foreach (var (n, t) in new[] { ("Lấy rỗng", u.EmptyPickedAt), ("Hạ bãi", u.GatedInAt), ("Lên tàu", u.LoadedAt), ("Dỡ", u.DischargedAt), ("Ra cảng", u.GatedOutAt), ("Trả rỗng", u.ReturnedAt) }) { if (t != null) { <div>@n: @t.Value.ToString("dd/MM HH:mm")</div> } }</td>
+            <td class="num small @(r.Dem?.Over > 0 ? "text-danger" : "")">@(r.Dem == null ? "–" : $"{r.Dem.Days}/{r.Dem.Free} ngày") @if (r.Dem?.Amount > 0) { <div>@r.Dem.Amount.ToMoney()</div> }</td>
+            <td class="num small @(r.Det?.Over > 0 ? "text-danger" : "")">@(r.Det == null ? "–" : $"{r.Det.Days}/{r.Det.Free} ngày") @if (r.Det?.Amount > 0) { <div>@r.Det.Amount.ToMoney()</div> }</td>
+            <td>@if (next != null) { <form asp-action="ContainerEvent" asp-route-id="@u.Id" method="post" class="d-flex gap-1"><select name="status" class="form-select form-select-sm">@foreach (var s in Enum.GetValues<ContainerStatus>().Where(s => s > u.Status)) { <option value="@s">@s.GetDisplayName()</option> }</select><input type="datetime-local" name="at" value="@DateTime.Now.ToString("yyyy-MM-ddTHH:mm")" class="form-control form-control-sm" /><button class="btn btn-sm btn-outline-primary">Ghi</button></form> }</td></tr>
+    }
+    @if (!cons.Any()) { <tr><td colspan="6" class="text-center text-muted py-3">Chưa có container.</td></tr> }
+</tbody></table></div>
+<form asp-action="SaveContainer" method="post" class="card-footer"><input type="hidden" name="JobId" value="@Model.Id" /><div class="row g-2 align-items-end">
+    <div class="col-md-2"><label class="form-label small mb-0">Số container</label><input name="ContainerNo" maxlength="13" class="form-control form-control-sm" placeholder="MSKU1234565" required /></div>
+    <div class="col-md-1"><label class="form-label small mb-0">Loại</label><select name="SizeType" class="form-select form-select-sm">@foreach (var s in new[] { "20GP", "40GP", "40HC", "20RF", "40RF", "45HC" }) { <option selected="@(s == "40HC")">@s</option> }</select></div>
+    <div class="col-md-1"><label class="form-label small mb-0">Seal</label><input name="SealNo" class="form-control form-control-sm" /></div>
+    <div class="col-md-2"><label class="form-label small mb-0">Hãng tàu</label><input name="ShippingLine" class="form-control form-control-sm" /></div>
+    <div class="col-md-1"><label class="form-label small mb-0">Hàng</label><select name="IsImport" class="form-select form-select-sm"><option value="true">Nhập</option><option value="false">Xuất</option></select></div>
+    <div class="col-md-1"><label class="form-label small mb-0">Free DEM</label><input name="FreeDemDays" value="5" class="form-control form-control-sm text-end" /></div>
+    <div class="col-md-1"><label class="form-label small mb-0">Free DET</label><input name="FreeDetDays" value="7" class="form-control form-control-sm text-end" /></div>
+    <div class="col-md-1"><label class="form-label small mb-0">DEM/ngày</label><input name="DemPerDay" value="0" class="form-control form-control-sm text-end" /></div>
+    <div class="col-md-1"><label class="form-label small mb-0">DET/ngày</label><input name="DetPerDay" value="0" class="form-control form-control-sm text-end" /></div>
+    <div class="col-md-1"><button class="btn btn-sm btn-primary w-100">Thêm</button></div></div></form></div>
+
+<div class="row g-3">
+    <div class="col-lg-7"><div class="card h-100"><div class="card-header small fw-bold">Tờ khai hải quan</div><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off">
+        <thead><tr><th>Số tờ khai</th><th>Loại</th><th>Đăng ký</th><th>Luồng</th><th class="num">Thuế XNK</th><th class="num">VAT</th><th>Thông quan</th></tr></thead><tbody>
+        @foreach (var d in decls) { <tr><td>@d.DeclarationNo</td><td class="small">@(d.IsImport ? "Nhập" : "Xuất") @d.TypeCode</td><td>@d.RegisteredAt.ToString("dd/MM")</td><td><span class="badge @(d.Channel switch { CustomsChannel.Green => "bg-success", CustomsChannel.Yellow => "bg-warning text-dark", CustomsChannel.Red => "bg-danger", _ => "bg-secondary" })">@d.Channel.GetDisplayName()</span></td><td class="num">@d.DutyAmount.ToMoney()</td><td class="num">@d.VatAmount.ToMoney()</td><td>@d.ClearedAt?.ToString("dd/MM")</td></tr> }
+        @if (!decls.Any()) { <tr><td colspan="7" class="text-center text-muted py-3">Chưa có tờ khai.</td></tr> }</tbody></table></div>
+        <form asp-action="SaveDeclaration" method="post" class="card-footer"><input type="hidden" name="JobId" value="@Model.Id" /><div class="row g-2 align-items-end">
+            <div class="col-md-3"><label class="form-label small mb-0">Số tờ khai</label><input name="DeclarationNo" class="form-control form-control-sm" inputmode="numeric" required /></div>
+            <div class="col-md-2"><label class="form-label small mb-0">Loại</label><select name="IsImport" class="form-select form-select-sm"><option value="true">Nhập</option><option value="false">Xuất</option></select></div>
+            <div class="col-md-2"><label class="form-label small mb-0">Mã loại hình</label><input name="TypeCode" maxlength="10" class="form-control form-control-sm" placeholder="A11" /></div>
+            <div class="col-md-2"><label class="form-label small mb-0">Ngày ĐK</label><input type="date" name="RegisteredAt" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control form-control-sm" /></div>
+            <div class="col-md-3"><label class="form-label small mb-0">Luồng</label><select name="Channel" class="form-select form-select-sm">@foreach (var c in Enum.GetValues<CustomsChannel>()) { <option value="@c">@c.GetDisplayName()</option> }</select></div>
+            <div class="col-md-3"><label class="form-label small mb-0">Thuế XNK</label><input name="DutyAmount" value="0" class="form-control form-control-sm text-end" /></div>
+            <div class="col-md-3"><label class="form-label small mb-0">VAT hàng nhập</label><input name="VatAmount" value="0" class="form-control form-control-sm text-end" /></div>
+            <div class="col-md-3"><label class="form-label small mb-0">Ngày thông quan</label><input type="date" name="ClearedAt" class="form-control form-control-sm" /></div>
+            <div class="col-md-3"><button class="btn btn-sm btn-primary w-100">Lưu tờ khai</button></div></div></form></div></div>
+    <div class="col-lg-5"><div class="card h-100"><div class="card-header small fw-bold">Chứng từ của lô</div><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off"><tbody>
+        @foreach (var d in docs) { <tr><td class="@(d.Received ? "" : "text-danger")">@d.Name</td><td colspan="2"><form asp-action="SetDocument" asp-route-id="@d.Id" asp-route-jobId="@Model.Id" method="post" class="d-flex gap-1 align-items-center"><input type="hidden" name="received" value="@(d.Received ? "false" : "true")" /><input name="reference" value="@d.Ref" class="form-control form-control-sm" placeholder="Số chứng từ" style="width:120px" /><button class="btn btn-sm @(d.Received ? "btn-success" : "btn-outline-secondary") text-nowrap">@(d.Received ? "Đã có ✓" : "Đánh dấu đã có")</button></form></td></tr> }
+        </tbody></table>
+        <form asp-action="AddDocument" method="post" class="d-flex gap-1 p-2"><input type="hidden" name="jobId" value="@Model.Id" /><input name="name" class="form-control form-control-sm" placeholder="Thêm chứng từ khác" required /><button class="btn btn-sm btn-light">Thêm</button></form></div></div></div>
+</div>

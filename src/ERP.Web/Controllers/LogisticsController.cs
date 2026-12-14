@@ -49,11 +49,14 @@ public class LogisticsController : ErpControllerBase
         return RedirectToAction(nameof(OrderDetails), new { id = o.Id });
     }
 
-    public async Task<IActionResult> OrderDetails(int id)
+    public async Task<IActionResult> OrderDetails(int id, [FromServices] LogisticsPlusService plus)
     {
-        var o = await Db.TransportOrders.Include(x => x.Customer).Include(x => x.Trip).ThenInclude(t => t!.Vehicle).Include(x => x.FreightRate).Include(x => x.Events).FirstOrDefaultAsync(x => x.Id == id);
+        var o = await Db.TransportOrders.Include(x => x.Customer).Include(x => x.Carrier).Include(x => x.Trip).ThenInclude(t => t!.Vehicle).Include(x => x.FreightRate).Include(x => x.Events).FirstOrDefaultAsync(x => x.Id == id);
         if (o == null) return NotFound();
         ViewBag.Trips = await Db.DeliveryTrips.Include(t => t.Vehicle).Where(t => t.Status == TripStatus.Planned).OrderBy(t => t.Date).ToListAsync();
+        if (o.TrackingCode == null) { o.TrackingCode = LogisticsPlusService.NewTrackingCode(); await Db.SaveChangesAsync(); }
+        ViewBag.Quotes = await plus.CarrierQuotesAsync(o);
+        ViewBag.Carriers = await Db.Partners.AsNoTracking().Where(p => p.IsVendor && p.IsActive).OrderBy(p => p.Name).Select(p => new { p.Id, p.Name }).ToListAsync();
         return View(o);
     }
 
@@ -104,16 +107,18 @@ public class LogisticsController : ErpControllerBase
     {
         ViewBag.Alerts = await _svc.FleetAlertsAsync();
         ViewBag.Profiles = await Db.VehicleProfiles.AsNoTracking().ToDictionaryAsync(p => p.VehicleId);
+        ViewBag.Employees = await Db.Employees.AsNoTracking().Where(e => e.IsActive).OrderBy(e => e.FullName).Select(e => new { e.Id, e.FullName }).ToListAsync();
         return View(await Db.DeliveryVehicles.AsNoTracking().OrderBy(v => v.Plate).ToListAsync());
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> SaveProfile(int vehicleId, decimal maxCbm, DateTime? inspectionExpiry, DateTime? insuranceExpiry, string? note)
+    public async Task<IActionResult> SaveProfile(int vehicleId, decimal maxCbm, DateTime? inspectionExpiry, DateTime? insuranceExpiry, string? note, int? driverEmployeeId, decimal tripPayFixed, decimal tripPayPerKm)
     {
         if (maxCbm < 0) throw new BusinessException("Thể tích thùng không âm.");
         var p = await Db.VehicleProfiles.FirstOrDefaultAsync(x => x.VehicleId == vehicleId);
         if (p == null) { p = new VehicleProfile { VehicleId = vehicleId }; Db.VehicleProfiles.Add(p); }
-        p.MaxCbm = maxCbm; p.InspectionExpiry = inspectionExpiry; p.InsuranceExpiry = insuranceExpiry; p.Note = note;
+        if (tripPayFixed < 0 || tripPayPerKm < 0) throw new BusinessException("Lương chuyến không âm.");
+        p.MaxCbm = maxCbm; p.InspectionExpiry = inspectionExpiry; p.InsuranceExpiry = insuranceExpiry; p.Note = note; p.DriverEmployeeId = driverEmployeeId; p.TripPayFixed = tripPayFixed; p.TripPayPerKm = tripPayPerKm;
         await Db.SaveChangesAsync();
         Success("Đã lưu thông tin xe.");
         return RedirectToAction(nameof(Fleet));

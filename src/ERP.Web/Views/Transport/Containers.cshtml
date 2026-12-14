@@ -1,0 +1,26 @@
+@model List<ERP.Web.Services.ContainerRow>
+@using ERP.Web.Models.Entities
+@using ERP.Web.Services
+@{ ViewData["Title"] = "Container & hải quan"; bool all = ViewBag.All; var jobs = (List<ForwardingJob>)ViewBag.Jobs;
+   var warn = Model.Where(r => (r.Dem?.Running == true && r.Dem.DaysLeft <= 2) || (r.Det?.Running == true && r.Det.DaysLeft <= 2)).ToList(); }
+<div class="alert alert-info small">Theo dõi từng container của lô giao nhận: lấy rỗng → đóng hàng / hạ bãi → lên tàu → dỡ tại cảng đến → lấy hàng khỏi cảng → trả rỗng. Hệ thống tính số ngày và phí <b>lưu container tại cảng (DEM)</b> và <b>lưu vỏ ngoài cảng (DET)</b> theo số ngày miễn phí của hãng tàu, cảnh báo khi sắp hết hạn miễn phí. Tờ khai hải quan và chứng từ của lô nằm ở trang chi tiết lô.</div>
+@if (warn.Any())
+{
+    <div class="alert alert-warning small">@foreach (var w in warn) { var c = w.Dem?.Running == true && w.Dem.DaysLeft <= 2 ? w.Dem : w.Det!; <div><b>@w.Unit.ContainerNo</b> (@w.Unit.Job?.Number): @c.Kind @(c.DaysLeft < 0 ? "đã quá " + (-c.DaysLeft) + " ngày miễn phí, phí tạm tính " + c.Amount.ToMoney() + " đ" : "còn " + c.DaysLeft + " ngày miễn phí")</div> }</div>
+}
+<div class="d-flex gap-2 mb-2 no-print"><a class="btn btn-sm @(all ? "btn-light" : "btn-primary")" asp-action="Containers">Đang hoạt động</a><a class="btn btn-sm @(all ? "btn-primary" : "btn-light")" asp-action="Containers" asp-route-all="true">Tất cả</a></div>
+<div class="card mb-3"><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
+    <thead><tr><th>Container</th><th>Lô / khách</th><th>Loại</th><th>Trạng thái</th><th class="num">DEM (ngày / miễn phí)</th><th class="num">DET (ngày / miễn phí)</th><th class="num">Phí tạm tính</th></tr></thead><tbody>
+    @foreach (var r in Model)
+    {
+        <tr><td class="fw-bold">@r.Unit.ContainerNo</td><td><a asp-action="Job" asp-route-id="@r.Unit.JobId">@r.Unit.Job?.Number</a> <span class="small text-muted">@r.Unit.Job?.Customer?.Name</span></td><td>@r.Unit.SizeType @(r.Unit.IsImport ? "nhập" : "xuất")</td><td class="small">@r.Unit.Status.GetDisplayName()</td>
+            <td class="num @(r.Dem?.Over > 0 ? "text-danger" : "")">@(r.Dem == null ? "–" : $"{r.Dem.Days} / {r.Dem.Free}" + (r.Dem.Running ? " ▸" : ""))</td>
+            <td class="num @(r.Det?.Over > 0 ? "text-danger" : "")">@(r.Det == null ? "–" : $"{r.Det.Days} / {r.Det.Free}" + (r.Det.Running ? " ▸" : ""))</td>
+            <td class="num">@(r.Total > 0 ? r.Total.ToMoney() : "")</td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="7" class="text-center text-muted py-3">Chưa có container. Thêm container ở chi tiết lô giao nhận.</td></tr> }
+</tbody></table></div><div class="small text-muted p-2">▸ đang tính ngày (chưa có mốc kết thúc).</div></div>
+<div class="card"><div class="card-header small fw-bold">Lô giao nhận</div><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off"><tbody>
+    @foreach (var j in jobs) { <tr><td><a asp-action="Job" asp-route-id="@j.Id">@j.Number</a></td><td>@j.Customer?.Name</td><td>@j.Mode.GetDisplayName()</td><td class="small">@j.Origin → @j.Destination</td><td class="small">@j.Status.GetDisplayName()</td><td class="small">@j.CustomsNo</td></tr> }
+    @if (!jobs.Any()) { <tr><td class="text-center text-muted py-3">Chưa có lô giao nhận.</td></tr> }
+</tbody></table></div></div>

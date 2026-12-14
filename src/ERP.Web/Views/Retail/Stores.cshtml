@@ -1,0 +1,25 @@
+@model List<RetailStore>
+@using ERP.Web.Models.Entities
+@{ ViewData["Title"] = "Cửa hàng"; bool canManage = ViewBag.CanManage; var e = (RetailStore)ViewBag.Edit; string N(decimal v) => v.ToString("0", System.Globalization.CultureInfo.InvariantCulture); }
+<div class="alert alert-info small">Mỗi cửa hàng gắn với một kho riêng (tồn của cửa hàng là tồn của kho đó), một quỹ tiền mặt cho két và một tài khoản ngân hàng nhận tiền thẻ / chuyển khoản. Để trống thì dùng quỹ / tài khoản đầu tiên. Quy tắc tích điểm và cách niêm yết giá (gồm hay chưa gồm thuế GTGT) khai báo theo từng cửa hàng.</div>
+@if (canManage)
+{
+    <form asp-action="SaveStore" method="post" class="card mb-3"><div class="card-body"><input type="hidden" name="Id" value="@e.Id" /><div class="row g-2">
+        <div class="col-md-2"><label class="form-label small mb-0">Mã</label><input name="Code" value="@e.Code" maxlength="20" class="form-control form-control-sm" required /></div>
+        <div class="col-md-4"><label class="form-label small mb-0">Tên cửa hàng</label><input name="Name" value="@e.Name" maxlength="150" class="form-control form-control-sm" required /></div>
+        <div class="col-md-3"><label class="form-label small mb-0">Kho của cửa hàng</label><select name="WarehouseId" class="form-select form-select-sm" required>@foreach (var w in (SelectList)ViewBag.Whs) { <option value="@w.Value" selected="@(w.Value == e.WarehouseId.ToString())">@w.Text</option> }</select></div>
+        <div class="col-md-3 d-flex align-items-end"><div class="form-check"><input type="checkbox" class="form-check-input" name="IsActive" value="true" checked="@e.IsActive" /><input type="hidden" name="IsActive" value="false" /><label class="form-check-label small">Đang hoạt động</label></div></div>
+        <div class="col-md-3"><label class="form-label small mb-0">Quỹ tiền mặt của quầy</label><select name="CashAccountId" class="form-select form-select-sm"><option value="">(mặc định)</option>@foreach (var c in (SelectList)ViewBag.CashAccs) { <option value="@c.Value" selected="@(c.Value == e.CashAccountId?.ToString())">@c.Text</option> }</select></div>
+        <div class="col-md-3"><label class="form-label small mb-0">Tài khoản nhận thẻ / chuyển khoản</label><select name="BankAccountId" class="form-select form-select-sm"><option value="">(mặc định)</option>@foreach (var c in (SelectList)ViewBag.BankAccs) { <option value="@c.Value" selected="@(c.Value == e.BankAccountId?.ToString())">@c.Text</option> }</select></div>
+        <div class="col-md-3"><label class="form-label small mb-0">Chi tiêu để được 1 điểm (đ)</label><input name="SpendPerPoint" value="@N(e.SpendPerPoint)" class="form-control form-control-sm text-end" /></div>
+        <div class="col-md-3"><label class="form-label small mb-0">Giá trị 1 điểm khi dùng (đ)</label><input name="PointValue" value="@N(e.PointValue)" class="form-control form-control-sm text-end" /></div>
+        <div class="col-md-3 d-flex align-items-end"><div class="form-check"><input type="checkbox" class="form-check-input" name="PricesIncludeVat" value="true" checked="@e.PricesIncludeVat" id="incl" /><input type="hidden" name="PricesIncludeVat" value="false" /><label class="form-check-label small" for="incl">Giá tại quầy đã gồm thuế GTGT</label></div></div>
+        <div class="col-md-9"><label class="form-label small mb-0">Dòng chân hóa đơn</label><input name="ReceiptFooter" value="@e.ReceiptFooter" maxlength="200" class="form-control form-control-sm" placeholder="Cảm ơn quý khách! Đổi trả trong 7 ngày kèm hóa đơn." /></div></div>
+        <div class="mt-2"><button class="btn btn-primary btn-sm">Lưu cửa hàng</button> @if (e.Id != 0) { <a class="btn btn-light btn-sm" asp-action="Stores">Thêm mới</a> }</div></div></form>
+}
+<div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
+    <thead><tr><th>Mã</th><th>Cửa hàng</th><th>Kho</th><th>Quỹ tiền mặt</th><th>Tài khoản thẻ</th><th class="num">Đ / điểm</th><th class="num">Giá trị điểm</th><th>Giá</th><th></th></tr></thead><tbody>
+    @foreach (var s in Model) { <tr><td>@s.Code</td><td>@s.Name @if (!s.IsActive) { <span class="badge bg-secondary">Ngừng</span> }</td><td>@s.Warehouse?.Code</td><td class="small">@(s.CashAccount?.Name ?? "(mặc định)")</td><td class="small">@(s.BankAccount?.Name ?? "(mặc định)")</td><td class="num">@s.SpendPerPoint.ToMoney()</td><td class="num">@s.PointValue.ToMoney()</td><td class="small">@(s.PricesIncludeVat ? "Gồm thuế" : "Chưa thuế")</td>
+        <td class="text-end"><a asp-action="Pos" asp-route-storeId="@s.Id">Bán</a> @if (canManage) { <span>·</span> <a asp-action="Stores" asp-route-id="@s.Id">Sửa</a> }</td></tr> }
+    @if (!Model.Any()) { <tr><td colspan="9" class="text-center text-muted py-3">Chưa có cửa hàng.</td></tr> }
+</tbody></table></div></div>

@@ -22,7 +22,7 @@
     {
         var f = fees.GetValueOrDefault(c.Id);
         <tr><td><a asp-action="Storage" asp-route-id="@c.Id">@c.Code</a>@(c.IsActive ? "" : " (ngừng)")</td><td>@c.Customer?.Name</td><td class="num">@c.PalletDayRate.ToMoney()</td><td class="num">@c.InRate.ToMoney()</td><td class="num">@c.OutRate.ToMoney()</td>
-            <td>@(f == null ? "–" : $"{f.From:dd/MM/yyyy} – {f.To:dd/MM/yyyy}")</td><td class="num">@(f?.PalletDays.ToString("N0"))</td><td class="num">@(f?.Total.ToMoney())</td>
+            <td>@(f == null ? "–" : $"{f.From:dd/MM/yyyy} – {f.To:dd/MM/yyyy}")</td><td class="num">@(f?.PalletDays.ToMoney())</td><td class="num">@(f?.Total.ToMoney())</td>
             <td class="text-end">@if (f != null && f.Total > 0) { <form asp-action="InvoiceStorage" asp-route-id="@c.Id" method="post" class="d-inline"><button class="btn btn-sm btn-light">Lập hóa đơn</button></form> }</td></tr>
     }
     @if (!Model.Any()) { <tr><td colspan="9" class="text-center text-muted py-3">Chưa có hợp đồng lưu kho.</td></tr> }

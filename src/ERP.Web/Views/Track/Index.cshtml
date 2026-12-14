@@ -1,0 +1,41 @@
+@model TransportOrder?
+@using ERP.Web.Models.Entities
+@{ Layout = null; var pos = (VehiclePosition?)ViewBag.Position; string? code = ViewBag.Code; string Q(decimal v) => v.ToString("0.######", System.Globalization.CultureInfo.InvariantCulture); }
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><meta name="robots" content="noindex" />
+    <title>Tra cứu vận đơn</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+</head>
+<body class="bg-light">
+<div class="container py-4" style="max-width:640px">
+    <h1 class="h4 mb-1">Tra cứu hành trình đơn hàng</h1>
+    <div class="text-muted small mb-3">@ViewBag.Company</div>
+    <form method="get" class="d-flex gap-2 mb-4"><input name="code" value="@code" class="form-control" placeholder="Nhập mã tra cứu trên phiếu gửi hàng" maxlength="12" autocomplete="off" /><button class="btn btn-primary">Tra cứu</button></form>
+    @if (Model == null)
+    {
+        @if (!string.IsNullOrWhiteSpace(code)) { <div class="alert alert-warning">Không tìm thấy đơn với mã tra cứu này. Kiểm tra lại mã trên phiếu gửi hàng.</div> }
+    }
+    else
+    {
+        var done = Model.Status == TransportStatus.Delivered;
+        <div class="card mb-3"><div class="card-body">
+            <div class="d-flex justify-content-between"><div class="fw-bold">Đơn @Model.Number</div><span class="badge @(done ? "bg-success" : Model.Status == TransportStatus.Failed ? "bg-danger" : "bg-primary")">@Model.Status.GetDisplayName()</span></div>
+            <div class="small text-muted">Người gửi: @Model.Customer?.Name</div>
+            <div class="mt-2">@Model.Origin <span class="text-muted">→</span> @Model.Destination</div>
+            @if (Model.RequiredBy != null && !done) { <div class="small">Dự kiến giao trước ngày @Model.RequiredBy.Value.ToString("dd/MM/yyyy")</div> }
+            @if (done) { <div class="text-success mt-1">Đã giao lúc @Model.PodAt?.ToString("HH:mm dd/MM/yyyy")@(string.IsNullOrEmpty(Model.ReceiverName) ? "" : ", người nhận: " + Model.ReceiverName)</div> }
+            @if (pos != null) { <div class="mt-2 small">Vị trí xe gần nhất (@pos.At.ToString("HH:mm dd/MM")): <a href="https://www.openstreetmap.org/?mlat=@Q(pos.Latitude)&mlon=@Q(pos.Longitude)#map=13/@Q(pos.Latitude)/@Q(pos.Longitude)" target="_blank" rel="noopener">xem trên bản đồ</a></div> }
+        </div></div>
+        <div class="card"><div class="card-body"><ul class="list-unstyled mb-0">
+            @foreach (var e in Model.Events.OrderByDescending(x => x.At).ThenByDescending(x => x.Id))
+            {
+                <li class="mb-2"><div class="fw-bold small">@e.Status.GetDisplayName() <span class="text-muted fw-normal">@e.At.ToString("HH:mm dd/MM/yyyy")</span></div>@if (!string.IsNullOrEmpty(e.Location)) { <div class="small">@e.Location</div> }</li>
+            }
+            <li class="small text-muted">Đã nhận đơn @Model.Date.ToString("dd/MM/yyyy")</li>
+        </ul></div></div>
+    }
+</div>
+</body>
+</html>

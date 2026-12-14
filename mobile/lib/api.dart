@@ -90,6 +90,10 @@ class Api extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Lưu dữ liệu tại máy (danh mục bán lẻ, hóa đơn chờ đồng bộ khi mất mạng).
+  Future<String?> readLocal(String key) => _store.read(key);
+  Future<void> writeLocal(String key, String? value) => _store.write(key, value);
+
   Future<dynamic> get(String path) => _send('GET', path, null);
   Future<dynamic> post(String path, [Object? body]) => _send('POST', path, body);
 

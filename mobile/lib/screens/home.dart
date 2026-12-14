@@ -4,6 +4,7 @@ import '../api.dart';
 import 'approvals.dart';
 import 'delivery.dart';
 import 'route.dart';
+import 'pos.dart';
 import 'dock.dart';
 import 'safety.dart';
 import 'timesheet.dart';
@@ -44,6 +45,7 @@ class _HomeScreenState extends State<HomeScreen> {
       if (me.can('safety')) _Tab('safety', 'An toàn', Icons.health_and_safety_outlined, () => SafetyScreen(api: api)),
       if (me.can('logistics')) _Tab('delivery', 'Giao hàng', Icons.local_shipping, () => DeliveryScreen(api: api)),
       if (me.can('distribution')) _Tab('route', 'Tuyến', Icons.alt_route, () => RouteScreen(api: api)),
+      if (me.can('retail')) _Tab('pos', 'Bán lẻ', Icons.point_of_sale, () => PosScreen(api: api)),
       if (me.can('timesheet')) _Tab('timesheet', 'Chấm giờ', Icons.timer_outlined, () => TimesheetScreen(api: api)),
     ];
     var index = tabs.indexWhere((t) => t.key == _current);

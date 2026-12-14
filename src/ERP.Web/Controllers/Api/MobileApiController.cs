@@ -19,10 +19,13 @@ public record MobileIncident(DateTime Date, IncidentKind Kind, IncidentSeverity 
 public record MobileTime(int ProjectId, int EmployeeId, DateTime Date, decimal Hours, string Description, bool Billable = true);
 public record MobileTrack(TransportStatus Status, string? Location, string? Note);
 public record MobilePod(string Receiver, string? Note);
+public record MobilePosition(int TripId, decimal Latitude, decimal Longitude, decimal? Accuracy, decimal? Speed);
 public record MobileCheckIn(decimal? Latitude, decimal? Longitude);
 public record MobileVisitResult(VisitResult Result, string? Note);
 public record MobileOrderLine(int ItemId, decimal Quantity);
 public record MobileOrder(List<MobileOrderLine> Lines);
+public record MobileOpenShift(decimal OpeningCash);
+public record MobileRetailQuote(List<MobileOrderLine>? Lines, string? Phone, int Points);
 
 /// <summary>
 /// Token còn hiệu lực chỉ khi tài khoản chưa đổi: khóa tài khoản, đổi mật khẩu, đổi vai trò / chi nhánh / xác thực hai lớp
@@ -107,7 +110,8 @@ public class MobileApiController : ControllerBase
             timesheet = User.InAny(TimeView) && await AllowedAsync("timesheets"),
             timesheetApprove = User.InAny(AppRoles.FinanceView) && await AllowedAsync("timesheets", true),
             logistics = User.InAny(LogiView) && await AllowedAsync("logi-orders"),
-            distribution = User.InAny(SalesView) && await AllowedAsync("dist-visits")
+            distribution = User.InAny(SalesView) && await AllowedAsync("dist-visits"),
+            retail = User.InAny(RetailSell) && await AllowedAsync("retail-pos")
         }
     });
 
@@ -282,9 +286,18 @@ public class MobileApiController : ControllerBase
         return Ok(list.Select(o => new
         {
             o.Id, o.Number, customer = o.Customer?.Name, o.Origin, o.Destination, o.Cargo, o.WeightKg, o.VolumeCbm, o.Pallets, o.RequiredBy,
-            trip = o.Trip?.Number, plate = o.Trip?.Vehicle?.Plate, status = o.Status.GetDisplayName(), canPickUp = o.Status == TransportStatus.Assigned,
+            trip = o.Trip?.Number, tripId = o.TripId, plate = o.Trip?.Vehicle?.Plate, status = o.Status.GetDisplayName(), canPickUp = o.Status == TransportStatus.Assigned,
             canDeliver = o.Status is TransportStatus.PickedUp or TransportStatus.InTransit
         }));
+    }
+
+    /// <summary>Vị trí xe do ứng dụng tài xế gửi lên khi bật chia sẻ vị trí của chuyến</summary>
+    [HttpPost("driver/location")]
+    public async Task<IActionResult> DriverLocation(MobilePosition m, [FromServices] LogisticsPlusService svc)
+    {
+        if (!User.InAny(LogiView) || !await AllowedAsync("logi-orders", true)) return Forbidden();
+        await svc.RecordPositionAsync(m.TripId, m.Latitude, m.Longitude, m.Accuracy, m.Speed);
+        return Ok(new { message = "Đã ghi vị trí." });
     }
 
     [HttpPost("driver/{id:int}/track")]
@@ -359,5 +372,51 @@ public class MobileApiController : ControllerBase
         if (!User.InAny(SalesView) || !await AllowedAsync("dist-visits", true)) return Forbidden();
         var r = await svc.CreateOrderAsync(id, m.Lines.Select(l => (l.ItemId, l.Quantity)));
         return Ok(new { message = $"Đã lên đơn {r.Order.Number}, tổng {r.Order.Total:N0}.", number = r.Order.Number, total = r.Order.Total, warning = r.Warning });
+    }
+
+    // ------------------------------------------------------------------ Bán lẻ tại quầy (máy bán hàng cầm tay); bán được khi mất mạng, gửi lại không ghi trùng
+    private const string RetailSell = AppRoles.SalesTeam + "," + AppRoles.Director;
+
+    [HttpGet("retail/stores")]
+    public async Task<IActionResult> RetailStores()
+    {
+        if (!User.InAny(RetailSell) || !await AllowedAsync("retail-pos")) return Forbidden();
+        var stores = await _db.RetailStores.AsNoTracking().Where(s => s.IsActive).OrderBy(s => s.Code).ToListAsync();
+        var shifts = await _db.PosShifts.AsNoTracking().Where(s => s.Status == ShiftStatus.Open).ToListAsync();
+        return Ok(stores.Select(s => { var sh = shifts.FirstOrDefault(x => x.StoreId == s.Id); return new { s.Id, s.Code, s.Name, includeVat = s.PricesIncludeVat, shift = sh == null ? null : new { sh.Id, sh.Number, sh.OpenedAt } }; }));
+    }
+
+    /// <summary>Danh mục để máy lưu lại và bán khi mất mạng (giá tại quầy theo giá bán cơ bản)</summary>
+    [HttpGet("retail/{storeId:int}/catalog")]
+    public async Task<IActionResult> RetailCatalog(int storeId, [FromServices] RetailService svc)
+    {
+        if (!User.InAny(RetailSell) || !await AllowedAsync("retail-pos")) return Forbidden();
+        var st = await _db.RetailStores.AsNoTracking().FirstOrDefaultAsync(s => s.Id == storeId && s.IsActive); if (st == null) return NotFound();
+        var shift = await _db.PosShifts.AsNoTracking().FirstOrDefaultAsync(s => s.StoreId == storeId && s.Status == ShiftStatus.Open);
+        return Ok(new { store = new { st.Id, st.Code, st.Name, includeVat = st.PricesIncludeVat, footer = st.ReceiptFooter }, shiftId = shift?.Id, shiftNumber = shift?.Number, at = DateTime.Now, items = await svc.CatalogAsync(st) });
+    }
+
+    [HttpPost("retail/{storeId:int}/open")]
+    public async Task<IActionResult> RetailOpen(int storeId, MobileOpenShift m, [FromServices] RetailService svc)
+    {
+        if (!User.InAny(RetailSell) || !await AllowedAsync("retail-pos", true)) return Forbidden();
+        var s = await svc.OpenShiftAsync(storeId, m.OpeningCash); return Ok(new { s.Id, s.Number, message = $"Đã mở ca {s.Number}." });
+    }
+
+    [HttpPost("retail/{storeId:int}/quote")]
+    public async Task<IActionResult> RetailQuote(int storeId, MobileRetailQuote m, [FromServices] RetailService svc)
+    {
+        if (!User.InAny(RetailSell) || !await AllowedAsync("retail-pos")) return Forbidden();
+        var member = await svc.FindMemberAsync(m.Phone);
+        if (!string.IsNullOrWhiteSpace(m.Phone) && member == null) return BadRequest(new { error = "Không tìm thấy thành viên có số điện thoại này." });
+        return Ok(RetailController.QuoteJson(await svc.QuoteAsync(storeId, (m.Lines ?? new()).Select(l => new PosLineIn(l.ItemId, l.Quantity)), member?.Id, m.Points)));
+    }
+
+    [HttpPost("retail/checkout")]
+    public async Task<IActionResult> RetailCheckout(PosCheckoutIn m, [FromServices] RetailService svc)
+    {
+        if (!User.InAny(RetailSell) || !await AllowedAsync("retail-pos", true)) return Forbidden();
+        var r = await svc.CheckoutAsync(m);
+        return Ok(new { id = r.Sale.Id, number = r.Sale.Number, total = r.Sale.Total, change = r.Change, duplicate = r.Duplicate, warning = r.Warning });
     }
 }

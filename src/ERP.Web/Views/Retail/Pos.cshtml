@@ -1,0 +1,216 @@
+@model List<object>
+@using ERP.Web.Models.Entities
+@{
+    ViewData["Title"] = "Bán tại quầy";
+    var stores = (List<RetailStore>)ViewBag.Stores; var store = (RetailStore?)ViewBag.Store; var shift = (PosShift?)ViewBag.Shift; bool canSell = ViewBag.CanSell;
+    var recent = (List<PosSale>?)ViewBag.Recent ?? new();
+}
+@if (store == null)
+{
+    <div class="alert alert-warning">Chưa có cửa hàng nào. Khai báo cửa hàng và kho của cửa hàng ở <a asp-action="Stores">Cửa hàng</a>.</div>
+    return;
+}
+<div class="d-flex flex-wrap gap-2 align-items-center mb-3 no-print">
+    <form method="get" class="d-flex gap-2"><select name="storeId" class="form-select form-select-sm" onchange="this.form.submit()">@foreach (var s in stores) { <option value="@s.Id" selected="@(s.Id == store.Id)">@s.Code · @s.Name</option> }</select></form>
+    @if (shift != null) { <span class="badge bg-success">Ca @shift.Number · mở lúc @shift.OpenedAt.ToString("dd/MM HH:mm") · @shift.Cashier?.FullName</span> <a class="btn btn-sm btn-outline-secondary" asp-action="ShiftDetails" asp-route-id="@shift.Id">Kết ca</a> }
+    <span id="net" class="badge bg-success">Đang kết nối</span>
+    <span class="small text-muted ms-auto">@(store.PricesIncludeVat ? "Giá tại quầy đã gồm thuế GTGT." : "Giá chưa gồm thuế GTGT; thuế cộng ở tổng hóa đơn.")</span>
+</div>
+@if (shift == null)
+{
+    @if (canSell)
+    {
+        <form asp-action="OpenShift" method="post" class="card" style="max-width:420px"><div class="card-body"><input type="hidden" name="storeId" value="@store.Id" />
+            <div class="fw-bold mb-2">Mở ca bán hàng</div><label class="form-label small mb-0">Tiền mặt đầu ca trong két</label>
+            <input name="openingCash" value="0" class="form-control text-end mb-2" inputmode="numeric" /><button class="btn btn-primary">Mở ca</button></div></form>
+    }
+    else { <div class="alert alert-secondary">Cửa hàng chưa mở ca.</div> }
+    return;
+}
+@Html.AntiForgeryToken()
+<div id="queueBox" class="alert alert-warning small d-none"></div>
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card h-100"><div class="card-body">
+            <input id="find" class="form-control form-control-lg mb-2" placeholder="Quét mã vạch hoặc gõ mã / tên hàng rồi Enter" autocomplete="off" autofocus />
+            <div id="list" class="list-group small" style="max-height:60vh;overflow:auto"></div>
+        </div></div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card"><div class="card-body">
+            <table class="table table-sm align-middle mb-2" data-grid="off"><thead><tr><th>Hàng</th><th class="num" style="width:90px">SL</th><th class="num">Đơn giá</th><th class="num">Thành tiền</th><th></th></tr></thead><tbody id="cart"></tbody></table>
+            <div class="row g-2 mb-2">
+                <div class="col-7"><input id="phone" class="form-control form-control-sm" placeholder="SĐT thành viên (nếu có)" inputmode="tel" /></div>
+                <div class="col-5"><input id="points" class="form-control form-control-sm text-end" placeholder="Dùng điểm" inputmode="numeric" /></div>
+                <div class="col-12 small" id="member"></div>
+            </div>
+            <table class="table table-sm mb-2" data-grid="off"><tbody>
+                <tr><td>Tiền hàng</td><td class="num" id="gross">0</td></tr>
+                <tr><td>Giảm bằng điểm</td><td class="num" id="pdisc">0</td></tr>
+                <tr><td id="vatLabel">Thuế GTGT</td><td class="num" id="vat">0</td></tr>
+                <tr class="fs-5 fw-bold"><td>Khách phải trả</td><td class="num" id="total">0</td></tr>
+            </tbody></table>
+            <div id="err" class="alert alert-danger small d-none"></div>
+            @if (canSell)
+            {
+                <form id="pay">
+                    <div class="row g-2">
+                        <div class="col-4"><label class="form-label small mb-0">Khách đưa tiền mặt</label><input id="cash" value="0" class="form-control text-end" inputmode="numeric" /></div>
+                        <div class="col-4"><label class="form-label small mb-0">Quẹt thẻ</label><input id="card" value="0" class="form-control text-end" inputmode="numeric" /></div>
+                        <div class="col-4"><label class="form-label small mb-0">Chuyển khoản / ví</label><input id="transfer" value="0" class="form-control text-end" inputmode="numeric" /></div>
+                        <div class="col-12 small" id="change"></div>
+                        <div class="col-12 d-flex gap-2"><button type="button" class="btn btn-outline-secondary" id="exact">Tiền mặt đủ</button><button class="btn btn-success flex-fill" id="go" disabled>Thanh toán</button><button type="button" class="btn btn-light" id="clear">Xóa giỏ</button></div>
+                    </div>
+                </form>
+            }
+        </div></div>
+        <div class="card mt-3"><div class="card-header small fw-bold">Hóa đơn gần đây</div><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off"><tbody>
+            @foreach (var s in recent) { <tr><td><a asp-action="Receipt" asp-route-id="@s.Id">@s.Number</a></td><td>@s.At.ToString("dd/MM HH:mm")</td><td class="small">@s.Member?.Name @if (s.Offline) { <span class="badge bg-warning text-dark">Ngoại tuyến</span> }</td><td class="num">@s.Total.ToMoney()</td><td>@if (s.Status != PosSaleStatus.Completed) { <span class="badge bg-secondary">@s.Status.GetDisplayName()</span> }</td></tr> }
+            @if (!recent.Any()) { <tr><td class="text-muted text-center py-2">Chưa bán hóa đơn nào.</td></tr> }
+        </tbody></table></div></div>
+    </div>
+</div>
+@section Scripts {
+<script>
+(function () {
+    var ITEMS = @Json.Serialize(Model), STORE = @store.Id, SHIFT = @shift.Id, INCL = @(store.PricesIncludeVat ? "true" : "false"), STORE_NAME = @Json.Serialize(store.Name);
+    var QKEY = 'erp-pos-queue-' + STORE, cart = {}, quoteTotal = 0, offline = false, timer = null, busy = false;
+    var byId = {}; ITEMS.forEach(function (i) { byId[i.id] = i; });
+    var $ = function (id) { return document.getElementById(id); };
+    function fmt(n) { return Math.round(n).toLocaleString('vi-VN'); }
+    function num(v) { var n = parseFloat(String(v || '0').replace(/[^\d.-]/g, '')); return isNaN(n) ? 0 : n; }
+    function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; }
+    // Làm tròn như máy chủ (.NET Math.Round: nửa về số chẵn)
+    function rnd(x) { var f = Math.floor(x), d = x - f; if (Math.abs(d - 0.5) < 1e-9) return f % 2 === 0 ? f : f + 1; return Math.round(x); }
+    function netFromGross(g, r) { if (!r || g <= 0) return Math.max(0, g); var F = function (n) { return n + rnd(n * r / 100); }, n = Math.floor(g * 100 / (100 + r)); while (F(n + 1) <= g) n++; while (n > 0 && F(n) > g) n--; return n; }
+    function token() { var t = document.querySelector('input[name="__RequestVerificationToken"]'); return t ? t.value : ''; }
+    function setNet(on) { offline = !on; $('net').className = 'badge ' + (on ? 'bg-success' : 'bg-danger'); $('net').textContent = on ? 'Trực tuyến' : 'Mất mạng – bán ngoại tuyến'; }
+
+    function showList(q) {
+        q = (q || '').toLowerCase();
+        var rows = ITEMS.filter(function (i) { return !q || i.code.toLowerCase().indexOf(q) >= 0 || i.name.toLowerCase().indexOf(q) >= 0 || (i.barcode || '') === q; }).slice(0, 60);
+        $('list').innerHTML = rows.map(function (i) { return '<button type="button" class="list-group-item list-group-item-action d-flex justify-content-between" data-id="' + i.id + '"><span><b>' + esc(i.code) + '</b> ' + esc(i.name) + '</span><span>' + fmt(i.price) + ' <span class="text-muted">· tồn ' + i.stock + '</span></span></button>'; }).join('') || '<div class="text-muted p-2">Không có hàng phù hợp còn tồn ở cửa hàng này.</div>';
+    }
+    function add(id, q) { cart[id] = (cart[id] || 0) + (q || 1); quote(); }
+    $('list').addEventListener('click', function (e) { var b = e.target.closest('[data-id]'); if (b) { add(+b.dataset.id); $('find').focus(); } });
+    $('find').addEventListener('input', function () { showList(this.value); });
+    $('find').addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter') return; e.preventDefault();
+        var v = this.value.trim().toLowerCase(); if (!v) return;
+        var hit = ITEMS.find(function (i) { return (i.barcode || '').toLowerCase() === v || i.code.toLowerCase() === v; });
+        if (!hit) { var m = ITEMS.filter(function (i) { return i.name.toLowerCase().indexOf(v) >= 0 || i.code.toLowerCase().indexOf(v) >= 0; }); if (m.length === 1) hit = m[0]; }
+        if (hit) { add(hit.id); this.value = ''; showList(''); }
+    });
+    function keys() { return Object.keys(cart).filter(function (k) { return cart[k] > 0; }); }
+    function cartStr() { return keys().map(function (k) { return k + ':' + cart[k]; }).join(','); }
+    function quote() { clearTimeout(timer); timer = setTimeout(doQuote, 150); }
+
+    function render(d) {
+        $('cart').innerHTML = d.lines.map(function (l) { return '<tr><td><b>' + esc(l.code) + '</b> ' + esc(l.name) + (l.promo ? '<div class="small text-success">' + esc(l.promo) + '</div>' : '') + '</td><td><input class="form-control form-control-sm text-end" data-q="' + l.id + '" value="' + l.qty + '" inputmode="decimal"></td><td class="num">' + fmt(l.price) + '</td><td class="num">' + fmt(l.amount) + '</td><td><button type="button" class="btn btn-sm btn-link text-danger" data-x="' + l.id + '">✕</button></td></tr>'; }).join('');
+        $('gross').textContent = fmt(d.gross); $('pdisc').textContent = d.pointsDiscount ? '−' + fmt(d.pointsDiscount) : '0';
+        $('vatLabel').textContent = INCL ? 'Trong đó thuế GTGT' : 'Thuế GTGT'; $('vat').textContent = fmt(d.vat); $('total').textContent = fmt(d.total); quoteTotal = d.total;
+        $('member').innerHTML = d.member ? 'Thành viên <b>' + esc(d.member.name) + '</b> (' + esc(d.member.tier) + ') · đang có ' + fmt(d.member.points) + ' điểm · hóa đơn này tích thêm ' + fmt(d.pointsEarned) + ' điểm'
+            : offline && $('phone').value ? 'Mất mạng: thành viên được tích điểm khi đồng bộ, không dùng điểm được.' : '';
+    }
+    // Tính tiền tại máy khi mất mạng: giá theo danh mục đã tải, không áp bảng giá / điểm
+    function localQuote() {
+        var lines = keys().map(function (k) { var i = byId[k]; return { id: i.id, code: i.code, name: i.name, qty: cart[k], price: i.price, amount: rnd(cart[k] * i.price), vat: i.vat, promo: null }; });
+        var groups = {}, sub = 0, vat = 0, gross = 0;
+        lines.forEach(function (l) { groups[l.vat] = (groups[l.vat] || 0) + l.amount; gross += l.amount; });
+        Object.keys(groups).forEach(function (r) { r = +r; var net = INCL ? netFromGross(groups[r], r) : groups[r]; sub += net; vat += rnd(net * r / 100); });
+        return { lines: lines, gross: gross, pointsDiscount: 0, vat: vat, total: sub + vat, member: null, pointsEarned: 0 };
+    }
+    function doQuote() {
+        $('err').classList.add('d-none');
+        if (!keys().length) { $('cart').innerHTML = '<tr><td colspan="5" class="text-muted text-center py-3">Giỏ hàng trống.</td></tr>'; ['gross','pdisc','vat','total'].forEach(function (x) { $(x).textContent = '0'; }); quoteTotal = 0; $('member').textContent = ''; payState(); return; }
+        if (offline) { render(localQuote()); payState(); return; }
+        var url = '@Url.Action("Quote")?storeId=' + STORE + '&cart=' + encodeURIComponent(cartStr()) + '&phone=' + encodeURIComponent($('phone').value) + '&points=' + (parseInt($('points').value) || 0);
+        fetch(url, { credentials: 'same-origin', headers: { 'Accept': 'application/json' } }).then(function (r) { if (!r.ok && r.status >= 500) throw new Error('server'); return r.json(); }).then(function (d) {
+            setNet(true);
+            if (d.error) { $('err').textContent = d.error; $('err').classList.remove('d-none'); quoteTotal = 0; payState(); return; }
+            render(d); payState();
+        }).catch(function () { setNet(false); render(localQuote()); payState(); });
+    }
+    $('cart').addEventListener('change', function (e) { var id = e.target.dataset.q; if (id) { cart[id] = num(e.target.value); quote(); } });
+    $('cart').addEventListener('click', function (e) { var id = e.target.dataset.x; if (id) { delete cart[id]; quote(); } });
+    $('phone').addEventListener('change', quote); $('points').addEventListener('change', quote);
+
+    function payState() {
+        if (!$('pay')) return;
+        var nc = num($('card').value) + num($('transfer').value), cashDue = quoteTotal - nc, cash = num($('cash').value);
+        var ok = quoteTotal > 0 && nc <= quoteTotal && cash >= cashDue && !busy;
+        $('change').innerHTML = quoteTotal <= 0 ? '' : nc > quoteTotal ? '<span class="text-danger">Thẻ / chuyển khoản vượt số phải trả.</span>' : cash < cashDue ? 'Còn thiếu <b>' + fmt(cashDue - cash) + '</b> đ' : 'Trả lại khách <b>' + fmt(cash - cashDue) + '</b> đ';
+        $('go').disabled = !ok;
+    }
+
+    // ---------------------------------------------------------------- thanh toán + hàng đợi ngoại tuyến
+    function queue() { try { return JSON.parse(localStorage.getItem(QKEY) || '[]'); } catch (e) { return []; } }
+    function saveQueue(q) { localStorage.setItem(QKEY, JSON.stringify(q)); showQueue(); }
+    function localTime() { var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()); }
+    function post(body) {
+        return fetch('@Url.Action("Checkout")', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'RequestVerificationToken': token() }, body: JSON.stringify(body) })
+            .then(function (r) { return r.json().catch(function () { return { error: 'Máy chủ trả lỗi ' + r.status }; }).then(function (d) { d._status = r.status; return d; }); });
+    }
+    function printProvisional(body, total) {
+        var w = window.open('', '_blank', 'width=360,height=600'); if (!w) return;
+        var rows = body.lines.map(function (l) { var i = byId[l.itemId]; return '<tr><td>' + esc(i.name) + '<br>' + l.qty + ' x ' + fmt(l.price) + '</td><td style="text-align:right">' + fmt(rnd(l.qty * l.price)) + '</td></tr>'; }).join('');
+        w.document.write('<html><head><meta charset="utf-8"><style>@@page{margin:3mm}body{font:12px monospace;width:72mm}table{width:100%}</style></head><body><div style="text-align:center"><b>' + esc(STORE_NAME) + '</b><br>HÓA ĐƠN TẠM (MẤT MẠNG)<br>' + esc(body.clientRef) + '<br>' + body.at.replace('T', ' ') + '</div><hr><table>' + rows + '</table><hr><b>Tổng cộng: ' + fmt(total) + '</b><br>Tiền mặt: ' + fmt(body.cash) + ' · Thẻ: ' + fmt(body.card) + ' · CK: ' + fmt(body.transfer) + '<br><i>Số hóa đơn chính thức cấp khi đồng bộ.</i></body></html>');
+        w.document.close(); w.focus(); w.print();
+    }
+    if ($('pay')) {
+        ['cash','card','transfer'].forEach(function (x) { $(x).addEventListener('input', payState); });
+        $('exact').addEventListener('click', function () { $('cash').value = Math.max(0, quoteTotal - num($('card').value) - num($('transfer').value)); payState(); });
+        $('clear').addEventListener('click', function () { cart = {}; quote(); });
+        $('pay').addEventListener('submit', function (e) {
+            e.preventDefault(); if ($('go').disabled) return;
+            busy = true; payState();
+            var ref = 'W' + STORE + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+            var body = { shiftId: SHIFT, clientRef: ref, phone: $('phone').value, points: offline ? 0 : (parseInt($('points').value) || 0), cash: num($('cash').value), card: num($('card').value), transfer: num($('transfer').value),
+                lines: keys().map(function (k) { return { itemId: +k, qty: cart[k], price: byId[k].price }; }), offline: false, at: localTime() };
+            var online = Object.assign({}, body, { lines: body.lines.map(function (l) { return { itemId: l.itemId, qty: l.qty, price: null }; }) });
+            var done = function () { cart = {}; $('cash').value = $('card').value = $('transfer').value = 0; $('phone').value = $('points').value = ''; busy = false; quote(); };
+            var goOffline = function () {
+                body.offline = true; body.points = 0;
+                var q = queue(); q.push({ body: body, total: quoteTotal, error: null }); saveQueue(q);
+                setNet(false); printProvisional(body, quoteTotal); done();
+            };
+            if (offline) { goOffline(); return; }
+            post(online).then(function (d) {
+                if (d._status === 200 && d.id) { window.location = d.url; return; }
+                busy = false; payState(); $('err').textContent = d.error || 'Không thanh toán được.'; $('err').classList.remove('d-none');
+            }).catch(goOffline);   // mất mạng: lưu hóa đơn với cùng mã máy, gửi lại sau (máy chủ không ghi trùng)
+        });
+    }
+    function showQueue() {
+        var q = queue(), box = $('queueBox');
+        if (!q.length) { box.classList.add('d-none'); return; }
+        box.classList.remove('d-none');
+        box.innerHTML = '<b>' + q.length + ' hóa đơn bán lúc mất mạng chờ đồng bộ.</b> <button type="button" class="btn btn-sm btn-warning ms-2" id="syncNow">Đồng bộ ngay</button>' +
+            q.filter(function (x) { return x.error; }).map(function (x) { return '<div class="mt-1">' + esc(x.body.clientRef) + ' (' + fmt(x.total) + ' đ): <span class="text-danger">' + esc(x.error) + '</span> <button type="button" class="btn btn-sm btn-link p-0" data-drop="' + esc(x.body.clientRef) + '">Bỏ hóa đơn này</button></div>'; }).join('');
+    }
+    function sync() {
+        var i = 0;
+        function step() {
+            var item = queue()[i]; if (!item) return Promise.resolve();
+            return post(item.body).then(function (d) {
+                var all = queue();
+                if (d._status === 200 && d.id) all = all.filter(function (x) { return x.body.clientRef !== item.body.clientRef; });
+                else { all.forEach(function (x) { if (x.body.clientRef === item.body.clientRef) x.error = d.error || ('Lỗi ' + d._status); }); i++; }
+                saveQueue(all); setNet(true); return step();
+            }).catch(function () { setNet(false); });
+        }
+        return step();
+    }
+    document.addEventListener('click', function (e) {
+        if (e.target.id === 'syncNow') sync().then(function () { if (!queue().length) location.reload(); });
+        var drop = e.target.dataset && e.target.dataset.drop;
+        if (drop && confirm('Bỏ hóa đơn ' + drop + '? Hàng và tiền của hóa đơn này sẽ không được ghi nhận.')) saveQueue(queue().filter(function (x) { return x.body.clientRef !== drop; }));
+    });
+    window.addEventListener('online', function () { setNet(true); sync(); quote(); });
+    window.addEventListener('offline', function () { setNet(false); quote(); });
+    setInterval(function () { if (queue().length) sync(); }, 30000);
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('@Url.Action("Sw")').catch(function () {});   // lưu trang quầy để mở lại khi mất mạng
+    setNet(navigator.onLine); showList(''); showQueue(); doQuote(); if (navigator.onLine) sync();
+})();
+</script>
+}

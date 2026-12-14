@@ -14,7 +14,7 @@
     <thead><tr><th>Số đơn</th><th>Ngày</th><th>Khách hàng</th><th>Tuyến</th><th class="num">kg</th><th class="num">m³</th><th class="num">Cước</th><th>Giao trước</th><th>Chuyến</th><th>Trạng thái</th></tr></thead><tbody>
     @foreach (var o in Model)
     {
-        <tr><td><a asp-action="OrderDetails" asp-route-id="@o.Id">@o.Number</a></td><td>@o.Date.ToDate()</td><td>@o.Customer?.Name</td><td>@o.Origin → @o.Destination</td><td class="num">@o.WeightKg.ToString("N0")</td><td class="num">@o.VolumeCbm.ToString("0.##")</td><td class="num">@o.Freight.ToMoney()</td><td>@o.RequiredBy.ToDate()</td><td>@o.Trip?.Number</td><td class="@Cls(o.Status)">@o.Status.GetDisplayName()@(o.InvoiceId != null ? " · đã lập HĐ" : "")</td></tr>
+        <tr><td><a asp-action="OrderDetails" asp-route-id="@o.Id">@o.Number</a></td><td>@o.Date.ToDate()</td><td>@o.Customer?.Name</td><td>@o.Origin → @o.Destination</td><td class="num">@o.WeightKg.ToMoney()</td><td class="num">@o.VolumeCbm.ToString("0.##")</td><td class="num">@o.Freight.ToMoney()</td><td>@o.RequiredBy.ToDate()</td><td>@o.Trip?.Number</td><td class="@Cls(o.Status)">@o.Status.GetDisplayName()@(o.InvoiceId != null ? " · đã lập HĐ" : "")</td></tr>
     }
     @if (!Model.Any()) { <tr><td colspan="10" class="text-center text-muted py-3">Chưa có đơn vận chuyển.</td></tr> }
 </tbody></table></div></div>

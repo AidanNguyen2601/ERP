@@ -67,7 +67,7 @@ public class BusinessExceptionFilter : Microsoft.AspNetCore.Mvc.Filters.IExcepti
     {
         if (context.Exception is not ERP.Web.Services.BusinessException ex) return;
         var http = context.HttpContext;
-        if (http.Request.Path.StartsWithSegments("/api"))
+        if (http.Request.Path.StartsWithSegments("/api") || http.Request.Headers.Accept.ToString().Contains("application/json"))
         {
             context.Result = new Microsoft.AspNetCore.Mvc.BadRequestObjectResult(new { error = ex.Message });
             context.ExceptionHandled = true;

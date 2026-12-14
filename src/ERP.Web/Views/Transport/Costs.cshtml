@@ -1,0 +1,59 @@
+@model List<VehicleCost>
+@using ERP.Web.Models.Entities
+@using ERP.Web.Services
+@{
+    ViewData["Title"] = "Chi phí xe & tài xế";
+    DateTime f = ViewBag.From; DateTime t = ViewBag.To; int? vid = ViewBag.VehicleId; var vehicles = (List<DeliveryVehicle>)ViewBag.Vehicles; var trips = (List<DeliveryTrip>)ViewBag.Trips;
+    var profit = (List<VehicleProfitRow>)ViewBag.Profit; var pay = (List<DriverPayRow>)ViewBag.DriverPay; var toSettle = (IEnumerable<dynamic>)ViewBag.ToSettle;
+}
+<div class="alert alert-info small">Ghi các khoản chi của xe: nhiên liệu (kèm số lít để tính mức tiêu hao), cầu đường, sửa chữa… <b>Công ty chi</b> thì hệ thống lập phiếu chi ngay. <b>Tài xế ứng trước</b> thì gắn với chuyến và quyết toán sau: bản kê chi phí của tài xế được gửi duyệt ở mục Chi phí & hoàn ứng nhân viên, khi thanh toán sẽ cấn trừ tiền tạm ứng. <b>Công nợ nhà cung cấp</b> chỉ ghi để theo dõi; hạch toán khi nhập hóa đơn mua của nhà cung cấp.</div>
+<div class="row g-3 mb-3">
+    <div class="col-lg-7">
+        <form asp-action="SaveCost" method="post" class="card h-100"><div class="card-header small fw-bold">Ghi chi phí xe</div><div class="card-body"><div class="row g-2">
+            <div class="col-md-4"><label class="form-label small mb-0">Xe</label><select name="VehicleId" class="form-select form-select-sm" required>@foreach (var v in vehicles) { <option value="@v.Id" selected="@(vid == v.Id)">@v.Plate</option> }</select></div>
+            <div class="col-md-4"><label class="form-label small mb-0">Chuyến (nếu có)</label><select name="TripId" class="form-select form-select-sm"><option value="">–</option>@foreach (var x in trips) { <option value="@x.Id">@x.Number · @x.Date.ToString("dd/MM") · @x.Vehicle?.Plate</option> }</select></div>
+            <div class="col-md-4"><label class="form-label small mb-0">Ngày</label><input type="date" name="Date" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control form-control-sm" /></div>
+            <div class="col-md-4"><label class="form-label small mb-0">Loại</label><select name="Kind" class="form-select form-select-sm">@foreach (var k in Enum.GetValues<VehicleCostKind>()) { <option value="@k">@k.GetDisplayName()</option> }</select></div>
+            <div class="col-md-4"><label class="form-label small mb-0">Số tiền</label><input name="Amount" class="form-control form-control-sm text-end" inputmode="numeric" required /></div>
+            <div class="col-md-2"><label class="form-label small mb-0">Số lít</label><input name="Liters" value="0" class="form-control form-control-sm text-end" inputmode="decimal" /></div>
+            <div class="col-md-2"><label class="form-label small mb-0">Km đồng hồ</label><input name="OdometerKm" value="0" class="form-control form-control-sm text-end" inputmode="numeric" /></div>
+            <div class="col-md-4"><label class="form-label small mb-0">Ai chi</label><select name="PaidBy" class="form-select form-select-sm">@foreach (var p in Enum.GetValues<CostPaidBy>()) { <option value="@p">@p.GetDisplayName()</option> }</select></div>
+            <div class="col-md-4"><label class="form-label small mb-0">Quỹ chi (khi công ty chi)</label><select name="cashAccountId" class="form-select form-select-sm" asp-items="ViewBag.Cash"></select></div>
+            <div class="col-md-4"><label class="form-label small mb-0">TK chi phí (trống = theo loại)</label><input name="AccountCode" value="" maxlength="10" class="form-control form-control-sm" placeholder="6272 / 6277 / 6278" /></div>
+            <div class="col-md-4"><label class="form-label small mb-0">Số hóa đơn / biên lai</label><input name="ReceiptNo" maxlength="60" class="form-control form-control-sm" /></div>
+            <div class="col-md-8"><label class="form-label small mb-0">Ghi chú</label><input name="Note" maxlength="300" class="form-control form-control-sm" /></div></div>
+            <div class="mt-2"><button class="btn btn-sm btn-primary">Ghi chi phí</button></div></div></form>
+    </div>
+    <div class="col-lg-5">
+        <div class="card mb-3"><div class="card-header small fw-bold">Tạm ứng tiền đi đường cho tài xế</div><div class="card-body">
+            <form asp-action="Advance" method="post" class="row g-2 align-items-end">
+                <div class="col-5"><label class="form-label small mb-0">Chuyến</label><select name="tripId" class="form-select form-select-sm" required>@foreach (var x in trips.Where(x => x.Status != TripStatus.Done)) { <option value="@x.Id">@x.Number · @x.Vehicle?.Plate</option> }</select></div>
+                <div class="col-3"><label class="form-label small mb-0">Số tiền</label><input name="amount" class="form-control form-control-sm text-end" inputmode="numeric" required /></div>
+                <div class="col-4"><select name="cashAccountId" class="form-select form-select-sm mb-1" asp-items="ViewBag.Cash"></select><button class="btn btn-sm btn-outline-primary w-100">Tạm ứng</button></div>
+            </form>
+            <div class="small text-muted mt-1">Tài xế phải được gắn là nhân viên ở mục Đội xe. Tạm ứng ghi Nợ TK 141.</div></div></div>
+        <div class="card"><div class="card-header small fw-bold">Chuyến có chi phí tài xế chưa quyết toán</div><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off"><tbody>
+            @foreach (var s in toSettle) { <tr><td>@s.Trip · @s.Plate</td><td class="num">@s.N khoản</td><td class="num">@(((decimal)s.Amount).ToMoney())</td><td class="text-end"><form asp-action="Settle" method="post"><input type="hidden" name="tripId" value="@s.TripId" /><button class="btn btn-sm btn-outline-success">Quyết toán</button></form></td></tr> }
+            @if (!toSettle.Any()) { <tr><td class="text-muted text-center py-2">Không có.</td></tr> }
+        </tbody></table></div></div>
+    </div>
+</div>
+<form method="get" class="d-flex flex-wrap gap-2 mb-2 no-print"><select name="vehicleId" class="form-select form-select-sm" style="width:160px"><option value="">Tất cả xe</option>@foreach (var v in vehicles) { <option value="@v.Id" selected="@(vid == v.Id)">@v.Plate</option> }</select>
+    <input type="date" name="from" value="@f.ToString("yyyy-MM-dd")" class="form-control form-control-sm" style="width:150px" /><input type="date" name="to" value="@t.ToString("yyyy-MM-dd")" class="form-control form-control-sm" style="width:150px" /><button class="btn btn-sm btn-outline-primary">Xem</button></form>
+<div class="card mb-3"><div class="card-header small fw-bold">Lãi lỗ theo xe (chuyến hoàn thành trong kỳ)</div><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
+    <thead><tr><th>Xe</th><th class="num">Chuyến</th><th class="num">Km</th><th class="num">Cước thu</th><th class="num">Nhiên liệu</th><th class="num">Chi phí khác</th><th class="num">Lương tài xế</th><th class="num">Thuê xe</th><th class="num">Lãi gộp</th><th class="num">L / 100 km</th></tr></thead><tbody>
+    @foreach (var r in profit) { var fuel = r.ByKind.GetValueOrDefault(VehicleCostKind.Fuel); <tr><td>@r.Vehicle.Plate @(r.Vehicle.IsHired ? "(thuê)" : "")</td><td class="num">@r.Trips</td><td class="num">@r.Km.ToQty()</td><td class="num">@r.Revenue.ToMoney()</td><td class="num">@fuel.ToMoney()</td><td class="num">@((r.Costs - fuel).ToMoney())</td><td class="num">@r.DriverPay.ToMoney()</td><td class="num">@r.HiredCost.ToMoney()</td><td class="num @(r.Margin < 0 ? "text-danger" : "")">@r.Margin.ToMoney()</td><td class="num">@r.LitersPer100Km?.ToString("0.0")</td></tr> }
+    @if (!profit.Any()) { <tr><td colspan="10" class="text-center text-muted py-3">Chưa có chuyến hoàn thành / chi phí trong kỳ.</td></tr> }
+</tbody></table></div></div>
+<div class="row g-3">
+    <div class="col-lg-4"><div class="card h-100"><div class="card-header small fw-bold">Lương chuyến tài xế trong kỳ</div><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off"><thead><tr><th>Tài xế</th><th class="num">Chuyến</th><th class="num">Km</th><th class="num">Lương</th></tr></thead><tbody>
+        @foreach (var p in pay) { <tr><td>@p.Driver</td><td class="num">@p.Trips</td><td class="num">@p.Km.ToQty()</td><td class="num">@p.Pay.ToMoney()</td></tr> }
+        @if (!pay.Any()) { <tr><td colspan="4" class="text-center text-muted py-2">Chưa có.</td></tr> }</tbody></table>
+        <div class="small text-muted p-2">Lương = lương mỗi chuyến + km × lương mỗi km (khai báo ở Đội xe). Đưa vào bảng lương như khoản thưởng / phụ cấp.</div></div></div></div>
+    <div class="col-lg-8"><div class="card h-100"><div class="card-header small fw-bold">Chi phí đã ghi</div><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
+        <thead><tr><th>Ngày</th><th>Xe</th><th>Chuyến</th><th>Loại</th><th class="num">Số tiền</th><th class="num">Lít</th><th>Ai chi</th><th></th></tr></thead><tbody>
+        @foreach (var c in Model) { <tr><td>@c.Date.ToString("dd/MM")</td><td>@c.Vehicle?.Plate</td><td>@c.Trip?.Number</td><td class="small">@c.Kind.GetDisplayName() @c.Note</td><td class="num">@c.Amount.ToMoney()</td><td class="num">@(c.Liters > 0 ? c.Liters.ToQty() : "")</td><td class="small">@c.PaidBy.GetDisplayName() @(c.ClaimId != null ? "· đã quyết toán" : "")</td>
+            <td class="text-end">@if (c.ClaimId == null) { <form asp-action="DeleteCost" asp-route-id="@c.Id" method="post"><button class="btn btn-sm btn-link text-danger p-0">Xóa</button></form> }</td></tr> }
+        @if (!Model.Any()) { <tr><td colspan="8" class="text-center text-muted py-3">Chưa có chi phí trong kỳ.</td></tr> }
+    </tbody></table></div></div></div>
+</div>

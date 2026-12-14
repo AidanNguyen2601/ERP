@@ -49,6 +49,8 @@ public class DeliveryTrip
     public decimal PlannedFreight { get; set; }
     public decimal ActualFreight { get; set; }
     [StringLength(60)][Display(Name = "Số bảng kê cước")] public string? StatementRef { get; set; }
+    /// <summary>Bảng kê cước phải trả nhà xe đã đưa chuyến xe thuê này vào</summary>
+    public int? CarrierBillId { get; set; }
     public TripStatus Status { get; set; } = TripStatus.Planned;
     public DateTime? DepartedAt { get; set; }
     public DateTime? CompletedAt { get; set; }

@@ -1,0 +1,20 @@
+@model List<ERP.Web.Services.StoreSalesRow>
+@using ERP.Web.Models.Entities
+@using ERP.Web.Services
+@{ ViewData["Title"] = "Doanh số cửa hàng"; DateTime f = ViewBag.From; DateTime t = ViewBag.To; int? sid = ViewBag.StoreId; var stores = (List<RetailStore>)ViewBag.Stores; var top = (List<TopItemRow>)ViewBag.Top; var days = (List<(DateTime Day, decimal Revenue, int Receipts)>)ViewBag.Days; }
+<form method="get" class="d-flex flex-wrap gap-2 mb-3 no-print"><input type="date" name="from" value="@f.ToString("yyyy-MM-dd")" class="form-control form-control-sm" style="width:150px" /><input type="date" name="to" value="@t.ToString("yyyy-MM-dd")" class="form-control form-control-sm" style="width:150px" />
+    <select name="storeId" class="form-select form-select-sm" style="width:240px"><option value="">Tất cả cửa hàng</option>@foreach (var s in stores) { <option value="@s.Id" selected="@(sid == s.Id)">@s.Code · @s.Name</option> }</select><button class="btn btn-sm btn-outline-primary">Xem</button></form>
+<div class="card mb-3"><div class="card-header small fw-bold">Theo cửa hàng (tiền hàng chưa thuế, đã trừ giảm bằng điểm)</div><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
+    <thead><tr><th>Cửa hàng</th><th class="num">Số HĐ</th><th class="num">Đã trả</th><th class="num">Doanh thu</th><th class="num">Thuế</th><th class="num">Giá vốn</th><th class="num">Lãi gộp</th><th class="num">%</th><th class="num">Bình quân / HĐ</th><th class="num">Giảm bằng điểm</th></tr></thead><tbody>
+    @foreach (var r in Model) { <tr><td>@r.Store.Code <span class="small text-muted">@r.Store.Name</span></td><td class="num">@r.Receipts</td><td class="num">@r.Refunds</td><td class="num">@r.Revenue.ToMoney()</td><td class="num">@r.Vat.ToMoney()</td><td class="num">@r.Cost.ToMoney()</td><td class="num @(r.Margin < 0 ? "text-danger" : "")">@r.Margin.ToMoney()</td><td class="num">@r.MarginPct.ToString("0.#")</td><td class="num">@r.AvgBasket.ToMoney()</td><td class="num">@r.PointsDiscount.ToMoney()</td></tr> }
+    @if (Model.Any()) { <tr class="fw-bold"><td>Cộng</td><td class="num">@Model.Sum(r => r.Receipts)</td><td class="num">@Model.Sum(r => r.Refunds)</td><td class="num">@Model.Sum(r => r.Revenue).ToMoney()</td><td class="num">@Model.Sum(r => r.Vat).ToMoney()</td><td class="num">@Model.Sum(r => r.Cost).ToMoney()</td><td class="num">@Model.Sum(r => r.Margin).ToMoney()</td><td></td><td></td><td class="num">@Model.Sum(r => r.PointsDiscount).ToMoney()</td></tr> }
+    else { <tr><td colspan="10" class="text-center text-muted py-3">Chưa có cửa hàng.</td></tr> }
+</tbody></table></div></div>
+<div class="row g-3">
+    <div class="col-lg-7"><div class="card h-100"><div class="card-header small fw-bold">Mặt hàng bán chạy</div><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off"><thead><tr><th>Hàng</th><th class="num">SL</th><th class="num">Doanh thu</th><th class="num">Lãi gộp</th></tr></thead><tbody>
+        @foreach (var i in top) { <tr><td>@i.Item.Code <span class="small text-muted">@i.Item.Name</span></td><td class="num">@i.Qty.ToQty()</td><td class="num">@i.Revenue.ToMoney()</td><td class="num">@i.Margin.ToMoney()</td></tr> }
+        @if (!top.Any()) { <tr><td colspan="4" class="text-center text-muted py-3">Chưa bán hàng trong kỳ.</td></tr> }</tbody></table></div></div></div>
+    <div class="col-lg-5"><div class="card h-100"><div class="card-header small fw-bold">Theo ngày</div><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off"><thead><tr><th>Ngày</th><th class="num">Số HĐ</th><th class="num">Doanh thu</th></tr></thead><tbody>
+        @foreach (var d in days) { <tr><td>@d.Day.ToString("dd/MM/yyyy")</td><td class="num">@d.Receipts</td><td class="num">@d.Revenue.ToMoney()</td></tr> }
+        @if (!days.Any()) { <tr><td colspan="3" class="text-center text-muted py-3">Chưa có dữ liệu.</td></tr> }</tbody></table></div></div></div>
+</div>

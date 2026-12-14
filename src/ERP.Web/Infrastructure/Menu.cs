@@ -45,6 +45,7 @@ public static class Menu
     private static bool SalesV(ClaimsPrincipal u) => u.InAny(AppRoles.FinanceView + "," + AppRoles.Sales);
     private static bool LogiV(ClaimsPrincipal u) => u.InAny(AppRoles.FinanceView + "," + AppRoles.Warehouse + "," + AppRoles.Sales);
     private static bool ConV(ClaimsPrincipal u) => u.InAny(AppRoles.FinanceView + "," + AppRoles.Sales + "," + AppRoles.Purchasing);
+    private static bool RetailV(ClaimsPrincipal u) => u.InAny(AppRoles.FinanceView + "," + AppRoles.Sales + "," + AppRoles.Warehouse);
     private static bool FoodV(ClaimsPrincipal u) => u.InAny(AppRoles.FinanceView + "," + AppRoles.QcInspectors);
     private static bool PurV(ClaimsPrincipal u) => u.InAny(AppRoles.FinanceView + "," + AppRoles.Purchasing + "," + AppRoles.Warehouse);
     private static bool Admin(ClaimsPrincipal u) => u.IsAdmin();
@@ -336,6 +337,10 @@ public static class Menu
         new() { Key = "logistics", Title = "Logistics & vận tải", Icon = "bi-truck-front", Tint = "#fff7ed", Items = new MenuItem[]
         {
             new() { Key = "logi-orders", Title = "Đơn vận chuyển", Icon = "bi-box-seam", Controller = "Logistics", Visible = LogiV, Active = m => m.Is("Logistics") && m.Action is "Index" or "EditOrder" or "OrderDetails" },
+            new() { Key = "logi-dispatch", Title = "Điều phối xe", Icon = "bi-kanban", Controller = "Transport", Action = "Dispatch", Visible = LogiV, Active = m => m.Is("Transport", "Dispatch") },
+            new() { Key = "logi-costs", Title = "Chi phí xe & tài xế", Icon = "bi-fuel-pump", Controller = "Transport", Action = "Costs", Visible = LogiV, Active = m => m.Is("Transport", "Costs") },
+            new() { Key = "logi-carriers", Title = "Nhà xe thuê ngoài", Icon = "bi-truck-flatbed", Controller = "Transport", Action = "Carriers", Visible = LogiV, Active = m => m.Is("Transport", "Carriers") },
+            new() { Key = "logi-containers", Title = "Container & hải quan", Icon = "bi-box2", Controller = "Transport", Action = "Containers", Visible = LogiV, Active = m => m.Is("Transport") && m.Action is "Containers" or "Job" },
             new() { Key = "logi-rates", Title = "Bảng cước vận chuyển", Icon = "bi-currency-exchange", Controller = "Logistics", Action = "Rates", Visible = LogiV, Active = m => m.Is("Logistics", "Rates") },
             new() { Key = "logi-fleet", Title = "Đội xe: tải trọng & hạn giấy tờ", Icon = "bi-truck", Controller = "Logistics", Action = "Fleet", Visible = LogiV, Active = m => m.Is("Logistics", "Fleet") },
             new() { Key = "logi-3pl", Title = "Kho 3PL: hàng của khách", Icon = "bi-building", Controller = "Logistics", Action = "Stock", Visible = LogiV, Active = m => m.Is("Logistics", "Stock") },
@@ -357,6 +362,15 @@ public static class Menu
             new() { Key = "con-accept", Title = "Nghiệm thu & thanh toán", Icon = "bi-clipboard2-check", Controller = "Construction", Action = "Acceptances", Visible = ConV, Active = m => m.Is("Construction") && m.Action is "Acceptances" or "EditAcceptance" },
             new() { Key = "con-sub", Title = "Thầu phụ", Icon = "bi-people", Controller = "Construction", Action = "Subcontracts", Visible = ConV, Active = m => m.Is("Construction", "Subcontracts") },
             new() { Key = "con-costs", Title = "Chi phí công trình", Icon = "bi-cash-coin", Controller = "Construction", Action = "Costs", Visible = ConV, Active = m => m.Is("Construction", "Costs") },
+        }},
+        new() { Key = "retail", Title = "Bán lẻ & chuỗi cửa hàng", Icon = "bi-shop", Tint = "#ecfeff", Items = new MenuItem[]
+        {
+            new() { Key = "retail-pos", Title = "Bán tại quầy", Icon = "bi-upc-scan", Controller = "Retail", Action = "Pos", Visible = RetailV, Active = m => m.Is("Retail") && m.Action is "Pos" or "Receipt" },
+            new() { Key = "retail-shifts", Title = "Ca thu ngân", Icon = "bi-cash-stack", Controller = "Retail", Action = "Shifts", Visible = RetailV, Active = m => m.Is("Retail") && m.Action is "Shifts" or "ShiftDetails" },
+            new() { Key = "retail-members", Title = "Thành viên & tích điểm", Icon = "bi-person-badge", Controller = "Retail", Action = "Members", Visible = RetailV, Active = m => m.Is("Retail", "Members") },
+            new() { Key = "retail-stock", Title = "Tồn & điều chuyển cửa hàng", Icon = "bi-arrow-left-right", Controller = "Retail", Action = "Stock", Visible = RetailV, Active = m => m.Is("Retail", "Stock") },
+            new() { Key = "retail-stores", Title = "Cửa hàng", Icon = "bi-shop-window", Controller = "Retail", Action = "Stores", Visible = RetailV, Active = m => m.Is("Retail", "Stores") },
+            new() { Key = "retail-reports", Title = "Doanh số cửa hàng", Icon = "bi-graph-up", Controller = "Retail", Action = "Reports", Visible = RetailV, Active = m => m.Is("Retail", "Reports") },
         }},
         new() { Key = "food", Title = "Thực phẩm & đồ uống", Icon = "bi-egg-fried", Tint = "#fff7ed", Items = new MenuItem[]
         {

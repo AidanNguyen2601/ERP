@@ -180,6 +180,36 @@ public static partial class GuideCatalog
                 "Cập nhật số vận đơn (B/L, AWB), số container, tàu hoặc chuyến, số tờ khai hải quan và trạng thái theo từng chặng.",
                 "Nhập doanh thu và chi phí của lô để xem lãi; bấm Lập hóa đơn để tạo hóa đơn bán nháp cho khách.",
             }),
+            T("logi-dispatch", "Điều phối xe theo ngày", Q, "Kéo thả đơn vào chuyến, gợi ý gom đơn theo vùng giao, xuất phát / hoàn thành chuyến, xem vị trí xe.", "logi-dispatch", new[]
+            {
+                "Chọn ngày. Cột trái là đơn chờ xếp xe (đơn quá hạn giao màu đỏ), bên phải là các chuyến trong ngày với thanh tải trọng.",
+                "Kéo một đơn thả vào chuyến để xếp xe (hệ thống chặn khi vượt tải trọng, thể tích hoặc xe hết hạn đăng kiểm); kéo về cột trái để gỡ.",
+                "Bảng Gợi ý gom đơn nhóm đơn theo vùng giao (tỉnh / thành ở cuối địa chỉ) và xếp vào xe công ty còn rảnh vừa tải nhất; nhập km rồi bấm Lập chuyến.",
+                "Khi xe chạy bấm Xuất phát; giao xong mọi đơn thì nhập km thực tế (và cước thực tế nếu xe thuê) rồi bấm Hoàn thành. Chuyến hoàn thành mới vào báo cáo lãi lỗ xe và lương chuyến.",
+                "Tài xế bật Chia sẻ vị trí chuyến trên ứng dụng di động: vị trí mới nhất hiện trên thẻ chuyến (mở bản đồ), và trên trang tra cứu của khách.",
+            }, "Khách tra cứu hành trình tại trang /Track bằng mã tra cứu in ở chi tiết đơn; trang này không hiện giá cước."),
+            T("logi-costs", "Chi phí xe và tài xế", Q, "Nhiên liệu, cầu đường, sửa chữa theo xe; tạm ứng và quyết toán chuyến; lương chuyến; lãi lỗ và mức tiêu hao nhiên liệu theo xe.", "logi-costs", new[]
+            {
+                "Ở Đội xe, gắn tài xế là nhân viên cho từng xe và khai báo lương mỗi chuyến, lương mỗi km.",
+                "Ghi chi phí: xe, chuyến (nếu có), loại, số tiền, số lít (với nhiên liệu). Công ty chi thì hệ thống lập phiếu chi ngay; công nợ nhà cung cấp chỉ ghi để theo dõi (hạch toán khi nhập hóa đơn mua).",
+                "Trước chuyến, bấm Tạm ứng để chi tiền đi đường cho tài xế (Nợ 141). Trên đường tài xế tự chi thì ghi với Ai chi = Tài xế ứng trước.",
+                "Về bãi bấm Quyết toán ở chuyến: hệ thống lập bản kê chi phí của tài xế và gửi duyệt; kế toán duyệt và thanh toán ở mục Chi phí & hoàn ứng nhân viên, tạm ứng được cấn trừ tự động.",
+                "Bảng Lãi lỗ theo xe: cước thu của các đơn đã giao trên chuyến hoàn thành trừ chi phí xe, lương chuyến và cước xe thuê; kèm mức tiêu hao lít / 100 km.",
+            }),
+            T("logi-carriers", "Nhà xe thuê ngoài", C, "Giá cước mua theo tuyến, giao đơn cho nhà xe, bảng kê cước phải trả và hóa đơn mua, so lãi xe nhà / xe thuê.", "logi-carriers", new[]
+            {
+                "Khai báo giá cước của từng nhà xe theo tuyến: giá mỗi chuyến, giá mỗi kg, cước tối thiểu, thuế GTGT.",
+                "Ở chi tiết đơn vận chuyển mới nhận, chọn Giao nhà xe: hệ thống liệt kê nhà xe có giá cho tuyến, rẻ nhất lên đầu; để trống ô cước thì lấy theo bảng giá. Đơn giao nhà xe theo dõi hành trình như đơn thường.",
+                "Cuối kỳ, bảng Cước phải trả liệt kê các đơn giao nhà xe đã giao và các chuyến xe thuê đã hoàn thành chưa lập bảng kê. Bấm Lập bảng kê & hóa đơn mua: hệ thống tạo hóa đơn mua nháp; kế toán nhập số hóa đơn của nhà xe rồi phát hành (Nợ 6277 / Có 331).",
+                "Xóa hoặc hủy hóa đơn mua thì các đơn / chuyến được lập bảng kê lại. Bảng So lãi theo cách chạy cho thấy lãi của xe công ty, xe thuê theo chuyến và giao nhà xe.",
+            }),
+            T("logi-containers", "Container và hải quan", C, "Mốc container, phí lưu container (DEM) và lưu vỏ (DET), tờ khai hải quan, chứng từ của lô hàng.", "logi-containers", new[]
+            {
+                "Mở lô giao nhận, thêm container: số container (kiểm tra số kiểm tra theo ISO 6346), loại, seal, hãng tàu, hàng nhập hay xuất, số ngày miễn phí và phí mỗi ngày.",
+                "Ghi các mốc: lấy rỗng, hạ bãi, lên tàu, dỡ tại cảng đến, lấy hàng khỏi cảng, trả rỗng. Hệ thống không cho lùi bước hay ghi mốc sớm hơn mốc trước.",
+                "Hàng nhập tính lưu container tại cảng từ ngày dỡ đến ngày lấy hàng, lưu vỏ từ ngày lấy hàng đến ngày trả rỗng; hàng xuất tính từ lấy rỗng / hạ bãi. Trang Container cảnh báo container sắp hết ngày miễn phí.",
+                "Khai tờ khai hải quan (số tờ khai, loại hình, luồng xanh / vàng / đỏ, thuế, ngày thông quan): lô tự chuyển sang Đã thông quan khi có ngày thông quan. Đánh dấu các chứng từ đã nhận của lô.",
+            }),
             T("logi-reports", "Báo cáo logistics", C, "Lãi lỗ từng chuyến, tỷ lệ giao đúng hạn, giấy tờ xe sắp hết hạn, lãi lỗ lô giao nhận.", "logi-reports", new[]
             {
                 "Chọn kỳ cần xem.",
@@ -247,6 +277,58 @@ public static partial class GuideCatalog
                 "Chọn kỳ cần xem.",
                 "Độ phủ: số lượt đã ghé trên số lượt kế hoạch và tỷ lệ lượt có đơn của từng tuyến.",
                 "Doanh số theo tuyến lấy từ các đơn đặt tại điểm bán; công nợ theo tuyến cộng dư nợ của khách thuộc tuyến.",
+            }),
+        }),
+        new("retail", "Bán lẻ & chuỗi cửa hàng", "bi-shop", "Bán tại quầy theo ca, thành viên tích điểm, tồn và điều chuyển giữa cửa hàng, doanh số và lãi gộp từng cửa hàng.", new[]
+        {
+            T("retail-pos", "Bán tại quầy (POS)", Q, "Quét mã vạch, tính tiền theo bảng giá, dùng điểm thành viên, thu tiền mặt / thẻ / chuyển khoản, in hóa đơn; mất mạng vẫn bán được.", "retail-pos", new[]
+            {
+                "Chọn cửa hàng. Nếu chưa có ca, nhập tiền mặt đầu ca trong két và bấm Mở ca (mỗi cửa hàng chỉ một ca mở).",
+                "Quét mã vạch hoặc gõ mã / tên hàng rồi Enter để thêm vào giỏ; sửa số lượng ngay trong giỏ. Giá lấy theo bảng giá của khách lẻ, đã gồm thuế nếu cửa hàng niêm yết giá gồm thuế.",
+                "Khách là thành viên thì nhập số điện thoại; muốn dùng điểm thì nhập số điểm (mỗi điểm giảm theo giá trị điểm của cửa hàng, không vượt tiền hàng).",
+                "Nhập số tiền khách đưa, tiền quẹt thẻ, chuyển khoản; hệ thống báo tiền thiếu hoặc tiền trả lại. Bấm Thanh toán: hàng được xuất kho ngay (hàng theo lô tự xuất lô hết hạn trước).",
+                "In hóa đơn: nút In khổ 80 mm (in qua trình duyệt), hoặc In ra máy in nhiệt (USB / COM) gửi thẳng ra máy in và mở ngăn kéo tiền. Kiểu In ảnh in được tiếng Việt có dấu trên mọi máy in nhiệt; kiểu In chữ in không dấu, nhanh hơn. Chọn khổ 80 hoặc 58 mm. Cách này cần Chrome / Edge trên máy tính, trang mở qua https hoặc localhost.",
+                "Mất mạng: màn hình báo Mất mạng, vẫn tính tiền theo giá khách lẻ đã tải (gồm bảng giá, khuyến mại), không dùng điểm; lưu hóa đơn tạm trên máy và in hóa đơn tạm. Trang quầy đã mở trước đó mở lại được cả khi mất mạng. Có mạng lại hệ thống tự gửi, không ghi trùng; hóa đơn bị từ chối (ví dụ hết tồn) hiện lỗi, xử lý xong bấm Đồng bộ ngay.",
+            }, "Ứng dụng di động có tab Bán lẻ làm được các việc trên, kể cả quét mã bằng camera và bán khi mất mạng."),
+            T("retail-refunds", "Trả hàng bán lẻ", Q, "Trả từng dòng hoặc cả hóa đơn, trong ca hoặc sau khi đã kết ca.", "retail-pos", new[]
+            {
+                "Mở hóa đơn bán lẻ, nhập số lượng trả cho từng mặt hàng (hoặc chọn Trả hết phần còn lại), cách trả tiền và lý do, rồi bấm Trả hàng.",
+                "Ca còn mở: hàng nhập lại kho đúng lô đã bán theo giá vốn lúc bán, doanh số ca giảm; tiền mặt trả từ két (không quá tiền mặt đã thu trong ca).",
+                "Ca đã kết: hệ thống lập hóa đơn điều chỉnh giảm cho hóa đơn tổng hợp, nhập lại kho và phiếu chi trả khách (tiền mặt cần ca đang mở của cửa hàng, hoặc chuyển khoản).",
+                "Điểm thành viên được hoàn và thu hồi theo tỷ lệ số tiền trả lại.",
+                "Lập nhầm thì bấm Hủy phiếu ở bảng phiếu trả hàng: hàng rút lại khỏi kho, hóa đơn điều chỉnh và phiếu chi bị hủy, hóa đơn bán lẻ trở lại như trước (tiền mặt chỉ hủy được khi ca đã chi còn mở).",
+            }),
+            T("retail-shifts", "Ca thu ngân và kết ca", Q, "Đếm tiền cuối ca, so với sổ; hệ thống lập hóa đơn tổng hợp, phiếu thu và ghi tiền thừa / thiếu.", "retail-shifts", new[]
+            {
+                "Mở ca ở màn hình quầy. Tiền mặt trên sổ = tiền đầu ca + tiền mặt thu − tiền mặt trả lại khách khi trả hàng.",
+                "Cuối ca mở chi tiết ca, đếm tiền trong két, nhập số đếm được và bấm Kết ca.",
+                "Khi kết ca, hệ thống lập một hóa đơn bán tổng hợp cho Khách lẻ (mỗi hóa đơn bán lẻ một dòng theo thuế suất) và phiếu thu tiền mặt, phiếu thu ngân hàng cho phần thẻ / chuyển khoản.",
+                "Tiền thiếu được ghi phiếu chi vào TK 1381 (tài sản thiếu chờ xử lý), tiền thừa ghi phiếu thu vào TK 3381 (tài sản thừa chờ giải quyết).",
+                "Kế toán xử lý chênh lệch ở chi tiết ca: tiền thiếu ghi vào chi phí khác (TK 811) hoặc bắt thu ngân bồi thường (TK 1388); tiền thừa ghi vào thu nhập khác (TK 711).",
+            }, "Hóa đơn bán lúc mất mạng gửi về sau khi ca đã kết được ghi vào ca đang mở của cửa hàng."),
+            T("retail-members", "Thành viên và tích điểm", C, "Đăng ký khách bằng số điện thoại, tích điểm theo chi tiêu, dùng điểm khi mua.", "retail-members", new[]
+            {
+                "Đăng ký thành viên: số điện thoại (9–12 chữ số, không trùng) và họ tên.",
+                "Mỗi hóa đơn tích điểm theo tổng tiền và quy tắc của cửa hàng (ví dụ 10.000 đ được 1 điểm). Hạng Bạc từ 5 triệu, Vàng từ 20 triệu tổng chi tiêu.",
+                "Xem lịch sử điểm của từng thành viên: tích, dùng và hoàn điểm khi trả hàng.",
+            }),
+            T("retail-stock", "Tồn và điều chuyển giữa cửa hàng", C, "Xem tồn từng cửa hàng trên một bảng và chuyển hàng giữa cửa hàng.", "retail-stock", new[]
+            {
+                "Bảng tồn hiện mỗi mặt hàng theo từng cửa hàng; ô đỏ là cửa hàng hết hàng.",
+                "Chọn cửa hàng chuyển, cửa hàng nhận, mặt hàng và số lượng rồi bấm Chuyển: hệ thống ghi phiếu chuyển kho và cập nhật tồn ngay; chặn khi không đủ tồn.",
+                "Kiểm kê từng cửa hàng làm ở mục Kiểm kê kho như các kho khác (chọn kho của cửa hàng).",
+            }),
+            T("retail-stores", "Khai báo cửa hàng", C, "Mỗi cửa hàng gắn một kho, quỹ tiền mặt, tài khoản ngân hàng và quy tắc tích điểm.", "retail-stores", new[]
+            {
+                "Tạo kho cho cửa hàng ở danh mục kho, rồi khai báo cửa hàng: mã, tên, kho. Một kho chỉ gắn một cửa hàng.",
+                "Chọn quỹ tiền mặt của két và tài khoản ngân hàng nhận thẻ / chuyển khoản; để trống thì dùng quỹ / tài khoản đầu tiên.",
+                "Khai báo số tiền chi tiêu để được 1 điểm, giá trị 1 điểm khi dùng, giá tại quầy đã gồm thuế hay chưa và dòng chân hóa đơn.",
+            }),
+            T("retail-reports", "Doanh số cửa hàng", C, "Doanh thu, giá vốn, lãi gộp, số hóa đơn và giá trị bình quân mỗi hóa đơn theo cửa hàng.", "retail-reports", new[]
+            {
+                "Chọn kỳ và cửa hàng (hoặc tất cả).",
+                "Bảng theo cửa hàng: số hóa đơn, số hóa đơn trả hàng, doanh thu chưa thuế (đã trừ giảm bằng điểm), giá vốn, lãi gộp, bình quân mỗi hóa đơn.",
+                "Xem thêm 10 mặt hàng bán chạy và doanh thu theo ngày.",
             }),
         }),
         new("food", "Thực phẩm & đồ uống", "bi-egg-fried", "Thu hồi sản phẩm theo lô, kho lạnh và nhiệt độ bảo quản, yêu cầu bảo quản của hàng, hiệu suất sản xuất và sản phẩm phụ.", new[]

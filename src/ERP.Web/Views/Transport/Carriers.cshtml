@@ -1,0 +1,49 @@
+@model List<CarrierRate>
+@using ERP.Web.Models.Entities
+@using ERP.Web.Services
+@{
+    ViewData["Title"] = "Nhà xe thuê ngoài";
+    var e = (CarrierRate)ViewBag.Edit; var vendors = (IEnumerable<dynamic>)ViewBag.Vendors; var due = (List<CarrierDue>)ViewBag.Due; var bills = (List<CarrierBill>)ViewBag.Bills;
+    var modes = (List<ModeMarginRow>)ViewBag.Modes; var active = (List<TransportOrder>)ViewBag.Active; DateTime to = ViewBag.To; DateTime from = ViewBag.From;
+    string N(decimal v) => v.ToString("0", System.Globalization.CultureInfo.InvariantCulture);
+}
+<div class="alert alert-info small">Khai báo giá cước mua của từng nhà xe theo tuyến. Ở chi tiết đơn vận chuyển có thể <b>giao nhà xe</b> thay vì xếp xe công ty: hệ thống gợi ý nhà xe rẻ nhất cho tuyến. Xe thuê theo chuyến (khai báo ở Chuyến giao hàng) dùng cước thực tế khi hoàn thành chuyến. Cuối kỳ lập <b>bảng kê cước phải trả</b> cho từng nhà xe: hệ thống tạo hóa đơn mua nháp, kế toán nhập số hóa đơn của nhà xe rồi phát hành (Nợ 6277 / Có 331).</div>
+<div class="row g-3 mb-3">
+    <div class="col-lg-5"><form asp-action="SaveRate" method="post" class="card h-100"><div class="card-header small fw-bold">@(e.Id == 0 ? "Thêm giá cước nhà xe" : "Sửa giá cước")</div><div class="card-body"><input type="hidden" name="Id" value="@e.Id" /><div class="row g-2">
+        <div class="col-12"><label class="form-label small mb-0">Nhà xe</label><select name="CarrierId" class="form-select form-select-sm" required><option value="">–</option>@foreach (var v in vendors) { <option value="@v.Id" selected="@(e.CarrierId == v.Id)">@v.Name</option> }</select></div>
+        <div class="col-6"><label class="form-label small mb-0">Điểm đi</label><input name="Origin" value="@e.Origin" class="form-control form-control-sm" required /></div>
+        <div class="col-6"><label class="form-label small mb-0">Điểm đến</label><input name="Destination" value="@e.Destination" class="form-control form-control-sm" required /></div>
+        <div class="col-4"><label class="form-label small mb-0">Giá / chuyến</label><input name="PerTrip" value="@N(e.PerTrip)" class="form-control form-control-sm text-end" /></div>
+        <div class="col-4"><label class="form-label small mb-0">Giá / kg</label><input name="PerKg" value="@N(e.PerKg)" class="form-control form-control-sm text-end" /></div>
+        <div class="col-4"><label class="form-label small mb-0">Tối thiểu</label><input name="MinCharge" value="@N(e.MinCharge)" class="form-control form-control-sm text-end" /></div>
+        <div class="col-4"><label class="form-label small mb-0">VAT (%)</label><input name="VatRate" value="@e.VatRate" class="form-control form-control-sm text-end" /></div>
+        <div class="col-8 d-flex align-items-end"><div class="form-check"><input type="checkbox" class="form-check-input" name="IsActive" value="true" checked="@e.IsActive" /><input type="hidden" name="IsActive" value="false" /><label class="form-check-label small">Đang áp dụng</label></div></div></div>
+        <div class="mt-2"><button class="btn btn-sm btn-primary">Lưu</button> @if (e.Id != 0) { <a class="btn btn-sm btn-light" asp-action="Carriers">Thêm mới</a> }</div></div></form></div>
+    <div class="col-lg-7"><div class="card h-100"><div class="card-header small fw-bold">Giá cước nhà xe</div><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off">
+        <thead><tr><th>Nhà xe</th><th>Tuyến</th><th class="num">Chuyến</th><th class="num">Kg</th><th class="num">Tối thiểu</th><th></th></tr></thead><tbody>
+        @foreach (var r in Model) { <tr class="@(r.IsActive ? "" : "text-muted")"><td>@r.Carrier?.Name</td><td>@r.Origin → @r.Destination</td><td class="num">@r.PerTrip.ToMoney()</td><td class="num">@r.PerKg.ToMoney()</td><td class="num">@r.MinCharge.ToMoney()</td><td class="text-end"><a asp-action="Carriers" asp-route-id="@r.Id">Sửa</a></td></tr> }
+        @if (!Model.Any()) { <tr><td colspan="6" class="text-center text-muted py-3">Chưa có giá cước nhà xe.</td></tr> }</tbody></table></div></div></div>
+</div>
+<div class="card mb-3"><div class="card-header small fw-bold d-flex justify-content-between"><span>Cước phải trả nhà xe chưa lập bảng kê (đến ngày @to.ToString("dd/MM/yyyy"))</span>
+    <form method="get" class="d-flex gap-1"><input type="date" name="to" value="@to.ToString("yyyy-MM-dd")" class="form-control form-control-sm" /><button class="btn btn-sm btn-light">Xem</button></form></div><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
+    <thead><tr><th>Nhà xe</th><th class="num">Đơn giao thuê</th><th class="num">Chuyến xe thuê</th><th class="num">Cước (chưa VAT)</th><th></th></tr></thead><tbody>
+    @foreach (var d in due) { <tr><td>@d.Carrier.Name<div class="small text-muted">@string.Join(", ", d.Orders.Select(o => o.Number).Concat(d.Trips.Select(t => t.Number)))</div></td><td class="num">@d.Orders.Count</td><td class="num">@d.Trips.Count</td><td class="num">@d.Amount.ToMoney()</td>
+        <td class="text-end"><form asp-action="BillCarrier" method="post"><input type="hidden" name="carrierId" value="@d.Carrier.Id" /><input type="hidden" name="to" value="@to.ToString("yyyy-MM-dd")" /><button class="btn btn-sm btn-primary">Lập bảng kê & hóa đơn mua</button></form></td></tr> }
+    @if (!due.Any()) { <tr><td colspan="5" class="text-center text-muted py-3">Không có cước phải trả chưa lập bảng kê.</td></tr> }
+</tbody></table></div></div>
+<div class="row g-3">
+    <div class="col-lg-5"><div class="card h-100"><div class="card-header small fw-bold">So lãi theo cách chạy (đơn đã giao @from.ToString("dd/MM") – @to.ToString("dd/MM"))</div><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off">
+        <thead><tr><th>Cách chạy</th><th class="num">Đơn</th><th class="num">Cước thu</th><th class="num">Chi phí</th><th class="num">Lãi %</th></tr></thead><tbody>
+        @foreach (var m in modes) { <tr><td>@m.Mode</td><td class="num">@m.Orders</td><td class="num">@m.Revenue.ToMoney()</td><td class="num">@m.Cost.ToMoney()</td><td class="num">@(m.Orders == 0 ? "" : m.MarginPct.ToString("0.#"))</td></tr> }
+        </tbody></table><div class="small text-muted p-2">Xe công ty: chi phí chuyến (chi phí xe + lương chuyến) chia cho các đơn theo trọng lượng.</div></div></div></div>
+    <div class="col-lg-7"><div class="card h-100"><div class="card-header small fw-bold">Đơn đang giao cho nhà xe</div><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off">
+        <thead><tr><th>Đơn</th><th>Nhà xe</th><th>Tuyến</th><th class="num">Cước thu</th><th class="num">Cước trả</th><th>Trạng thái</th></tr></thead><tbody>
+        @foreach (var o in active) { <tr><td><a asp-controller="Logistics" asp-action="OrderDetails" asp-route-id="@o.Id">@o.Number</a></td><td>@o.Carrier?.Name</td><td class="small">@o.Origin → @o.Destination</td><td class="num">@o.Freight.ToMoney()</td><td class="num">@o.BuyCost.ToMoney()</td><td class="small">@o.Status.GetDisplayName()</td></tr> }
+        @if (!active.Any()) { <tr><td colspan="6" class="text-center text-muted py-3">Không có.</td></tr> }</tbody></table></div></div></div>
+</div>
+@if (bills.Any())
+{
+    <div class="card mt-3"><div class="card-header small fw-bold">Bảng kê đã lập</div><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off"><tbody>
+        @foreach (var b in bills) { <tr class="@(b.Status == CarrierBillStatus.Released ? "text-muted" : "")"><td>@b.Number</td><td>@b.Carrier?.Name</td><td>đến @b.ToDate.ToString("dd/MM/yyyy")</td><td class="num">@b.Orders đơn, @b.Trips chuyến</td><td class="num">@b.Amount.ToMoney()</td><td>@if (b.InvoiceId != null) { <a asp-controller="Invoices" asp-action="Details" asp-route-id="@b.InvoiceId">Hóa đơn mua</a> } @b.Status.GetDisplayName()</td></tr> }
+    </tbody></table></div></div>
+}

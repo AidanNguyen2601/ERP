@@ -36,7 +36,7 @@ public class ScenariosController : ErpControllerBase
         {
             await PurchaseAsync(), await SalesAsync(), await ProductionAsync(), await QualityAsync(),
             await InventoryAsync(), await AssetsAsync(), await AccountingAsync(), await CashAsync(), CustomizeFlow(),
-            CrmFlow(), HrPayrollFlow(), MesFlow(), MaintenanceFlow(), TaxFlow(), ReportsFlow(), TalentFlow(), AdminFlow(), ServiceFlow(), LogisticsFlow(), ConstructionFlow(), DistributionFlow(), FoodFlow()
+            CrmFlow(), HrPayrollFlow(), MesFlow(), MaintenanceFlow(), TaxFlow(), ReportsFlow(), TalentFlow(), AdminFlow(), ServiceFlow(), LogisticsFlow(), ConstructionFlow(), DistributionFlow(), FoodFlow(), RetailFlow()
         };
         ViewBag.Flows = flows;
         // Chỉ liệt kê tài khoản còn dùng mật khẩu mẫu (đã đổi mật khẩu thì không hiển thị)
@@ -412,6 +412,12 @@ public class ScenariosController : ErpControllerBase
                 Chips(new[] { A("Đơn đang vận chuyển", U("Index", "Logistics")) })),
             new("Giữ hàng cho khách (3PL)", "Thêm mã hàng của chủ hàng, ghi nhập và xuất kho kèm số pallet chiếm chỗ. Hàng này không vào tồn kho và sổ kế toán của công ty.", R(AppRoles.Warehouse),
                 Chips(new[] { A("Kho 3PL", U("Stock", "Logistics")) })),
+            new("Điều phối xe, giao nhà xe và theo dõi vị trí", "Kéo thả đơn vào chuyến hoặc dùng gợi ý gom đơn theo vùng; đơn không đủ xe thì giao nhà xe thuê ngoài theo bảng giá. Tài xế chia sẻ vị trí trên ứng dụng; khách tra cứu hành trình bằng mã tra cứu.", R(AppRoles.Warehouse, AppRoles.Sales),
+                Chips(new[] { A("Điều phối xe", U("Dispatch", "Transport")), A("Nhà xe thuê ngoài", U("Carriers", "Transport")) })),
+            new("Chi phí xe, tạm ứng và quyết toán chuyến", "Ghi nhiên liệu, cầu đường, sửa chữa theo xe; tạm ứng tiền đi đường cho tài xế và quyết toán chuyến qua bản kê chi phí; xem lương chuyến và lãi lỗ từng xe.", R(AppRoles.Warehouse, AppRoles.Accountant),
+                Chips(new[] { A("Chi phí xe & tài xế", U("Costs", "Transport")), A("Chi phí & hoàn ứng", U("Index", "Expenses")) })),
+            new("Container và hải quan", "Ghi mốc container, theo dõi phí lưu container / lưu vỏ, khai tờ khai hải quan và chứng từ của lô giao nhận.", R(AppRoles.Sales),
+                Chips(new[] { A("Container & hải quan", U("Containers", "Transport")) })),
             new("Soạn hàng theo đợt, cross-dock và đóng gói kiện", "Gom nhiều phiếu xuất thành một đợt lấy hàng đi một lượt theo vị trí; hàng vừa nhập dành thẳng cho phiếu xuất (cross-dock); chia hàng vào thùng / pallet có mã SSCC và in tem.", R(AppRoles.Warehouse),
                 Chips(new[] { A("Lấy hàng theo đợt", U("Waves", "WarehousePlus")), A("Cross-dock", U("CrossDock", "WarehousePlus")), A("Đóng gói và tem", U("Pack", "WarehousePlus")) })),
             new("Tính phí kho và lập hóa đơn", "Khai báo hợp đồng lưu kho (phí lưu pallet-ngày, phí nhập, phí xuất). Hệ thống tính phí kỳ chưa lập hóa đơn; kế toán lập hóa đơn nháp rồi phát hành.", R(AppRoles.Accountant),
@@ -469,6 +475,23 @@ public class ScenariosController : ErpControllerBase
                 Chips(new[] { A("Hiệu suất & phụ phẩm", U("Yield", "Food")) })),
             new("Thu hồi sản phẩm theo lô", "Mở vụ thu hồi: giữ lô, xem khách đã nhận và lô liên quan, ghi thông báo, trả về và đóng vụ.", R(AppRoles.Quality),
                 Chips(new[] { A("Thu hồi sản phẩm", U("Recalls", "Food")), A("Truy xuất nguồn gốc", U("Index", "Trace")) })),
+        });
+
+    // ------------------------------------------------------------------ 23. Bán lẻ
+    private ScFlow RetailFlow() => new("retail", "23. Bán lẻ: mở ca → bán tại quầy → kết ca → hóa đơn tổng hợp", "bi-shop",
+        "Chuỗi cửa hàng bán lẻ: mỗi cửa hàng có kho riêng, thu ngân bán theo ca, khách thành viên tích và dùng điểm, cuối ca đếm tiền và hệ thống ghi sổ doanh thu, điều chuyển hàng giữa cửa hàng.",
+        new List<ScStep>
+        {
+            new("Khai báo cửa hàng", "Tạo kho cho mỗi cửa hàng, khai báo cửa hàng với kho, quỹ tiền mặt, tài khoản ngân hàng và quy tắc tích điểm.", R(AppRoles.Admin, AppRoles.Accountant),
+                Chips(new[] { A("Cửa hàng", U("Stores", "Retail")) })),
+            new("Mở ca và bán tại quầy", "Nhập tiền đầu ca, quét mã vạch, nhận thành viên bằng số điện thoại, dùng điểm, thu tiền mặt / thẻ / chuyển khoản và in hóa đơn bán lẻ. Hàng xuất kho ngay.", R(AppRoles.Sales),
+                Chips(new[] { A("Bán tại quầy", U("Pos", "Retail")), A("Thành viên", U("Members", "Retail")) })),
+            new("Kết ca", "Đếm tiền trong két và kết ca: hệ thống ghi chênh lệch, lập hóa đơn bán tổng hợp cho khách lẻ và phiếu thu theo hình thức thanh toán.", R(AppRoles.Sales, AppRoles.Accountant),
+                Chips(new[] { A("Ca thu ngân", U("Shifts", "Retail")), A("Hóa đơn", U("Index", "Invoices")) })),
+            new("Điều chuyển hàng giữa cửa hàng", "Xem tồn từng cửa hàng và chuyển hàng từ cửa hàng còn nhiều sang cửa hàng thiếu.", R(AppRoles.Warehouse),
+                Chips(new[] { A("Tồn & điều chuyển", U("Stock", "Retail")) })),
+            new("Xem doanh số và lãi gộp", "So doanh thu, lãi gộp, bình quân mỗi hóa đơn giữa các cửa hàng; mặt hàng bán chạy.", R(AppRoles.Director, AppRoles.Accountant),
+                Chips(new[] { A("Doanh số cửa hàng", U("Reports", "Retail")) })),
         });
 
     // ------------------------------------------------------------------ 18. Dịch vụ & dự án

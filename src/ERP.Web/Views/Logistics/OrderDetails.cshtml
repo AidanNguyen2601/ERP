@@ -9,9 +9,11 @@
     <div class="col-md-8"><div class="card"><div class="card-body small">
         <div><b>Khách hàng:</b> @Model.Customer?.Name · <b>Trạng thái:</b> @s.GetDisplayName()</div>
         <div><b>Tuyến:</b> @Model.Origin → @Model.Destination · <b>Giao trước:</b> @(Model.RequiredBy.ToDate() is { Length: > 0 } d ? d : "không yêu cầu")</div>
-        <div><b>Hàng:</b> @Model.Cargo · @Model.WeightKg.ToString("N0") kg · @Model.VolumeCbm.ToString("0.##") m³ · @Model.Pallets.ToString("0.##") pallet</div>
+        <div><b>Hàng:</b> @Model.Cargo · @Model.WeightKg.ToMoney() kg · @Model.VolumeCbm.ToString("0.##") m³ · @Model.Pallets.ToString("0.##") pallet</div>
         <div><b>Cước thu khách:</b> @Model.Freight.ToMoney() (+ VAT @Model.VatRate%)@(Model.FreightRate != null ? " · theo " + Model.FreightRate.Name : "")</div>
         @if (Model.Trip != null) { <div><b>Chuyến:</b> <a asp-controller="Trips" asp-action="Details" asp-route-id="@Model.TripId">@Model.Trip.Number</a> · xe @Model.Trip.Vehicle?.Plate @Model.Trip.Vehicle?.Driver</div> }
+        @if (Model.CarrierId != null) { <div><b>Giao nhà xe:</b> @Model.Carrier?.Name · cước trả nhà xe @Model.BuyCost.ToMoney() · lãi gộp @((Model.Freight - Model.BuyCost).ToMoney())</div> }
+        @if (Model.TrackingCode != null) { var url = Url.Action("Index", "Track", new { code = Model.TrackingCode }, Context.Request.Scheme); <div><b>Tra cứu cho khách:</b> mã <code>@Model.TrackingCode</code> · <a href="@url" target="_blank">@url</a></div> }
         @if (Model.PodAt != null) { <div class="text-success"><b>Đã giao</b> lúc @Model.PodAt?.ToString("dd/MM/yyyy HH:mm"), người nhận: @Model.ReceiverName @Model.PodNote</div> }
         @if (Model.InvoiceId != null) { <div><a asp-controller="Invoices" asp-action="Details" asp-route-id="@Model.InvoiceId">Xem hóa đơn</a></div> }
     </div></div></div>
@@ -19,10 +21,13 @@
         @if (s == TransportStatus.Booked)
         {
             <form asp-action="Assign" asp-route-id="@Model.Id" method="post"><label class="form-label small mb-0">Xếp lên chuyến chưa chạy</label>
-                <div class="d-flex gap-1"><select name="tripId" class="form-select form-select-sm" required><option value="">–</option>@foreach (var t in trips) { <option value="@t.Id">@t.Number · @t.Date.ToDate() · @t.Vehicle?.Plate (@t.Vehicle?.CapacityKg.ToString("N0") kg)</option> }</select><button class="btn btn-sm btn-primary">Xếp</button></div>
+                <div class="d-flex gap-1"><select name="tripId" class="form-select form-select-sm" required><option value="">–</option>@foreach (var t in trips) { <option value="@t.Id">@t.Number · @t.Date.ToDate() · @t.Vehicle?.Plate (@t.Vehicle?.CapacityKg.ToMoney() kg)</option> }</select><button class="btn btn-sm btn-primary">Xếp</button></div>
                 @if (!trips.Any()) { <div class="text-muted small mt-1">Chưa có chuyến chưa chạy: lập ở mục Chuyến giao hàng.</div> }</form>
+            <form asp-controller="Transport" asp-action="Subcontract" asp-route-id="@Model.Id" method="post" class="mt-3"><label class="form-label small mb-0">Hoặc giao nhà xe thuê ngoài</label>
+                <select name="carrierId" class="form-select form-select-sm mb-1" required><option value="">–</option>@foreach (var q in (List<(CarrierRate Rate, decimal Cost)>)ViewBag.Quotes) { <option value="@q.Rate.CarrierId">@q.Rate.Carrier?.Name · @q.Cost.ToMoney()</option> }@foreach (var c in (IEnumerable<dynamic>)ViewBag.Carriers) { <option value="@c.Id">@c.Name (nhập cước)</option> }</select>
+                <div class="d-flex gap-1"><input name="buyCost" class="form-control form-control-sm text-end" placeholder="Cước (để trống = theo bảng giá)" inputmode="numeric" /><button class="btn btn-sm btn-outline-primary text-nowrap">Giao</button></div></form>
         }
-        else if (s == TransportStatus.Assigned) { <form asp-action="Unassign" asp-route-id="@Model.Id" method="post" class="mb-2"><button class="btn btn-sm btn-light">Gỡ khỏi chuyến</button></form> }
+        else if (s == TransportStatus.Assigned) { <form asp-action="Unassign" asp-route-id="@Model.Id" method="post" class="mb-2"><button class="btn btn-sm btn-light">@(Model.CarrierId != null ? "Thu hồi đơn khỏi nhà xe" : "Gỡ khỏi chuyến")</button></form> }
         @if (s is TransportStatus.Assigned or TransportStatus.PickedUp or TransportStatus.InTransit)
         {
             <form asp-action="Track" asp-route-id="@Model.Id" method="post" class="mt-2"><label class="form-label small mb-0">Ghi mốc hành trình</label>
