@@ -172,6 +172,8 @@ builder.Services.AddScoped<ERP.Web.Services.LogisticsService>();
 builder.Services.AddScoped<ERP.Web.Services.WarehousePlusService>();
 builder.Services.AddScoped<ERP.Web.Services.ConstructionService>();
 builder.Services.AddScoped<ERP.Web.Services.DistributionService>();
+builder.Services.AddScoped<ERP.Web.Services.RetailService>();
+builder.Services.AddScoped<ERP.Web.Services.LogisticsPlusService>();
 builder.Services.AddScoped<ERP.Web.Services.FoodSafetyService>();
 builder.Services.AddScoped<ERP.Web.Services.ToolService>();
 builder.Services.AddScoped<ERP.Web.Services.OffsetService>();

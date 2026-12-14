@@ -124,4 +124,139 @@ public static partial class NewFeaturesDemoSeeder
             await svc.RecordYieldAsync(order.Id, 1000, 880, 0, "Hao hụt cao hơn bình thường do thay khuôn");
         }
     }
+
+    /// <summary>Bán lẻ: 2 cửa hàng có kho riêng, thành viên, một ca đã kết (hóa đơn tổng hợp, phiếu thu) và một ca đang bán</summary>
+    private static async Task Retail(IServiceProvider sp, ErpDbContext db)
+    {
+        if (await db.RetailStores.AnyAsync()) return;
+        async Task<int?> Acc(string code) => await db.Accounts.Where(a => a.IsPostable && a.IsActive && a.Code.StartsWith(code)).OrderBy(a => a.Code).Select(a => (int?)a.Id).FirstOrDefaultAsync();
+        var capital = await Acc("4111") ?? await Acc("711"); if (capital == null) return;
+        if (await db.FiscalPeriods.AnyAsync(p => p.Year == DateTime.Today.Year && p.Month == DateTime.Today.Month && p.IsClosed)) return;   // bán lẻ ghi sổ theo ngày hôm nay
+        var inv = sp.GetRequiredService<InventoryService>(); var svc = sp.GetRequiredService<RetailService>();
+        var today = DateTime.Today;
+
+        var whs = new List<Warehouse>();
+        foreach (var (code, name) in new[] { ("CH-Q1", "Cửa hàng Quận 1 (mẫu)"), ("CH-TD", "Cửa hàng Thủ Đức (mẫu)") })
+            whs.Add(await db.Warehouses.FirstOrDefaultAsync(w => w.Code == code) ?? db.Warehouses.Add(new Warehouse { Code = code, Name = name, IsActive = true }).Entity);
+        await db.SaveChangesAsync();
+        var items = new List<Item>();
+        foreach (var (code, name, unit, price, cost, vat, barcode) in new[]
+        {
+            ("BL-NUOC", "Nước suối 500ml", "Chai", 5_000m, 3_200m, 10, "8935001000011"),
+            ("BL-MI", "Mì ăn liền gói", "Gói", 4_500m, 3_000m, 10, "8935001000028"),
+            ("BL-GAO", "Gạo thơm túi 5kg", "Túi", 110_000m, 85_000m, 5, "8935001000035"),
+            ("BL-SUA", "Sữa tươi hộp 1L", "Hộp", 32_000m, 24_000m, 5, "8935001000042"),
+            ("BL-DAU", "Dầu ăn chai 1L", "Chai", 52_000m, 41_000m, 10, "8935001000059"),
+        })
+        {
+            var it = await db.Items.FirstOrDefaultAsync(i => i.Code == code);
+            if (it == null) { it = new Item { Code = code, Name = name, Unit = unit, Type = ItemType.Merchandise, SalePrice = price, AvgCost = cost, VatRate = vat, Barcode = barcode }; db.Items.Add(it); }
+            items.Add(it);
+        }
+        await db.SaveChangesAsync();
+        foreach (var (wh, factor) in new[] { (whs[0], 1m), (whs[1], 0.5m) })
+        {
+            var rc = new InventoryDoc { Type = InvDocType.Receipt, Origin = DocOrigin.Manual, Date = today, WarehouseId = wh.Id, CounterAccountId = capital, Reason = "Nhập hàng cho cửa hàng (mẫu)", Number = await inv.NextNumberAsync(InvDocType.Receipt, today) };
+            foreach (var (it, q) in items.Zip(new[] { 200m, 300m, 40m, 80m, 50m })) rc.Lines.Add(new InventoryDocLine { ItemId = it.Id, Quantity = Math.Round(q * factor, 0), UnitCost = it.AvgCost });
+            db.InventoryDocs.Add(rc); await db.SaveChangesAsync(); await inv.PostAsync(rc);
+        }
+        var q1 = await svc.SaveStoreAsync(new RetailStore { Code = "CH-Q1", Name = "Cửa hàng Quận 1", WarehouseId = whs[0].Id, SpendPerPoint = 10_000, PointValue = 1_000 });
+        var td = await svc.SaveStoreAsync(new RetailStore { Code = "CH-TD", Name = "Cửa hàng Thủ Đức", WarehouseId = whs[1].Id, SpendPerPoint = 10_000, PointValue = 1_000, PricesIncludeVat = true, ReceiptFooter = "Giá đã gồm VAT. Đổi trả trong 7 ngày kèm hóa đơn." });
+        var lan = await svc.SaveMemberAsync(new LoyaltyMember { Phone = "0901000001", Name = "Nguyễn Thị Lan" });
+        var minh = await svc.SaveMemberAsync(new LoyaltyMember { Phone = "0901000002", Name = "Trần Văn Minh" });
+        await svc.SaveMemberAsync(new LoyaltyMember { Phone = "0901000003", Name = "Lê Hoàng Anh" });
+
+        // Ca sáng ở Quận 1: đã kết, có một hóa đơn trả hàng trong ca
+        var morning = await svc.OpenShiftAsync(q1.Id, 1_000_000);
+        var first = await svc.CheckoutAsync(morning.Id, new[] { new PosLineIn(items[0].Id, 6), new PosLineIn(items[1].Id, 10) }, lan.Id, 0, 100_000, 0, 0);
+        await svc.CheckoutAsync(morning.Id, new[] { new PosLineIn(items[2].Id, 1), new PosLineIn(items[4].Id, 2) }, minh.Id, 0, 0, 0, 229_900);
+        var back = await svc.CheckoutAsync(morning.Id, new[] { new PosLineIn(items[3].Id, 2) }, null, 0, 70_000, 0, 0);
+        await svc.RefundAsync(back.Sale.Id, new Dictionary<int, decimal> { [back.Sale.Lines.First().Id] = 1 }, PosPayMethod.Cash, "Một hộp sữa bị móp, khách trả lại");
+        await svc.CheckoutAsync(morning.Id, new[] { new PosLineIn(items[3].Id, 3), new PosLineIn(items[0].Id, 12) }, lan.Id, 5, 200_000, 0, 0);
+        var expected = (await db.PosShifts.AsNoTracking().SingleAsync(s => s.Id == morning.Id)).ExpectedCash;
+        await svc.CloseShiftAsync(morning.Id, expected - 2_000, "Thiếu 2.000 do thối nhầm");
+
+        // Ca đang bán ở Thủ Đức
+        var now = await svc.OpenShiftAsync(td.Id, 500_000);
+        await svc.CheckoutAsync(now.Id, new[] { new PosLineIn(items[1].Id, 20), new PosLineIn(items[0].Id, 24) }, null, 0, 300_000, 0, 0);
+        await svc.CheckoutAsync(now.Id, new[] { new PosLineIn(items[2].Id, 2) }, minh.Id, 0, 0, 0, 231_000);
+        await svc.TransferAsync(q1.Id, td.Id, items[2].Id, 5, "Bổ sung gạo cho Thủ Đức");
+        // Bán lúc mất mạng ở Thủ Đức, đồng bộ sau (giá theo danh mục máy đã tải)
+        await svc.CheckoutAsync(now.Id, new[] { new PosLineIn(items[3].Id, 2, RetailService.ShelfPrice(items[3].SalePrice, items[3].VatRate, true)) }, null, 0, 70_000, 0, 0, "DEMO-OFFLINE-1", true, DateTime.Now.AddMinutes(-40));
+        // Khách của ca sáng Quận 1 (ca đã kết) quay lại trả 2 chai nước: hóa đơn điều chỉnh giảm + chuyển khoản trả khách
+        await svc.RefundAsync(first.Sale.Id, new Dictionary<int, decimal> { [first.Sale.Lines.First(l => l.ItemId == items[0].Id).Id] = 2 }, PosPayMethod.Transfer, "Nước bị rò, khách mang trả");
+    }
+
+    /// <summary>Logistics nâng cao: tài xế là nhân viên và lương chuyến, chi phí xe, tạm ứng / quyết toán chuyến, nhà xe thuê ngoài, container và tờ khai, vị trí xe</summary>
+    private static async Task LogisticsPlus(IServiceProvider sp, ErpDbContext db)
+    {
+        if (await db.VehicleCosts.AnyAsync() || await db.CarrierRates.AnyAsync()) return;
+        if (await db.FiscalPeriods.AnyAsync(p => p.Year == DateTime.Today.Year && p.Month == DateTime.Today.Month && p.IsClosed)) return;
+        var big = await db.DeliveryVehicles.FirstOrDefaultAsync(v => v.Plate == "29C-123.45"); var small = await db.DeliveryVehicles.FirstOrDefaultAsync(v => v.Plate == "30H-678.90");
+        var cust = await db.Partners.Where(p => p.IsCustomer && p.IsActive && p.Code != "KHACHLE").OrderBy(p => p.Id).FirstOrDefaultAsync();
+        var cash = await db.CashAccounts.Where(c => c.IsActive && c.Type == CashAccountType.Cash).OrderBy(c => c.Id).Select(c => (int?)c.Id).FirstOrDefaultAsync();
+        if (big == null || small == null || cust == null || cash == null) return;
+        var svc = sp.GetRequiredService<LogisticsPlusService>(); var logi = sp.GetRequiredService<LogisticsService>();
+        var today = DateTime.Today;
+
+        // Tài xế là nhân viên, lương chuyến
+        async Task<Employee> Driver(string code, string name)
+        {
+            var e = await db.Employees.FirstOrDefaultAsync(x => x.Code == code);
+            if (e == null) { e = new Employee { Code = code, FullName = name, Department = "Kho vận", IsActive = true }; db.Employees.Add(e); await db.SaveChangesAsync(); }
+            return e;
+        }
+        var hung = await Driver("TX-DEMO1", "Nguyễn Văn Hùng"); var nam = await Driver("TX-DEMO2", "Trần Văn Nam");
+        foreach (var (v, e, fix, km) in new[] { (big, hung, 400_000m, 1_500m), (small, nam, 250_000m, 1_000m) })
+        {
+            var p = await db.VehicleProfiles.FirstOrDefaultAsync(x => x.VehicleId == v.Id) ?? db.VehicleProfiles.Add(new VehicleProfile { VehicleId = v.Id }).Entity;
+            p.DriverEmployeeId = e.Id; p.TripPayFixed = fix; p.TripPayPerKm = km;
+        }
+        await db.SaveChangesAsync();
+
+        // Chuyến Bắc Ninh đã chạy xong bằng xe nhỏ: chi phí công ty chi và tài xế ứng, tạm ứng rồi quyết toán
+        async Task<TransportOrder> Order(string dest, decimal kg, decimal freight, int dueIn) => await logi.SaveOrderAsync(new TransportOrder { CustomerId = cust.Id, Date = today, Origin = "Kho Long Biên, Hà Nội", Destination = dest, Cargo = "Hàng tiêu dùng", WeightKg = kg, VolumeCbm = kg / 250, Pallets = Math.Ceiling(kg / 400), Freight = freight, RequiredBy = today.AddDays(dueIn) });
+        var a = await Order("KCN Quế Võ, Bắc Ninh", 700, 1_400_000, 1); var b = await Order("TP Bắc Ninh, Bắc Ninh", 500, 1_100_000, 1);
+        var trip = await svc.CreateTripAsync(today, small.Id, new[] { a.Id, b.Id }, "Đi Bắc Ninh", 70);
+        await svc.AdvanceAsync(trip.Id, 300_000, cash.Value);
+        await svc.StartTripAsync(trip.Id);
+        foreach (var o in new[] { a, b }) { await logi.TrackAsync(o.Id, TransportStatus.PickedUp, "Kho Long Biên", null); await logi.ConfirmPodAsync(o.Id, "Thủ kho khách", "Đủ hàng", "Bắc Ninh"); }
+        await svc.SaveCostAsync(new VehicleCost { VehicleId = small.Id, TripId = trip.Id, Date = today, Kind = VehicleCostKind.Fuel, Amount = 620_000, Liters = 25, OdometerKm = 84_210, PaidBy = CostPaidBy.Company, ReceiptNo = "HĐ xăng 0012" }, cash);
+        await svc.SaveCostAsync(new VehicleCost { VehicleId = small.Id, TripId = trip.Id, Date = today, Kind = VehicleCostKind.Toll, Amount = 120_000, PaidBy = CostPaidBy.Driver, Note = "Trạm BOT QL1" }, null);
+        await svc.SaveCostAsync(new VehicleCost { VehicleId = small.Id, TripId = trip.Id, Date = today, Kind = VehicleCostKind.Loading, Amount = 150_000, PaidBy = CostPaidBy.Driver, Note = "Bốc xếp tại kho khách" }, null);
+        await svc.FinishTripAsync(trip.Id, 76, 0);
+        await svc.SettleTripAsync(trip.Id);
+        await svc.SaveCostAsync(new VehicleCost { VehicleId = big.Id, Date = today.AddDays(-3), Kind = VehicleCostKind.Repair, Amount = 2_400_000, PaidBy = CostPaidBy.Supplier, ReceiptNo = "Gara Thành Công 0458", Note = "Thay má phanh, bảo dưỡng 20.000 km" }, null);
+
+        // Nhà xe thuê ngoài: giá cước, giao đơn Đà Nẵng cho nhà xe
+        var carrier = await db.Partners.FirstOrDefaultAsync(p => p.Code == "NX-DEMO1");
+        if (carrier == null) { carrier = new Partner { Code = "NX-DEMO1", Name = "Nhà xe Minh Phát (mẫu)", IsVendor = true, IsActive = true }; db.Partners.Add(carrier); await db.SaveChangesAsync(); }
+        await svc.SaveCarrierRateAsync(new CarrierRate { CarrierId = carrier.Id, Origin = "Hà Nội", Destination = "Đà Nẵng", PerTrip = 500_000, PerKg = 700, MinCharge = 700_000, VatRate = 8 });
+        await svc.SaveCarrierRateAsync(new CarrierRate { CarrierId = carrier.Id, Origin = "Hà Nội", Destination = "TP.HCM", PerTrip = 1_500_000, PerKg = 1_200, MinCharge = 2_000_000, VatRate = 8 });
+        var dn = await db.TransportOrders.Where(o => o.Status == TransportStatus.Booked && o.Destination == "Đà Nẵng").OrderBy(o => o.Id).FirstOrDefaultAsync();
+        if (dn != null) await svc.SubcontractAsync(dn.Id, carrier.Id, null);
+        await Order("KCN Đình Vũ, Hải Phòng", 900, 1_600_000, 2);   // đơn chờ xếp xe cho bảng điều phối
+
+        // Vị trí xe của chuyến đang chạy Hà Nội – TP.HCM
+        var road = await db.DeliveryTrips.Where(t => t.VehicleId == big.Id && t.Status == TripStatus.Planned).OrderByDescending(t => t.Id).FirstOrDefaultAsync();
+        if (road != null)
+            foreach (var (h, lat, lng) in new[] { (-5, 20.2506m, 105.9745m), (-3, 19.8075m, 105.7760m), (-1, 18.6796m, 105.6813m) })
+                db.VehiclePositions.Add(new VehiclePosition { TripId = road.Id, At = DateTime.Now.AddHours(h), Latitude = lat, Longitude = lng, AccuracyM = 12, SpeedKmh = 55 });
+        await db.SaveChangesAsync();
+
+        // Container và tờ khai của lô nhập đường biển
+        var job = await db.ForwardingJobs.FirstOrDefaultAsync(j => j.Number == "GN-DEMO1");
+        if (job != null)
+        {
+            string No(string p) => p + LogisticsPlusService.CheckDigit(p);
+            var c1 = await svc.SaveContainerAsync(new ContainerUnit { JobId = job.Id, ContainerNo = No("MSKU123456"), SizeType = "40HC", SealNo = "ML-884120", ShippingLine = "Maersk", IsImport = true, FreeDemDays = 5, FreeDetDays = 7, DemPerDay = 1_100_000, DetPerDay = 600_000 });
+            await svc.ContainerEventAsync(c1.Id, ContainerStatus.Discharged, today.AddDays(-6).AddHours(8));
+            var c2 = await svc.SaveContainerAsync(new ContainerUnit { JobId = job.Id, ContainerNo = No("MSKU765432"), SizeType = "20GP", SealNo = "ML-884121", ShippingLine = "Maersk", IsImport = true, FreeDemDays = 5, FreeDetDays = 7, DemPerDay = 800_000, DetPerDay = 400_000 });
+            await svc.ContainerEventAsync(c2.Id, ContainerStatus.Discharged, today.AddDays(-6).AddHours(8));
+            await svc.ContainerEventAsync(c2.Id, ContainerStatus.GatedOut, today.AddDays(-3).AddHours(14));
+            await svc.SaveDeclarationAsync(new CustomsDeclaration { JobId = job.Id, DeclarationNo = "106000123456", IsImport = true, TypeCode = "A11", RegisteredAt = today.AddDays(-4), Channel = CustomsChannel.Yellow, DutyAmount = 12_500_000, VatAmount = 18_300_000, ClearedAt = today.AddDays(-3) });
+            var docs = await svc.DocumentsAsync(job.Id);
+            foreach (var d in docs.Take(4)) await svc.SetDocumentAsync(d.Id, true, null);
+        }
+    }
 }

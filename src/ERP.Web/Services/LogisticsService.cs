@@ -58,6 +58,7 @@ public class LogisticsService
         else o.Freight = m.Freight;
         if (o.Freight < 0) throw new BusinessException("Cước không âm.");
         if (string.IsNullOrEmpty(o.Number)) o.Number = await DocNumbers.NextAsync(_db.TransportOrders.Select(x => x.Number), "VD", o.Date);
+        o.TrackingCode ??= LogisticsPlusService.NewTrackingCode();
         await _db.SaveChangesAsync();
         if (m.Id == 0) await AddEventAsync(o.Id, TransportStatus.Booked, o.Origin, "Nhận đơn vận chuyển");
         return o;
@@ -88,9 +89,9 @@ public class LogisticsService
     {
         var o = await _db.TransportOrders.FindAsync(orderId) ?? throw new BusinessException("Không tìm thấy đơn vận chuyển.");
         if (o.Status != TransportStatus.Assigned) throw new BusinessException("Chỉ gỡ khỏi chuyến khi chưa lấy hàng.");
-        o.TripId = null; o.Status = TransportStatus.Booked;
+        var wasCarrier = o.CarrierId != null; o.TripId = null; o.CarrierId = null; o.BuyCost = 0; o.Status = TransportStatus.Booked;
         await _db.SaveChangesAsync();
-        await AddEventAsync(orderId, TransportStatus.Booked, null, "Gỡ khỏi chuyến");
+        await AddEventAsync(orderId, TransportStatus.Booked, null, wasCarrier ? "Thu hồi đơn đã giao nhà xe" : "Gỡ khỏi chuyến");
     }
 
     private static readonly Dictionary<TransportStatus, TransportStatus[]> Next = new()
@@ -188,6 +189,7 @@ public class LogisticsService
         foreach (var o in await db.TransportOrders.Where(x => x.InvoiceId == invoiceId).ToListAsync()) o.InvoiceId = null;
         foreach (var j in await db.ForwardingJobs.Where(x => x.InvoiceId == invoiceId).ToListAsync()) j.InvoiceId = null;
         db.StorageBills.RemoveRange(await db.StorageBills.Where(x => x.InvoiceId == invoiceId).ToListAsync());
+        await LogisticsPlusService.ReleaseInvoiceAsync(db, invoiceId);
         await db.SaveChangesAsync();
     }
 

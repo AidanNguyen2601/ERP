@@ -1,0 +1,23 @@
+@model List<ERP.Web.Services.StoreStockRow>
+@using ERP.Web.Models.Entities
+@{ ViewData["Title"] = "Tồn kho theo cửa hàng"; var stores = (List<RetailStore>)ViewBag.Stores; bool canTransfer = ViewBag.CanTransfer; var items = (IEnumerable<dynamic>)ViewBag.Items; }
+<div class="alert alert-info small">Tồn của từng cửa hàng lấy từ kho gắn với cửa hàng. Cửa hàng thiếu hàng thì điều chuyển từ cửa hàng khác: hệ thống ghi phiếu chuyển kho và cập nhật tồn ngay. Kiểm kê từng cửa hàng làm ở mục Kiểm kê kho như các kho khác.</div>
+@if (canTransfer && stores.Count >= 2)
+{
+    <form asp-action="Transfer" method="post" class="card mb-3"><div class="card-body"><div class="row g-2 align-items-end">
+        <div class="col-md-2"><label class="form-label small mb-0">Từ cửa hàng</label><select name="fromStoreId" class="form-select form-select-sm">@foreach (var s in stores) { <option value="@s.Id">@s.Code</option> }</select></div>
+        <div class="col-md-2"><label class="form-label small mb-0">Đến cửa hàng</label><select name="toStoreId" class="form-select form-select-sm">@foreach (var s in stores) { <option value="@s.Id" selected="@(s == stores[1])">@s.Code</option> }</select></div>
+        <div class="col-md-4"><label class="form-label small mb-0">Mặt hàng</label><select name="itemId" class="form-select form-select-sm" required><option value="">-- Chọn --</option>@foreach (var i in items) { <option value="@i.Id">@i.Code · @i.Name</option> }</select></div>
+        <div class="col-md-1"><label class="form-label small mb-0">Số lượng</label><input name="qty" class="form-control form-control-sm text-end" inputmode="decimal" required /></div>
+        <div class="col-md-2"><label class="form-label small mb-0">Ghi chú</label><input name="note" maxlength="200" class="form-control form-control-sm" /></div>
+        <div class="col-md-1"><button class="btn btn-sm btn-primary w-100">Chuyển</button></div></div></div></form>
+}
+<form method="get" class="d-flex gap-2 mb-2 no-print"><input name="q" value="@ViewBag.Q" class="form-control form-control-sm" placeholder="Lọc theo mã / tên hàng" style="max-width:300px" /><button class="btn btn-sm btn-outline-primary">Lọc</button></form>
+<div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
+    <thead><tr><th>Hàng hóa</th>@foreach (var s in stores) { <th class="num">@s.Code</th> }<th class="num">Cộng</th></tr></thead><tbody>
+    @foreach (var r in Model)
+    {
+        <tr><td>@r.Item.Code <span class="small text-muted">@r.Item.Name</span></td>@foreach (var s in stores) { var q = r.ByStore.GetValueOrDefault(s.Id); <td class="num @(q <= 0 ? "text-danger" : "")">@q.ToQty()</td> }<td class="num fw-bold">@r.Total.ToQty()</td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="@(stores.Count + 2)" class="text-center text-muted py-3">Cửa hàng chưa có tồn kho.</td></tr> }
+</tbody></table></div></div>

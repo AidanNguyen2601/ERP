@@ -1,0 +1,32 @@
+@model List<LoyaltyMember>
+@using ERP.Web.Models.Entities
+@{ ViewData["Title"] = "Thành viên và tích điểm"; bool canSell = ViewBag.CanSell; var e = (LoyaltyMember)ViewBag.Edit; var txns = (List<LoyaltyTxn>)ViewBag.Txns; }
+<div class="alert alert-info small">Khách đăng ký bằng số điện thoại. Mỗi hóa đơn tích điểm theo quy tắc của cửa hàng (ví dụ 10.000 đ được 1 điểm); khi mua có thể dùng điểm để giảm tiền hàng. Hạng tính theo tổng chi tiêu: Bạc từ 5 triệu, Vàng từ 20 triệu.</div>
+<div class="row g-3">
+    <div class="col-lg-8">
+        <form method="get" class="d-flex gap-2 mb-2"><input name="q" value="@ViewBag.Q" class="form-control form-control-sm" placeholder="Tìm theo số điện thoại hoặc tên" style="max-width:320px" /><button class="btn btn-sm btn-outline-primary">Tìm</button></form>
+        <div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
+            <thead><tr><th>Số điện thoại</th><th>Họ tên</th><th>Hạng</th><th class="num">Điểm</th><th class="num">Tổng chi tiêu</th><th>Ngày tham gia</th><th></th></tr></thead><tbody>
+            @foreach (var m in Model) { <tr class="@(m.Id == e.Id ? "table-active" : "")"><td>@m.Phone</td><td>@m.Name @if (!m.IsActive) { <span class="badge bg-secondary">Ngừng</span> }</td><td>@m.Tier.GetDisplayName()</td><td class="num">@(((decimal)m.Points).ToMoney())</td><td class="num">@m.LifetimeSpend.ToMoney()</td><td>@m.JoinedAt.ToString("dd/MM/yyyy")</td><td class="text-end"><a asp-action="Members" asp-route-id="@m.Id">Xem</a></td></tr> }
+            @if (!Model.Any()) { <tr><td colspan="7" class="text-center text-muted py-3">Chưa có thành viên.</td></tr> }
+        </tbody></table></div></div>
+    </div>
+    <div class="col-lg-4">
+        @if (canSell)
+        {
+            <form asp-action="SaveMember" method="post" class="card mb-3"><div class="card-body"><input type="hidden" name="Id" value="@e.Id" />
+                <div class="fw-bold mb-2">@(e.Id == 0 ? "Đăng ký thành viên" : "Sửa thành viên")</div>
+                <label class="form-label small mb-0">Số điện thoại</label><input name="Phone" value="@e.Phone" class="form-control form-control-sm mb-2" inputmode="tel" required />
+                <label class="form-label small mb-0">Họ tên</label><input name="Name" value="@e.Name" maxlength="150" class="form-control form-control-sm mb-2" required />
+                <div class="form-check mb-2"><input type="checkbox" class="form-check-input" name="IsActive" value="true" checked="@e.IsActive" /><input type="hidden" name="IsActive" value="false" /><label class="form-check-label small">Đang dùng</label></div>
+                <button class="btn btn-sm btn-primary">Lưu</button> @if (e.Id != 0) { <a class="btn btn-sm btn-light" asp-action="Members">Thêm mới</a> }</div></form>
+        }
+        @if (e.Id != 0)
+        {
+            <div class="card"><div class="card-header small fw-bold">Lịch sử điểm của @e.Name (@(((decimal)e.Points).ToMoney()) điểm)</div><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off"><tbody>
+                @foreach (var t in txns) { <tr><td>@t.At.ToString("dd/MM HH:mm")</td><td class="small">@t.Note</td><td class="num @(t.Points < 0 ? "text-danger" : "text-success")">@t.Points.ToString("+#,0;−#,0;0")</td></tr> }
+                @if (!txns.Any()) { <tr><td class="text-muted text-center py-2">Chưa có giao dịch điểm.</td></tr> }
+            </tbody></table></div></div>
+        }
+    </div>
+</div>

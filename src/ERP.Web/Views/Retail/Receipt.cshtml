@@ -1,0 +1,128 @@
+@model PosSale
+@using ERP.Web.Models.Entities
+@{
+    ViewData["Title"] = "Hóa đơn bán lẻ " + Model.Number; decimal change = ViewBag.Change; bool canSell = ViewBag.CanSell; bool shiftOpen = ViewBag.ShiftOpen;
+    var refunds = (List<PosRefund>)ViewBag.Refunds; bool inShift = Model.Shift?.Status == ShiftStatus.Open;
+    // Nội dung in ra máy in nhiệt ESC/POS (bỏ dấu tiếng Việt vì máy in thường không có bảng mã tiếng Việt)
+    var esc = new
+    {
+        store = Model.Store?.Name, number = Model.Number, at = Model.At.ToString("dd/MM/yyyy HH:mm"), cashier = Model.Shift?.Cashier?.FullName,
+        lines = Model.Lines.Select(l => new { name = l.Item?.Name, qty = l.Quantity.ToQty(), price = l.UnitPrice.ToMoney(), amount = l.Amount.ToMoney() }),
+        gross = Model.Lines.Sum(l => l.Amount).ToMoney(), discount = Model.PointsDiscount > 0 ? Model.PointsDiscount.ToMoney() : null, vat = Model.VatAmount.ToMoney(), incl = Model.PricesIncludeVat,
+        total = Model.Total.ToMoney(), pays = Model.Payments.Select(p => new { m = p.Method.GetDisplayName(), a = p.Amount.ToMoney() }), change = change > 0 ? change.ToMoney() : null,
+        footer = Model.Store?.ReceiptFooter ?? "Cảm ơn quý khách!"
+    };
+}
+<div class="d-flex flex-wrap gap-2 mb-3 no-print">
+    <a class="btn btn-sm btn-primary" asp-action="Pos" asp-route-storeId="@Model.StoreId">Bán tiếp</a>
+    <a class="btn btn-sm btn-outline-secondary" asp-action="PrintReceipt" asp-route-id="@Model.Id" asp-route-change="@change" target="_blank">In khổ 80 mm</a>
+    <button class="btn btn-sm btn-outline-secondary" id="escPrint" type="button">In ra máy in nhiệt (USB / COM)</button>
+    <button class="btn btn-sm btn-outline-secondary" id="escDrawer" type="button">Mở ngăn kéo tiền</button>
+    <select id="escMode" class="form-select form-select-sm w-auto" title="Kiểu in ra máy in nhiệt"><option value="image">In ảnh (có dấu tiếng Việt)</option><option value="text">In chữ (không dấu, nhanh)</option></select>
+    <select id="escWidth" class="form-select form-select-sm w-auto" title="Khổ giấy"><option value="576">Khổ 80 mm</option><option value="384">Khổ 58 mm</option></select>
+    <a class="btn btn-sm btn-outline-secondary" asp-action="ShiftDetails" asp-route-id="@Model.ShiftId">Ca @Model.Shift?.Number</a>
+</div>
+<div id="escMsg" class="alert alert-info small d-none no-print"></div>
+<div class="card mx-auto" style="max-width:380px"><div class="card-body small"><partial name="_ReceiptBody" model="Model" /></div></div>
+
+@if (refunds.Any())
+{
+    <div class="card mx-auto mt-3" style="max-width:640px"><div class="card-header small fw-bold">Phiếu trả hàng</div><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off">
+        <thead><tr><th>Số phiếu</th><th>Lúc</th><th>Cách trả</th><th class="num">Số tiền</th><th>Ghi chú</th><th></th></tr></thead><tbody>
+        @foreach (var r in refunds) { <tr class="@(r.Cancelled ? "text-decoration-line-through text-muted" : "")"><td>@r.Number</td><td>@r.At.ToString("dd/MM HH:mm")</td><td>@r.Method.GetDisplayName() @(r.AfterClose ? "· sau kết ca" : "")</td><td class="num">@r.Total.ToMoney()</td><td class="small">@r.Reason @if (r.Cancelled) { <span class="badge bg-secondary">Đã hủy: @r.CancelReason</span> }</td>
+            <td class="no-print">@if (!r.Cancelled && canSell) { <form asp-action="CancelRefund" asp-route-id="@r.Id" asp-route-saleId="@Model.Id" method="post" class="d-flex gap-1"><input name="reason" class="form-control form-control-sm" placeholder="Lý do hủy" required style="width:130px" /><button class="btn btn-sm btn-outline-secondary text-nowrap">Hủy phiếu</button></form> }</td></tr> }
+    </tbody></table></div></div>
+}
+@if (Model.Status != PosSaleStatus.Refunded && canSell)
+{
+    <form asp-action="Refund" asp-route-id="@Model.Id" method="post" class="card mx-auto mt-3 no-print" style="max-width:640px"><div class="card-body">
+        <div class="fw-bold mb-1">Trả hàng</div>
+        <div class="small text-muted mb-2">@(inShift ? "Ca còn mở: hàng nhập lại kho, doanh số ca giảm tương ứng." : "Ca đã kết: hệ thống lập hóa đơn điều chỉnh giảm cho hóa đơn tổng hợp, nhập lại kho và phiếu chi trả khách" + (shiftOpen ? "." : " (trả tiền mặt cần mở ca của cửa hàng)."))</div>
+        <table class="table table-sm align-middle mb-2" data-grid="off"><thead><tr><th>Hàng</th><th class="num">Đã mua</th><th class="num">Đã trả</th><th class="num" style="width:110px">Trả lần này</th></tr></thead><tbody>
+            @foreach (var l in Model.Lines.Where(x => x.RemainingQty > 0)) { <tr><td>@l.Item?.Code <span class="small text-muted">@l.Item?.Name</span></td><td class="num">@l.Quantity.ToQty()</td><td class="num">@l.RefundedQty.ToQty()</td><td><input name="qty[@l.Id]" value="0" class="form-control form-control-sm text-end" inputmode="decimal" /></td></tr> }
+        </tbody></table>
+        <div class="row g-2 align-items-end">
+            <div class="col-md-3"><div class="form-check"><input type="checkbox" class="form-check-input" name="all" value="true" id="all" /><label class="form-check-label small" for="all">Trả hết phần còn lại</label></div></div>
+            <div class="col-md-3"><label class="form-label small mb-0">Trả tiền bằng</label><select name="method" class="form-select form-select-sm"><option value="Cash">Tiền mặt</option><option value="Transfer">Chuyển khoản</option></select></div>
+            <div class="col-md-4"><label class="form-label small mb-0">Lý do</label><input name="reason" maxlength="300" class="form-control form-control-sm" required /></div>
+            <div class="col-md-2"><button class="btn btn-sm btn-outline-danger w-100">Trả hàng</button></div>
+        </div></div></form>
+}
+@section Scripts {
+<script>
+(function () {
+    var R = @Json.Serialize(esc), BAUD = 9600, $ = function (id) { return document.getElementById(id); };
+    var msg = $('escMsg');
+    ['escMode', 'escWidth'].forEach(function (id) { var v = localStorage.getItem('erp-' + id); if (v) $(id).value = v; $(id).addEventListener('change', function () { localStorage.setItem('erp-' + id, this.value); }); });
+    function say(t, bad) { msg.textContent = t; msg.className = 'alert small no-print ' + (bad ? 'alert-danger' : 'alert-info'); }
+    function plain(s) { return String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').replace(/[^\x20-\x7E]/g, ''); }
+    function pad(l, r, w) { w = w || 42; if (l.length + r.length + 1 > w) l = l.slice(0, Math.max(0, w - r.length - 1)); return l + ' '.repeat(Math.max(1, w - l.length - r.length)) + r; }
+    // Các dòng hóa đơn: [trái, phải, kiểu] – kiểu: c = giữa, b = đậm, - = kẻ ngang
+    function rows() {
+        var out = [[R.store, '', 'cb'], ['HÓA ĐƠN BÁN LẺ', '', 'c'], [R.number + ' ' + R.at, '', 'c'], ['Thu ngân: ' + (R.cashier || ''), '', 'c'], ['', '', '-']];
+        R.lines.forEach(function (l) { out.push([l.name, '', '']); out.push(['  ' + l.qty + ' x ' + l.price, l.amount, '']); });
+        out.push(['', '', '-']); out.push([R.incl ? 'Tổng tiền hàng (gồm thuế)' : 'Tiền hàng', R.gross, '']);
+        if (R.discount) out.push(['Giảm bằng điểm', '-' + R.discount, '']);
+        if (!R.incl) out.push(['Thuế GTGT', R.vat, '']);
+        out.push(['TỔNG CỘNG', R.total, 'b']);
+        if (R.incl) out.push(['Trong đó thuế GTGT', R.vat, '']);
+        R.pays.forEach(function (p) { out.push([p.m, p.a, '']); }); if (R.change) out.push(['Trả lại khách', R.change, '']);
+        out.push(['', '', '-']); out.push([R.footer, '', 'c']);
+        return out;
+    }
+    function textBytes() {
+        var out = [0x1B, 0x40], w = +$('escWidth').value === 384 ? 32 : 42, enc = function (s) { for (var i = 0; i < s.length; i++) out.push(s.charCodeAt(i) & 0xFF); out.push(0x0A); };
+        rows().forEach(function (r) {
+            if (r[2] === '-') { enc('-'.repeat(w)); return; }
+            out.push(0x1B, 0x61, r[2].indexOf('c') >= 0 ? 0x01 : 0x00, 0x1B, 0x45, r[2].indexOf('b') >= 0 ? 0x01 : 0x00);
+            enc(r[1] ? pad(plain(r[0]), plain(r[1]), w) : plain(r[0]).slice(0, w));
+        });
+        out.push(0x1B, 0x61, 0x00, 0x1B, 0x45, 0x00);
+        return out;
+    }
+    // In ảnh: vẽ hóa đơn (có dấu) lên canvas rồi gửi lệnh in ảnh GS v 0 – chạy được trên máy in nhiệt không có bảng mã tiếng Việt
+    function imageBytes() {
+        var W = +$('escWidth').value, fs = W >= 576 ? 24 : 20, lh = Math.round(fs * 1.35), list = rows(), H = list.length * lh + 16;
+        var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+        var g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.fillStyle = '#000'; g.textBaseline = 'top';
+        list.forEach(function (r, i) {
+            var y = 8 + i * lh;
+            if (r[2] === '-') { g.fillRect(0, y + lh / 2, W, 2); return; }
+            g.font = (r[2].indexOf('b') >= 0 ? 'bold ' : '') + fs + 'px Arial, sans-serif';
+            if (r[2].indexOf('c') >= 0) { g.textAlign = 'center'; g.fillText(r[0], W / 2, y, W); return; }
+            g.textAlign = 'left'; var rw = r[1] ? g.measureText(r[1]).width : 0; g.fillText(r[0], 0, y, W - rw - 8);
+            if (r[1]) { g.textAlign = 'right'; g.fillText(r[1], W, y); }
+        });
+        var px = g.getImageData(0, 0, W, H).data, bpr = W / 8, out = [0x1B, 0x40];
+        for (var top = 0; top < H; top += 240) {   // gửi từng dải 240 dòng để không tràn bộ đệm máy in
+            var h = Math.min(240, H - top);
+            out.push(0x1D, 0x76, 0x30, 0x00, bpr & 0xFF, bpr >> 8, h & 0xFF, h >> 8);
+            for (var y = top; y < top + h; y++) for (var b = 0; b < bpr; b++) {
+                var v = 0;
+                for (var k = 0; k < 8; k++) { var o = (y * W + b * 8 + k) * 4; if (px[o] * 0.3 + px[o + 1] * 0.59 + px[o + 2] * 0.11 < 128) v |= 0x80 >> k; }
+                out.push(v);
+            }
+        }
+        return out;
+    }
+    function bytes(withText, kick) {
+        var out = withText ? ($('escMode').value === 'text' ? textBytes() : imageBytes()) : [0x1B, 0x40];
+        if (withText) out.push(0x0A, 0x0A, 0x0A, 0x1D, 0x56, 0x42, 0x00);   // đẩy giấy và cắt
+        if (kick) out.push(0x1B, 0x70, 0x00, 0x19, 0xFA);   // xung mở ngăn kéo tiền nối với máy in
+        return new Uint8Array(out);
+    }
+    window.__escBytes = bytes;   // dùng khi kiểm thử
+    async function send(withText, kick) {
+        if (!('serial' in navigator)) { say('Trình duyệt không hỗ trợ kết nối máy in trực tiếp (cần Chrome / Edge trên máy tính, mở trang qua https hoặc localhost). Dùng nút "In khổ 80 mm".', true); return; }
+        try {
+            var ports = await navigator.serial.getPorts(); var port = ports[0] || await navigator.serial.requestPort();
+            await port.open({ baudRate: BAUD }).catch(function (e) { if (!String(e).includes('already open')) throw e; });
+            var w = port.writable.getWriter(); await w.write(bytes(withText, kick)); w.releaseLock(); await port.close();
+            say(withText ? 'Đã gửi hóa đơn ra máy in.' : 'Đã gửi lệnh mở ngăn kéo.');
+        } catch (e) { say('Không gửi được ra máy in: ' + e.message, true); }
+    }
+    $('escPrint').addEventListener('click', function () { send(true, R.pays.some(function (p) { return p.m === 'Tiền mặt'; })); });
+    $('escDrawer').addEventListener('click', function () { send(false, true); });
+})();
+</script>
+}

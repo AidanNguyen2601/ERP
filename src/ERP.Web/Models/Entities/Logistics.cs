@@ -77,6 +77,13 @@ public class TransportOrder : IBranchOwned
     public TransportStatus Status { get; set; } = TransportStatus.Booked;
     public int? TripId { get; set; }
     public DeliveryTrip? Trip { get; set; }
+    /// <summary>Giao cho nhà xe thuê ngoài (không chạy bằng chuyến xe của công ty)</summary>
+    [Display(Name = "Nhà xe thuê ngoài")] public int? CarrierId { get; set; }
+    public Partner? Carrier { get; set; }
+    [Range(0, 100_000_000_000)][Display(Name = "Cước trả nhà xe (chưa VAT)")] public decimal BuyCost { get; set; }
+    public int? CarrierBillId { get; set; }
+    /// <summary>Mã cho khách tra cứu hành trình (không đoán được từ số đơn)</summary>
+    [StringLength(12)] public string? TrackingCode { get; set; }
     [StringLength(100)][Display(Name = "Người nhận hàng")] public string? ReceiverName { get; set; }
     public DateTime? PodAt { get; set; }
     [StringLength(500)][Display(Name = "Ghi chú giao nhận")] public string? PodNote { get; set; }
@@ -108,6 +115,10 @@ public class VehicleProfile
     [Range(0, 1000)][Display(Name = "Thể tích thùng (m³)")] public decimal MaxCbm { get; set; }
     [DataType(DataType.Date)][Display(Name = "Hạn đăng kiểm")] public DateTime? InspectionExpiry { get; set; }
     [DataType(DataType.Date)][Display(Name = "Hạn bảo hiểm")] public DateTime? InsuranceExpiry { get; set; }
+    [Display(Name = "Tài xế (nhân viên)")] public int? DriverEmployeeId { get; set; }
+    public Employee? DriverEmployee { get; set; }
+    [Range(0, 100_000_000)][Display(Name = "Lương tài xế mỗi chuyến")] public decimal TripPayFixed { get; set; }
+    [Range(0, 10_000_000)][Display(Name = "Lương tài xế mỗi km")] public decimal TripPayPerKm { get; set; }
     [StringLength(300)][Display(Name = "Ghi chú")] public string? Note { get; set; }
 }
 

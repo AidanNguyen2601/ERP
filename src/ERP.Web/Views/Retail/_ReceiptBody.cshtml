@@ -1,0 +1,21 @@
+@model PosSale
+@using ERP.Web.Models.Entities
+@{ decimal change = ViewBag.Change ?? 0m; var gross = Model.Lines.Sum(l => l.Amount); var refunded = Model.RefundedTotal; }
+<div class="text-center"><div class="fw-bold fs-6">@Model.Store?.Name</div><div>HÓA ĐƠN BÁN LẺ</div><div>@Model.Number · @Model.At.ToString("dd/MM/yyyy HH:mm")</div><div class="text-muted">Thu ngân: @Model.Shift?.Cashier?.FullName</div>
+    @if (Model.Offline) { <div class="small">(bán lúc mất mạng, đồng bộ @Model.SyncedAt?.ToString("dd/MM HH:mm"))</div> }
+    @if (Model.Status != PosSaleStatus.Completed) { <div class="badge bg-secondary my-1">@Model.Status.GetDisplayName().ToUpperInvariant()</div> }</div>
+<hr class="my-2" />
+<table class="table table-sm table-borderless mb-1" data-grid="off"><tbody>
+    @foreach (var l in Model.Lines) { <tr><td colspan="3">@l.Item?.Name</td></tr><tr><td class="text-muted">@l.Quantity.ToQty() × @l.UnitPrice.ToMoney() @if (l.RefundedQty > 0) { <span>(trả @l.RefundedQty.ToQty())</span> }</td><td class="text-muted">@l.VatRate%</td><td class="num">@l.Amount.ToMoney()</td></tr> }
+</tbody></table>
+<hr class="my-2" />
+<div class="d-flex justify-content-between"><span>@(Model.PricesIncludeVat ? "Tổng tiền hàng (gồm thuế)" : "Tiền hàng")</span><span>@gross.ToMoney()</span></div>
+@if (Model.PointsDiscount > 0) { <div class="d-flex justify-content-between"><span>Giảm bằng @(((decimal)Model.PointsUsed).ToMoney()) điểm</span><span>−@Model.PointsDiscount.ToMoney()</span></div> }
+@if (!Model.PricesIncludeVat) { <div class="d-flex justify-content-between"><span>Thuế GTGT</span><span>@Model.VatAmount.ToMoney()</span></div> }
+<div class="d-flex justify-content-between fw-bold fs-6"><span>Tổng cộng</span><span>@Model.Total.ToMoney()</span></div>
+@if (Model.PricesIncludeVat) { <div class="d-flex justify-content-between text-muted"><span>Trong đó: tiền hàng chưa thuế @Model.Subtotal.ToMoney(), thuế GTGT</span><span>@Model.VatAmount.ToMoney()</span></div> }
+@foreach (var p in Model.Payments) { <div class="d-flex justify-content-between"><span>@p.Method.GetDisplayName()</span><span>@p.Amount.ToMoney()</span></div> }
+@if (change > 0) { <div class="d-flex justify-content-between"><span>Trả lại khách</span><span>@change.ToMoney()</span></div> }
+@if (refunded > 0) { <div class="d-flex justify-content-between"><span>Đã hoàn tiền trả hàng</span><span>−@refunded.ToMoney()</span></div> }
+@if (Model.Member != null) { <hr class="my-2" /><div>Thành viên @Model.Member.Name · @Model.Member.Phone</div><div>Tích @(((decimal)Model.PointsEarned).ToMoney()) điểm · còn @(((decimal)Model.Member.Points).ToMoney()) điểm</div> }
+<div class="text-center text-muted mt-2">@(Model.Store?.ReceiptFooter ?? "Cảm ơn quý khách!")</div>

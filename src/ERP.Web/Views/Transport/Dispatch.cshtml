@@ -1,0 +1,96 @@
+@model List<TransportOrder>
+@using ERP.Web.Models.Entities
+@using ERP.Web.Services
+@{
+    ViewData["Title"] = "Điều phối xe";
+    DateTime d = ViewBag.Date; var trips = (List<TripLoad>)ViewBag.Trips; var sug = (List<TripSuggestion>)ViewBag.Suggestions; var vehicles = (List<DeliveryVehicle>)ViewBag.Vehicles;
+    string Q(decimal v) => v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+}
+<div class="d-flex flex-wrap gap-2 align-items-center mb-3 no-print">
+    <form method="get" class="d-flex gap-2"><input type="date" name="date" value="@d.ToString("yyyy-MM-dd")" class="form-control form-control-sm" onchange="this.form.submit()" /></form>
+    <span class="small text-muted">Kéo đơn ở cột trái thả vào chuyến để xếp xe; kéo đơn trong chuyến thả về cột trái để gỡ. Hệ thống chặn khi vượt tải trọng, thể tích hoặc xe hết hạn đăng kiểm.</span>
+</div>
+<form id="mv" asp-action="Move" method="post" class="d-none"><input name="orderId" /><input name="tripId" /><input name="date" value="@d.ToString("yyyy-MM-dd")" /></form>
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card h-100 drop" data-trip=""><div class="card-header small fw-bold">Đơn chờ xếp xe (@Model.Count)</div><div class="card-body p-2" style="max-height:75vh;overflow:auto">
+            @foreach (var o in Model)
+            {
+                var late = o.RequiredBy != null && o.RequiredBy < DateTime.Today;
+                <div class="border rounded p-2 mb-2 bg-white order" draggable="true" data-id="@o.Id">
+                    <div class="d-flex justify-content-between"><a asp-controller="Logistics" asp-action="OrderDetails" asp-route-id="@o.Id" class="fw-bold">@o.Number</a><span class="small @(late ? "text-danger" : "text-muted")">@(o.RequiredBy == null ? "" : "giao trước " + o.RequiredBy.Value.ToString("dd/MM"))</span></div>
+                    <div class="small">@o.Customer?.Name</div>
+                    <div class="small text-muted">@o.Origin → <b>@LogisticsPlusService.Region(o.Destination)</b> · @Q(o.WeightKg) kg · @Q(o.VolumeCbm) m³</div>
+                </div>
+            }
+            @if (!Model.Any()) { <div class="text-muted small text-center py-3">Không có đơn chờ xếp xe.</div> }
+        </div></div>
+    </div>
+    <div class="col-lg-8">
+        @if (!sug.Any() && Model.Any()) { <div class="alert alert-secondary small">Không có gợi ý gom đơn: mọi xe công ty đang có chuyến lập / đang chạy trong ngày, hoặc đơn quá tải so với xe còn rảnh. Kéo đơn vào chuyến có sẵn, lập chuyến ở dưới hoặc giao nhà xe ở chi tiết đơn.</div> }
+        @if (sug.Any())
+        {
+            <div class="card mb-3"><div class="card-header small fw-bold">Gợi ý gom đơn theo vùng giao (xe công ty còn rảnh ngày @d.ToString("dd/MM"))</div><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
+                <thead><tr><th>Vùng</th><th>Xe</th><th>Đơn</th><th class="num">Tải</th><th></th></tr></thead><tbody>
+                @foreach (var s in sug)
+                {
+                    <tr><td>@s.Region</td><td>@s.Vehicle.Plate <span class="small text-muted">@s.Vehicle.Driver</span></td><td class="small">@string.Join(", ", s.Orders.Select(o => o.Number))</td><td class="num small">@Q(s.Kg) / @Q(s.Vehicle.CapacityKg) kg</td>
+                        <td class="text-end"><form asp-action="CreateTrip" method="post" class="d-flex gap-1 justify-content-end"><input type="hidden" name="date" value="@d.ToString("yyyy-MM-dd")" /><input type="hidden" name="vehicleId" value="@s.Vehicle.Id" /><input type="hidden" name="route" value="Đi @s.Region" />
+                            @foreach (var o in s.Orders) { <input type="hidden" name="orderIds" value="@o.Id" /> }<input name="km" class="form-control form-control-sm text-end" style="width:80px" placeholder="km" inputmode="numeric" /><button class="btn btn-sm btn-primary text-nowrap">Lập chuyến</button></form></td></tr>
+                }
+            </tbody></table></div></div>
+        }
+        <div class="row g-3">
+        @foreach (var t in trips)
+        {
+            var cap = t.Trip.Vehicle?.CapacityKg ?? 0; var pct = cap > 0 ? Math.Min(100, (int)(t.Kg * 100 / cap)) : 0; var open = t.Trip.Status == TripStatus.Planned;
+            <div class="col-md-6"><div class="card h-100 @(open ? "drop" : "")" data-trip="@t.Trip.Id"><div class="card-body p-2">
+                <div class="d-flex justify-content-between"><a asp-controller="Trips" asp-action="Details" asp-route-id="@t.Trip.Id" class="fw-bold">@t.Trip.Number</a><span class="badge @(open ? "bg-secondary" : t.Trip.Status == TripStatus.OnRoad ? "bg-primary" : "bg-success")">@t.Trip.Status.GetDisplayName()</span></div>
+                <div class="small">@t.Trip.Vehicle?.Plate @(t.Trip.Vehicle?.IsHired == true ? "(thuê)" : "") · @t.Trip.Vehicle?.Driver @(t.Trip.RouteName == null ? "" : "· " + t.Trip.RouteName)</div>
+                <div class="progress my-1" style="height:6px" title="@Q(t.Kg) / @Q(cap) kg"><div class="progress-bar @(pct > 90 ? "bg-danger" : "")" style="width:@pct%"></div></div>
+                <div class="small text-muted mb-1">@Q(t.Kg) / @Q(cap) kg · @Q(t.Cbm)@(t.MaxCbm > 0 ? " / " + Q(t.MaxCbm) : "") m³</div>
+                @if (t.Last != null) { <div class="small mb-1"><i class="bi bi-geo-alt"></i> Vị trí lúc @t.Last.At.ToString("HH:mm dd/MM"): <a href="https://www.openstreetmap.org/?mlat=@Q(t.Last.Latitude)&mlon=@Q(t.Last.Longitude)#map=14/@Q(t.Last.Latitude)/@Q(t.Last.Longitude)" target="_blank" rel="noopener">@Q(t.Last.Latitude), @Q(t.Last.Longitude)</a></div> }
+                @foreach (var o in t.Orders) { <div class="border rounded px-2 py-1 mb-1 small bg-light order" draggable="@(open && o.Status == TransportStatus.Assigned ? "true" : "false")" data-id="@o.Id"><b>@o.Number</b> @o.Customer?.Name · @LogisticsPlusService.Region(o.Destination) · @Q(o.WeightKg) kg <span class="text-muted">(@o.Status.GetDisplayName())</span></div> }
+                @if (!t.Orders.Any()) { <div class="small text-muted text-center py-2 border rounded">Thả đơn vào đây</div> }
+                @if (open && t.Orders.Any()) { <form asp-action="StartTrip" asp-route-id="@t.Trip.Id" method="post" class="mt-1"><input type="hidden" name="date" value="@d.ToString("yyyy-MM-dd")" /><button class="btn btn-sm btn-outline-primary">Xuất phát</button></form> }
+                @if (t.Trip.Status == TripStatus.OnRoad)
+                {
+                    <form asp-action="FinishTrip" asp-route-id="@t.Trip.Id" method="post" class="d-flex gap-1 mt-1"><input type="hidden" name="date" value="@d.ToString("yyyy-MM-dd")" /><input name="km" value="@Q(t.Trip.DistanceKm)" class="form-control form-control-sm text-end" title="Km thực tế" style="width:80px" />
+                        @if (t.Trip.Vehicle?.IsHired == true) { <input name="freight" value="@Q(t.Trip.PlannedFreight)" class="form-control form-control-sm text-end" title="Cước xe thuê thực tế" style="width:110px" /> } else { <input type="hidden" name="freight" value="0" /> }
+                        <button class="btn btn-sm btn-success text-nowrap">Hoàn thành</button></form>
+                }
+            </div></div></div>
+        }
+        @if (!trips.Any()) { <div class="col-12 text-muted small">Chưa có chuyến ngày @d.ToString("dd/MM/yyyy"). Dùng gợi ý gom đơn ở trên hoặc lập chuyến ở mục Chuyến giao hàng.</div> }
+        </div>
+        @if (Model.Any() && vehicles.Any())
+        {
+            <form asp-action="CreateTrip" method="post" class="card mt-3"><div class="card-body"><input type="hidden" name="date" value="@d.ToString("yyyy-MM-dd")" /><div class="row g-2 align-items-end">
+                <div class="col-md-3"><label class="form-label small mb-0">Lập chuyến mới: xe</label><select name="vehicleId" class="form-select form-select-sm">@foreach (var v in vehicles) { <option value="@v.Id">@v.Plate · @Q(v.CapacityKg) kg</option> }</select></div>
+                <div class="col-md-4"><label class="form-label small mb-0">Đơn (giữ Ctrl để chọn nhiều)</label><select name="orderIds" multiple class="form-select form-select-sm" size="3">@foreach (var o in Model) { <option value="@o.Id">@o.Number · @LogisticsPlusService.Region(o.Destination) · @Q(o.WeightKg) kg</option> }</select></div>
+                <div class="col-md-2"><label class="form-label small mb-0">Tuyến</label><input name="route" class="form-control form-control-sm" /></div>
+                <div class="col-md-1"><label class="form-label small mb-0">Km</label><input name="km" value="0" class="form-control form-control-sm text-end" /></div>
+                <div class="col-md-2"><button class="btn btn-sm btn-outline-primary w-100">Lập chuyến</button></div></div></div></form>
+        }
+    </div>
+</div>
+@section Scripts {
+<script>
+(function () {
+    var dragged = null, form = document.getElementById('mv');
+    document.querySelectorAll('.order[draggable=true]').forEach(function (el) {
+        el.addEventListener('dragstart', function (e) { dragged = el.dataset.id; e.dataTransfer.setData('text/plain', dragged); el.classList.add('opacity-50'); });
+        el.addEventListener('dragend', function () { el.classList.remove('opacity-50'); });
+    });
+    document.querySelectorAll('.drop').forEach(function (zone) {
+        zone.addEventListener('dragover', function (e) { e.preventDefault(); zone.classList.add('border-primary'); });
+        zone.addEventListener('dragleave', function () { zone.classList.remove('border-primary'); });
+        zone.addEventListener('drop', function (e) {
+            e.preventDefault(); zone.classList.remove('border-primary');
+            var id = e.dataTransfer.getData('text/plain') || dragged; if (!id) return;
+            form.orderId.value = id; form.tripId.value = zone.dataset.trip || ''; form.submit();
+        });
+    });
+})();
+</script>
+}

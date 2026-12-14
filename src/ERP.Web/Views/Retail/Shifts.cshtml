@@ -1,0 +1,16 @@
+@model List<PosShift>
+@using ERP.Web.Models.Entities
+@{ ViewData["Title"] = "Ca thu ngân"; var stores = (List<RetailStore>)ViewBag.Stores; int? sid = ViewBag.StoreId; var totals = (Dictionary<int, (int N, decimal T)>)ViewBag.Totals; }
+<div class="alert alert-info small">Mỗi cửa hàng bán trong một ca đang mở. Khi kết ca, thu ngân đếm tiền mặt trong két; hệ thống so với số trên sổ (tiền đầu ca + tiền mặt thu − tiền mặt trả lại), lập một hóa đơn bán tổng hợp cho khách lẻ và các phiếu thu theo hình thức thanh toán.</div>
+<form method="get" class="d-flex gap-2 mb-3 no-print"><select name="storeId" class="form-select form-select-sm" style="width:260px" onchange="this.form.submit()"><option value="">Tất cả cửa hàng</option>@foreach (var s in stores) { <option value="@s.Id" selected="@(sid == s.Id)">@s.Code · @s.Name</option> }</select></form>
+<div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
+    <thead><tr><th>Ca</th><th>Cửa hàng</th><th>Thu ngân</th><th>Mở</th><th>Kết</th><th class="num">Số HĐ</th><th class="num">Doanh số</th><th class="num">Tiền mặt trên sổ</th><th class="num">Đếm được</th><th class="num">Chênh lệch</th><th>Trạng thái</th></tr></thead><tbody>
+    @foreach (var s in Model)
+    {
+        var t = totals.GetValueOrDefault(s.Id);
+        <tr><td><a asp-action="ShiftDetails" asp-route-id="@s.Id">@s.Number</a></td><td>@s.Store?.Code</td><td class="small">@s.Cashier?.FullName</td><td>@s.OpenedAt.ToString("dd/MM HH:mm")</td><td>@s.ClosedAt?.ToString("dd/MM HH:mm")</td><td class="num">@t.N</td><td class="num">@t.T.ToMoney()</td>
+            <td class="num">@s.ExpectedCash.ToMoney()</td><td class="num">@s.CountedCash?.ToMoney()</td><td class="num @(s.Difference < 0 ? "text-danger" : "")">@s.Difference?.ToMoney()</td>
+            <td><span class="badge @(s.Status == ShiftStatus.Open ? "bg-success" : "bg-secondary")">@s.Status.GetDisplayName()</span></td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="11" class="text-center text-muted py-3">Chưa có ca bán hàng.</td></tr> }
+</tbody></table></div></div>

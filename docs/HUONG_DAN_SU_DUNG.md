@@ -81,6 +81,10 @@ Các trang yêu cầu đăng nhập. Nếu thiếu menu hoặc nhận thông bá
 - **Bảng cước và đội xe**: cước theo kg hoặc m³ (lấy giá cao hơn), cước tối thiểu, phụ phí nhiên liệu; xe có thể tích thùng, hạn đăng kiểm, hạn bảo hiểm và cảnh báo trước 30 ngày.
 - **Kho 3PL và phí kho**: hàng của khách gửi kho được theo dõi riêng (không vào tồn kho và sổ kế toán). Hợp đồng lưu kho tính phí theo pallet-ngày cộng phí nhập / xuất, lập hóa đơn nháp theo kỳ.
 - **Lô hàng giao nhận**: vận đơn, container, tờ khai hải quan, ETD / ETA, doanh thu, chi phí và hóa đơn của từng lô.
+- **Điều phối xe**: bảng kéo thả đơn vào chuyến theo ngày, gợi ý gom đơn theo vùng giao vào xe còn rảnh, xuất phát / hoàn thành chuyến; vị trí xe do ứng dụng tài xế gửi lên. Khách tra cứu hành trình tại trang **/Track** bằng mã tra cứu của đơn (không hiện giá).
+- **Chi phí xe và tài xế**: nhiên liệu (kèm số lít), cầu đường, sửa chữa theo xe; tạm ứng và quyết toán chuyến qua bản kê chi phí nhân viên; lương chuyến của tài xế; lãi lỗ và lít / 100 km theo xe.
+- **Nhà xe thuê ngoài**: giá cước mua theo tuyến, giao đơn cho nhà xe, bảng kê cước phải trả lập hóa đơn mua nháp, so lãi xe công ty / xe thuê / giao nhà xe.
+- **Container và hải quan**: mốc container, phí lưu container (DEM) và lưu vỏ (DET) theo ngày miễn phí, tờ khai hải quan (luồng, thuế, thông quan), danh mục chứng từ của lô.
 - **Báo cáo logistics**: lãi lỗ từng chuyến, tỷ lệ giao đúng hạn, giấy tờ xe sắp hết hạn, lãi lỗ lô giao nhận.
 
 ### Xây dựng và công trình
@@ -95,6 +99,16 @@ Các trang yêu cầu đăng nhập. Nếu thiếu menu hoặc nhận thông bá
 - **Tuyến và lịch viếng thăm**: gán khách vào tuyến theo thứ, sinh lịch ghé mỗi ngày (không sinh trùng). Nhân viên check-in và đặt đơn tại điểm bán trên tab **Tuyến** của ứng dụng di động; đơn là đơn bán nháp, có cảnh báo vượt hạn mức công nợ.
 - **Khuyến mại mua X tặng Y**: tự thêm dòng hàng tặng giá 0 khi báo giá và đặt đơn; khuyến mại giảm phần trăm vẫn ở bảng giá.
 - **Độ phủ và công nợ theo tuyến**: tỷ lệ viếng thăm, tỷ lệ có đơn, doanh số và công nợ từng tuyến. Ứng dụng chỉ ghi tọa độ lúc check-in.
+
+### Bán lẻ và chuỗi cửa hàng
+
+- **Bán tại quầy**: mỗi cửa hàng có kho riêng và bán theo ca. Thu ngân quét mã vạch, nhận thành viên bằng số điện thoại, dùng điểm, thu tiền mặt / thẻ / chuyển khoản. Giá tại quầy có thể niêm yết đã gồm thuế GTGT (chọn theo cửa hàng). Hàng xuất kho ngay khi thanh toán; hàng theo lô tự xuất lô hết hạn trước.
+- **In hóa đơn**: in khổ 80 mm qua trình duyệt, hoặc gửi thẳng ra máy in nhiệt ESC/POS qua cổng USB / COM kèm lệnh mở ngăn kéo tiền; in dạng ảnh nên có dấu tiếng Việt, chọn khổ 80 / 58 mm (Chrome / Edge trên máy tính, trang mở qua https hoặc localhost).
+- **Mất mạng**: màn hình quầy và tab **Bán lẻ** trên ứng dụng di động vẫn bán được theo giá khách lẻ đã tải (không dùng điểm), lưu hóa đơn trên máy và tự gửi khi có mạng, không ghi trùng; trang quầy mở lại được khi mất mạng. App quét mã bằng camera hoặc máy quét gắn ngoài.
+- **Trả hàng**: trả từng dòng hoặc cả hóa đơn. Ca còn mở thì nhập lại kho và giảm doanh số ca; ca đã kết thì hệ thống lập hóa đơn điều chỉnh giảm, nhập lại kho và phiếu chi trả khách. Phiếu trả lập nhầm hủy được.
+- **Ca thu ngân**: kết ca thì đếm tiền trong két; hệ thống lập một hóa đơn bán tổng hợp cho Khách lẻ, phiếu thu tiền mặt / ngân hàng, và ghi tiền thiếu vào TK 1381, tiền thừa vào TK 3381; kế toán xử lý tiếp vào chi phí / thu nhập khác hoặc bắt thu ngân bồi thường.
+- **Thành viên và tích điểm**: tích điểm theo chi tiêu, dùng điểm để giảm tiền hàng, hạng Bạc / Vàng theo tổng chi tiêu; trả hàng thì hoàn / thu hồi điểm tương ứng.
+- **Tồn và điều chuyển giữa cửa hàng**, **Doanh số cửa hàng**: tồn từng cửa hàng trên một bảng, chuyển hàng giữa cửa hàng; doanh thu, lãi gộp, bình quân mỗi hóa đơn và hàng bán chạy (đã trừ hàng trả lại).
 
 ### Thực phẩm và đồ uống
 

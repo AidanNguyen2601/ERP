@@ -1,0 +1,45 @@
+@model PosShift
+@using ERP.Web.Models.Entities
+@{ ViewData["Title"] = "Ca " + Model.Number; var sales = (List<PosSale>)ViewBag.Sales; var inv = (Invoice?)ViewBag.Invoice; bool canSell = ViewBag.CanSell; bool open = Model.Status == ShiftStatus.Open;
+   var done = sales.Where(s => s.Status != PosSaleStatus.Refunded).ToList(); var refunds = (List<PosRefund>)ViewBag.Refunds; var dv = (CashVoucher?)ViewBag.DiffVoucher; bool canAccount = ViewBag.CanAccount; var pays = done.SelectMany(s => s.Payments).GroupBy(p => p.Method).ToDictionary(g => g.Key, g => g.Sum(p => p.Amount)); }
+<div class="d-flex flex-wrap gap-2 align-items-start mb-3"><div><b>@Model.Number</b> · @Model.Store?.Name · @Model.Cashier?.FullName · mở @Model.OpenedAt.ToString("dd/MM/yyyy HH:mm") @if (Model.ClosedAt != null) { <span>· kết @Model.ClosedAt.Value.ToString("dd/MM HH:mm")</span> }
+    <span class="badge @(open ? "bg-success" : "bg-secondary")">@Model.Status.GetDisplayName()</span></div>
+    <div class="ms-auto no-print d-flex gap-2">@if (open) { <a class="btn btn-sm btn-primary" asp-action="Pos" asp-route-storeId="@Model.StoreId">Về quầy</a> }<a class="btn btn-sm btn-outline-secondary" asp-action="Shifts">Danh sách ca</a><button class="btn btn-sm btn-outline-secondary" onclick="window.print()">In</button></div></div>
+<div class="row g-3 mb-3">
+    <div class="col-md-3"><div class="card h-100"><div class="card-body"><div class="small text-muted">Hóa đơn bán / đã trả</div><div class="fs-4">@done.Count / @(sales.Count - done.Count)</div></div></div></div>
+    <div class="col-md-3"><div class="card h-100"><div class="card-body"><div class="small text-muted">Doanh số (gồm thuế, đã trừ trả hàng)</div><div class="fs-4">@(sales.Sum(s => s.Total - s.RefundedTotal).ToMoney())</div></div></div></div>
+    <div class="col-md-3"><div class="card h-100"><div class="card-body small"><div class="text-muted">Theo hình thức</div>@foreach (var m in Enum.GetValues<PosPayMethod>()) { <div class="d-flex justify-content-between"><span>@m.GetDisplayName()</span><span>@pays.GetValueOrDefault(m).ToMoney()</span></div> }</div></div></div>
+    <div class="col-md-3"><div class="card h-100"><div class="card-body small"><div class="d-flex justify-content-between"><span>Tiền đầu ca</span><span>@Model.OpeningCash.ToMoney()</span></div><div class="d-flex justify-content-between"><span>Tiền mặt trên sổ</span><b>@Model.ExpectedCash.ToMoney()</b></div>
+        @if (Model.CountedCash != null) { <div class="d-flex justify-content-between"><span>Đếm được</span><span>@Model.CountedCash.Value.ToMoney()</span></div><div class="d-flex justify-content-between @(Model.Difference < 0 ? "text-danger" : "")"><span>Chênh lệch</span><b>@Model.Difference?.ToMoney()</b></div> }</div></div></div>
+</div>
+@if (inv != null) { <div class="alert alert-secondary small">Hóa đơn bán tổng hợp: <a asp-controller="Invoices" asp-action="Details" asp-route-id="@inv.Id">@inv.Number</a> (@inv.Series @inv.InvoiceNo) · tổng @inv.Total.ToMoney() · đã thu @inv.PaidAmount.ToMoney(). @if (!string.IsNullOrEmpty(Model.Note)) { <span>Ghi chú: @Model.Note</span> }</div> }
+@if (dv != null) { <div class="alert alert-warning small">Tiền @(Model.Difference < 0 ? "thiếu" : "thừa") khi kết ca đã ghi sổ: @(dv.Type == CashVoucherType.Payment ? "phiếu chi" : "phiếu thu") <a asp-controller="Cash" asp-action="Details" asp-route-id="@dv.Id">@dv.Number</a> @dv.Amount.ToMoney() đ (TK @(Model.Difference < 0 ? "1381 – tài sản thiếu chờ xử lý" : "3381 – tài sản thừa chờ giải quyết")). Kế toán xử lý tiếp khi có quyết định (thu ngân bồi thường, ghi vào chi phí / thu nhập khác) ở ô bên dưới.</div> }
+@if (dv != null && Model.DiffSettledAt != null) { <div class="alert alert-secondary small">Đã xử lý chênh lệch @Model.DiffSettledAt.Value.ToString("dd/MM/yyyy HH:mm"): @Model.DiffSettleNote.</div> }
+else if (dv != null && canAccount)
+{
+    <form asp-action="SettleDifference" asp-route-id="@Model.Id" method="post" class="card mb-3 no-print"><div class="card-body"><div class="row g-2 align-items-end">
+        <div class="col-md-4"><label class="form-label small mb-0">Xử lý tiền @(Model.Difference < 0 ? "thiếu" : "thừa") @Math.Abs(Model.Difference ?? 0).ToMoney() đ</label>
+            <select name="chargeCashier" class="form-select form-select-sm">@if (Model.Difference < 0) { <option value="false">Ghi vào chi phí khác (TK 811)</option><option value="true">Thu ngân bồi thường (TK 1388)</option> } else { <option value="false">Ghi vào thu nhập khác (TK 711)</option> }</select></div>
+        <div class="col-md-6"><label class="form-label small mb-0">Căn cứ / ghi chú</label><input name="note" maxlength="200" class="form-control form-control-sm" placeholder="Biên bản, quyết định xử lý…" /></div>
+        <div class="col-md-2"><button class="btn btn-sm btn-primary w-100">Ghi sổ xử lý</button></div></div></div></form>
+}
+@if (refunds.Any())
+{
+    <div class="card mb-3"><div class="card-header small fw-bold">Trả hàng trong ca</div><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off">
+        <thead><tr><th>Phiếu</th><th>Hóa đơn bán</th><th>Lúc</th><th>Cách trả</th><th class="num">Số tiền</th><th>Lý do</th></tr></thead><tbody>
+        @foreach (var r in refunds) { <tr><td>@r.Number</td><td><a asp-action="Receipt" asp-route-id="@r.SaleId">@r.Sale?.Number</a> @(r.AfterClose ? "(ca trước)" : "") @(r.Cancelled ? "· đã hủy" : "")</td><td>@r.At.ToString("HH:mm")</td><td>@r.Method.GetDisplayName()</td><td class="num">@r.Total.ToMoney()</td><td class="small">@r.Reason</td></tr> }
+    </tbody></table></div></div>
+}
+@if (open && canSell)
+{
+    <form asp-action="CloseShift" asp-route-id="@Model.Id" method="post" class="card mb-3 no-print"><div class="card-body"><div class="row g-2 align-items-end">
+        <div class="col-md-3"><label class="form-label small mb-0">Tiền mặt đếm được trong két</label><input name="countedCash" class="form-control text-end" inputmode="numeric" required /></div>
+        <div class="col-md-6"><label class="form-label small mb-0">Ghi chú (giải trình chênh lệch nếu có)</label><input name="note" maxlength="300" class="form-control" /></div>
+        <div class="col-md-3"><button class="btn btn-danger w-100">Kết ca và lập hóa đơn tổng hợp</button></div></div>
+        <div class="small text-muted mt-1">Khi kết ca, tiền thiếu được ghi phiếu chi vào TK 1381, tiền thừa ghi phiếu thu vào TK 3381 để chờ xử lý. Hóa đơn của ca đã kết vẫn trả hàng được: hệ thống lập hóa đơn điều chỉnh giảm.</div></div></form>
+}
+<div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
+    <thead><tr><th>Hóa đơn</th><th>Giờ</th><th>Thành viên</th><th class="num">Tiền hàng</th><th class="num">Thuế</th><th class="num">Tổng</th><th>Thanh toán</th><th>Trạng thái</th></tr></thead><tbody>
+    @foreach (var s in sales) { <tr><td><a asp-action="Receipt" asp-route-id="@s.Id">@s.Number</a></td><td>@s.At.ToString("HH:mm")</td><td class="small">@s.Member?.Name</td><td class="num">@s.Subtotal.ToMoney()</td><td class="num">@s.VatAmount.ToMoney()</td><td class="num">@s.Total.ToMoney()</td><td class="small">@string.Join(", ", s.Payments.Select(p => p.Method.GetDisplayName()))</td><td>@if (s.Status != PosSaleStatus.Completed) { <span class="badge bg-secondary">@s.Status.GetDisplayName()</span> } @if (s.Offline) { <span class="badge bg-warning text-dark">Ngoại tuyến</span> }</td></tr> }
+    @if (!sales.Any()) { <tr><td colspan="8" class="text-center text-muted py-3">Ca chưa bán hóa đơn nào.</td></tr> }
+</tbody></table></div></div>

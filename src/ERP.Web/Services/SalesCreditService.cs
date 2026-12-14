@@ -22,6 +22,8 @@ public class CreditNoteForm
     public int? WarehouseId { get; set; }
     public string Reason { get; set; } = "";
     public List<CreditLineInput> Lines { get; set; } = new();
+    /// <summary>Trả hàng mà bên gọi tự nhập lại kho (bán lẻ: dòng hóa đơn tổng hợp không gắn mã hàng) – dòng điều chỉnh theo số tiền, không tạo phiếu nhập</summary>
+    public bool StockHandledByCaller { get; set; }
 }
 
 /// <summary>Số lượng / giá trị của một dòng hóa đơn đã được điều chỉnh giảm</summary>
@@ -80,7 +82,7 @@ public class SalesCreditService
             var c = credited.GetValueOrDefault(il.Id) ?? new CreditedLine(0, 0, 0);
             var remQty = il.Quantity - c.Qty; var remAmt = il.Amount - c.Amount; var remVat = il.VatAmount - c.Vat;
             decimal qty = 0, amt;
-            if (f.Kind == CreditNoteKind.Return)
+            if (f.Kind == CreditNoteKind.Return && !f.StockHandledByCaller)
             {
                 if (il.Item == null || !il.Item.IsStocked) throw new BusinessException($"Dòng \"{il.Description}\" là dịch vụ / không quản lý kho: dùng loại Giảm giá hàng bán.");
                 qty = inp.Quantity;
@@ -90,6 +92,7 @@ public class SalesCreditService
             else
             {
                 amt = Math.Round(inp.Amount, 0);
+                if (f.Kind == CreditNoteKind.Return) qty = Math.Max(0, inp.Quantity);   // trả hàng do bên gọi nhập kho: ghi số lượng để khớp phiếu nhập
                 if (amt <= 0 || amt > remAmt) throw new BusinessException($"Số tiền giảm của \"{il.Description}\" phải từ 0 đến {remAmt.ToMoney()} (giá trị còn lại chưa điều chỉnh).");
             }
             var vat = amt == remAmt ? remVat : Math.Round(amt * il.VatRate / 100m, 0);
@@ -98,7 +101,7 @@ public class SalesCreditService
         if (!lines.Any()) throw new BusinessException("Chọn ít nhất một dòng và nhập số lượng / số tiền điều chỉnh.");
 
         int? warehouseId = null;
-        if (f.Kind == CreditNoteKind.Return)
+        if (f.Kind == CreditNoteKind.Return && !f.StockHandledByCaller)
         {
             warehouseId = f.WarehouseId ?? (inv.SalesOrderId.HasValue ? (await _db.SalesOrders.FindAsync(inv.SalesOrderId))?.WarehouseId : null);
             if (warehouseId == null) throw new BusinessException("Chọn kho nhận hàng trả lại.");
@@ -115,7 +118,7 @@ public class SalesCreditService
         await _db.SaveChangesAsync();
 
         // 1. Nhập lại kho theo giá vốn lúc bán
-        if (f.Kind == CreditNoteKind.Return)
+        if (f.Kind == CreditNoteKind.Return && !f.StockHandledByCaller)
         {
             var doc = new InventoryDoc
             {
@@ -150,10 +153,11 @@ public class SalesCreditService
     }
 
     /// <summary>Hủy hóa đơn điều chỉnh giảm: đảo bút toán, rút lại hàng đã nhập kho (cần đủ tồn), trả lại công nợ hóa đơn gốc</summary>
-    public async Task CancelAsync(SalesCreditNote note, string reason)
+    public async Task CancelAsync(SalesCreditNote note, string reason, bool fromRetail = false)
     {
         if (note.Status != DocStatus.Posted) throw new BusinessException("Chứng từ đã hủy.");
         if (string.IsNullOrWhiteSpace(reason)) throw new BusinessException("Nhập lý do hủy.");
+        if (!fromRetail && await _db.PosRefunds.AnyAsync(r => r.CreditNoteId == note.Id)) throw new BusinessException("Chứng từ lập từ phiếu trả hàng bán lẻ: hủy phiếu trả hàng ở hóa đơn bán lẻ.");
         var date = DateTime.Today;
         await _acc.EnsurePeriodOpenAsync(date);
         if (note.InventoryDocId.HasValue)
