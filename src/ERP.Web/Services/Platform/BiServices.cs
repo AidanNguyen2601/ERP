@@ -107,7 +107,7 @@ public class AlertService
         if (on.ContainsKey("credit"))
         {
             var debt = (await _db.Invoices.Where(i => i.Direction == InvoiceDirection.Sales && i.Status == InvoiceStatus.Issued && i.PaidAmount < i.Total).Select(i => new { i.PartnerId, i.Total, i.PaidAmount }).ToListAsync())
-                .GroupBy(i => i.PartnerId).ToDictionary(g => g.Key, g => g.Sum(i => i.Total - i.PaidAmount));
+                .Where(i => i.PartnerId != null).GroupBy(i => i.PartnerId!.Value).ToDictionary(g => g.Key, g => g.Sum(i => i.Total - i.PaidAmount));
             if (debt.Count > 0)
                 foreach (var p in await _db.Partners.Where(p => p.IsCustomer && p.CreditLimit > 0).ToListAsync())
                     if (debt.TryGetValue(p.Id, out var d) && d > p.CreditLimit)

@@ -3,7 +3,6 @@
 @{
     ViewData["Title"] = "Quy trình sản xuất"; bool canEdit = ViewBag.CanEdit; var ops = (List<(int Id, string Text)>)ViewBag.Ops; var wcs = (List<(int Id, string Text)>)ViewBag.Wcs; var items = (List<(int Id, string Text)>)ViewBag.Items; var boms = (List<(int Id, string Text)>)ViewBag.Boms; var edit = ViewBag.Edit as RoutingTemplate;
     var lines = edit?.Lines.OrderBy(l => l.Seq).ToList() ?? new List<RoutingTemplateLine>(); var target = Math.Max(6, lines.Count + 2); while (lines.Count < target) { lines.Add(new RoutingTemplateLine()); }
-    string OpName(int id) => ops.FirstOrDefault(o => o.Id == id).Text ?? "";
 }
 <partial name="_MfgCenterNav" />
 <div class="alert alert-info small">Quy trình mẫu là chuỗi công đoạn chuẩn (lấy từ danh mục Công đoạn). Có thể ghi đè trạm, thời gian, số công nhân từng dòng, rồi <b>áp vào BOM</b> chưa có công đoạn để tạo routing nhanh.</div>

@@ -236,7 +236,7 @@ public class DashboardService
     private static object Multi(IEnumerable<string> labels, IEnumerable<(string Name, IEnumerable<decimal> Values, IEnumerable<string> Text)> series, string? url = null) =>
         new { kind = "multi", labels, series = series.Select(s => new { name = s.Name, values = s.Values, text = s.Text }), url };
     private static object Table(string[] cols, IEnumerable<string[]> rows, string? url = null) => new { kind = "table", cols, rows, url };
-    private static object ListOf(IEnumerable<(string Text, string? Sub, string Tone, string? Url)> items, string? url = null) => new { kind = "list", items = items.Select(i => new { text = i.Text, sub = i.Sub, tone = i.Tone, url = i.Url }), url };
+    private static object ListOf<TSub>(IEnumerable<(string Text, TSub Sub, string Tone, string? Url)> items, string? url = null) where TSub : class? => new { kind = "list", items = items.Select(i => new { text = i.Text, sub = i.Sub, tone = i.Tone, url = i.Url }), url };
 
     private static int Months(int days) => days >= 365 ? 12 : days >= 180 ? 6 : days >= 90 ? 3 : 6;
 

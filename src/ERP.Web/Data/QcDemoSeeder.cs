@@ -323,7 +323,7 @@ public static class QcDemoSeeder
             await _db.SaveChangesAsync();
             if (executeStock)
             {
-                var doc = await Try($"xuất kho theo {n.Number}", () => _qc.ExecuteDispositionAsync(n, OpenDate(n.Date.AddDays(2))));
+                var doc = await Try($"xuất kho theo {n.Number}", async () => (InventoryDoc?)await _qc.ExecuteDispositionAsync(n, OpenDate(n.Date.AddDays(2))));
                 if (doc == null) return; // không đủ tồn kho hiện tại → để NCR mở chờ xử lý
             }
             if (close && !string.IsNullOrWhiteSpace(corrective))
