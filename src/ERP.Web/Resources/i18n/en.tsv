@@ -8376,3 +8376,9 @@ Lịch cửa kho: thời lượng mỗi khung giờ mặc định (phút)	Dock s
 Lịch cửa kho: số phút châm chước trước khi tính xe đến muộn	Dock schedule: grace minutes before a truck counts as late
 Lịch cửa kho: quá giờ hẹn bao nhiêu phút xe chưa đến thì tính là không đến	Dock schedule: minutes past the slot after which a truck counts as a no-show
 Đối chiếu công nợ: địa chỉ truy cập hệ thống để khách xác nhận qua email	Balance confirmation: system address used in the customer confirmation link
+Logistics & vận tải	Logistics & transport
+Bán lẻ & cửa hàng	Retail & stores
+Xây dựng & công trình	Construction & projects
+Thực phẩm & đồ uống	Food & beverage
+Phân phối	Distribution
+Dịch vụ & dự án	Services & projects

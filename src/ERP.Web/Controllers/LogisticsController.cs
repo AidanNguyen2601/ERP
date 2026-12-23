@@ -9,7 +9,7 @@ using ERP.Web.Services;
 namespace ERP.Web.Controllers;
 
 /// <summary>Logistics: đơn vận chuyển, bảng cước, đội xe, kho 3PL và phí kho, lô giao nhận, báo cáo</summary>
-[Authorize(Roles = AppRoles.FinanceView + "," + AppRoles.Warehouse + "," + AppRoles.Sales)]
+[Authorize(Roles = AppRoles.FinanceView + "," + AppRoles.Warehouse + "," + AppRoles.Sales + "," + AppRoles.Logistics)]
 public class LogisticsController : ErpControllerBase
 {
     private readonly LogisticsService _svc;

@@ -185,7 +185,7 @@ Quản trị viên có thể quản lý người dùng/vai trò, cấu hình, sa
 
 ## 6. Tài khoản dữ liệu mẫu
 
-Khi khởi tạo dữ liệu mẫu (`Database:SeedOnStartup` mặc định bật), source tạo các tài khoản demo như `admin`, `director`, `ketoan`, `kinhdoanh`, `muahang`, `thukho`, `sanxuat`, `qc`; mật khẩu khởi tạo trong seeder là `Abc@123`. Chỉ dùng các tài khoản này trong môi trường demo cục bộ được kiểm soát. Đổi mật khẩu ngay sau lần đăng nhập đầu; không dùng thông tin demo trên hệ thống thật. Quản trị viên cần tạo tài khoản riêng cho người dùng thực tế.
+Khi khởi tạo dữ liệu mẫu (`Database:SeedOnStartup` mặc định bật), source tạo các tài khoản demo như `admin`, `director`, `ketoan`, `kinhdoanh`, `muahang`, `thukho`, `sanxuat`, `qc`, `baotri` và tài khoản cho các vai trò theo ngành: `nhansu` (Nhân sự), `logistics` (Logistics & vận tải), `banle` (Bán lẻ & cửa hàng), `xaydung` (Xây dựng & công trình), `thucpham` (Thực phẩm & đồ uống), `phanphoi` (Phân phối), `dichvu` (Dịch vụ & dự án); mật khẩu khởi tạo trong seeder là `Abc@123`. Chỉ dùng các tài khoản này trong môi trường demo cục bộ được kiểm soát. Đổi mật khẩu ngay sau lần đăng nhập đầu; không dùng thông tin demo trên hệ thống thật. Quản trị viên cần tạo tài khoản riêng cho người dùng thực tế.
 
 ## 7. Khi gặp sự cố
 

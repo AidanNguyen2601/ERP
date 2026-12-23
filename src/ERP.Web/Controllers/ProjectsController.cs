@@ -9,12 +9,12 @@ using ERP.Web.Services;
 namespace ERP.Web.Controllers;
 
 /// <summary>Dịch vụ & dự án: dự án, chấm giờ, mốc nghiệm thu, hợp đồng thuê bao, báo cáo lãi lỗ và công suất nhân sự</summary>
-[Authorize(Roles = AppRoles.FinanceView + "," + AppRoles.Sales)]
+[Authorize(Roles = AppRoles.FinanceView + "," + AppRoles.Sales + "," + AppRoles.Services)]
 public class ProjectsController : ErpControllerBase
 {
     private readonly ProjectService _svc;
     public ProjectsController(ErpDbContext db, ProjectService svc) : base(db) { _svc = svc; }
-    private bool CanManage => User.InAny(AppRoles.FinanceView);
+    private bool CanManage => User.InAny(AppRoles.FinanceView + "," + AppRoles.Services);
 
     private async Task FillAsync()
     {

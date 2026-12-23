@@ -53,10 +53,13 @@ public static class Menu
 {
     private static bool Fin(ClaimsPrincipal u) => u.SeesFinance();
     private static bool SalesV(ClaimsPrincipal u) => u.InAny(AppRoles.FinanceView + "," + AppRoles.Sales);
-    private static bool LogiV(ClaimsPrincipal u) => u.InAny(AppRoles.FinanceView + "," + AppRoles.Warehouse + "," + AppRoles.Sales);
-    private static bool ConV(ClaimsPrincipal u) => u.InAny(AppRoles.FinanceView + "," + AppRoles.Sales + "," + AppRoles.Purchasing);
-    private static bool RetailV(ClaimsPrincipal u) => u.InAny(AppRoles.FinanceView + "," + AppRoles.Sales + "," + AppRoles.Warehouse);
-    private static bool FoodV(ClaimsPrincipal u) => u.InAny(AppRoles.FinanceView + "," + AppRoles.QcInspectors);
+    private static bool LogiV(ClaimsPrincipal u) => u.InAny(AppRoles.FinanceView + "," + AppRoles.Warehouse + "," + AppRoles.Sales + "," + AppRoles.Logistics);
+    private static bool ConV(ClaimsPrincipal u) => u.InAny(AppRoles.FinanceView + "," + AppRoles.Sales + "," + AppRoles.Purchasing + "," + AppRoles.Construction);
+    private static bool RetailV(ClaimsPrincipal u) => u.InAny(AppRoles.FinanceView + "," + AppRoles.Sales + "," + AppRoles.Warehouse + "," + AppRoles.Retail);
+    private static bool FoodV(ClaimsPrincipal u) => u.InAny(AppRoles.FinanceView + "," + AppRoles.QcInspectors + "," + AppRoles.Food);
+    private static bool DistV(ClaimsPrincipal u) => u.InAny(AppRoles.FinanceView + "," + AppRoles.Sales + "," + AppRoles.Distribution);
+    private static bool SvcV(ClaimsPrincipal u) => u.InAny(AppRoles.FinanceView + "," + AppRoles.Sales + "," + AppRoles.Services);
+    private static bool HrV(ClaimsPrincipal u) => u.InAny(AppRoles.FinanceView + "," + AppRoles.Hr);
     private static bool PurV(ClaimsPrincipal u) => u.InAny(AppRoles.FinanceView + "," + AppRoles.Purchasing + "," + AppRoles.Warehouse);
     // Các hàm dưới phải khớp [Authorize] của controller tương ứng (MenuPermissionTests kiểm tra cho mọi vai trò)
     private static bool StockV(ClaimsPrincipal u) => u.InAny(AppRoles.FinanceView + "," + AppRoles.Sales + "," + AppRoles.Purchasing + "," + AppRoles.Warehouse + "," + AppRoles.Production);
@@ -383,10 +386,10 @@ public static class Menu
         }},
         new() { Key = "distribution", Title = "Phân phối & bán hàng tuyến", Icon = "bi-signpost-split", Tint = "#fdf2f8", Items = new MenuItem[]
         {
-            new() { Key = "dist-routes", Title = "Tuyến bán hàng", Icon = "bi-signpost-2", Controller = "Distribution", Action = "Routes", Visible = SalesV, Active = m => m.Is("Distribution") && m.Action is "Routes" or "RouteDetails" },
-            new() { Key = "dist-visits", Title = "Lịch viếng thăm", Icon = "bi-calendar-check", Controller = "Distribution", Action = "Visits", Visible = SalesV, Active = m => m.Is("Distribution", "Visits") },
-            new() { Key = "dist-promos", Title = "Khuyến mại mua X tặng Y", Icon = "bi-gift", Controller = "Distribution", Action = "FreeGoods", Visible = SalesV, Active = m => m.Is("Distribution", "FreeGoods") },
-            new() { Key = "dist-reports", Title = "Độ phủ & công nợ theo tuyến", Icon = "bi-bar-chart-line", Controller = "Distribution", Action = "Reports", Visible = SalesV, Active = m => m.Is("Distribution", "Reports") },
+            new() { Key = "dist-routes", Title = "Tuyến bán hàng", Icon = "bi-signpost-2", Controller = "Distribution", Action = "Routes", Visible = DistV, Active = m => m.Is("Distribution") && m.Action is "Routes" or "RouteDetails" },
+            new() { Key = "dist-visits", Title = "Lịch viếng thăm", Icon = "bi-calendar-check", Controller = "Distribution", Action = "Visits", Visible = DistV, Active = m => m.Is("Distribution", "Visits") },
+            new() { Key = "dist-promos", Title = "Khuyến mại mua X tặng Y", Icon = "bi-gift", Controller = "Distribution", Action = "FreeGoods", Visible = DistV, Active = m => m.Is("Distribution", "FreeGoods") },
+            new() { Key = "dist-reports", Title = "Độ phủ & công nợ theo tuyến", Icon = "bi-bar-chart-line", Controller = "Distribution", Action = "Reports", Visible = DistV, Active = m => m.Is("Distribution", "Reports") },
         }},
         new() { Key = "construction", Title = "Xây dựng & công trình", Icon = "bi-bricks", Tint = "#fefce8", Items = new MenuItem[]
         {
@@ -414,24 +417,24 @@ public static class Menu
         }},
         new() { Key = "services", Title = "Dịch vụ & dự án", Icon = "bi-kanban", Tint = "#f0fdf4", Items = new MenuItem[]
         {
-            new() { Key = "projects", Title = "Dự án dịch vụ", Icon = "bi-kanban", Controller = "Projects", Visible = SalesV, Active = m => m.Is("Projects") && m.Action is "Index" or "Edit" or "Details" },
-            new() { Key = "timesheets", Title = "Chấm giờ & duyệt giờ", Icon = "bi-stopwatch", Controller = "Projects", Action = "Timesheets", Visible = SalesV, Active = m => m.Is("Projects", "Timesheets") },
-            new() { Key = "subscriptions", Title = "Hợp đồng thuê bao", Icon = "bi-arrow-repeat", Controller = "Projects", Action = "Subscriptions", Visible = SalesV, Active = m => m.Is("Projects") && m.Action is "Subscriptions" or "EditSubscription" },
-            new() { Key = "project-reports", Title = "Lãi lỗ dự án & công suất", Icon = "bi-bar-chart-line", Controller = "Projects", Action = "Reports", Visible = SalesV, Active = m => m.Is("Projects", "Reports") },
+            new() { Key = "projects", Title = "Dự án dịch vụ", Icon = "bi-kanban", Controller = "Projects", Visible = SvcV, Active = m => m.Is("Projects") && m.Action is "Index" or "Edit" or "Details" },
+            new() { Key = "timesheets", Title = "Chấm giờ & duyệt giờ", Icon = "bi-stopwatch", Controller = "Projects", Action = "Timesheets", Visible = SvcV, Active = m => m.Is("Projects", "Timesheets") },
+            new() { Key = "subscriptions", Title = "Hợp đồng thuê bao", Icon = "bi-arrow-repeat", Controller = "Projects", Action = "Subscriptions", Visible = SvcV, Active = m => m.Is("Projects") && m.Action is "Subscriptions" or "EditSubscription" },
+            new() { Key = "project-reports", Title = "Lãi lỗ dự án & công suất", Icon = "bi-bar-chart-line", Controller = "Projects", Action = "Reports", Visible = SvcV, Active = m => m.Is("Projects", "Reports") },
         }},
         new() { Key = "hr", Title = "Nhân sự · Tiền lương", Icon = "bi-people", Tint = "#fef3c7", Items = new MenuItem[]
         {
-            new() { Key = "employees", Title = "Nhân viên", Icon = "bi-person-vcard", Controller = "Payroll", Action = "Employees", Visible = Fin, Active = m => m.Is("Payroll", "Employees") || m.Is("Payroll", "EditEmployee") },
-            new() { Key = "attendance", Title = "Chấm công", Icon = "bi-calendar-check", Controller = "Payroll", Action = "Attendance", Visible = Fin, Active = m => m.Is("Payroll", "Attendance") },
-            new() { Key = "payroll", Title = "Bảng lương", Icon = "bi-cash-coin", Controller = "Payroll", Visible = Fin, Active = m => m.Is("Payroll") && m.Action is "Index" or "Details" or "Payslip" },
-            new() { Key = "hr-contracts", Title = "Hợp đồng lao động", Icon = "bi-file-earmark-person", Controller = "Hr", Action = "Contracts", Visible = Fin, Active = m => m.Is("Hr", "Contracts") || m.Is("Hr", "Profile") },
-            new() { Key = "hr-timeclock", Title = "Ca & chấm công ngày", Icon = "bi-fingerprint", Controller = "Hr", Action = "TimeClock", Visible = Fin, Active = m => m.Is("Hr", "TimeClock") || m.Is("Hr", "Shifts") },
-            new() { Key = "hr-leave", Title = "Nghỉ phép", Icon = "bi-calendar-x", Controller = "Hr", Action = "Leave", Visible = Fin, Active = m => m.Is("Hr", "Leave") },
-            new() { Key = "hr-comp", Title = "Thành phần lương & thưởng", Icon = "bi-sliders", Controller = "Hr", Action = "Components", Visible = Fin, Active = m => m.Is("Hr") && m.Action is "Components" or "Bonuses" },
-            new() { Key = "hr-ins", Title = "Bảo hiểm & quyết toán TNCN", Icon = "bi-shield-check", Controller = "Hr", Action = "Insurance", Visible = Fin, Active = m => m.Is("Hr") && m.Action is "Insurance" or "PitFinalization" },
-            new() { Key = "hr-compliance", Title = "BHXH, thuế TNCN & tạm ứng", Icon = "bi-bank", Controller = "Compliance", Action = "Pit05", Visible = Fin, Active = m => m.Is("Compliance") },
-            new() { Key = "hr-talent", Title = "Tuyển dụng, KPI, đào tạo, tài sản", Icon = "bi-person-up", Controller = "Talent", Action = "Jobs", Visible = Fin, Active = m => m.Is("Talent") },
-            new() { Key = "safety", Title = "An toàn lao động & PCCC", Icon = "bi-shield-exclamation", Controller = "Safety", Visible = u => u.InAny(AppRoles.FinanceView + "," + AppRoles.Production + "," + AppRoles.Maintenance + "," + AppRoles.Warehouse + "," + AppRoles.Quality), Active = m => m.Is("Safety") },
+            new() { Key = "employees", Title = "Nhân viên", Icon = "bi-person-vcard", Controller = "Payroll", Action = "Employees", Visible = HrV, Active = m => m.Is("Payroll", "Employees") || m.Is("Payroll", "EditEmployee") },
+            new() { Key = "attendance", Title = "Chấm công", Icon = "bi-calendar-check", Controller = "Payroll", Action = "Attendance", Visible = HrV, Active = m => m.Is("Payroll", "Attendance") },
+            new() { Key = "payroll", Title = "Bảng lương", Icon = "bi-cash-coin", Controller = "Payroll", Visible = HrV, Active = m => m.Is("Payroll") && m.Action is "Index" or "Details" or "Payslip" },
+            new() { Key = "hr-contracts", Title = "Hợp đồng lao động", Icon = "bi-file-earmark-person", Controller = "Hr", Action = "Contracts", Visible = HrV, Active = m => m.Is("Hr", "Contracts") || m.Is("Hr", "Profile") },
+            new() { Key = "hr-timeclock", Title = "Ca & chấm công ngày", Icon = "bi-fingerprint", Controller = "Hr", Action = "TimeClock", Visible = HrV, Active = m => m.Is("Hr", "TimeClock") || m.Is("Hr", "Shifts") },
+            new() { Key = "hr-leave", Title = "Nghỉ phép", Icon = "bi-calendar-x", Controller = "Hr", Action = "Leave", Visible = HrV, Active = m => m.Is("Hr", "Leave") },
+            new() { Key = "hr-comp", Title = "Thành phần lương & thưởng", Icon = "bi-sliders", Controller = "Hr", Action = "Components", Visible = HrV, Active = m => m.Is("Hr") && m.Action is "Components" or "Bonuses" },
+            new() { Key = "hr-ins", Title = "Bảo hiểm & quyết toán TNCN", Icon = "bi-shield-check", Controller = "Hr", Action = "Insurance", Visible = HrV, Active = m => m.Is("Hr") && m.Action is "Insurance" or "PitFinalization" },
+            new() { Key = "hr-compliance", Title = "BHXH, thuế TNCN & tạm ứng", Icon = "bi-bank", Controller = "Compliance", Action = "Pit05", Visible = HrV, Active = m => m.Is("Compliance") },
+            new() { Key = "hr-talent", Title = "Tuyển dụng, KPI, đào tạo, tài sản", Icon = "bi-person-up", Controller = "Talent", Action = "Jobs", Visible = HrV, Active = m => m.Is("Talent") },
+            new() { Key = "safety", Title = "An toàn lao động & PCCC", Icon = "bi-shield-exclamation", Controller = "Safety", Visible = u => u.InAny(AppRoles.FinanceView + "," + AppRoles.Production + "," + AppRoles.Maintenance + "," + AppRoles.Warehouse + "," + AppRoles.Quality + "," + AppRoles.Hr), Active = m => m.Is("Safety") },
             new() { Key = "expenses", Title = "Chi phí & hoàn ứng nhân viên", Icon = "bi-receipt", Controller = "Expenses", Active = m => m.Is("Expenses") },
         }},
         new() { Key = "quality", Title = "Quản lý chất lượng", Icon = "bi-patch-check", Tint = "#ecfeff", Items = new MenuItem[]

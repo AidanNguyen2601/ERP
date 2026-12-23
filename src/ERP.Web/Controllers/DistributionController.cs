@@ -9,12 +9,12 @@ using ERP.Web.Services;
 namespace ERP.Web.Controllers;
 
 /// <summary>Phân phối: tuyến bán hàng, lịch viếng thăm, khuyến mại mua X tặng Y, độ phủ và công nợ theo tuyến</summary>
-[Authorize(Roles = AppRoles.FinanceView + "," + AppRoles.Sales)]
+[Authorize(Roles = AppRoles.FinanceView + "," + AppRoles.Sales + "," + AppRoles.Distribution)]
 public class DistributionController : ErpControllerBase
 {
     private readonly DistributionService _svc;
     public DistributionController(ErpDbContext db, DistributionService svc) : base(db) { _svc = svc; }
-    private bool CanManage => User.InAny(AppRoles.FinanceView + "," + AppRoles.SalesTeam);
+    private bool CanManage => User.InAny(AppRoles.FinanceView + "," + AppRoles.SalesTeam + "," + AppRoles.Distribution);
 
     private async Task UsersAsync() => ViewBag.Users = await Db.Users.AsNoTracking().Where(u => u.IsActive).OrderBy(u => u.FullName).Select(u => new { u.Id, u.FullName }).ToListAsync();
 

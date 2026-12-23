@@ -10,12 +10,12 @@ using ERP.Web.Services;
 namespace ERP.Web.Controllers;
 
 /// <summary>Nhân sự chuyên sâu: tuyển dụng, đánh giá KPI, đào tạo, cấp phát tài sản cho nhân viên</summary>
-[Authorize(Roles = AppRoles.FinanceView)]
+[Authorize(Roles = AppRoles.FinanceView + "," + AppRoles.Hr)]
 public class TalentController : ErpControllerBase
 {
     private readonly TalentService _svc;
     public TalentController(ErpDbContext db, TalentService svc) : base(db) => _svc = svc;
-    private bool CanEdit => User.InAny(AppRoles.Accounting);
+    private bool CanEdit => User.InAny(AppRoles.Accounting + "," + AppRoles.Hr);
     private async Task<SelectList> EmpsAsync() => new(await Db.Employees.Where(e => e.IsActive).OrderBy(e => e.Code).Select(e => new { e.Id, Name = e.Code + " – " + e.FullName }).ToListAsync(), "Id", "Name");
 
     // ------------------------------------------------------------------ tuyển dụng

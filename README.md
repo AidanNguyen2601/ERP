@@ -88,6 +88,15 @@ Công ty sản xuất & kinh doanh nội thất văn phòng, số dư đầu k�
 | muahang | Phạm Thu Trang | Mua hàng |
 | thukho | Võ Văn Nam | Thủ kho |
 | sanxuat | Đặng Hữu Phước | Sản xuất |
+| qc | Hồ Thị Lan | Quản lý chất lượng |
+| baotri | Phan Văn Khánh | Bảo trì thiết bị |
+| nhansu | Ngô Thị Hạnh | Nhân sự |
+| logistics | Trương Văn Hải | Logistics & vận tải |
+| banle | Lý Thị Ngọc | Bán lẻ & cửa hàng |
+| xaydung | Huỳnh Văn Long | Xây dựng & công trình |
+| thucpham | Mai Thị Thu | Thực phẩm & đồ uống |
+| phanphoi | Đinh Văn Toàn | Phân phối |
+| dichvu | Bùi Thị Yến | Dịch vụ & dự án |
 
 **Kịch bản demo (15 phút):**
 1. `kinhdoanh` → Đơn bán → mở đơn nháp của *Minh Phát* → Xác nhận → bị chặn do vượt hạn mức công nợ. `director` mở lại → Xác nhận (duyệt vượt).

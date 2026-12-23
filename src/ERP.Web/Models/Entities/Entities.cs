@@ -31,6 +31,14 @@ public static class AppRoles
     public const string Production = "Production";
     public const string Quality = "Quality";
     public const string Maintenance = "Maintenance";
+    // Vai trò theo ngành / khối nghiệp vụ
+    public const string Hr = "Hr";
+    public const string Logistics = "Logistics";
+    public const string Retail = "Retail";
+    public const string Construction = "Construction";
+    public const string Food = "Food";
+    public const string Distribution = "Distribution";
+    public const string Services = "Services";
 
     // Nhóm quyền dùng cho [Authorize(Roles = ...)]
     public const string Accounting = Admin + "," + Accountant;
@@ -47,7 +55,8 @@ public static class AppRoles
     /// <summary>Bảo dưỡng thiết bị: lập kế hoạch, phiếu bảo dưỡng, sửa chữa</summary>
     public const string MaintenanceTeam = Admin + "," + Maintenance + "," + Production;
 
-    public static readonly string[] All = { Admin, Director, Accountant, Sales, Purchasing, Warehouse, Production, Quality, Maintenance };
+    public static readonly string[] All = { Admin, Director, Accountant, Sales, Purchasing, Warehouse, Production, Quality, Maintenance,
+                                            Hr, Logistics, Retail, Construction, Food, Distribution, Services };
 
     public static string DisplayName(string role) => role switch
     {
@@ -60,6 +69,13 @@ public static class AppRoles
         Production => "Sản xuất",
         Quality => "Quản lý chất lượng (QC)",
         Maintenance => "Bảo trì thiết bị",
+        Hr => "Nhân sự",
+        Logistics => "Logistics & vận tải",
+        Retail => "Bán lẻ & cửa hàng",
+        Construction => "Xây dựng & công trình",
+        Food => "Thực phẩm & đồ uống",
+        Distribution => "Phân phối",
+        Services => "Dịch vụ & dự án",
         _ => role
     };
 }

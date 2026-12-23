@@ -10,7 +10,7 @@ using ERP.Web.Services;
 namespace ERP.Web.Controllers;
 
 /// <summary>Nhân sự – tiền lương: danh mục nhân viên, chấm công, bảng lương và hạch toán lương tự động</summary>
-[Authorize(Roles = AppRoles.Admin + "," + AppRoles.Accountant + "," + AppRoles.Director)]
+[Authorize(Roles = AppRoles.Admin + "," + AppRoles.Accountant + "," + AppRoles.Director + "," + AppRoles.Hr)]
 [SensitiveAccess("Lương")]
 public class PayrollController : ErpControllerBase
 {

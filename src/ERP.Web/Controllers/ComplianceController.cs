@@ -14,12 +14,12 @@ using static ERP.Web.Services.Reporting.ReportExport;
 namespace ERP.Web.Controllers;
 
 /// <summary>Tuân thủ pháp lý nhân sự – thuế: tờ khai 05/KK-TNCN, D02-LT, chế độ ốm đau / thai sản, tạm ứng lương, chi lương qua ngân hàng</summary>
-[Authorize(Roles = AppRoles.FinanceView)]
+[Authorize(Roles = AppRoles.FinanceView + "," + AppRoles.Hr)]
 public class ComplianceController : ErpControllerBase
 {
     private readonly ComplianceService _svc; private readonly ErpSettings _cfg;
     public ComplianceController(ErpDbContext db, ComplianceService svc, IOptions<ErpSettings> cfg) : base(db) { _svc = svc; _cfg = cfg.Value; }
-    private bool CanEdit => User.InAny(AppRoles.Accounting);
+    private bool CanEdit => User.InAny(AppRoles.Accounting + "," + AppRoles.Hr);
     private const string Xlsx = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
     // ------------------------------------------------------------------ 05/KK-TNCN

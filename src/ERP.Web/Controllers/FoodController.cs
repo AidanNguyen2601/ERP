@@ -9,12 +9,12 @@ using ERP.Web.Services;
 namespace ERP.Web.Controllers;
 
 /// <summary>Thực phẩm và đồ uống: thu hồi theo lô, kho lạnh và yêu cầu bảo quản, hiệu suất sản xuất kèm sản phẩm phụ</summary>
-[Authorize(Roles = AppRoles.FinanceView + "," + AppRoles.QcInspectors)]
+[Authorize(Roles = AppRoles.FinanceView + "," + AppRoles.QcInspectors + "," + AppRoles.Food)]
 public class FoodController : ErpControllerBase
 {
     private readonly FoodSafetyService _svc;
     public FoodController(ErpDbContext db, FoodSafetyService svc) : base(db) { _svc = svc; }
-    private bool CanWrite => User.InAny(AppRoles.QcInspectors);
+    private bool CanWrite => User.InAny(AppRoles.QcInspectors + "," + AppRoles.Food);
 
     private async Task<object> ItemsAsync() => await Db.Items.AsNoTracking().Where(i => i.IsActive && i.Type != ItemType.Service).OrderBy(i => i.Code).Select(i => new { i.Id, i.Code, i.Name }).ToListAsync();
 

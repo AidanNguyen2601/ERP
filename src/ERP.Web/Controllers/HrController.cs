@@ -12,13 +12,13 @@ using ERP.Web.Services.Reporting;
 namespace ERP.Web.Controllers;
 
 /// <summary>Nhân sự: hồ sơ, hợp đồng, ca và chấm công ngày, nghỉ phép, thành phần lương – thưởng – lương sản phẩm, bảo hiểm và quyết toán thuế TNCN</summary>
-[Authorize(Roles = AppRoles.Admin + "," + AppRoles.Accountant + "," + AppRoles.Director)]
+[Authorize(Roles = AppRoles.Admin + "," + AppRoles.Accountant + "," + AppRoles.Director + "," + AppRoles.Hr)]
 [SensitiveAccess("Hồ sơ nhân sự")]
 public class HrController : ErpControllerBase
 {
     private readonly HrService _hr; private readonly PayrollService _payroll;
     public HrController(ErpDbContext db, HrService hr, PayrollService payroll) : base(db) { _hr = hr; _payroll = payroll; }
-    private bool CanEdit => User.InAny(AppRoles.Admin + "," + AppRoles.Accountant);
+    private bool CanEdit => User.InAny(AppRoles.Admin + "," + AppRoles.Accountant + "," + AppRoles.Hr);
 
     // ------------------------------------------------------------------ hồ sơ nhân sự
     public async Task<IActionResult> Profile(int id)

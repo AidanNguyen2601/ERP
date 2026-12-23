@@ -52,6 +52,8 @@ public class MenuPermissionTests
     [Theory]
     [InlineData("director", AppRoles.Director), InlineData("ketoan", AppRoles.Accountant), InlineData("kinhdoanh", AppRoles.Sales), InlineData("muahang", AppRoles.Purchasing)]
     [InlineData("thukho", AppRoles.Warehouse), InlineData("sanxuat", AppRoles.Production), InlineData("qc", AppRoles.Quality), InlineData("baotri", AppRoles.Maintenance)]
+    [InlineData("nhansu", AppRoles.Hr), InlineData("logistics", AppRoles.Logistics), InlineData("banle", AppRoles.Retail), InlineData("xaydung", AppRoles.Construction)]
+    [InlineData("thucpham", AppRoles.Food), InlineData("phanphoi", AppRoles.Distribution), InlineData("dichvu", AppRoles.Services)]
     public async Task MenuVisibility_MatchesPageAccess(string user, string role)
     {
         if (!_f.Enabled) return;
@@ -70,6 +72,20 @@ public class MenuPermissionTests
             if (!mine.Contains(url) && !denied) bad.Add($"KHÔNG THẤY nhưng mở được: {url} ({(int)r.StatusCode})");
         });
         Assert.True(bad.Count == 0, $"{AppRoles.DisplayName(role)}:\n" + string.Join("\n", bad.Order()));
+    }
+
+    /// <summary>Vai trò theo ngành thấy toàn bộ phân hệ của mình và không thấy phân hệ kế toán</summary>
+    [Theory]
+    [InlineData("nhansu", "hr"), InlineData("logistics", "logistics"), InlineData("banle", "retail"), InlineData("xaydung", "construction")]
+    [InlineData("thucpham", "food"), InlineData("phanphoi", "distribution"), InlineData("dichvu", "services")]
+    public async Task IndustryRole_SeesOwnGroup(string user, string group)
+    {
+        if (!_f.Enabled) return;
+        var c = await _f.LoginAsync(user);
+        var mine = MenuUrls(await c.GetStringAsync("/")).Select(u => u.Split('?')[0].Trim('/').Split('/')[0]).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var ctl in Menu.Groups.Single(g => g.Key == group).Items.Select(i => i.Controller).Distinct())
+            Assert.True(mine.Contains(ctl), $"{user} không thấy mục của {ctl} trong phân hệ {group}");
+        Assert.DoesNotContain("Journals", mine);
     }
 
     private static List<string> MenuUrls(string html) =>

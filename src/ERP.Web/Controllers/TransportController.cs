@@ -10,7 +10,7 @@ using ERP.Web.Services;
 namespace ERP.Web.Controllers;
 
 /// <summary>Logistics nâng cao: điều phối xe, chi phí xe & tài xế, nhà xe thuê ngoài, container & hải quan</summary>
-[Authorize(Roles = AppRoles.FinanceView + "," + AppRoles.Warehouse + "," + AppRoles.Sales)]
+[Authorize(Roles = AppRoles.FinanceView + "," + AppRoles.Warehouse + "," + AppRoles.Sales + "," + AppRoles.Logistics)]
 public class TransportController : ErpControllerBase
 {
     private readonly LogisticsPlusService _svc; private readonly LogisticsService _logi;

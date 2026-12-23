@@ -63,6 +63,7 @@ public static class DbSeeder
     private static async Task SeedDemoModulesAsync(IServiceProvider sp, ErpDbContext db)
     {
         var lf = sp.GetRequiredService<ILoggerFactory>();
+        await RoleDemoSeeder.SeedAsync(sp, db, lf.CreateLogger("RoleDemoSeeder"));
         await QcAdvancedDemoSeeder.SeedAsync(sp, db, lf.CreateLogger("QcAdvancedDemoSeeder"));
         await MaintenanceDemoSeeder.SeedAsync(sp, db, lf.CreateLogger("MaintenanceDemoSeeder"));
         await HrDemoSeeder.SeedAsync(sp, db, lf.CreateLogger("HrDemoSeeder"));

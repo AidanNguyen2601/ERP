@@ -9,12 +9,12 @@ using ERP.Web.Services;
 namespace ERP.Web.Controllers;
 
 /// <summary>An toàn lao động và PCCC: sổ sự cố, thiết bị chữa cháy và lịch kiểm tra, trang bị bảo hộ, huấn luyện</summary>
-[Authorize(Roles = AppRoles.FinanceView + "," + AppRoles.Production + "," + AppRoles.Maintenance + "," + AppRoles.Warehouse + "," + AppRoles.Quality)]
+[Authorize(Roles = AppRoles.FinanceView + "," + AppRoles.Production + "," + AppRoles.Maintenance + "," + AppRoles.Warehouse + "," + AppRoles.Quality + "," + AppRoles.Hr)]
 public class SafetyController : ErpControllerBase
 {
     private readonly SafetyService _svc;
     public SafetyController(ErpDbContext db, SafetyService svc) : base(db) { _svc = svc; }
-    private bool CanEdit => User.InAny(AppRoles.Admin + "," + AppRoles.Production + "," + AppRoles.Maintenance + "," + AppRoles.Quality);
+    private bool CanEdit => User.InAny(AppRoles.Admin + "," + AppRoles.Production + "," + AppRoles.Maintenance + "," + AppRoles.Quality + "," + AppRoles.Hr);
 
     private async Task EmployeesAsync() => ViewBag.Employees = await Db.Employees.Where(e => e.IsActive).OrderBy(e => e.Code).Select(e => new { e.Id, e.Code, e.FullName }).ToListAsync();
 

@@ -10,14 +10,14 @@ using ERP.Web.Services;
 namespace ERP.Web.Controllers;
 
 /// <summary>Bán lẻ và chuỗi cửa hàng: bán tại quầy, ca thu ngân, thành viên tích điểm, tồn và điều chuyển giữa cửa hàng, báo cáo</summary>
-[Authorize(Roles = AppRoles.FinanceView + "," + AppRoles.Sales + "," + AppRoles.Warehouse)]
+[Authorize(Roles = AppRoles.FinanceView + "," + AppRoles.Sales + "," + AppRoles.Warehouse + "," + AppRoles.Retail)]
 public class RetailController : ErpControllerBase
 {
     private readonly RetailService _svc;
     public RetailController(ErpDbContext db, RetailService svc) : base(db) { _svc = svc; }
-    private bool CanSell => User.InAny(AppRoles.SalesTeam + "," + AppRoles.Director);
-    private bool CanManage => User.InAny(AppRoles.FinanceView);
-    private bool CanTransfer => User.InAny(AppRoles.FinanceView + "," + AppRoles.WarehouseTeam);
+    private bool CanSell => User.InAny(AppRoles.SalesTeam + "," + AppRoles.Director + "," + AppRoles.Retail);
+    private bool CanManage => User.InAny(AppRoles.FinanceView + "," + AppRoles.Retail);
+    private bool CanTransfer => User.InAny(AppRoles.FinanceView + "," + AppRoles.WarehouseTeam + "," + AppRoles.Retail);
 
     private async Task<List<RetailStore>> StoresAsync() => await Db.RetailStores.AsNoTracking().Include(s => s.Warehouse).Where(s => s.IsActive).OrderBy(s => s.Code).ToListAsync();
 

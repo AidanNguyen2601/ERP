@@ -9,12 +9,12 @@ using ERP.Web.Services;
 namespace ERP.Web.Controllers;
 
 /// <summary>Xây dựng: tiến độ và lãi lỗ công trình, dự toán BoQ, nghiệm thu theo đợt, thầu phụ, chi phí công trình</summary>
-[Authorize(Roles = AppRoles.FinanceView + "," + AppRoles.Sales + "," + AppRoles.Purchasing)]
+[Authorize(Roles = AppRoles.FinanceView + "," + AppRoles.Sales + "," + AppRoles.Purchasing + "," + AppRoles.Construction)]
 public class ConstructionController : ErpControllerBase
 {
     private readonly ConstructionService _svc;
     public ConstructionController(ErpDbContext db, ConstructionService svc) : base(db) { _svc = svc; }
-    private bool CanManage => User.InAny(AppRoles.FinanceView + "," + AppRoles.Sales);
+    private bool CanManage => User.InAny(AppRoles.FinanceView + "," + AppRoles.Sales + "," + AppRoles.Construction);
 
     private async Task ProjectsAsync(int? selected)
     {
