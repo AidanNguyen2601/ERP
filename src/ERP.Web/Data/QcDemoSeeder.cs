@@ -291,6 +291,20 @@ public static class QcDemoSeeder
                 Outcome.FailMinor => lines.FirstOrDefault(l => !l.IsCritical),
                 _ => null
             };
+            FillLines(lines, failLine, note);
+            rejected = Math.Min(rejected, lot);
+            i.RejectedQty = outcome == Outcome.Pass ? 0 : Math.Max(rejected, 1);
+            i.AcceptedQty = lot - i.RejectedQty;
+            i.Result = QcResult.Pending; // để hệ thống gợi ý kết luận theo tiêu chí
+            if (outcome != Outcome.Pass && failLine == null) i.Result = QcResult.Conditional; // kế hoạch không có tiêu chí phù hợp để đánh lỗi
+            var ncr = await _qc.CompleteAsync(i);
+            if (ncr != null) { ncr.CreatedById = _qcUser.Id; ncr.Responsible = "Phòng Quản lý chất lượng"; await _db.SaveChangesAsync(); }
+            return ncr;
+        }
+
+        /// <summary>Điền kết quả các tiêu chí: tiêu chí failLine (nếu có) không đạt, còn lại đạt</summary>
+        private void FillLines(List<QcInspectionLine> lines, QcInspectionLine? failLine, string? note)
+        {
             foreach (var l in lines)
             {
                 var fail = l == failLine;
@@ -305,14 +319,17 @@ public static class QcDemoSeeder
                 if (fail) l.Note = note;
                 QualityService.Evaluate(l);
             }
-            rejected = Math.Min(rejected, lot);
-            i.RejectedQty = outcome == Outcome.Pass ? 0 : Math.Max(rejected, 1);
-            i.AcceptedQty = lot - i.RejectedQty;
-            i.Result = QcResult.Pending; // để hệ thống gợi ý kết luận theo tiêu chí
-            if (outcome != Outcome.Pass && failLine == null) i.Result = QcResult.Conditional; // kế hoạch không có tiêu chí phù hợp để đánh lỗi
-            var ncr = await _qc.CompleteAsync(i);
-            if (ncr != null) { ncr.CreatedById = _qcUser.Id; ncr.Responsible = "Phòng Quản lý chất lượng"; await _db.SaveChangesAsync(); }
-            return ncr;
+        }
+
+        /// <summary>Lập và kết luận phiếu kiểm tra lại Đạt cho NCR sửa chữa / làm lại (điều kiện để đóng NCR)</summary>
+        private async Task PassReinspection(QcNonconformance n)
+        {
+            var r = await _qc.CreateReinspectionAsync(n);
+            r.Date = OpenDate(n.Date.AddDays(4)); r.InspectorId = _qcUser.Id;
+            FillLines(r.Lines.OrderBy(l => l.Seq).ToList(), null, null);
+            r.RejectedQty = 0; r.AcceptedQty = r.LotQty;
+            r.Result = QcResult.Pending;   // để hệ thống gợi ý kết luận theo tiêu chí (tất cả đạt → Đạt)
+            await _qc.CompleteAsync(r);
         }
 
         /// <summary>Quyết định hướng xử lý; lập phiếu xuất kho nếu cần; đóng NCR nếu có hành động khắc phục</summary>
@@ -328,6 +345,7 @@ public static class QcDemoSeeder
             }
             if (close && !string.IsNullOrWhiteSpace(corrective))
             {
+                if (d == NcrDisposition.Rework) await PassReinspection(n);   // sửa chữa / làm lại: phải kiểm tra lại Đạt mới được đóng NCR
                 await _qc.CloseNcrAsync(n);
                 n.ClosedBy = _qcUser.FullName;
                 n.ClosedAt = OpenDate(n.Date.AddDays(5)).AddHours(16);
