@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
+using Microsoft.EntityFrameworkCore.Storage;
 using ERP.Web.Models.Entities;
 
 namespace ERP.Web.Data;
@@ -221,7 +223,10 @@ public static class Tt99Migration
             foreach (var fk in et.GetForeignKeys().Where(f => f.PrincipalEntityType == account))
             {
                 var col = fk.Properties[0].GetColumnName(store); if (col == null) continue;
-                await db.Database.ExecuteSqlRawAsync($"UPDATE [{table}] SET [{col}] = {{0}} WHERE [{col}] = {{1}}", toId, fromId);
+                // Tên bảng/cột lấy từ mô hình EF, bao bằng DelimitIdentifier; giá trị đi qua tham số
+                var sql = db.GetService<ISqlGenerationHelper>();
+                var q = "UPDATE " + sql.DelimitIdentifier(table) + " SET " + sql.DelimitIdentifier(col) + " = {0} WHERE " + sql.DelimitIdentifier(col) + " = {1}";
+                await db.Database.ExecuteSqlRawAsync(q, toId, fromId);
             }
         }
     }

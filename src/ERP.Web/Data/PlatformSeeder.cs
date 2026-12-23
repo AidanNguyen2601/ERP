@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Storage;
 using ERP.Web.Models.Entities;
 
 namespace ERP.Web.Data;
@@ -20,7 +22,11 @@ public static class PlatformSeeder
         // Gán chi nhánh trụ sở cho dữ liệu cũ chưa có chi nhánh
         foreach (var t in new[] { "JournalEntries", "Invoices", "PurchaseOrders", "SalesOrders", "InventoryDocs", "CashVouchers", "ProductionOrders", "FixedAssets", "Warehouses",
                      "CashAccounts", "SalesCreditNotes", "Employees", "Contracts", "PayrollRuns", "BankStatements", "ToolItems", "DebtOffsets", "VatDeclarations", "CitDeclarations", "Users" })
-            await db.Database.ExecuteSqlRawAsync($"UPDATE [{t}] SET BranchId = {{0}} WHERE BranchId IS NULL", hqBranch);
+        {
+            // Tên bảng lấy từ danh sách cố định ở trên, bao bằng DelimitIdentifier; giá trị đi qua tham số
+            var q = "UPDATE " + db.GetService<ISqlGenerationHelper>().DelimitIdentifier(t) + " SET BranchId = {0} WHERE BranchId IS NULL";
+            await db.Database.ExecuteSqlRawAsync(q, hqBranch);
+        }
 
         // ---------------- Tài khoản bổ sung (lương, bảo hiểm, ngoại tệ, CCDC)
         async Task Acc(string code, string name, string parent)
