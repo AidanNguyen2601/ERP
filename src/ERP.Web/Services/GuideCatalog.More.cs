@@ -291,6 +291,11 @@ public static partial class GuideCatalog
                 "Chốt WIP cuối tháng và kết chuyển vào sổ cái.",
                 "Định khoản GL dùng chung: đổi tài khoản cho từng dòng định khoản (có thể theo điều kiện), hoặc đưa về mặc định.",
             }),
+        },
+
+        // ============================================================ BAO BÌ
+        ["bao-bi"] = new[]
+        {
             M("sx-giay", "Giấy carton và biến động giá giấy", C, "Giữ báo giá bao bì đúng với giá giấy hiện tại.", "pack-pricewatch", new[] { "pack-papers" }, new[]
             {
                 "Khai báo loại giấy, định lượng, đơn giá và kiểu sóng.",

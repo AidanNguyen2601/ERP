@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
@@ -307,6 +308,7 @@ public class ProductionController : ErpControllerBase
     }
 
     // ------------------------------------------------------------------ So sánh định mức với thực tế
+    [Authorize(Roles = AppRoles.FinanceView + "," + AppRoles.Production)]
     public async Task<IActionResult> Variance(DateTime? from, DateTime? to, decimal threshold = 5)
     {
         var t = (to ?? DateTime.Today).Date; var f = (from ?? t.AddMonths(-3)).Date;

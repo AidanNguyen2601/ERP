@@ -23,6 +23,18 @@ public static partial class GuideCatalog
     /// <summary>Nội dung đầy đủ = chủ đề gốc + chủ đề bổ sung (GuideCatalog.More.cs) theo từng phân hệ</summary>
     public static GuideModule[] Modules => _all ??= BaseModules.Select(m => More().TryGetValue(m.Key, out var extra) ? m with { Topics = m.Topics.Concat(extra).ToArray() } : m).ToArray();
 
+    /// <summary>Phân hệ hướng dẫn gom theo khối nghiệp vụ, cùng cách gom với menu (Menu.Areas)</summary>
+    public static readonly (string Title, string Icon, string[] Keys)[] ModuleAreas =
+    {
+        ("Bắt đầu", "bi-flag", new[] { "tong-quan" }),
+        ("Mua – bán – kho", "bi-shop-window", new[] { "ban-hang", "mua-hang", "kho" }),
+        ("Sản xuất & chất lượng", "bi-building-gear", new[] { "san-xuat", "mes", "chat-luong", "bao-tri" }),
+        ("Theo ngành", "bi-grid-3x3-gap", new[] { "bao-bi", "logistics", "distribution", "retail", "construction", "food", "dich-vu" }),
+        ("Tài chính – kế toán", "bi-bank", new[] { "ke-toan", "tai-chinh" }),
+        ("Nhân sự & hành chính", "bi-people", new[] { "nhan-su" }),
+        ("Báo cáo & quản trị", "bi-sliders", new[] { "danh-muc", "mau-word", "he-thong" }),
+    };
+
     private static readonly GuideModule[] BaseModules =
     {
         new("tong-quan", "Tổng quan & báo cáo", "bi-grid-1x2", "Nơi bắt đầu mỗi ngày: xem tình hình, việc cần làm, cảnh báo và báo cáo.", new[]
@@ -30,7 +42,8 @@ public static partial class GuideCatalog
             T("home", "Trang chủ và tìm chức năng", Q, "Vào đúng phân hệ nhanh, ghim chức năng hay dùng.", "home", new[]
             {
                 "Khối “Việc cần làm hôm nay” ở đầu trang chủ gom việc thuộc vai trò của bạn: chứng từ chờ duyệt, khách lỡ hẹn thanh toán, đơn đến hạn giao, đơn mua quá hạn, lệnh sản xuất trễ, hàng sắp hết hạn, bản kê chi phí chờ duyệt hoặc thanh toán, biên bản đối chiếu công nợ chưa phản hồi, việc an toàn PCCC, giấy phép sắp hết hạn, xe chưa đến cửa kho... Bấm vào dòng để mở đúng màn hình xử lý; không có việc thì khối không hiện.",
-                "Trang chủ hiển thị các phân hệ bạn được phép dùng; bấm tên phân hệ để mở chức năng bên trong.",
+                "Menu và trang chủ gom phân hệ theo khối: Mua – bán – kho, Sản xuất & chất lượng, Theo ngành, Tài chính – kế toán, Nhân sự & hành chính, Báo cáo & quản trị. Bấm tên khối để mở hoặc thu gọn; hệ thống nhớ khối bạn đã mở.",
+                "Chức năng riêng của ngành (bao bì, logistics, phân phối, bán lẻ, xây dựng, thực phẩm, dịch vụ) nằm ở khối Theo ngành; chỉ hiện phân hệ bạn được phép dùng.",
                 "Gõ vào ô “Tìm chức năng” ở đầu menu trái để tìm theo tên; bấm dấu sao cạnh tên để thêm vào mục Yêu thích.",
                 "Nếu công ty có nhiều chi nhánh, chọn chi nhánh ở thanh trên trước khi tạo chứng từ — danh sách và số liệu chỉ thuộc chi nhánh đang chọn."
             }, "Chuông thông báo ở góc phải cho biết việc chờ duyệt và cảnh báo mới."),
@@ -140,6 +153,53 @@ public static partial class GuideCatalog
             })
         }),
 
+        new("bao-bi", "Bao bì & carton", "bi-box2", "Báo giá theo quy cách, mẫu, khuôn, ghép khổ cuộn, giá giấy và lãi lỗ theo đơn, theo khách.", new[]
+        {
+            T("pack-quotes", "Báo giá bao bì theo quy cách", Q, "Tính tấm, trọng lượng giấy, giá thành và giá chào thùng carton; chuyển thành đơn bán và định mức.", "pack-quotes", new[]
+            {
+                "Khai báo giấy (định lượng, giá mua theo kg) và kiểu sóng ở Giấy và kiểu sóng carton; chỉnh đơn giá gia công ở Đơn giá gia công.",
+                "Lập báo giá: khách hàng, kích thước dài × rộng × cao, kiểu sóng, giấy mặt, giấy sóng, số màu in, bế, dán, số lượng, hao hụt, lợi nhuận, khuôn. Kết quả hiện ngay khi nhập.",
+                "Đánh dấu Đã gửi khách, Khách chấp nhận hoặc Không thành; có thể Sao chép để lập báo giá tương tự.",
+                "Biến động giá giấy: mỗi lần sửa đơn giá giấy được ghi lại; màn Biến động giá giấy tính lại các báo giá chưa chuyển đơn theo giá hiện hành, cho thấy lợi nhuận còn lại nếu giữ giá chào cũ và cho phép tính lại từng báo giá hoặc hàng loạt theo ngưỡng lệch.",
+                "Khách chấp nhận: bấm Tạo đơn bán để sinh thành phẩm, định mức (kg giấy trên một thùng, gắn mặt hàng kho cho từng loại giấy) và đơn bán nháp. Báo giá đã chuyển bị khóa."
+            }),
+            T("pack-tools", "Khuôn bế và bản in", Q, "Theo dõi khuôn của từng khách: tuổi thọ, số tấm đã chạy, cảnh báo, tiền khuôn chưa thu.", "pack-tools", new[]
+            {
+                "Báo giá có chi phí khuôn khi Tạo đơn bán sẽ tự sinh khuôn ở trạng thái Chờ làm, gắn khách hàng và sản phẩm; hoặc tạo tay bằng Khuôn mới.",
+                "Khi khuôn làm xong, chuyển sang Đang dùng, nhập tuổi thọ (số tấm) và vị trí lưu.",
+                "Hoàn thành lệnh sản xuất của sản phẩm sẽ tự cộng số tấm đã chạy vào khuôn đang dùng; có thể ghi tay ở chi tiết khuôn.",
+                "Màn danh sách cảnh báo khuôn dùng quá 80% tuổi thọ, khuôn nằm không hơn 180 ngày và tiền khuôn khách chưa trả.",
+                "Báo giá lần sau chọn khuôn có sẵn thì tiền khuôn không cộng vào giá thùng."
+            }),
+            T("pack-escalation", "Trượt giá hợp đồng theo giá giấy", Q, "Đề xuất điều chỉnh giá khung hợp đồng bán khi giá giấy đổi.", "pack-escalation", new[]
+            {
+                "Ở hợp đồng bán, mục Trượt giá theo giá giấy: gắn từng dòng giá khung với báo giá bao bì đã chuyển đơn của cùng khách và cùng mặt hàng. Giá chào của báo giá làm mốc.",
+                "Khi giá giấy đổi, màn Trượt giá hợp đồng tính lại báo giá theo giá giấy hiện hành, giữ nguyên tỷ lệ lợi nhuận, và đề xuất giá khung mới = giá khung hiện tại + chênh lệch giá chào so với mốc. Chỉ hiện dòng lệch từ ngưỡng (Pack.EscalationThresholdPct, mặc định 3%).",
+                "Ban Giám đốc hoặc Quản trị bấm Áp dụng: giá khung đổi, mốc dịch sang giá chào mới, lịch sử được ghi. Đơn đã đặt giữ giá cũ; đơn mới lấy giá khung mới."
+            }, "Báo giá căn cứ phải đã chuyển thành đơn bán để có mặt hàng; chỉ áp dụng cho hợp đồng bán đang hiệu lực."),
+            T("pack-actual", "Giá thành thực tế so với báo giá", Q, "So giá thành thực tế của lệnh sản xuất đã xong với giá thành báo giá để biết lãi lỗ thật.", "pack-actual", new[]
+            {
+                "Mở báo cáo, chọn kỳ theo ngày hoàn thành lệnh. Chỉ lệnh có đơn bán sinh từ báo giá bao bì mới được so.",
+                "Giá thành thực tế = nguyên vật liệu, nhân công và chi phí chung của lệnh chia số lượng hoàn thành; khuôn, bản in tính như trong báo giá.",
+                "Cột chênh lệch cho biết thực tế đắt hơn hay rẻ hơn dự toán; dòng đỏ là lệnh bán dưới giá vốn thực tế.",
+                "Bấm vào lệnh để xem chi tiết. Mục Lãi lỗ bao bì theo khách hàng sắp khách lỗ nhiều nhất lên đầu để rà lại bảng giá."
+            }, "Muốn số liệu đúng, lệnh sản xuất cần xuất đủ vật tư và hoàn thành với nhân công, chi phí chung đã nhập."),
+            T("pack-samples", "Mẫu và chạy thử", Q, "Quản lý mẫu gửi khách duyệt trước khi sản xuất hàng loạt.", "pack-samples", new[]
+            {
+                "Yêu cầu làm mẫu: chọn khách hàng, báo giá bao bì (nếu có quy cách), số lượng mẫu và hạn gửi.",
+                "Làm xong thì ghi ngày và chi phí làm mẫu; gửi khách thì ghi ngày gửi. Phiếu quá hạn gửi được tô đỏ.",
+                "Khách duyệt: bắt buộc ghi thông số chuẩn đã duyệt (kích thước, màu, vật liệu) để sản xuất đối chiếu; có thể ghi phí mẫu thu khách.",
+                "Khách không duyệt: ghi lý do, hệ thống lập luôn lần làm mẫu kế tiếp (lần 2, 3...) kèm góp ý của khách.",
+                "Bật Pack.RequireApprovedSample ở Cài đặt để chỉ cho chuyển báo giá thành đơn khi đã có mẫu được duyệt; đơn bán ghi sẵn số phiếu mẫu đã duyệt. Đầu danh sách có tỷ lệ duyệt ngay lần đầu, thời gian đến khi duyệt và số mẫu đã thành đơn."
+            }, "Một báo giá có thể có nhiều lần làm mẫu; chỉ cần một lần được duyệt là đủ điều kiện chuyển đơn."),
+            T("pack-rollplan", "Ghép đơn theo khổ cuộn", Q, "Gợi ý ghép các đơn cùng loại giấy lên một lượt chạy máy sóng để giảm phần xén bỏ.", "pack-rollplan", new[]
+            {
+                "Khai báo khổ cuộn giấy máy sóng, biên xén, số tấm song song tối đa và mức dư cho phép ở Cài đặt (nhóm Bao bì: Pack.RollWidths, Pack.EdgeTrimMm, Pack.MaxUps, Pack.OverrunTolPct).",
+                "Báo cáo lấy nhu cầu từ đơn bán đang mở của báo giá bao bì, đã trừ tồn thành phẩm và lệnh sản xuất đang mở, cộng hao hụt của báo giá.",
+                "Mỗi lượt gợi ý cho biết khổ cuộn, chiều dài chạy, các đơn ghép cạnh nhau (số tấm song song), tỷ lệ xén và hạn giao sớm nhất. Đơn có hạn giao sớm nhất được xếp trước.",
+                "Dòng tổng kết so phần xén của gợi ý với phần xén nếu mỗi đơn chạy riêng. Đây chỉ là gợi ý: không tự đổi lệnh sản xuất, người lập kế hoạch quyết định và tạo lệnh như thường lệ."
+            }, "Chỉ ghép các đơn cùng sóng, giấy mặt, giấy sóng; đơn có khổ tấm lớn hơn khổ cuộn lớn nhất được liệt kê riêng.")
+        }),
         new("logistics", "Logistics & vận tải", "bi-truck-front", "Nhận đơn vận chuyển, xếp xe, theo dõi giao hàng, kho 3PL tính phí lưu kho, lô giao nhận và lãi lỗ từng chuyến.", new[]
         {
             T("logi-orders", "Đơn vận chuyển, xếp xe và giao hàng (POD)", Q, "Nhận đơn của khách, xếp lên chuyến theo tải trọng, theo dõi hành trình và xác nhận giao.", "logi-orders", new[]
@@ -680,58 +740,6 @@ public static partial class GuideCatalog
                 "Thêm từng nguyên liệu với lượng định mức và tỷ lệ hao hụt; thêm công đoạn, trung tâm làm việc, thời gian chuẩn nếu có.",
                 "Kích hoạt BOM; khi đổi công thức hãy tạo phiên bản mới, không sửa lịch sử."
             }),
-            T("pack-quotes", "Báo giá bao bì theo quy cách", Q, "Tính tấm, trọng lượng giấy, giá thành và giá chào thùng carton; chuyển thành đơn bán và định mức.", "pack-quotes", new[]
-            {
-                "Khai báo giấy (định lượng, giá mua theo kg) và kiểu sóng ở Giấy và kiểu sóng carton; chỉnh đơn giá gia công ở Đơn giá gia công.",
-                "Lập báo giá: khách hàng, kích thước dài × rộng × cao, kiểu sóng, giấy mặt, giấy sóng, số màu in, bế, dán, số lượng, hao hụt, lợi nhuận, khuôn. Kết quả hiện ngay khi nhập.",
-                "Đánh dấu Đã gửi khách, Khách chấp nhận hoặc Không thành; có thể Sao chép để lập báo giá tương tự.",
-                "Biến động giá giấy: mỗi lần sửa đơn giá giấy được ghi lại; màn Biến động giá giấy tính lại các báo giá chưa chuyển đơn theo giá hiện hành, cho thấy lợi nhuận còn lại nếu giữ giá chào cũ và cho phép tính lại từng báo giá hoặc hàng loạt theo ngưỡng lệch.",
-                "Khách chấp nhận: bấm Tạo đơn bán để sinh thành phẩm, định mức (kg giấy trên một thùng, gắn mặt hàng kho cho từng loại giấy) và đơn bán nháp. Báo giá đã chuyển bị khóa."
-            }),
-            T("pack-tools", "Khuôn bế và bản in", Q, "Theo dõi khuôn của từng khách: tuổi thọ, số tấm đã chạy, cảnh báo, tiền khuôn chưa thu.", "pack-tools", new[]
-            {
-                "Báo giá có chi phí khuôn khi Tạo đơn bán sẽ tự sinh khuôn ở trạng thái Chờ làm, gắn khách hàng và sản phẩm; hoặc tạo tay bằng Khuôn mới.",
-                "Khi khuôn làm xong, chuyển sang Đang dùng, nhập tuổi thọ (số tấm) và vị trí lưu.",
-                "Hoàn thành lệnh sản xuất của sản phẩm sẽ tự cộng số tấm đã chạy vào khuôn đang dùng; có thể ghi tay ở chi tiết khuôn.",
-                "Màn danh sách cảnh báo khuôn dùng quá 80% tuổi thọ, khuôn nằm không hơn 180 ngày và tiền khuôn khách chưa trả.",
-                "Báo giá lần sau chọn khuôn có sẵn thì tiền khuôn không cộng vào giá thùng."
-            }),
-            T("pack-complaints", "Khiếu nại chất lượng", Q, "Tiếp nhận khiếu nại của khách, truy vết lô về lệnh sản xuất và lô giấy, xử lý và đóng.", "pack-complaints", new[]
-            {
-                "Khiếu nại mới: chọn khách hàng, sản phẩm, nhập số lô trên thùng hoặc phiếu giao, số lượng giao và lỗi, loại lỗi, mô tả. Khi lưu, hệ thống truy vết lô về lệnh sản xuất và các lô giấy đã dùng.",
-                "Nếu lô cũng bị khách khác phản ánh, trang chi tiết cảnh báo: thường là lỗi sản xuất hoặc nguyên liệu.",
-                "Điều tra: chọn nhóm nguyên nhân, ghi nguyên nhân gốc và hành động khắc phục; chọn cách xử lý (giao bù, trả hàng, giảm giá, không bồi thường) và ghi giá trị thiệt hại.",
-                "Trả hàng hoặc giảm giá: lập hóa đơn điều chỉnh giảm ở Bán hàng rồi gắn vào khiếu nại; chứng từ phải của cùng khách hàng.",
-                "Bấm Đã xử lý rồi Đóng. Thống kê lỗi theo loại và lô giấy bị khiếu nại nhiều lần nằm ở hai báo cáo cùng nhóm, dùng để đòi nhà cung cấp."
-            }),
-            T("pack-escalation", "Trượt giá hợp đồng theo giá giấy", Q, "Đề xuất điều chỉnh giá khung hợp đồng bán khi giá giấy đổi.", "pack-escalation", new[]
-            {
-                "Ở hợp đồng bán, mục Trượt giá theo giá giấy: gắn từng dòng giá khung với báo giá bao bì đã chuyển đơn của cùng khách và cùng mặt hàng. Giá chào của báo giá làm mốc.",
-                "Khi giá giấy đổi, màn Trượt giá hợp đồng tính lại báo giá theo giá giấy hiện hành, giữ nguyên tỷ lệ lợi nhuận, và đề xuất giá khung mới = giá khung hiện tại + chênh lệch giá chào so với mốc. Chỉ hiện dòng lệch từ ngưỡng (Pack.EscalationThresholdPct, mặc định 3%).",
-                "Ban Giám đốc hoặc Quản trị bấm Áp dụng: giá khung đổi, mốc dịch sang giá chào mới, lịch sử được ghi. Đơn đã đặt giữ giá cũ; đơn mới lấy giá khung mới."
-            }, "Báo giá căn cứ phải đã chuyển thành đơn bán để có mặt hàng; chỉ áp dụng cho hợp đồng bán đang hiệu lực."),
-            T("pack-actual", "Giá thành thực tế so với báo giá", Q, "So giá thành thực tế của lệnh sản xuất đã xong với giá thành báo giá để biết lãi lỗ thật.", "pack-actual", new[]
-            {
-                "Mở báo cáo, chọn kỳ theo ngày hoàn thành lệnh. Chỉ lệnh có đơn bán sinh từ báo giá bao bì mới được so.",
-                "Giá thành thực tế = nguyên vật liệu, nhân công và chi phí chung của lệnh chia số lượng hoàn thành; khuôn, bản in tính như trong báo giá.",
-                "Cột chênh lệch cho biết thực tế đắt hơn hay rẻ hơn dự toán; dòng đỏ là lệnh bán dưới giá vốn thực tế.",
-                "Bấm vào lệnh để xem chi tiết. Mục Lãi lỗ bao bì theo khách hàng sắp khách lỗ nhiều nhất lên đầu để rà lại bảng giá."
-            }, "Muốn số liệu đúng, lệnh sản xuất cần xuất đủ vật tư và hoàn thành với nhân công, chi phí chung đã nhập."),
-            T("pack-samples", "Mẫu và chạy thử", Q, "Quản lý mẫu gửi khách duyệt trước khi sản xuất hàng loạt.", "pack-samples", new[]
-            {
-                "Yêu cầu làm mẫu: chọn khách hàng, báo giá bao bì (nếu có quy cách), số lượng mẫu và hạn gửi.",
-                "Làm xong thì ghi ngày và chi phí làm mẫu; gửi khách thì ghi ngày gửi. Phiếu quá hạn gửi được tô đỏ.",
-                "Khách duyệt: bắt buộc ghi thông số chuẩn đã duyệt (kích thước, màu, vật liệu) để sản xuất đối chiếu; có thể ghi phí mẫu thu khách.",
-                "Khách không duyệt: ghi lý do, hệ thống lập luôn lần làm mẫu kế tiếp (lần 2, 3...) kèm góp ý của khách.",
-                "Bật Pack.RequireApprovedSample ở Cài đặt để chỉ cho chuyển báo giá thành đơn khi đã có mẫu được duyệt; đơn bán ghi sẵn số phiếu mẫu đã duyệt. Đầu danh sách có tỷ lệ duyệt ngay lần đầu, thời gian đến khi duyệt và số mẫu đã thành đơn."
-            }, "Một báo giá có thể có nhiều lần làm mẫu; chỉ cần một lần được duyệt là đủ điều kiện chuyển đơn."),
-            T("pack-rollplan", "Ghép đơn theo khổ cuộn", Q, "Gợi ý ghép các đơn cùng loại giấy lên một lượt chạy máy sóng để giảm phần xén bỏ.", "pack-rollplan", new[]
-            {
-                "Khai báo khổ cuộn giấy máy sóng, biên xén, số tấm song song tối đa và mức dư cho phép ở Cài đặt (nhóm Bao bì: Pack.RollWidths, Pack.EdgeTrimMm, Pack.MaxUps, Pack.OverrunTolPct).",
-                "Báo cáo lấy nhu cầu từ đơn bán đang mở của báo giá bao bì, đã trừ tồn thành phẩm và lệnh sản xuất đang mở, cộng hao hụt của báo giá.",
-                "Mỗi lượt gợi ý cho biết khổ cuộn, chiều dài chạy, các đơn ghép cạnh nhau (số tấm song song), tỷ lệ xén và hạn giao sớm nhất. Đơn có hạn giao sớm nhất được xếp trước.",
-                "Dòng tổng kết so phần xén của gợi ý với phần xén nếu mỗi đơn chạy riêng. Đây chỉ là gợi ý: không tự đổi lệnh sản xuất, người lập kế hoạch quyết định và tạo lệnh như thường lệ."
-            }, "Chỉ ghép các đơn cùng sóng, giấy mặt, giấy sóng; đơn có khổ tấm lớn hơn khổ cuộn lớn nhất được liệt kê riêng."),
             T("mo", "Lệnh sản xuất", Q, "Lập, phát hành, cấp vật tư, ghi sản lượng, hoàn thành.", "mo", new[]
             {
                 "Lập lệnh: chọn BOM/thành phẩm, số lượng, kho vật tư và kho thành phẩm, ngày dự kiến; MTS (nhập kho) hoặc MTO (theo đơn bán).",
@@ -907,6 +915,14 @@ public static partial class GuideCatalog
 
         new("chat-luong", "Chất lượng", "bi-patch-check", "Kế hoạch kiểm tra, phiếu KCS, xử lý hàng không đạt (NCR) và báo cáo.", new[]
         {
+            T("pack-complaints", "Khiếu nại chất lượng", Q, "Tiếp nhận khiếu nại của khách, truy vết lô về lệnh sản xuất và lô giấy, xử lý và đóng.", "pack-complaints", new[]
+            {
+                "Khiếu nại mới: chọn khách hàng, sản phẩm, nhập số lô trên thùng hoặc phiếu giao, số lượng giao và lỗi, loại lỗi, mô tả. Khi lưu, hệ thống truy vết lô về lệnh sản xuất và các lô giấy đã dùng.",
+                "Nếu lô cũng bị khách khác phản ánh, trang chi tiết cảnh báo: thường là lỗi sản xuất hoặc nguyên liệu.",
+                "Điều tra: chọn nhóm nguyên nhân, ghi nguyên nhân gốc và hành động khắc phục; chọn cách xử lý (giao bù, trả hàng, giảm giá, không bồi thường) và ghi giá trị thiệt hại.",
+                "Trả hàng hoặc giảm giá: lập hóa đơn điều chỉnh giảm ở Bán hàng rồi gắn vào khiếu nại; chứng từ phải của cùng khách hàng.",
+                "Bấm Đã xử lý rồi Đóng. Thống kê lỗi theo loại và lô giấy bị khiếu nại nhiều lần nằm ở hai báo cáo cùng nhóm, dùng để đòi nhà cung cấp."
+            }),
             T("qc-plans", "Kế hoạch và tiêu chí kiểm tra", Q, "Khai báo đặc tính cần kiểm, giới hạn và tần suất.", "qc-plans", new[]
             {
                 "Chọn mặt hàng/công đoạn cần kiểm.",

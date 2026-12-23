@@ -78,6 +78,7 @@ public class ContractsController : ErpControllerBase
     }
 
     /// <summary>Đề xuất điều chỉnh giá khung khi giá giấy đổi</summary>
+    [Authorize(Roles = AppRoles.FinanceView + "," + AppRoles.Sales)]
     public async Task<IActionResult> Escalation(bool all = false)
     {
         var svc = HttpContext.RequestServices.GetRequiredService<ContractEscalationService>();

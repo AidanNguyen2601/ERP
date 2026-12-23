@@ -141,11 +141,24 @@
             btn.closest('.nav-sec').classList.toggle('open'); saveClosed();
         });
 
+        // Khối nghiệp vụ: mặc định chỉ mở khối chứa trang hiện tại; nhớ khối người dùng tự mở
+        const AREA_KEY = 'erp.nav.areas';
+        const areas = [...nav.querySelectorAll('.nav-area')];
+        const setArea = (a, open) => { a.classList.toggle('open', open); a.querySelector('[data-area-toggle]')?.setAttribute('aria-expanded', open); };
+        const saveAreas = () => store.set(AREA_KEY, areas.filter(a => a.classList.contains('open')).map(a => a.getAttribute('data-area')));
+        const opened = new Set(store.get(AREA_KEY, []));
+        areas.forEach(a => { if (opened.has(a.getAttribute('data-area'))) setArea(a, true); });
+        nav.addEventListener('click', e => {
+            const btn = e.target.closest('[data-area-toggle]'); if (!btn) return;
+            const a = btn.closest('.nav-area'); setArea(a, !a.classList.contains('open')); saveAreas();
+        });
+
         document.querySelector('[data-menu-expand-all]')?.addEventListener('click', () => {
             const secs = [...nav.querySelectorAll('.nav-sec')];
-            const anyOpen = secs.some(s => s.classList.contains('open') && !s.classList.contains('has-active'));
+            const anyOpen = areas.some(a => a.classList.contains('open') && !a.classList.contains('has-active'));
+            areas.forEach(a => setArea(a, !anyOpen || a.classList.contains('has-active')));
             secs.forEach(s => s.classList.toggle('open', !anyOpen || s.classList.contains('has-active')));
-            saveClosed();
+            saveClosed(); saveAreas();
         });
 
         // Thu gọn menu thành thanh biểu tượng (lưu lên server)
@@ -193,6 +206,7 @@
                 });
                 sec.classList.toggle('d-none', !!q && !any);
             });
+            areas.forEach(a => a.classList.toggle('d-none', !!q && !a.querySelector('.nav-sec:not(.d-none)')));
         });
         search?.addEventListener('keydown', e => {
             if (e.key === 'Enter') { const a = nav.querySelector('.nav-sec:not(.d-none) .nav-item:not(.d-none)'); if (a) location.href = a.href; }

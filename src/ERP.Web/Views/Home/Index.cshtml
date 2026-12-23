@@ -3,7 +3,7 @@
 @{
     ViewData["Title"] = "Trang chủ";
     var fin = User.SeesFinance();
-    var modules = Menu.VisibleGroups(User, await Perm.DeniedKeysAsync(User)).ToList();
+    var areas = Menu.VisibleAreas(User, await Perm.DeniedKeysAsync(User)).ToList();
     var maxBar = Model.Monthly.Any() ? Math.Max(1, Model.Monthly.Max(m => Math.Max(m.Revenue, m.Cost))) : 1;
 }
 @{ var todayTasks = (List<ERP.Web.Services.TodayTask>?)ViewBag.Today ?? new(); }
@@ -31,12 +31,16 @@
 </div></div>
 <div class="card mb-3"><div class="card-body">
     <div class="section-title"><i class="bi bi-grid-3x3-gap me-1"></i> Quản lý nguồn lực doanh nghiệp</div>
-    <div class="tiles">
-        @foreach (var (g, items) in modules)
-        {
-            <a class="tile" href="@items[0].Url(Url)" title="@string.Join(" · ", items.Select(i => Lang.T(Context, i.Title)))"><span class="ico" style="background:@g.Tint"><i class="bi @g.Icon"></i></span>@Lang.T(Context, g.Title)</a>
-        }
-    </div>
+    @foreach (var (area, groups) in areas)
+    {
+        <div class="tile-area"><i class="bi @area.Icon me-1"></i>@Lang.T(Context, area.Title)</div>
+        <div class="tiles">
+            @foreach (var (g, items) in groups)
+            {
+                <a class="tile" href="@items[0].Url(Url)" title="@string.Join(" · ", items.Select(i => Lang.T(Context, i.Title)))"><span class="ico" style="background:@g.Tint"><i class="bi @g.Icon"></i></span>@Lang.T(Context, g.Title)</a>
+            }
+        </div>
+    }
 </div></div>
 @if (fin)
 {

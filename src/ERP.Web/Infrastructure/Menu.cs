@@ -38,6 +38,16 @@ public class MenuGroup
     public required MenuItem[] Items { get; init; }
 }
 
+/// <summary>Khối nghiệp vụ: tầng trên cùng của menu, gom các phân hệ (MenuGroup) cùng lĩnh vực. Chỉ dùng để trình bày, không ảnh hưởng quyền (quyền theo MenuItem.Key).</summary>
+public class MenuArea
+{
+    public required string Key { get; init; }
+    public required string Title { get; init; }
+    public required string Icon { get; init; }
+    /// <summary>Key của các phân hệ thuộc khối, theo thứ tự hiển thị</summary>
+    public required string[] Groups { get; init; }
+}
+
 /// <summary>Khai báo menu tập trung: dùng cho thanh menu (mọi vị trí), trang chủ và tính năng yêu thích</summary>
 public static class Menu
 {
@@ -48,11 +58,28 @@ public static class Menu
     private static bool RetailV(ClaimsPrincipal u) => u.InAny(AppRoles.FinanceView + "," + AppRoles.Sales + "," + AppRoles.Warehouse);
     private static bool FoodV(ClaimsPrincipal u) => u.InAny(AppRoles.FinanceView + "," + AppRoles.QcInspectors);
     private static bool PurV(ClaimsPrincipal u) => u.InAny(AppRoles.FinanceView + "," + AppRoles.Purchasing + "," + AppRoles.Warehouse);
+    // Các hàm dưới phải khớp [Authorize] của controller tương ứng (MenuPermissionTests kiểm tra cho mọi vai trò)
+    private static bool StockV(ClaimsPrincipal u) => u.InAny(AppRoles.FinanceView + "," + AppRoles.Sales + "," + AppRoles.Purchasing + "," + AppRoles.Warehouse + "," + AppRoles.Production);
+    private static bool FloorV(ClaimsPrincipal u) => u.InAny(AppRoles.FinanceView + "," + AppRoles.Warehouse);
+    private static bool MfgV(ClaimsPrincipal u) => u.InAny(AppRoles.FinanceView + "," + AppRoles.Production);
+    private static bool MfgFlowV(ClaimsPrincipal u) => u.InAny(AppRoles.FinanceView + "," + AppRoles.Production + "," + AppRoles.Sales);
+    private static bool MatV(ClaimsPrincipal u) => u.InAny(AppRoles.FinanceView + "," + AppRoles.Production + "," + AppRoles.Warehouse + "," + AppRoles.Quality + "," + AppRoles.Maintenance);
     private static bool Admin(ClaimsPrincipal u) => u.IsAdmin();
 
     public static readonly MenuItem Home = new()
     {
         Key = "home", Title = "Trang chủ", Icon = "bi-house-door", Controller = "Home", Active = m => m.Is("Home")
+    };
+
+    /// <summary>Mỗi phân hệ thuộc đúng một khối (có kiểm thử). Phân hệ chỉ dành cho một ngành đặt ở khối “Theo ngành”.</summary>
+    public static readonly MenuArea[] Areas =
+    {
+        new() { Key = "trade", Title = "Mua – bán – kho", Icon = "bi-shop-window", Groups = new[] { "sales", "purchase", "stock" } },
+        new() { Key = "factory", Title = "Sản xuất & chất lượng", Icon = "bi-building-gear", Groups = new[] { "mfg", "mes", "quality", "maint" } },
+        new() { Key = "industry", Title = "Theo ngành", Icon = "bi-grid-3x3-gap", Groups = new[] { "packaging", "logistics", "distribution", "retail", "construction", "food", "services" } },
+        new() { Key = "finance", Title = "Tài chính – kế toán", Icon = "bi-bank", Groups = new[] { "gl", "debts", "money", "invoices", "fa" } },
+        new() { Key = "people", Title = "Nhân sự & hành chính", Icon = "bi-people", Groups = new[] { "hr" } },
+        new() { Key = "admin", Title = "Báo cáo & quản trị", Icon = "bi-sliders", Groups = new[] { "reportcenter", "catalogs", "system" } },
     };
 
     public static readonly MenuGroup[] Groups =
@@ -161,36 +188,36 @@ public static class Menu
         }},
         new() { Key = "stock", Title = "Quản lý kho", Icon = "bi-box-seam", Tint = "#f0f9ff", Items = new MenuItem[]
         {
-            new() { Key = "wh-req-in", Title = "Yêu cầu nhập kho", Icon = "bi-box-arrow-in-down", Controller = "WarehouseRequests", Route = new { type = "Receipt" }, Active = m => m.Is("WarehouseRequests") && (m.QIs("type", "Receipt") || m.Q("type") == "") },
-            new() { Key = "wh-req-out", Title = "Yêu cầu xuất kho", Icon = "bi-box-arrow-up", Controller = "WarehouseRequests", Route = new { type = "Issue" }, Active = m => m.Is("WarehouseRequests") && m.QIs("type", "Issue") },
-            new() { Key = "wh-req-transfer", Title = "Yêu cầu điều chuyển", Icon = "bi-arrow-left-right", Controller = "WarehouseRequests", Route = new { type = "Transfer" }, Active = m => m.Is("WarehouseRequests") && m.QIs("type", "Transfer") },
-            new() { Key = "wh-req-count", Title = "Yêu cầu kiểm kê", Icon = "bi-clipboard-check", Controller = "WarehouseRequests", Route = new { type = "Stocktake" }, Active = m => m.Is("WarehouseRequests") && m.QIs("type", "Stocktake") },
-            new() { Key = "wh-putaway", Title = "Cất hàng", Icon = "bi-box-arrow-in-down-right", Controller = "WarehouseTasks", Action = "Putaway", Active = m => m.Is("WarehouseTasks", "Putaway") },
-            new() { Key = "wh-pick", Title = "Lấy hàng", Icon = "bi-basket", Controller = "WarehouseTasks", Action = "Pick", Active = m => m.Is("WarehouseTasks", "Pick") },
-            new() { Key = "wh-wave", Title = "Lấy hàng theo đợt", Icon = "bi-collection", Controller = "WarehousePlus", Action = "Waves", Active = m => m.Is("WarehousePlus") && m.Action is "Waves" or "WaveDetails" },
-            new() { Key = "wh-crossdock", Title = "Cross-dock", Icon = "bi-arrow-left-right", Controller = "WarehousePlus", Action = "CrossDock", Active = m => m.Is("WarehousePlus", "CrossDock") },
-            new() { Key = "wh-pack", Title = "Đóng gói và tem kiện", Icon = "bi-box2", Controller = "WarehousePlus", Action = "Pack", Active = m => m.Is("WarehousePlus") && m.Action is "Pack" or "PackDetails" },
+            new() { Key = "wh-req-in", Title = "Yêu cầu nhập kho", Icon = "bi-box-arrow-in-down", Controller = "WarehouseRequests", Route = new { type = "Receipt" }, Visible = StockV, Active = m => m.Is("WarehouseRequests") && (m.QIs("type", "Receipt") || m.Q("type") == "") },
+            new() { Key = "wh-req-out", Title = "Yêu cầu xuất kho", Icon = "bi-box-arrow-up", Controller = "WarehouseRequests", Route = new { type = "Issue" }, Visible = StockV, Active = m => m.Is("WarehouseRequests") && m.QIs("type", "Issue") },
+            new() { Key = "wh-req-transfer", Title = "Yêu cầu điều chuyển", Icon = "bi-arrow-left-right", Controller = "WarehouseRequests", Route = new { type = "Transfer" }, Visible = StockV, Active = m => m.Is("WarehouseRequests") && m.QIs("type", "Transfer") },
+            new() { Key = "wh-req-count", Title = "Yêu cầu kiểm kê", Icon = "bi-clipboard-check", Controller = "WarehouseRequests", Route = new { type = "Stocktake" }, Visible = StockV, Active = m => m.Is("WarehouseRequests") && m.QIs("type", "Stocktake") },
+            new() { Key = "wh-putaway", Title = "Cất hàng", Icon = "bi-box-arrow-in-down-right", Controller = "WarehouseTasks", Action = "Putaway", Visible = FloorV, Active = m => m.Is("WarehouseTasks", "Putaway") },
+            new() { Key = "wh-pick", Title = "Lấy hàng", Icon = "bi-basket", Controller = "WarehouseTasks", Action = "Pick", Visible = FloorV, Active = m => m.Is("WarehouseTasks", "Pick") },
+            new() { Key = "wh-wave", Title = "Lấy hàng theo đợt", Icon = "bi-collection", Controller = "WarehousePlus", Action = "Waves", Visible = FloorV, Active = m => m.Is("WarehousePlus") && m.Action is "Waves" or "WaveDetails" },
+            new() { Key = "wh-crossdock", Title = "Cross-dock", Icon = "bi-arrow-left-right", Controller = "WarehousePlus", Action = "CrossDock", Visible = FloorV, Active = m => m.Is("WarehousePlus", "CrossDock") },
+            new() { Key = "wh-pack", Title = "Đóng gói và tem kiện", Icon = "bi-box2", Controller = "WarehousePlus", Action = "Pack", Visible = FloorV, Active = m => m.Is("WarehousePlus") && m.Action is "Pack" or "PackDetails" },
             new() { Key = "stock-docs", Title = "Phiếu nhập / xuất kho", Icon = "bi-arrow-left-right", Controller = "Inventory", Action = "Docs",
                     Active = m => m.Is("Inventory") && m.Action is not ("Index" or "StockCard" or "Warehouses") && !(m.Action == "Docs" && m.QIs("type", "Issue")) },
             new() { Key = "wh-issue-tx", Title = "Giao dịch xuất kho", Icon = "bi-box-arrow-up", Controller = "Inventory", Action = "Docs", Route = new { type = "Issue" }, Active = m => m.Is("Inventory", "Docs") && m.QIs("type", "Issue") },
             new() { Key = "stock-lots", Title = "Quản lý tồn kho theo lô", Icon = "bi-upc-scan", Controller = "Stock", Action = "Lots", Active = m => m.Is("Stock") && m.Action is "Lots" or "Trace" },
             new() { Key = "stock-levels", Title = "Quản lý tồn kho theo hàng hóa", Icon = "bi-boxes", Controller = "Inventory", Active = m => m.Is("Inventory", "Index") || m.Is("Inventory", "StockCard") },
-            new() { Key = "wh-binhistory", Title = "Quản lý lịch sử vị trí hàng hóa", Icon = "bi-geo-alt", Controller = "StockCenter", Action = "BinHistory", Active = m => m.Is("StockCenter", "BinHistory") },
-            new() { Key = "wh-serials", Title = "Quản lý hàng hóa theo serial", Icon = "bi-qr-code", Controller = "StockCenter", Action = "Serials", Active = m => m.Is("StockCenter", "Serials") },
-            new() { Key = "rpt-monthly", Title = "Tổng hợp tồn kho theo tháng", Icon = "bi-calendar3", Controller = "StockCenter", Action = "Monthly", Active = m => m.Is("StockCenter", "Monthly") },
-            new() { Key = "rpt-history", Title = "Báo cáo lịch sử giao dịch hàng hóa", Icon = "bi-clock-history", Controller = "StockCenter", Action = "History", Active = m => m.Is("StockCenter", "History") },
-            new() { Key = "rpt-area", Title = "Báo cáo số lượng nhập xuất tồn theo khu vực kho", Icon = "bi-grid-3x2-gap", Controller = "StockCenter", Action = "Area", Active = m => m.Is("StockCenter", "Area") },
-            new() { Key = "rpt-value", Title = "Báo cáo giá trị tồn kho theo kho chi tiết", Icon = "bi-cash-stack", Controller = "StockCenter", Action = "Value", Active = m => m.Is("StockCenter", "Value") },
-            new() { Key = "rpt-slow", Title = "Báo cáo hàng hóa / vật tư chậm luân chuyển", Icon = "bi-hourglass-split", Controller = "StockCenter", Action = "Slow", Active = m => m.Is("StockCenter", "Slow") },
+            new() { Key = "wh-binhistory", Title = "Quản lý lịch sử vị trí hàng hóa", Icon = "bi-geo-alt", Controller = "StockCenter", Action = "BinHistory", Visible = StockV, Active = m => m.Is("StockCenter", "BinHistory") },
+            new() { Key = "wh-serials", Title = "Quản lý hàng hóa theo serial", Icon = "bi-qr-code", Controller = "StockCenter", Action = "Serials", Visible = StockV, Active = m => m.Is("StockCenter", "Serials") },
+            new() { Key = "rpt-monthly", Title = "Tổng hợp tồn kho theo tháng", Icon = "bi-calendar3", Controller = "StockCenter", Action = "Monthly", Visible = StockV, Active = m => m.Is("StockCenter", "Monthly") },
+            new() { Key = "rpt-history", Title = "Báo cáo lịch sử giao dịch hàng hóa", Icon = "bi-clock-history", Controller = "StockCenter", Action = "History", Visible = StockV, Active = m => m.Is("StockCenter", "History") },
+            new() { Key = "rpt-area", Title = "Báo cáo số lượng nhập xuất tồn theo khu vực kho", Icon = "bi-grid-3x2-gap", Controller = "StockCenter", Action = "Area", Visible = StockV, Active = m => m.Is("StockCenter", "Area") },
+            new() { Key = "rpt-value", Title = "Báo cáo giá trị tồn kho theo kho chi tiết", Icon = "bi-cash-stack", Controller = "StockCenter", Action = "Value", Visible = StockV, Active = m => m.Is("StockCenter", "Value") },
+            new() { Key = "rpt-slow", Title = "Báo cáo hàng hóa / vật tư chậm luân chuyển", Icon = "bi-hourglass-split", Controller = "StockCenter", Action = "Slow", Visible = StockV, Active = m => m.Is("StockCenter", "Slow") },
             new() { Key = "stock-alerts", Title = "Báo cáo cảnh báo định mức tồn kho", Icon = "bi-exclamation-triangle", Controller = "Stock", Action = "Alerts", Active = m => m.Is("Stock", "Alerts") },
-            new() { Key = "rpt-receipts", Title = "Bảng kê phiếu nhập", Icon = "bi-table", Controller = "StockCenter", Action = "Receipts", Active = m => m.Is("StockCenter", "Receipts") },
-            new() { Key = "rpt-issues", Title = "Bảng kê phiếu xuất", Icon = "bi-table", Controller = "StockCenter", Action = "Issues", Active = m => m.Is("StockCenter", "Issues") },
-            new() { Key = "rpt-total", Title = "Báo cáo tổng hợp nhập xuất tồn theo tổng kho", Icon = "bi-table", Controller = "StockCenter", Action = "Total", Active = m => m.Is("StockCenter", "Total") },
-            new() { Key = "rpt-matrix", Title = "Báo cáo tổng hợp xuất nhập tồn", Icon = "bi-table", Controller = "StockCenter", Action = "Matrix", Active = m => m.Is("StockCenter", "Matrix") },
-            new() { Key = "rpt-card", Title = "Báo cáo thẻ kho / sổ chi tiết theo nhiều vật tư", Icon = "bi-journal-text", Controller = "StockCenter", Action = "MultiCard", Active = m => m.Is("StockCenter", "MultiCard") },
-            new() { Key = "rpt-handover", Title = "Báo cáo bàn giao ca", Icon = "bi-people", Controller = "StockCenter", Action = "Handovers", Active = m => m.Is("StockCenter") && m.Action is "Handovers" or "HandoverDetails" },
-            new() { Key = "wh-settings", Title = "Cài đặt tham số phân hệ kho", Icon = "bi-gear", Controller = "StockCenter", Action = "Settings", Active = m => m.Is("StockCenter", "Settings") },
-            new() { Key = "wh-avgjob", Title = "Job chạy giá trung bình tháng", Icon = "bi-play-circle", Controller = "StockCenter", Action = "AvgCostJob", Active = m => m.Is("StockCenter", "AvgCostJob") },
+            new() { Key = "rpt-receipts", Title = "Bảng kê phiếu nhập", Icon = "bi-table", Controller = "StockCenter", Action = "Receipts", Visible = StockV, Active = m => m.Is("StockCenter", "Receipts") },
+            new() { Key = "rpt-issues", Title = "Bảng kê phiếu xuất", Icon = "bi-table", Controller = "StockCenter", Action = "Issues", Visible = StockV, Active = m => m.Is("StockCenter", "Issues") },
+            new() { Key = "rpt-total", Title = "Báo cáo tổng hợp nhập xuất tồn theo tổng kho", Icon = "bi-table", Controller = "StockCenter", Action = "Total", Visible = StockV, Active = m => m.Is("StockCenter", "Total") },
+            new() { Key = "rpt-matrix", Title = "Báo cáo tổng hợp xuất nhập tồn", Icon = "bi-table", Controller = "StockCenter", Action = "Matrix", Visible = StockV, Active = m => m.Is("StockCenter", "Matrix") },
+            new() { Key = "rpt-card", Title = "Báo cáo thẻ kho / sổ chi tiết theo nhiều vật tư", Icon = "bi-journal-text", Controller = "StockCenter", Action = "MultiCard", Visible = StockV, Active = m => m.Is("StockCenter", "MultiCard") },
+            new() { Key = "rpt-handover", Title = "Báo cáo bàn giao ca", Icon = "bi-people", Controller = "StockCenter", Action = "Handovers", Visible = StockV, Active = m => m.Is("StockCenter") && m.Action is "Handovers" or "HandoverDetails" },
+            new() { Key = "wh-settings", Title = "Cài đặt tham số phân hệ kho", Icon = "bi-gear", Controller = "StockCenter", Action = "Settings", Visible = FloorV, Active = m => m.Is("StockCenter", "Settings") },
+            new() { Key = "wh-avgjob", Title = "Job chạy giá trung bình tháng", Icon = "bi-play-circle", Controller = "StockCenter", Action = "AvgCostJob", Visible = StockV, Active = m => m.Is("StockCenter", "AvgCostJob") },
             new() { Key = "scale", Title = "Phiếu cân điện tử", Icon = "bi-speedometer", Controller = "Scale", Active = m => m.Is("Scale") },
             new() { Key = "stock-bins", Title = "Vị trí lưu kho", Icon = "bi-grid-3x2-gap", Controller = "Stock", Action = "Bins", Active = m => m.Is("Stock", "Bins") },
             new() { Key = "stock-pallets", Title = "Pallet", Icon = "bi-box-seam", Controller = "Stock", Action = "Pallets", Active = m => m.Is("Stock", "Pallets") },
@@ -258,54 +285,44 @@ public static class Menu
         }},
         new() { Key = "mfg", Title = "Sản xuất", Icon = "bi-gear-wide-connected", Tint = "#f8fafc", Items = new MenuItem[]
         {
-            new() { Key = "pack-quotes", Title = "Báo giá bao bì theo quy cách", Icon = "bi-box-seam", Controller = "PackQuotes", Visible = u => u.InAny(AppRoles.FinanceView + "," + AppRoles.Sales + "," + AppRoles.Production), Active = m => m.Is("PackQuotes") && m.Action != "PriceWatch" },
-            new() { Key = "pack-escalation", Title = "Trượt giá hợp đồng theo giá giấy", Icon = "bi-arrow-repeat", Controller = "Contracts", Action = "Escalation", Visible = u => u.InAny(AppRoles.FinanceView + "," + AppRoles.Sales + "," + AppRoles.Production), Active = m => m.Is("Contracts", "Escalation") },
-            new() { Key = "pack-pricewatch", Title = "Biến động giá giấy", Icon = "bi-graph-up-arrow", Controller = "PackQuotes", Action = "PriceWatch", Visible = u => u.InAny(AppRoles.FinanceView + "," + AppRoles.Sales + "," + AppRoles.Production), Active = m => m.Is("PackQuotes", "PriceWatch") },
-            new() { Key = "pack-tools", Title = "Khuôn bế và bản in", Icon = "bi-scissors", Controller = "PackTools", Visible = u => u.InAny(AppRoles.FinanceView + "," + AppRoles.Sales + "," + AppRoles.Production), Active = m => m.Is("PackTools") },
-            new() { Key = "pack-papers", Title = "Giấy và kiểu sóng carton", Icon = "bi-layers", Controller = "PackSetup", Action = "Crud", Route = new { key = "papers" }, Visible = u => u.InAny(AppRoles.FinanceView + "," + AppRoles.Sales + "," + AppRoles.Production + "," + AppRoles.Purchasing), Active = m => m.Is("PackSetup") },
             new() { Key = "mo", Title = "Lệnh sản xuất", Icon = "bi-tools", Controller = "Production", Active = m => m.Is("Production") && m.Action is not ("Mrp" or "Outputs" or "Variance") },
             new() { Key = "bom", Title = "Định mức (BOM)", Icon = "bi-diagram-3", Controller = "Boms", Active = m => m.Is("Boms") },
             new() { Key = "mps", Title = "Kế hoạch tổng thể (MPS)", Icon = "bi-calendar-range", Controller = "Mps", Active = m => m.Is("Mps") },
-            new() { Key = "mfg-forecast", Title = "Dự báo nhu cầu", Icon = "bi-graph-up", Controller = "Forecast", Active = m => m.Is("Forecast") },
+            new() { Key = "mfg-forecast", Title = "Dự báo nhu cầu", Icon = "bi-graph-up", Controller = "Forecast", Visible = MfgFlowV, Active = m => m.Is("Forecast") },
             new() { Key = "mfg-schedule", Title = "Lập lịch theo năng lực", Icon = "bi-calendar-range", Controller = "Planning", Action = "Schedule", Visible = u => u.InAny(AppRoles.FinanceView + "," + AppRoles.Production), Active = m => m.Is("Planning", "Schedule") },
             new() { Key = "mrp", Title = "Hoạch định vật tư", Icon = "bi-clipboard-data", Controller = "Production", Action = "Mrp", Active = m => m.Is("Production", "Mrp") },
             new() { Key = "mfgout", Title = "Thống kê sản lượng", Icon = "bi-bar-chart-steps", Controller = "Production", Action = "Outputs", Active = m => m.Is("Production", "Outputs") },
             new() { Key = "mfgvar", Title = "Định mức vs thực tế", Icon = "bi-arrow-left-right", Controller = "Production", Action = "Variance", Visible = u => u.InAny(AppRoles.FinanceView + "," + AppRoles.Production), Active = m => m.Is("Production", "Variance") },
             new() { Key = "outsource", Title = "Gia công ngoài", Icon = "bi-box-arrow-up-right", Controller = "Outsource", Active = m => m.Is("Outsource") },
             new() { Key = "costing", Title = "Giá thành sản phẩm", Icon = "bi-calculator", Controller = "Costing", Visible = u => u.InAny(AppRoles.FinanceView + "," + AppRoles.Production), Active = m => m.Is("Costing") },
-            new() { Key = "mfg-ordertypes", Title = "Loại lệnh sản xuất", Icon = "bi-tags", Controller = "MfgSetup", Action = "Crud", Route = new { key = "order-types" }, Active = m => m.Is("MfgSetup", "Crud") && m.QIs("key", "order-types") },
-            new() { Key = "mfg-stationtypes", Title = "Loại trạm sản xuất", Icon = "bi-hdd-rack", Controller = "MfgSetup", Action = "Crud", Route = new { key = "station-types" }, Active = m => m.Is("MfgSetup", "Crud") && m.QIs("key", "station-types") },
+            new() { Key = "mfg-ordertypes", Title = "Loại lệnh sản xuất", Icon = "bi-tags", Controller = "MfgSetup", Action = "Crud", Route = new { key = "order-types" }, Visible = MfgV, Active = m => m.Is("MfgSetup", "Crud") && m.QIs("key", "order-types") },
+            new() { Key = "mfg-stationtypes", Title = "Loại trạm sản xuất", Icon = "bi-hdd-rack", Controller = "MfgSetup", Action = "Crud", Route = new { key = "station-types" }, Visible = MfgV, Active = m => m.Is("MfgSetup", "Crud") && m.QIs("key", "station-types") },
             new() { Key = "mfg-stations", Title = "Trạm sản xuất", Icon = "bi-hdd-network", Controller = "WorkCenters", Active = m => m.Is("WorkCenters") },
-            new() { Key = "mfg-specs", Title = "Sản phẩm & quy cách", Icon = "bi-rulers", Controller = "MfgSetup", Action = "Specs", Active = m => m.Is("MfgSetup", "Specs") },
-            new() { Key = "mfg-operations", Title = "Công đoạn", Icon = "bi-list-ol", Controller = "MfgSetup", Action = "Crud", Route = new { key = "operations" }, Active = m => m.Is("MfgSetup", "Crud") && m.QIs("key", "operations") },
-            new() { Key = "mfg-routings", Title = "Quy trình sản xuất", Icon = "bi-signpost-split", Controller = "MfgSetup", Action = "Routings", Active = m => m.Is("MfgSetup", "Routings") },
-            new() { Key = "mfg-calendar", Title = "Lịch làm việc nhà máy", Icon = "bi-calendar3", Controller = "MfgSetup", Action = "Calendar", Active = m => m.Is("MfgSetup", "Calendar") },
-            new() { Key = "mfg-requests", Title = "Yêu cầu sản xuất", Icon = "bi-journal-plus", Controller = "MfgWorkflow", Action = "Requests", Active = m => m.Is("MfgWorkflow", "Requests") },
-            new() { Key = "mfg-matreq", Title = "Phiếu yêu cầu xuất kho NVL / nhập kho", Icon = "bi-box-seam", Controller = "Material", Action = "Index", Active = m => m.Is("Material") },
-            new() { Key = "mfg-confirm", Title = "Xác nhận sản xuất", Icon = "bi-check2-square", Controller = "MfgWorkflow", Action = "Confirmations", Active = m => m.Is("MfgWorkflow", "Confirmations") },
-            new() { Key = "mfg-plancost", Title = "Giá thành kế hoạch", Icon = "bi-calculator", Controller = "MfgWorkflow", Action = "PlannedCost", Active = m => m.Is("MfgWorkflow", "PlannedCost") },
-            new() { Key = "mfg-costobj", Title = "Đối tượng nhận phân bổ chi phí", Icon = "bi-bullseye", Controller = "MfgSetup", Action = "Crud", Route = new { key = "cost-objects" }, Active = m => m.Is("MfgSetup", "Crud") && m.QIs("key", "cost-objects") },
-            new() { Key = "mfg-coef", Title = "Hệ số phân bổ", Icon = "bi-percent", Controller = "MfgSetup", Action = "Crud", Route = new { key = "coefficients" }, Active = m => m.Is("MfgSetup", "Crud") && m.QIs("key", "coefficients") },
-            new() { Key = "mfg-posting", Title = "Định khoản GL dùng chung", Icon = "bi-journal-text", Controller = "PostingRules", Action = "Index", Visible = u => u.InAny(AppRoles.FinanceView + "," + AppRoles.Production), Active = m => m.Is("PostingRules") },
-            new() { Key = "mfg-planned", Title = "Lệnh kế hoạch", Icon = "bi-clipboard-check", Controller = "MfgWorkflow", Action = "PlannedOrders", Active = m => m.Is("MfgWorkflow", "PlannedOrders") },
-            new() { Key = "mfg-planparams", Title = "Tham số hoạch định", Icon = "bi-sliders", Controller = "MfgSetup", Action = "Crud", Route = new { key = "planning-params" }, Active = m => m.Is("MfgSetup", "Crud") && m.QIs("key", "planning-params") },
-            new() { Key = "mfg-rpt", Title = "Báo cáo sản xuất (MP)", Icon = "bi-bar-chart", Controller = "MfgWorkflow", Action = "Production", Active = m => m.Is("MfgWorkflow", "Production") },
-            new() { Key = "mfg-alerts", Title = "Cảnh báo sản xuất", Icon = "bi-exclamation-triangle", Controller = "MfgWorkflow", Action = "Alerts", Active = m => m.Is("MfgWorkflow", "Alerts") },
-            new() { Key = "mfg-planvsactual", Title = "So sánh kế hoạch – thực tế", Icon = "bi-arrow-left-right", Controller = "MfgWorkflow", Action = "PlanVsActual", Active = m => m.Is("MfgWorkflow", "PlanVsActual") },
-            new() { Key = "mfg-capcal", Title = "Lịch năng lực", Icon = "bi-calendar-week", Controller = "MfgWorkflow", Action = "CapacityCalendar", Active = m => m.Is("MfgWorkflow", "CapacityCalendar") },
-            new() { Key = "mfg-crews", Title = "Tổ nhân công", Icon = "bi-people", Controller = "MfgSetup", Action = "Crud", Route = new { key = "crews" }, Active = m => (m.Is("MfgSetup", "Crud") && m.QIs("key", "crews")) || m.Is("MfgSetup", "CrewMembers") },
-            new() { Key = "mfg-combos", Title = "Tổ hợp sản xuất / định mức khuôn–máy", Icon = "bi-collection", Controller = "MfgSetup", Action = "Crud", Route = new { key = "combos" }, Active = m => m.Is("MfgSetup", "Crud") && m.QIs("key", "combos") },
-            new() { Key = "mfg-capload", Title = "Tải công suất", Icon = "bi-speedometer2", Controller = "MfgWorkflow", Action = "CapacityLoad", Active = m => m.Is("MfgWorkflow", "CapacityLoad") },
-            new() { Key = "mfg-ordercheck", Title = "Cổng kiểm tra đơn hàng", Icon = "bi-shield-check", Controller = "MfgWorkflow", Action = "OrderCheck", Active = m => m.Is("MfgWorkflow", "OrderCheck") },
-            new() { Key = "mfg-interplant", Title = "Liên nhà máy", Icon = "bi-building-gear", Controller = "MfgWorkflow", Action = "InterPlant", Active = m => m.Is("MfgWorkflow", "InterPlant") },
-            new() { Key = "mfg-config", Title = "Cấu hình sản xuất", Icon = "bi-gear", Controller = "MfgSetup", Action = "Config", Active = m => m.Is("MfgSetup", "Config") },
-            new() { Key = "pack-complaints", Title = "Khiếu nại chất lượng", Icon = "bi-exclamation-octagon", Controller = "Complaints", Visible = u => u.InAny(AppRoles.FinanceView + "," + AppRoles.Sales + "," + AppRoles.Production + "," + AppRoles.Quality), Active = m => m.Is("Complaints") },
-            new() { Key = "pack-actual", Title = "Giá thành thực tế so với báo giá", Icon = "bi-graph-down-arrow", Controller = "MfgWorkflow", Action = "QuoteActual", Visible = u => u.InAny(AppRoles.FinanceView + "," + AppRoles.Sales + "," + AppRoles.Production), Active = m => m.Is("MfgWorkflow", "QuoteActual") },
-            new() { Key = "pack-actual-cust", Title = "Lãi lỗ bao bì theo khách hàng", Icon = "bi-people", Controller = "MfgWorkflow", Action = "QuoteActualByCustomer", Visible = u => u.InAny(AppRoles.FinanceView + "," + AppRoles.Sales + "," + AppRoles.Production), Active = m => m.Is("MfgWorkflow", "QuoteActualByCustomer") },
-            new() { Key = "pack-samples", Title = "Mẫu và chạy thử", Icon = "bi-box-seam", Controller = "PackSamples", Visible = u => u.InAny(AppRoles.FinanceView + "," + AppRoles.Sales + "," + AppRoles.Production + "," + AppRoles.Quality), Active = m => m.Is("PackSamples") },
-            new() { Key = "pack-rollplan", Title = "Ghép đơn theo khổ cuộn", Icon = "bi-layout-split", Controller = "MfgWorkflow", Action = "RollPlan", Visible = u => u.InAny(AppRoles.FinanceView + "," + AppRoles.Sales + "," + AppRoles.Production), Active = m => m.Is("MfgWorkflow", "RollPlan") },
-            new() { Key = "mfg-os-recon", Title = "Hao hụt vật tư gia công ngoài", Icon = "bi-clipboard-data", Controller = "MfgWorkflow", Action = "OutsourceRecon", Active = m => m.Is("MfgWorkflow", "OutsourceRecon") },
-            new() { Key = "mfg-wip", Title = "WIP cuối tháng & kết chuyển GL", Icon = "bi-hourglass-split", Controller = "MfgWorkflow", Action = "Wip", Active = m => m.Is("MfgWorkflow", "Wip") },
+            new() { Key = "mfg-specs", Title = "Sản phẩm & quy cách", Icon = "bi-rulers", Controller = "MfgSetup", Action = "Specs", Visible = MfgV, Active = m => m.Is("MfgSetup", "Specs") },
+            new() { Key = "mfg-operations", Title = "Công đoạn", Icon = "bi-list-ol", Controller = "MfgSetup", Action = "Crud", Route = new { key = "operations" }, Visible = MfgV, Active = m => m.Is("MfgSetup", "Crud") && m.QIs("key", "operations") },
+            new() { Key = "mfg-routings", Title = "Quy trình sản xuất", Icon = "bi-signpost-split", Controller = "MfgSetup", Action = "Routings", Visible = MfgV, Active = m => m.Is("MfgSetup", "Routings") },
+            new() { Key = "mfg-calendar", Title = "Lịch làm việc nhà máy", Icon = "bi-calendar3", Controller = "MfgSetup", Action = "Calendar", Visible = MfgV, Active = m => m.Is("MfgSetup", "Calendar") },
+            new() { Key = "mfg-requests", Title = "Yêu cầu sản xuất", Icon = "bi-journal-plus", Controller = "MfgWorkflow", Action = "Requests", Visible = MfgFlowV, Active = m => m.Is("MfgWorkflow", "Requests") },
+            new() { Key = "mfg-matreq", Title = "Phiếu yêu cầu xuất kho NVL / nhập kho", Icon = "bi-box-seam", Controller = "Material", Action = "Index", Visible = MatV, Active = m => m.Is("Material") },
+            new() { Key = "mfg-confirm", Title = "Xác nhận sản xuất", Icon = "bi-check2-square", Controller = "MfgWorkflow", Action = "Confirmations", Visible = MfgFlowV, Active = m => m.Is("MfgWorkflow", "Confirmations") },
+            new() { Key = "mfg-plancost", Title = "Giá thành kế hoạch", Icon = "bi-calculator", Controller = "MfgWorkflow", Action = "PlannedCost", Visible = MfgFlowV, Active = m => m.Is("MfgWorkflow", "PlannedCost") },
+            new() { Key = "mfg-costobj", Title = "Đối tượng nhận phân bổ chi phí", Icon = "bi-bullseye", Controller = "MfgSetup", Action = "Crud", Route = new { key = "cost-objects" }, Visible = MfgV, Active = m => m.Is("MfgSetup", "Crud") && m.QIs("key", "cost-objects") },
+            new() { Key = "mfg-coef", Title = "Hệ số phân bổ", Icon = "bi-percent", Controller = "MfgSetup", Action = "Crud", Route = new { key = "coefficients" }, Visible = MfgV, Active = m => m.Is("MfgSetup", "Crud") && m.QIs("key", "coefficients") },
+            new() { Key = "mfg-posting", Title = "Định khoản GL dùng chung", Icon = "bi-journal-text", Controller = "PostingRules", Action = "Index", Visible = Fin, Active = m => m.Is("PostingRules") },
+            new() { Key = "mfg-planned", Title = "Lệnh kế hoạch", Icon = "bi-clipboard-check", Controller = "MfgWorkflow", Action = "PlannedOrders", Visible = MfgFlowV, Active = m => m.Is("MfgWorkflow", "PlannedOrders") },
+            new() { Key = "mfg-planparams", Title = "Tham số hoạch định", Icon = "bi-sliders", Controller = "MfgSetup", Action = "Crud", Route = new { key = "planning-params" }, Visible = MfgV, Active = m => m.Is("MfgSetup", "Crud") && m.QIs("key", "planning-params") },
+            new() { Key = "mfg-rpt", Title = "Báo cáo sản xuất (MP)", Icon = "bi-bar-chart", Controller = "MfgWorkflow", Action = "Production", Visible = MfgFlowV, Active = m => m.Is("MfgWorkflow", "Production") },
+            new() { Key = "mfg-alerts", Title = "Cảnh báo sản xuất", Icon = "bi-exclamation-triangle", Controller = "MfgWorkflow", Action = "Alerts", Visible = MfgFlowV, Active = m => m.Is("MfgWorkflow", "Alerts") },
+            new() { Key = "mfg-planvsactual", Title = "So sánh kế hoạch – thực tế", Icon = "bi-arrow-left-right", Controller = "MfgWorkflow", Action = "PlanVsActual", Visible = MfgFlowV, Active = m => m.Is("MfgWorkflow", "PlanVsActual") },
+            new() { Key = "mfg-capcal", Title = "Lịch năng lực", Icon = "bi-calendar-week", Controller = "MfgWorkflow", Action = "CapacityCalendar", Visible = MfgFlowV, Active = m => m.Is("MfgWorkflow", "CapacityCalendar") },
+            new() { Key = "mfg-crews", Title = "Tổ nhân công", Icon = "bi-people", Controller = "MfgSetup", Action = "Crud", Route = new { key = "crews" }, Visible = MfgV, Active = m => (m.Is("MfgSetup", "Crud") && m.QIs("key", "crews")) || m.Is("MfgSetup", "CrewMembers") },
+            new() { Key = "mfg-combos", Title = "Tổ hợp sản xuất / định mức khuôn–máy", Icon = "bi-collection", Controller = "MfgSetup", Action = "Crud", Route = new { key = "combos" }, Visible = MfgV, Active = m => m.Is("MfgSetup", "Crud") && m.QIs("key", "combos") },
+            new() { Key = "mfg-capload", Title = "Tải công suất", Icon = "bi-speedometer2", Controller = "MfgWorkflow", Action = "CapacityLoad", Visible = MfgFlowV, Active = m => m.Is("MfgWorkflow", "CapacityLoad") },
+            new() { Key = "mfg-ordercheck", Title = "Cổng kiểm tra đơn hàng", Icon = "bi-shield-check", Controller = "MfgWorkflow", Action = "OrderCheck", Visible = MfgFlowV, Active = m => m.Is("MfgWorkflow", "OrderCheck") },
+            new() { Key = "mfg-interplant", Title = "Liên nhà máy", Icon = "bi-building-gear", Controller = "MfgWorkflow", Action = "InterPlant", Visible = MfgFlowV, Active = m => m.Is("MfgWorkflow", "InterPlant") },
+            new() { Key = "mfg-config", Title = "Cấu hình sản xuất", Icon = "bi-gear", Controller = "MfgSetup", Action = "Config", Visible = MfgV, Active = m => m.Is("MfgSetup", "Config") },
+            new() { Key = "mfg-os-recon", Title = "Hao hụt vật tư gia công ngoài", Icon = "bi-clipboard-data", Controller = "MfgWorkflow", Action = "OutsourceRecon", Visible = MfgFlowV, Active = m => m.Is("MfgWorkflow", "OutsourceRecon") },
+            new() { Key = "mfg-wip", Title = "WIP cuối tháng & kết chuyển GL", Icon = "bi-hourglass-split", Controller = "MfgWorkflow", Action = "Wip", Visible = MfgFlowV, Active = m => m.Is("MfgWorkflow", "Wip") },
         }},
         new() { Key = "mes", Title = "MES – điều hành sản xuất", Icon = "bi-cpu", Tint = "#f0f9ff", Items = new MenuItem[]
         {
@@ -333,6 +350,18 @@ public static class Menu
             new() { Key = "mt-orders", Title = "Phiếu bảo dưỡng & sửa chữa", Icon = "bi-tools", Controller = "MaintenanceOrders", Active = m => m.Is("MaintenanceOrders") },
             new() { Key = "mt-history", Title = "Lịch sử & chi phí", Icon = "bi-clock-history", Controller = "MaintenanceReports", Action = "History", Active = m => m.Is("MaintenanceReports") && m.Action is "History" or "Costs" },
             new() { Key = "mt-kpi", Title = "MTBF / MTTR", Icon = "bi-graph-up-arrow", Controller = "MaintenanceReports", Action = "Kpi", Active = m => m.Is("MaintenanceReports", "Kpi") },
+        }},
+        new() { Key = "packaging", Title = "Bao bì & carton", Icon = "bi-box2", Tint = "#fffbeb", Items = new MenuItem[]
+        {
+            new() { Key = "pack-quotes", Title = "Báo giá bao bì theo quy cách", Icon = "bi-box-seam", Controller = "PackQuotes", Visible = u => u.InAny(AppRoles.FinanceView + "," + AppRoles.Sales + "," + AppRoles.Production), Active = m => m.Is("PackQuotes") && m.Action != "PriceWatch" },
+            new() { Key = "pack-escalation", Title = "Trượt giá hợp đồng theo giá giấy", Icon = "bi-arrow-repeat", Controller = "Contracts", Action = "Escalation", Visible = SalesV, Active = m => m.Is("Contracts", "Escalation") },
+            new() { Key = "pack-pricewatch", Title = "Biến động giá giấy", Icon = "bi-graph-up-arrow", Controller = "PackQuotes", Action = "PriceWatch", Visible = u => u.InAny(AppRoles.FinanceView + "," + AppRoles.Sales + "," + AppRoles.Production), Active = m => m.Is("PackQuotes", "PriceWatch") },
+            new() { Key = "pack-tools", Title = "Khuôn bế và bản in", Icon = "bi-scissors", Controller = "PackTools", Visible = u => u.InAny(AppRoles.FinanceView + "," + AppRoles.Sales + "," + AppRoles.Production), Active = m => m.Is("PackTools") },
+            new() { Key = "pack-papers", Title = "Giấy và kiểu sóng carton", Icon = "bi-layers", Controller = "PackSetup", Action = "Crud", Route = new { key = "papers" }, Visible = u => u.InAny(AppRoles.FinanceView + "," + AppRoles.Sales + "," + AppRoles.Production + "," + AppRoles.Purchasing), Active = m => m.Is("PackSetup") },
+            new() { Key = "pack-actual", Title = "Giá thành thực tế so với báo giá", Icon = "bi-graph-down-arrow", Controller = "MfgWorkflow", Action = "QuoteActual", Visible = u => u.InAny(AppRoles.FinanceView + "," + AppRoles.Sales + "," + AppRoles.Production), Active = m => m.Is("MfgWorkflow", "QuoteActual") },
+            new() { Key = "pack-actual-cust", Title = "Lãi lỗ bao bì theo khách hàng", Icon = "bi-people", Controller = "MfgWorkflow", Action = "QuoteActualByCustomer", Visible = u => u.InAny(AppRoles.FinanceView + "," + AppRoles.Sales + "," + AppRoles.Production), Active = m => m.Is("MfgWorkflow", "QuoteActualByCustomer") },
+            new() { Key = "pack-samples", Title = "Mẫu và chạy thử", Icon = "bi-box-seam", Controller = "PackSamples", Visible = u => u.InAny(AppRoles.FinanceView + "," + AppRoles.Sales + "," + AppRoles.Production + "," + AppRoles.Quality), Active = m => m.Is("PackSamples") },
+            new() { Key = "pack-rollplan", Title = "Ghép đơn theo khổ cuộn", Icon = "bi-layout-split", Controller = "MfgWorkflow", Action = "RollPlan", Visible = u => u.InAny(AppRoles.FinanceView + "," + AppRoles.Sales + "," + AppRoles.Production), Active = m => m.Is("MfgWorkflow", "RollPlan") },
         }},
         new() { Key = "logistics", Title = "Logistics & vận tải", Icon = "bi-truck-front", Tint = "#fff7ed", Items = new MenuItem[]
         {
@@ -411,6 +440,7 @@ public static class Menu
             new() { Key = "qc-ncrs", Title = "Xử lý hàng không đạt (NCR)", Icon = "bi-exclamation-octagon", Controller = "QcNcrs", Active = m => m.Is("QcNcrs") },
             new() { Key = "qc-plans", Title = "Kế hoạch & tiêu chí kiểm tra", Icon = "bi-list-check", Controller = "QcPlans", Active = m => m.Is("QcPlans") },
             new() { Key = "qc-reports", Title = "Báo cáo chất lượng", Icon = "bi-bar-chart-line", Controller = "QcReports", Active = m => m.Is("QcReports") },
+            new() { Key = "pack-complaints", Title = "Khiếu nại chất lượng", Icon = "bi-exclamation-octagon", Controller = "Complaints", Visible = u => u.InAny(AppRoles.FinanceView + "," + AppRoles.Sales + "," + AppRoles.Production + "," + AppRoles.Quality), Active = m => m.Is("Complaints") },
         }},
         new() { Key = "reportcenter", Title = "Báo cáo", Icon = "bi-bar-chart-line", Tint = "#eff6ff", Items = new MenuItem[]
         {
@@ -438,7 +468,7 @@ public static class Menu
             new() { Key = "units", Title = "Đơn vị tính", Icon = "bi-rulers", Controller = "Catalogs", Route = new { type = "Unit" }, Active = m => m.Is("Catalogs") && (m.QIs("type", "Unit") || m.Q("type") == "") },
             new() { Key = "depts", Title = "Phòng ban / bộ phận", Icon = "bi-diagram-2", Controller = "Catalogs", Route = new { type = "Department" }, Active = m => m.Is("Catalogs") && m.QIs("type", "Department") },
             new() { Key = "import", Title = "Nhập danh mục từ Excel", Icon = "bi-file-earmark-arrow-up", Controller = "Import", Active = m => m.Is("Import") },
-            new() { Key = "opening-balance", Title = "Nạp số dư đầu kỳ", Icon = "bi-box-arrow-in-down", Controller = "OpeningBalance", Visible = Fin, Active = m => m.Is("OpeningBalance") },
+            new() { Key = "opening-balance", Title = "Nạp số dư đầu kỳ", Icon = "bi-box-arrow-in-down", Controller = "OpeningBalance", Visible = u => u.InAny(AppRoles.Accounting), Active = m => m.Is("OpeningBalance") },
         }},
         new() { Key = "system", Title = "Hệ thống", Icon = "bi-shield-lock", Tint = "#f1f5f9", Items = new MenuItem[]
         {
@@ -467,6 +497,13 @@ public static class Menu
 
     public static IEnumerable<(MenuGroup Group, MenuItem[] Items)> VisibleGroups(ClaimsPrincipal u, ISet<string>? hidden = null) =>
         Groups.Select(g => (g, VisibleItems(g, u, hidden).ToArray())).Where(x => x.Item2.Length > 0);
+
+    /// <summary>Các phân hệ nhìn thấy được, gom theo khối nghiệp vụ; khối không còn phân hệ nào thì bỏ qua</summary>
+    public static IEnumerable<(MenuArea Area, (MenuGroup Group, MenuItem[] Items)[] Groups)> VisibleAreas(ClaimsPrincipal u, ISet<string>? hidden = null)
+    {
+        var groups = VisibleGroups(u, hidden).ToDictionary(x => x.Group.Key);
+        return Areas.Select(a => (a, a.Groups.Where(groups.ContainsKey).Select(k => groups[k]).ToArray())).Where(x => x.Item2.Length > 0);
+    }
 
     public static MenuItem? FindActive(MenuContext ctx) =>
         Home.Active(ctx) ? Home : Groups.SelectMany(g => g.Items).FirstOrDefault(i => i.Active(ctx));

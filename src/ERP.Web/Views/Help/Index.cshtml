@@ -2,7 +2,8 @@
 @inject ERP.Web.Services.PermissionService Perm
 @{
     ViewData["Title"] = "Hướng dẫn sử dụng";
-    var modules = GuideCatalog.Modules;
+    var areas = GuideCatalog.ModuleAreas.Select(a => (a.Title, a.Icon, Modules: a.Keys.Select(k => GuideCatalog.Modules.First(m => m.Key == k)).ToArray())).ToArray();
+    var modules = areas.SelectMany(a => a.Modules).ToArray();
     var visible = Menu.VisibleGroups(User, await Perm.DeniedKeysAsync(User)).SelectMany(g => g.Items.Select(i => i.Key)).ToHashSet();
     visible.Add("home");
     var items = Menu.Groups.SelectMany(g => g.Items).Append(Menu.Home).ToDictionary(i => i.Key, i => i);
@@ -34,16 +35,23 @@
     <div class="row g-3">
         <div class="col-lg-4 col-xl-3">
             <div class="list-group g-mods" id="gMods">
-                @foreach (var m in modules)
+                @foreach (var a in areas)
+                {
+                <div class="list-group-item g-area"><i class="bi @a.Icon me-1"></i>@a.Title</div>
+                foreach (var m in a.Modules)
                 {
                     <a href="#m-@m.Key" class="list-group-item list-group-item-action d-flex align-items-center gap-2" data-mod="@m.Key"><i class="bi @m.Icon"></i><span class="flex-grow-1">@m.Title</span><span class="badge g-count-crit">@m.Count(GuideLevel.Critical)</span><span class="g-count-total">/ @m.Topics.Length</span></a>
+                }
                 }
             </div>
             <div class="small text-muted mt-2">Số đỏ: nghiệp vụ quan trọng / tổng số nghiệp vụ của phân hệ. Tổng cộng @total nghiệp vụ.</div>
         </div>
         <div class="col-lg-8 col-xl-9">
             <div id="gCards" class="row g-3">
-                @foreach (var m in modules)
+                @foreach (var a in areas)
+                {
+                <div class="col-12 g-area-title"><i class="bi @a.Icon me-1"></i>@a.Title</div>
+                foreach (var m in a.Modules)
                 {
                     <div class="col-md-6"><a href="#m-@m.Key" class="g-card card h-100 text-decoration-none" data-mod="@m.Key"><div class="card-body">
                         <div class="g-card-title"><i class="bi @m.Icon me-1"></i>@m.Title</div>
@@ -51,6 +59,7 @@
                         <div class="mb-2"><span class="g-badge g-lv-1">@m.Count(GuideLevel.Critical) quan trọng</span> <span class="g-badge g-lv-2">@m.Count(GuideLevel.Common) thường dùng</span> <span class="g-badge g-lv-3">@m.Count(GuideLevel.Advanced) nâng cao</span></div>
                         <div class="g-card-incl">Gồm: @string.Join(", ", m.Topics.Take(5).Select(t => t.Title))@(m.Topics.Length > 5 ? ", …" : "")</div>
                     </div></a></div>
+                }
                 }
             </div>
 

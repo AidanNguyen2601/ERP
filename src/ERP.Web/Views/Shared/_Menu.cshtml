@@ -7,7 +7,7 @@
 *@
 @{
     var ctx = Menu.Context(ViewContext);
-    var groups = Menu.VisibleGroups(User, await Perm.DeniedKeysAsync(User)).ToList();
+    var areas = Menu.VisibleAreas(User, await Perm.DeniedKeysAsync(User)).ToList();
     var homeUrl = Menu.Home.Url(Url);
 }
 @if (Model == "vertical")
@@ -18,21 +18,30 @@
             <div class="nav-items" data-fav-list data-fav-mode="side"></div>
         </div>
         <a class="nav-item @(Menu.Home.Active(ctx) ? "active" : "")" href="@homeUrl" title="@Lang.T(Context, Menu.Home.Title)"><i class="bi @Menu.Home.Icon"></i><span class="txt">@Lang.T(Context, Menu.Home.Title)</span></a>
-        @foreach (var (g, items) in groups)
+        @foreach (var (area, groups) in areas)
         {
-            var groupActive = items.Any(i => i.Active(ctx));
-            <div class="nav-sec open @(groupActive ? "has-active" : "")" data-group="@g.Key">
-                <button type="button" class="nav-group" data-group-toggle title="@Lang.T(Context, g.Title)"><i class="bi @g.Icon gico"></i><span class="txt">@Lang.T(Context, g.Title)</span><i class="bi bi-chevron-down caret"></i></button>
-                <div class="nav-items">
-                    <div class="flyout-title">@Lang.T(Context, g.Title)</div>
-                    @foreach (var i in items)
-                    {
-                        var url = i.Url(Url);
-                        <a class="nav-item @(i.Active(ctx) ? "active" : "")" href="@url" title="@Lang.T(Context, i.Title)" data-search="@Lang.T(Context, i.Title) @Lang.T(Context, g.Title)">
-                            <i class="bi @i.Icon"></i><span class="txt">@Lang.T(Context, i.Title)</span>
-                            <span class="fav-toggle" role="button" tabindex="0" data-fav-url="@url" data-fav-title="@Lang.T(Context, i.Title)" data-fav-icon="@i.Icon" title="Thêm / bỏ yêu thích"><i class="bi bi-star"></i></span>
-                        </a>
-                    }
+            var areaActive = groups.Any(x => x.Items.Any(i => i.Active(ctx)));
+            <div class="nav-area @(areaActive ? "open has-active" : "")" data-area="@area.Key">
+                <button type="button" class="nav-area-head" data-area-toggle aria-expanded="@(areaActive ? "true" : "false")" title="@Lang.T(Context, area.Title)"><i class="bi @area.Icon"></i><span class="txt">@Lang.T(Context, area.Title)</span><i class="bi bi-chevron-down caret"></i></button>
+                <div class="nav-area-body">
+                @foreach (var (g, items) in groups)
+                {
+                    var groupActive = items.Any(i => i.Active(ctx));
+                    <div class="nav-sec open @(groupActive ? "has-active" : "")" data-group="@g.Key">
+                        <button type="button" class="nav-group" data-group-toggle title="@Lang.T(Context, g.Title)"><i class="bi @g.Icon gico"></i><span class="txt">@Lang.T(Context, g.Title)</span><i class="bi bi-chevron-down caret"></i></button>
+                        <div class="nav-items">
+                            <div class="flyout-title">@Lang.T(Context, g.Title)</div>
+                            @foreach (var i in items)
+                            {
+                                var url = i.Url(Url);
+                                <a class="nav-item @(i.Active(ctx) ? "active" : "")" href="@url" title="@Lang.T(Context, i.Title)" data-search="@Lang.T(Context, i.Title) @Lang.T(Context, g.Title)">
+                                    <i class="bi @i.Icon"></i><span class="txt">@Lang.T(Context, i.Title)</span>
+                                    <span class="fav-toggle" role="button" tabindex="0" data-fav-url="@url" data-fav-title="@Lang.T(Context, i.Title)" data-fav-icon="@i.Icon" title="Thêm / bỏ yêu thích"><i class="bi bi-star"></i></span>
+                                </a>
+                            }
+                        </div>
+                    </div>
+                }
                 </div>
             </div>
         }
@@ -49,20 +58,28 @@ else
                 <button type="button" class="hlink dropdown-toggle" data-bs-toggle="dropdown" data-fixed-dropdown><i class="bi bi-star-fill fav-color"></i><span>Yêu thích</span></button>
                 <div class="dropdown-menu shadow" data-fav-list data-fav-mode="dropdown"></div>
             </div>
-            @foreach (var (g, items) in groups)
+            @foreach (var (area, groups) in areas)
             {
                 <div class="@(up ? "dropup" : "dropdown")">
-                    <button type="button" class="hlink dropdown-toggle @(items.Any(i => i.Active(ctx)) ? "active" : "")" data-bs-toggle="dropdown" data-fixed-dropdown>
-                        <i class="bi @g.Icon"></i><span>@Lang.T(Context, g.Title)</span></button>
-                    <div class="dropdown-menu shadow">
-                        @foreach (var i in items)
+                    <button type="button" class="hlink dropdown-toggle @(groups.Any(x => x.Items.Any(i => i.Active(ctx))) ? "active" : "")" data-bs-toggle="dropdown" data-fixed-dropdown>
+                        <i class="bi @area.Icon"></i><span>@Lang.T(Context, area.Title)</span></button>
+                    <div class="dropdown-menu shadow hnav-area @(groups.Length > 1 ? "multi" : "")">
+                        <div class="hnav-cols">
+                        @foreach (var (g, items) in groups)
                         {
-                            var url = i.Url(Url);
-                            <a class="dropdown-item d-flex align-items-center gap-2 @(i.Active(ctx) ? "active" : "")" href="@url">
-                                <i class="bi @i.Icon"></i><span class="flex-grow-1">@Lang.T(Context, i.Title)</span>
-                                <span class="fav-toggle" role="button" tabindex="0" data-fav-url="@url" data-fav-title="@Lang.T(Context, i.Title)" data-fav-icon="@i.Icon" title="Thêm / bỏ yêu thích"><i class="bi bi-star"></i></span>
-                            </a>
+                            <div class="hnav-group">
+                                <div class="dropdown-header"><i class="bi @g.Icon me-1"></i>@Lang.T(Context, g.Title)</div>
+                                @foreach (var i in items)
+                                {
+                                    var url = i.Url(Url);
+                                    <a class="dropdown-item d-flex align-items-center gap-2 @(i.Active(ctx) ? "active" : "")" href="@url">
+                                        <i class="bi @i.Icon"></i><span class="flex-grow-1">@Lang.T(Context, i.Title)</span>
+                                        <span class="fav-toggle" role="button" tabindex="0" data-fav-url="@url" data-fav-title="@Lang.T(Context, i.Title)" data-fav-icon="@i.Icon" title="Thêm / bỏ yêu thích"><i class="bi bi-star"></i></span>
+                                    </a>
+                                }
+                            </div>
                         }
+                        </div>
                     </div>
                 </div>
             }

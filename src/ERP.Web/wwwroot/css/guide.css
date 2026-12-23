@@ -28,3 +28,7 @@
 .g-body li { margin-bottom: .3rem; }
 .g-tip { background: #fff8e1; border-left: 3px solid #f0ad4e; padding: .4rem .6rem; font-size: .88rem; border-radius: .25rem; }
 @media (max-width: 576px) { .g-topic-sum { display: none; } }
+
+.g-area { font-size: .78rem; font-weight: 600; color: #64748b; background: #f8fafc; padding: 6px 12px; }
+.g-area-title { font-weight: 600; color: #475569; margin-top: 20px; }
+#gCards > .g-area-title:first-child { margin-top: 0; }

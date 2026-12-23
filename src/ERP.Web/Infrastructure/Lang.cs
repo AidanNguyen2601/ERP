@@ -18,6 +18,9 @@ public static class Lang
         // Khung giao diện
         ["Trang chủ"] = "Home", ["Cấu hình giao diện"] = "UI settings", ["Đổi mật khẩu"] = "Change password", ["Đăng xuất"] = "Sign out",
         ["Tất cả chi nhánh"] = "All branches", ["Chi nhánh"] = "Branch", ["Ngôn ngữ"] = "Language", ["Chờ duyệt"] = "Pending approval", ["Tìm chức năng..."] = "Find a feature...",
+        // Khối nghiệp vụ
+        ["Mua – bán – kho"] = "Purchasing, sales & inventory", ["Sản xuất & chất lượng"] = "Production & quality", ["Theo ngành"] = "By industry", ["Tài chính – kế toán"] = "Finance & accounting",
+        ["Nhân sự & hành chính"] = "HR & administration", ["Báo cáo & quản trị"] = "Reports & administration", ["Bao bì & carton"] = "Packaging & carton",
         // Nhóm
         ["Kế toán tổng hợp"] = "General ledger", ["Phải thu · Phải trả"] = "Receivables · Payables", ["Tài sản · Dòng tiền"] = "Assets · Cash", ["Hóa đơn"] = "Invoices · Tax",
         ["Kho"] = "Inventory", ["Mua hàng · Bán hàng"] = "Purchasing · Sales", ["Sản xuất"] = "Manufacturing", ["Nhân sự · Tiền lương"] = "HR · Payroll",

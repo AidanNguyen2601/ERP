@@ -9,8 +9,9 @@
 <div class="card mb-3"><div class="card-body p-0"><div class="table-responsive"><table class="table table-sm table-bordered mb-0 small" data-grid="off">
     <thead><tr><th>Nhóm / chức năng</th>@foreach (var r in roles) { <th class="text-center">@AppRoles.DisplayName(r)</th> }</tr></thead>
     <tbody>
-    @foreach (var g in Menu.Groups)
+    @foreach (var (area, g) in Menu.Areas.SelectMany(a => a.Groups.Select(k => (a, Menu.Groups.First(x => x.Key == k)))))
     {
+        if (area.Groups[0] == g.Key) { <tr class="table-secondary"><td colspan="@(roles.Length + 1)" class="fw-bold"><i class="bi @area.Icon me-1"></i>@area.Title</td></tr> }
         <tr class="table-light"><td colspan="@(roles.Length + 1)" class="fw-semibold"><i class="bi @g.Icon me-1"></i>@g.Title</td></tr>
         foreach (var i in g.Items)
         {

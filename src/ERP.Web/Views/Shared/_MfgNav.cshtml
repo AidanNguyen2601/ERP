@@ -7,4 +7,4 @@
         ("var", "Định mức vs thực tế", "Production", "Variance"), ("os", "Gia công ngoài", "Outsource", "Index")
     };
 }
-<div class="subnav">@foreach (var t in tabs) { <a class="@(Model == t.Key ? "active" : "")" asp-controller="@t.Ctl" asp-action="@t.Act">@t.Title</a> }</div>
+<div class="subnav">@foreach (var t in tabs.Where(t => t.Key != "var" || User.InAny(AppRoles.FinanceView + "," + AppRoles.Production))) { <a class="@(Model == t.Key ? "active" : "")" asp-controller="@t.Ctl" asp-action="@t.Act">@t.Title</a> }</div>

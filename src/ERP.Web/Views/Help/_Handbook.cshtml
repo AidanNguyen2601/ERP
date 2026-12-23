@@ -26,6 +26,7 @@
     <div class="col-6 col-lg-3"><a class="card h-100 text-decoration-none" href="#nhan-su"><div class="card-body py-3"><i class="bi bi-people text-success me-2"></i>Nhân sự</div></a></div>
     <div class="col-6 col-lg-3"><a class="card h-100 text-decoration-none" href="#chat-luong"><div class="card-body py-3"><i class="bi bi-patch-check text-info me-2"></i>Chất lượng</div></a></div>
     <div class="col-6 col-lg-3"><a class="card h-100 text-decoration-none" href="#bao-tri"><div class="card-body py-3"><i class="bi bi-wrench-adjustable text-warning me-2"></i>Bảo trì thiết bị</div></a></div>
+    <div class="col-6 col-lg-3"><a class="card h-100 text-decoration-none" href="#theo-nganh"><div class="card-body py-3"><i class="bi bi-grid-3x3-gap text-primary me-2"></i>Theo ngành</div></a></div>
 </div>
 
 <div class="card mb-4"><div class="card-body py-3">
@@ -52,6 +53,7 @@
         <li>Nếu có nhiều chi nhánh, chọn đúng chi nhánh trước khi tạo chứng từ. Danh sách và số liệu có thể chỉ thuộc chi nhánh đang chọn.</li>
         <li>Mở danh sách chứng từ, lọc theo ngày/trạng thái/mã/đối tượng, rồi bấm mã để xem chi tiết. Dùng nút tạo mới trong đúng phân hệ.</li>
         <li>Chuông thông báo, mục chờ duyệt và cảnh báo giúp theo dõi công việc. Người duyệt mở <strong>Hệ thống → Duyệt chứng từ</strong>, xem nội dung và bình luận trước khi duyệt/từ chối.</li>
+        <li>Menu gom các phân hệ thành sáu khối: Mua – bán – kho, Sản xuất &amp; chất lượng, Theo ngành, Tài chính – kế toán, Nhân sự &amp; hành chính, Báo cáo &amp; quản trị. Bấm tên khối để mở; khối chứa trang đang xem luôn tự mở.</li>
         <li>Đổi mật khẩu từ menu tên người dùng. Tránh chọn ghi nhớ trên máy dùng chung và đăng xuất sau khi làm việc.</li>
     </ol>
     <p class="mb-0"><strong>Trạng thái thường gặp:</strong> Nháp là còn chỉnh sửa; Chờ duyệt đang chờ người có quyền; đã xác nhận/đã duyệt cho phép bước tiếp theo; Đã ghi sổ/đã phát hành là đã ghi nhận nghiệp vụ; Đã hủy là không tiếp tục xử lý chứng từ đó. Tên trạng thái khác nhau tùy loại chứng từ.</p>
@@ -194,7 +196,7 @@
     <ol>
         <li>Kiểm tra vật tư/thành phẩm trong <strong>Danh mục → Hàng hóa, vật tư</strong>: loại hàng, đơn vị, trạng thái sử dụng, kho mặc định và thông tin theo dõi lô/serial.</li>
         <li>Mở <strong>Sản xuất → Định mức (BOM)</strong>, tạo BOM cho thành phẩm: phiên bản, ngày hiệu lực, sản lượng cơ sở và từng nguyên liệu với lượng định mức/tỷ lệ hao hụt. Thêm công đoạn, trung tâm làm việc và thời gian chuẩn nếu quy trình sử dụng.</li>
-        <li><strong>Bao bì carton:</strong> khai báo giấy (định lượng, giá theo kg) và kiểu sóng ở <strong>Sản xuất → Giấy và kiểu sóng carton</strong>; lập <strong>Báo giá bao bì theo quy cách</strong> (dài × rộng × cao, sóng, giấy, số màu, bế, dán, khuôn): hệ thống tính khổ tấm, trọng lượng, giá thành và giá chào. Khi khách chấp nhận, bấm <em>Tạo đơn bán</em> để sinh thành phẩm, định mức theo giấy và đơn bán nháp. Đơn giá gia công chỉnh ở <em>Đơn giá gia công</em>. Với công đoạn thuê ngoài, ghi công đoạn và hao hụt cho phép trên phiếu gia công; nhận lại NVL dư và xem báo cáo <strong>Hao hụt vật tư gia công ngoài</strong> để đòi phần hao vượt mức. Khuôn bế và bản in quản lý ở <strong>Khuôn bế và bản in</strong>: báo giá có chi phí khuôn tự sinh khuôn chờ làm gắn khách hàng, hoàn thành lệnh sản xuất tự cộng số tấm đã chạy, cảnh báo khi gần hết tuổi thọ, khuôn nằm không hoặc tiền khuôn chưa thu; chọn lại khuôn có sẵn trong báo giá thì không tính tiền khuôn vào giá. Khiếu nại chất lượng của khách ghi ở <strong>Khiếu nại chất lượng</strong>: nhập số lô, hệ thống truy vết về lệnh sản xuất và các lô giấy đã dùng, cảnh báo khi lô bị nhiều khách phản ánh, bắt buộc ghi nguyên nhân gốc, khắc phục và cách xử lý (gắn hóa đơn điều chỉnh giảm khi trả hàng hoặc giảm giá) mới được kết thúc; xem thống kê lỗi và lô giấy bị khiếu nại ở báo cáo tương ứng. Để giảm phần xén giấy, mở <strong>Ghép đơn theo khổ cuộn</strong>: hệ thống gợi ý ghép các đơn cùng loại giấy lên một lượt chạy máy sóng theo khổ cuộn khai báo ở Cài đặt, so với chạy riêng từng đơn. Giá khung hợp đồng bán gắn với báo giá bao bì được đề xuất trượt giá ở <strong>Trượt giá hợp đồng theo giá giấy</strong> khi giá giấy đổi. Để biết quy cách nào đang chào thấp hơn giá vốn, mở <strong>Giá thành thực tế so với báo giá</strong>: mỗi lệnh sản xuất đã xong được so với giá thành trên báo giá (chênh lệch, lãi gộp thực tế, lãi lỗ), kèm bảng lãi lỗ theo khách hàng. Mẫu gửi khách ghi ở <strong>Mẫu và chạy thử</strong>: yêu cầu làm mẫu, ghi làm xong và gửi, khách duyệt (bắt buộc ghi thông số chuẩn) hoặc không duyệt thì lập lần làm mẫu kế tiếp; bật Pack.RequireApprovedSample để chỉ chuyển báo giá thành đơn khi đã có mẫu được duyệt. Khi giá giấy đổi, mở <strong>Biến động giá giấy</strong> để xem báo giá chưa chuyển đơn đang lệch giá thành bao nhiêu và tính lại.</li>
+        <li><strong>Bao bì carton:</strong> khai báo giấy (định lượng, giá theo kg) và kiểu sóng ở <strong>Bao bì &amp; carton → Giấy và kiểu sóng carton</strong>; lập <strong>Báo giá bao bì theo quy cách</strong> (dài × rộng × cao, sóng, giấy, số màu, bế, dán, khuôn): hệ thống tính khổ tấm, trọng lượng, giá thành và giá chào. Khi khách chấp nhận, bấm <em>Tạo đơn bán</em> để sinh thành phẩm, định mức theo giấy và đơn bán nháp. Đơn giá gia công chỉnh ở <em>Đơn giá gia công</em>. Với công đoạn thuê ngoài, ghi công đoạn và hao hụt cho phép trên phiếu gia công; nhận lại NVL dư và xem báo cáo <strong>Hao hụt vật tư gia công ngoài</strong> để đòi phần hao vượt mức. Khuôn bế và bản in quản lý ở <strong>Khuôn bế và bản in</strong>: báo giá có chi phí khuôn tự sinh khuôn chờ làm gắn khách hàng, hoàn thành lệnh sản xuất tự cộng số tấm đã chạy, cảnh báo khi gần hết tuổi thọ, khuôn nằm không hoặc tiền khuôn chưa thu; chọn lại khuôn có sẵn trong báo giá thì không tính tiền khuôn vào giá. Khiếu nại chất lượng của khách ghi ở <strong>Khiếu nại chất lượng</strong>: nhập số lô, hệ thống truy vết về lệnh sản xuất và các lô giấy đã dùng, cảnh báo khi lô bị nhiều khách phản ánh, bắt buộc ghi nguyên nhân gốc, khắc phục và cách xử lý (gắn hóa đơn điều chỉnh giảm khi trả hàng hoặc giảm giá) mới được kết thúc; xem thống kê lỗi và lô giấy bị khiếu nại ở báo cáo tương ứng. Để giảm phần xén giấy, mở <strong>Ghép đơn theo khổ cuộn</strong>: hệ thống gợi ý ghép các đơn cùng loại giấy lên một lượt chạy máy sóng theo khổ cuộn khai báo ở Cài đặt, so với chạy riêng từng đơn. Giá khung hợp đồng bán gắn với báo giá bao bì được đề xuất trượt giá ở <strong>Trượt giá hợp đồng theo giá giấy</strong> khi giá giấy đổi. Để biết quy cách nào đang chào thấp hơn giá vốn, mở <strong>Giá thành thực tế so với báo giá</strong>: mỗi lệnh sản xuất đã xong được so với giá thành trên báo giá (chênh lệch, lãi gộp thực tế, lãi lỗ), kèm bảng lãi lỗ theo khách hàng. Mẫu gửi khách ghi ở <strong>Mẫu và chạy thử</strong>: yêu cầu làm mẫu, ghi làm xong và gửi, khách duyệt (bắt buộc ghi thông số chuẩn) hoặc không duyệt thì lập lần làm mẫu kế tiếp; bật Pack.RequireApprovedSample để chỉ chuyển báo giá thành đơn khi đã có mẫu được duyệt. Khi giá giấy đổi, mở <strong>Biến động giá giấy</strong> để xem báo giá chưa chuyển đơn đang lệch giá thành bao nhiêu và tính lại.</li>
 <li><strong>Giá thành thực tế so với báo giá:</strong> mở <strong>Sản xuất → Giá thành thực tế so với báo giá</strong> để thấy từng đơn bao bì lãi hay lỗ so với giá đã chào, và <strong>Lãi lỗ bao bì theo khách hàng</strong> để tổng hợp theo khách; <strong>Mẫu và chạy thử</strong> quản lý mẫu gửi khách duyệt trước khi sản xuất hàng loạt.</li>
         <li>Đảm bảo BOM phù hợp với ngày lập lệnh và được kích hoạt. Tạo phiên bản mới khi thay đổi công thức; không sửa lịch sử như thể định mức mới đã áp dụng trước đó.</li>
         <li>Trong <strong>MPS</strong>, chọn tháng bắt đầu và số tháng; nhập dự báo và số lượng kế hoạch theo mặt hàng/kỳ. MPS là kế hoạch, chưa phải phát sinh xuất/nhập thực tế.</li>
@@ -337,6 +339,53 @@
         <li>Tra cứu lịch sử/chi phí và MTBF/MTTR để cải thiện kế hoạch. Kiểm tra thiết bị, khoảng ngày và trạng thái lọc để tránh kết luận từ dữ liệu thiếu.</li>
     </ol>
     <figure class="guide-shot card p-2 my-3"><a href="~/images/help/maintenance-order-create.png" asp-append-version="true" target="_blank" rel="noopener" title="Mở ảnh kích thước đầy đủ"><img class="img-fluid rounded guide-shot-img" loading="lazy" decoding="async" src="~/images/help/maintenance-order-create.png" asp-append-version="true" alt="Biểu mẫu tạo yêu cầu sửa chữa thiết bị"></a><figcaption class="small text-muted px-2 pt-2">Ảnh 16. Phiếu sửa chữa: chọn thiết bị, mức ưu tiên, hạn xử lý, mô tả/yêu cầu và hiện tượng hỏng trước khi gửi duyệt.</figcaption></figure>
+</div></section>
+
+<section class="card mb-3 guide-section" id="theo-nganh" data-guide="theo ngành khối nghiệp vụ bao bì carton logistics vận tải 3pl cod phân phối tuyến bán lẻ cửa hàng thu ngân xây dựng công trình boq nghiệm thu thực phẩm thu hồi lô kho lạnh dịch vụ dự án thuê bao">
+<div class="card-body">
+    <h2 class="h5"><i class="bi bi-grid-3x3-gap me-2 text-primary"></i>Nghiệp vụ theo ngành</h2>
+    <p>Các phân hệ dưới đây nằm ở khối <strong>Theo ngành</strong> trên menu. Mua hàng, bán hàng, kho, kế toán và nhân sự dùng chung cho mọi ngành; phân hệ ngành chỉ thêm phần riêng và chuyển kết quả về hóa đơn, kho và sổ sách chung.</p>
+    <h3 class="h6 mt-3" id="nganh-bao-bi">Bao bì &amp; carton</h3>
+    <ul>
+        <li>Khai giấy và kiểu sóng, lập báo giá theo quy cách, gửi mẫu cho khách duyệt, rồi bấm <strong>Tạo đơn bán</strong> để sinh thành phẩm, định mức giấy và đơn bán nháp.</li>
+        <li>Theo dõi khuôn bế và bản in, ghép đơn theo khổ cuộn, xem biến động giá giấy và trượt giá hợp đồng.</li>
+        <li>Lệnh hoàn thành thì xem giá thành thực tế so với báo giá và lãi lỗ theo khách. Khiếu nại của khách ghi ở phân hệ Quản lý chất lượng.</li>
+    </ul>
+    <h3 class="h6 mt-3" id="nganh-logistics">Logistics &amp; vận tải</h3>
+    <ul>
+        <li>Nhận đơn vận chuyển theo bảng cước, xếp xe ở <strong>Điều phối xe</strong> (chặn khi vượt tải hoặc hết hạn đăng kiểm), ghi hành trình, xác nhận giao rồi lập hóa đơn cước.</li>
+        <li>Kho 3PL theo dõi hàng của khách tách khỏi tồn kho công ty; phí lưu kho lập hóa đơn nháp theo kỳ.</li>
+        <li>Tiền thu hộ COD: tài xế nộp về quỹ, sau đó công ty trả chủ hàng, có thể cấn trừ cước còn nợ.</li>
+        <li>Lô giao nhận, container và hải quan: theo dõi mốc, phí lưu container, tờ khai, chứng từ, khoản thu và chi của từng lô.</li>
+    </ul>
+    <h3 class="h6 mt-3" id="nganh-phan-phoi">Phân phối &amp; bán hàng tuyến</h3>
+    <ul>
+        <li>Gán khách vào tuyến theo thứ, sinh lịch viếng thăm; nhân viên check-in và đặt đơn nháp trên ứng dụng di động.</li>
+        <li>Khuyến mại mua X tặng Y tự thêm dòng hàng tặng; báo cáo cho biết độ phủ, doanh số và công nợ từng tuyến.</li>
+    </ul>
+    <h3 class="h6 mt-3" id="nganh-ban-le">Bán lẻ &amp; chuỗi cửa hàng</h3>
+    <ol>
+        <li>Khai cửa hàng và kho riêng, mở ca thu ngân, bán tại quầy (quét mã, thành viên, tích điểm).</li>
+        <li>Kết ca: đếm tiền trong két; hệ thống lập hóa đơn bán tổng hợp, phiếu thu và ghi tiền thừa hoặc thiếu.</li>
+        <li>Trả hàng, điều chuyển giữa cửa hàng và xem doanh số ở các mục cùng phân hệ.</li>
+    </ol>
+    <h3 class="h6 mt-3" id="nganh-xay-dung">Xây dựng &amp; công trình</h3>
+    <ol>
+        <li>Lập dự toán BoQ cho công trình, đánh dấu riêng hạng mục phát sinh.</li>
+        <li>Nghiệm thu từng đợt (không vượt khối lượng hợp đồng), duyệt rồi lập hóa đơn nháp; theo dõi tiền giữ lại bảo hành.</li>
+        <li>Ghi khối lượng thầu phụ và chi phí công trình, xem tiến độ và dự báo lãi lỗ.</li>
+    </ol>
+    <h3 class="h6 mt-3" id="nganh-thuc-pham">Thực phẩm &amp; đồ uống</h3>
+    <ul>
+        <li>Khai điều kiện bảo quản, ghi nhiệt độ kho lạnh; số đo sai lệch thì giữ các lô bị ảnh hưởng và ghi khắc phục.</li>
+        <li>Thu hồi theo lô: giữ lô, tìm khách đã nhận, ghi thông báo và hàng trả về, đóng vụ kèm kết luận. Tỷ lệ thu hồi và phụ phẩm so với định mức xem ở mục cùng tên.</li>
+    </ul>
+    <h3 class="h6 mt-3" id="nganh-dich-vu">Dịch vụ &amp; dự án</h3>
+    <ul>
+        <li>Lập dự án, phân công nhân sự, chấm và duyệt giờ, rồi gom giờ đã duyệt và mốc đã nghiệm thu thành hóa đơn nháp.</li>
+        <li>Hợp đồng thuê bao tự lập hóa đơn nháp theo chu kỳ; báo cáo cho biết lãi lỗ dự án và công suất nhân sự.</li>
+    </ul>
+    <p class="mb-0">Từng bước chi tiết: tab <em>Theo phân hệ</em>, nhóm <em>Theo ngành</em>.</p>
 </div></section>
 
 <section class="card mb-3 guide-section" id="crm" data-guide="crm khách hàng cơ hội lead hoạt động tác vụ báo giá ticket hỗ trợ chiến dịch">
