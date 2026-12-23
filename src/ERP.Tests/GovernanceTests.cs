@@ -1,4 +1,5 @@
 using System.Net;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.EntityFrameworkCore;
 using ERP.Web.Data;
 using ERP.Web.Infrastructure;
@@ -171,6 +172,27 @@ public class GovernanceTests
         Assert.Equal(0, await _f.WithDbAsync(expired));
         Assert.Null(await _f.WithDbAsync(db => db.BackupRecords.Where(b => b.Success).OrderByDescending(b => b.CreatedAt).Select(b => b.DeletedAt).FirstAsync()));
         await _f.PostAsync(admin, "/Backup", "/Backup/Settings", ("folder", "/var/opt/mssql/data"), ("autoHour", "-1"), ("keepDays", "0"));
+    }
+
+    [Fact]
+    public async Task Backup_RunAndDrill_ParameterizedSqlWorks_AndDropsTempDb()
+    {
+        if (!_f.Enabled) return;
+        using var scope = _f.Factory!.Services.CreateScope();
+        var svc = scope.ServiceProvider.GetRequiredService<ERP.Web.Services.BackupService>();
+        var rec = await svc.RunAsync("test", false);
+        if (!rec.Success)
+        {
+            Assert.True(Environment.GetEnvironmentVariable("ERP_TEST_REQUIRE_DB") != "1", "Sao lưu thất bại: " + rec.Error);
+            return;   // máy chủ không cho sao lưu
+        }
+        Assert.True(rec.Verified, rec.Error);
+        var drill = await svc.DrillAsync(rec.Id, "test");
+        Assert.True(drill.Success, drill.Detail);
+        Assert.Contains("Users:", drill.Detail);
+        var db = scope.ServiceProvider.GetRequiredService<ErpDbContext>();
+        var left = await db.Database.SqlQuery<int>($"SELECT COUNT(*) AS Value FROM sys.databases WHERE name LIKE '%[_]drill[_]%'").SingleAsync();
+        Assert.Equal(0, left);
     }
 }
 

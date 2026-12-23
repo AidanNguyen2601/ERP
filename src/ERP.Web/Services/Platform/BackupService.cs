@@ -54,10 +54,9 @@ public class BackupService
         var rec = new BackupRecord { FilePath = file, CreatedBy = by, Automatic = automatic };
         try
         {
-            if (dbName.Contains(']') || file.Contains('\'')) throw new InvalidOperationException("Tên cơ sở dữ liệu hoặc đường dẫn không hợp lệ.");
-            await _db.Database.ExecuteSqlRawAsync($"BACKUP DATABASE [{dbName}] TO DISK = N'{file}' WITH INIT, CHECKSUM");
+            await _db.Database.ExecuteSqlAsync($"BACKUP DATABASE {dbName} TO DISK = {file} WITH INIT, CHECKSUM");
             rec.Success = true;
-            try { await _db.Database.ExecuteSqlRawAsync($"RESTORE VERIFYONLY FROM DISK = N'{file}' WITH CHECKSUM"); rec.Verified = true; }
+            try { await _db.Database.ExecuteSqlAsync($"RESTORE VERIFYONLY FROM DISK = {file} WITH CHECKSUM"); rec.Verified = true; }
             catch (Exception vx) { rec.Error = "Đã sao lưu nhưng kiểm tra tệp thất bại: " + Trim(vx.Message); }
         }
         catch (Exception ex) { rec.Success = false; rec.Error = Trim(ex.Message); }
@@ -90,8 +89,7 @@ public class BackupService
         var n = 0;
         foreach (var b in list)
         {
-            if (b.FilePath.Contains('\'')) continue;
-            try { await _db.Database.ExecuteSqlRawAsync($"EXEC master.dbo.xp_delete_file 0, N'{b.FilePath}'"); b.DeletedAt = DateTime.Now; n++; }
+            try { await _db.Database.ExecuteSqlAsync($"EXEC master.dbo.xp_delete_file 0, {b.FilePath}"); b.DeletedAt = DateTime.Now; n++; }
             catch (Exception ex) { await _db.SaveChangesAsync(); await _set.SetAsync("Backup.PruneError", Trim(ex.Message)); return (n, ex.Message); }
         }
         await _db.SaveChangesAsync();
@@ -114,6 +112,9 @@ public class BackupService
 
     private static string Trim(string s) => s.Length > 480 ? s[..480] : s;
 
+    /// <summary>Bao tên đối tượng SQL trong [] như QUOTENAME (cho tên 3 phần, nơi không truyền tham số được)</summary>
+    private static string Q(string name) => "[" + name.Replace("]", "]]") + "]";
+
     // ------------------------------------------------------------------ Diễn tập phục hồi
     private static readonly string[] DrillTables = { "Users", "Items", "JournalEntries", "InventoryDocs", "Invoices" };
 
@@ -128,26 +129,34 @@ public class BackupService
         try
         {
             if (rec == null || !rec.Success || rec.DeletedAt != null) throw new InvalidOperationException("Chỉ diễn tập với bản sao lưu thành công và chưa bị xóa tệp.");
-            if (rec.FilePath.Contains('\'') || tmp.Contains(']')) throw new InvalidOperationException("Đường dẫn hoặc tên cơ sở dữ liệu không hợp lệ.");
             var conn = _db.Database.GetDbConnection(); if (conn.State != System.Data.ConnectionState.Open) await conn.OpenAsync();
             string dataPath; var files = new List<(string Logical, string Type)>();
             using (var cmd = conn.CreateCommand()) { cmd.CommandText = "SELECT CONVERT(nvarchar(500), SERVERPROPERTY('InstanceDefaultDataPath'))"; dataPath = (await cmd.ExecuteScalarAsync())?.ToString() ?? ""; }
             using (var cmd = conn.CreateCommand())
             {
-                cmd.CommandText = $"RESTORE FILELISTONLY FROM DISK = N'{rec.FilePath}'"; cmd.CommandTimeout = 300;
+                cmd.CommandText = "RESTORE FILELISTONLY FROM DISK = @file"; cmd.CommandTimeout = 300;
+                var pf = cmd.CreateParameter(); pf.ParameterName = "@file"; pf.Value = rec.FilePath; cmd.Parameters.Add(pf);
                 using var rd = await cmd.ExecuteReaderAsync(); while (await rd.ReadAsync()) files.Add((rd.GetString(0), rd.GetString(2)));
             }
             const char Bs = (char)92;
             if (string.IsNullOrWhiteSpace(dataPath)) { var d = rec.FilePath.LastIndexOfAny(new[] { '/', Bs }); dataPath = d > 0 ? rec.FilePath[..(d + 1)] : "/var/opt/mssql/data/"; }
             if (!dataPath.EndsWith('/') && !dataPath.EndsWith(Bs)) dataPath += dataPath.Contains(Bs) ? Bs.ToString() : "/";
-            var moves = string.Join(", ", files.Select((f, i) => $"MOVE N'{f.Logical.Replace("'", "''")}' TO N'{dataPath}{tmp}_{i}{(f.Type == "L" ? ".ldf" : ".mdf")}'"));
-            await _db.Database.ExecuteSqlRawAsync($"RESTORE DATABASE [{tmp}] FROM DISK = N'{rec.FilePath}' WITH {moves}, REPLACE, CHECKSUM", new object[0]);
+            // Mọi giá trị (tên CSDL tạm, đường dẫn, tên tệp logic) đi qua tham số {n}; chuỗi lệnh chỉ chứa chỉ số tham số
+            var args = new List<object> { tmp, rec.FilePath };
+            var moves = new List<string>();
+            for (var i = 0; i < files.Count; i++)
+            {
+                moves.Add("MOVE {" + args.Count + "} TO {" + (args.Count + 1) + "}");
+                args.Add(files[i].Logical); args.Add(dataPath + tmp + "_" + i + (files[i].Type == "L" ? ".ldf" : ".mdf"));
+            }
+            var restoreSql = "RESTORE DATABASE {0} FROM DISK = {1} WITH " + string.Join(", ", moves) + ", REPLACE, CHECKSUM";
+            await _db.Database.ExecuteSqlRawAsync(restoreSql, args);
             created = true;
-            await _db.Database.ExecuteSqlRawAsync($"DBCC CHECKDB ([{tmp}]) WITH NO_INFOMSGS");
+            await _db.Database.ExecuteSqlAsync($"DBCC CHECKDB ({tmp}) WITH NO_INFOMSGS");
             var parts = new List<string>();
             foreach (var t in DrillTables)
             {
-                using var cmd = conn.CreateCommand(); cmd.CommandText = $"SELECT (SELECT COUNT(*) FROM [{tmp}].dbo.[{t}]), (SELECT COUNT(*) FROM [{src}].dbo.[{t}])";
+                using var cmd = conn.CreateCommand(); cmd.CommandText = $"SELECT (SELECT COUNT(*) FROM {Q(tmp)}.dbo.{Q(t)}), (SELECT COUNT(*) FROM {Q(src)}.dbo.{Q(t)})";
                 using var rd = await cmd.ExecuteReaderAsync(); if (await rd.ReadAsync()) parts.Add($"{t}: {rd.GetInt32(0)} (hiện tại {rd.GetInt32(1)})");
             }
             drill.Success = true; drill.Detail = "Khôi phục và kiểm tra toàn vẹn thành công. Số dòng trong bản sao lưu: " + string.Join("; ", parts);
@@ -157,7 +166,7 @@ public class BackupService
         {
             if (created)
             {
-                try { await _db.Database.ExecuteSqlRawAsync($"ALTER DATABASE [{tmp}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [{tmp}]"); }
+                try { await _db.Database.ExecuteSqlAsync($"DECLARE @n sysname = {tmp}; DECLARE @s nvarchar(max) = N'ALTER DATABASE ' + QUOTENAME(@n) + N' SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE ' + QUOTENAME(@n); EXEC (@s);"); }
                 catch (Exception dx) { drill.Detail = Trim((drill.Detail ?? "") + " Chưa xóa được cơ sở dữ liệu tạm " + tmp + ": " + dx.Message); }
             }
         }
