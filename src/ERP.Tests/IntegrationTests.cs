@@ -33,7 +33,7 @@ public class ErpFixture : IAsyncLifetime
         {
             try
             {
-                _container = new Testcontainers.MsSql.MsSqlBuilder().WithImage("mcr.microsoft.com/mssql/server:2022-latest").Build();
+                _container = new Testcontainers.MsSql.MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest").Build();
                 await _container.StartAsync();
                 var b = new SqlConnectionStringBuilder(_container.GetConnectionString()) { InitialCatalog = "", MultipleActiveResultSets = true, TrustServerCertificate = true };
                 Server = b.ConnectionString;
