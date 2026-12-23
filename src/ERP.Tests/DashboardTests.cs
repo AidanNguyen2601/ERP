@@ -83,7 +83,7 @@ public class DashboardTests
             var r = await c.GetAsync($"/Dashboard/Widget?key={d.Key}&days=30&top=5");
             var txt = await r.Content.ReadAsStringAsync();
             Assert.True(r.StatusCode == HttpStatusCode.OK, $"{d.Key}: {r.StatusCode} {ErpFixture.ErrorText(txt)}");
-            Assert.Equal(d.Kind == "multi" || d.Kind == "table" || d.Kind == "bars" || d.Kind == "list" || d.Kind == "kpi" || d.Kind == "gauge" || d.Kind == "tiles", true);
+            Assert.Contains(d.Kind, new[] { "multi", "table", "bars", "list", "kpi", "gauge", "tiles" });
             Assert.Equal(d.Kind, JsonDocument.Parse(txt).RootElement.GetProperty("kind").GetString());
         }
     }

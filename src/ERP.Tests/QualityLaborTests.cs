@@ -296,7 +296,7 @@ public class QualityLaborTests
         var ex = await Assert.ThrowsAsync<BusinessException>(() => With(async (sp, _) => { await sp.GetRequiredService<DispatchService>().StartAsync(s.JobId); return 0; }));
         Assert.Contains("hướng dẫn công việc", ex.Message);
         var st = await With((sp, _) => sp.GetRequiredService<ShopFloorService>().StateAsync(s.Line.Id));
-        var view = st.Sops[s.JobId]; Assert.False(view.Acked); Assert.True(view.RequireAck); Assert.Equal(1, view.Steps.Count);
+        var view = st.Sops[s.JobId]; Assert.False(view.Acked); Assert.True(view.RequireAck); Assert.Single(view.Steps);
         var res = await With((sp, _) => sp.GetRequiredService<ShopFloorService>().SyncAsync(new[] { new ShopAction("sop-1", "sop", s.JobId, s.Line.Id, 0, 0, 0, 1, false, null, null, 0, null, 0, DateTime.Now, null, null, found.Id), new ShopAction("sop-1", "sop", s.JobId, s.Line.Id, 0, 0, 0, 1, false, null, null, 0, null, 0, DateTime.Now, null, null, found.Id) }));
         Assert.All(res, r => Assert.True(r.Ok, r.Message));
         Assert.Equal(1, await _f.WithDbAsync(db => db.SopAcks.CountAsync(a => a.WorkJobId == s.JobId)));   // gửi lại không ghi trùng

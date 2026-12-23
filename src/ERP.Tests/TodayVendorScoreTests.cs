@@ -49,7 +49,7 @@ public class TodayVendorScoreTests
             var ec = made.Single(e => e.PartnerId == cheap.Id); var ed = made.Single(e => e.PartnerId == dear.Id);
             Assert.Equal(10m, ec.Price); Assert.Equal(7m, ec.Quality); Assert.Equal(7m, ec.Service); Assert.StartsWith("[Tự động]", ec.Note);
             Assert.True(ec.Total > ed.Total); Assert.Equal(SupplierService.GradeOf(ec.Total), (await db.Partners.FindAsync(cheap.Id))!.Grade);
-            Assert.Empty((await svc.AutoEvaluateAllAsync("TEST-" + tag, from, to, 7, "kiểm thử")).Where(e => e.PartnerId == cheap.Id || e.PartnerId == dear.Id));   // không chấm lại cùng kỳ
+            Assert.DoesNotContain(await svc.AutoEvaluateAllAsync("TEST-" + tag, from, to, 7, "kiểm thử"), e => e.PartnerId == cheap.Id || e.PartnerId == dear.Id);   // không chấm lại cùng kỳ
         }
         finally { await tx.RollbackAsync(); }
     }

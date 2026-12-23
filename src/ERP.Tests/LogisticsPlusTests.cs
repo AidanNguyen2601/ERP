@@ -128,7 +128,7 @@ public class LogisticsPlusTests
             var bill = await svc.BillCarrierAsync(carrier.Id, DateTime.Today);
             var pinv = await db.Invoices.Include(i => i.Lines).SingleAsync(i => i.Id == bill.InvoiceId);
             Assert.Equal(InvoiceDirection.Purchase, pinv.Direction); Assert.Equal(InvoiceStatus.Draft, pinv.Status); Assert.Equal(5_300_000m, pinv.Subtotal); Assert.Equal(2, pinv.Lines.Count);
-            Assert.Empty((await svc.CarrierDueAsync(DateTime.Today)).Where(d => d.Carrier.Id == carrier.Id));
+            Assert.DoesNotContain(await svc.CarrierDueAsync(DateTime.Today), d => d.Carrier.Id == carrier.Id);
             await inv.DeleteDraftAsync(pinv);
             Assert.Equal(5_300_000m, (await svc.CarrierDueAsync(DateTime.Today)).Single(d => d.Carrier.Id == carrier.Id).Amount);
 

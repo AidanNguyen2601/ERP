@@ -98,8 +98,8 @@ public class MidPriorityTests
             var n = await sp.GetRequiredService<BankService>().ApplyRulesAsync(st.Id);
             Assert.Equal(1, n);
             var lines = await db.BankStatementLines.Where(l => l.BankStatementId == st.Id).ToListAsync();
-            Assert.Single(lines.Where(l => l.MatchType == "rule" && l.CashVoucherId != null));
-            Assert.Single(lines.Where(l => l.CashVoucherId == null));
+            Assert.Single(lines, l => l.MatchType == "rule" && l.CashVoucherId != null);
+            Assert.Single(lines, l => l.CashVoucherId == null);
             return 0;
         });
     }

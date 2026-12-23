@@ -108,7 +108,7 @@ public class LogisticsOpsTests
             var pay = await ops.PayoutAsync(cust.Id, cash, true);
             Assert.Equal(full.Total, pay.FreightOffset); Assert.Equal(2_500_000m - full.Total, pay.Paid);
             Assert.Equal(full.Total, (await db.Invoices.AsNoTracking().SingleAsync(i => i.Id == full.Id)).PaidAmount);
-            Assert.Empty((await ops.CodPayableAsync()).Where(d => d.Customer.Id == cust.Id));
+            Assert.DoesNotContain(await ops.CodPayableAsync(), d => d.Customer.Id == cust.Id);
 
             var recon = await sp.GetRequiredService<ReconciliationService>().RunAsync();
             var bad = recon.Where(x => new[] { "C3", "C5", "C9", "C10" }.Contains(x.Code) && !x.Ok).Select(x => x.Code + " " + x.Title).ToList();

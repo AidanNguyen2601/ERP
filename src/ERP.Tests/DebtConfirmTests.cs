@@ -44,7 +44,7 @@ public class DebtConfirmTests
             var made = await svc.CreateBatchAsync(DateTime.Today);
             var ca = made.Single(x => x.PartnerId == a.Id); var cb = made.Single(x => x.PartnerId == b.Id);
             Assert.Equal(2_000_000m, ca.OurBalance); Assert.Equal(ConfirmStatus.Draft, ca.Status);
-            Assert.Empty((await svc.CreateBatchAsync(DateTime.Today)).Where(x => x.PartnerId == a.Id || x.PartnerId == b.Id));   // không lập trùng
+            Assert.DoesNotContain(await svc.CreateBatchAsync(DateTime.Today), x => x.PartnerId == a.Id || x.PartnerId == b.Id);   // không lập trùng
 
             await svc.SendAsync(ca.Id); Assert.Equal(ConfirmStatus.Sent, ca.Status); Assert.Equal("a@example.test", ca.SentTo);
             await Assert.ThrowsAsync<BusinessException>(() => svc.SendAsync(cb.Id));    // khách B chưa có email

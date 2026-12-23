@@ -168,7 +168,7 @@ public class DispatchIntegrationTests
             }
             var ord = plan.Jobs.OrderBy(j => j.PlannedStart).ToList();
             for (var i = 1; i < ord.Count; i++) Assert.True(ord[i].PlannedStart >= ord[i - 1].PlannedEnd.AddSeconds(-1), "Các ca nối tiếp, không chồng nhau");
-            Assert.Equal(1, plan.Jobs.Select(j => j.ProductionOperationId).Distinct().Count());   // chỉ phát công đoạn 1
+            Assert.Single(plan.Jobs.Select(j => j.ProductionOperationId).Distinct());   // chỉ phát công đoạn 1
         }
         finally { await CleanAsync(s); }
     }
