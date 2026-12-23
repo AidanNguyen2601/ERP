@@ -1,0 +1,40 @@
+@model List<ThirdPartyOrder>
+@using ERP.Web.Models.Entities
+@using ERP.Web.Services
+@{
+    ViewData["Title"] = "Lệnh kho 3PL";
+    int? oid = ViewBag.OwnerId; var owners = (IEnumerable<dynamic>)ViewBag.Owners; var goods = (List<ThirdPartyGoods>)ViewBag.Goods; var lots = (List<LotRow>)ViewBag.Lots; var services = (List<ThirdPartyService>)ViewBag.Services;
+}
+<div class="alert alert-info small">Chủ hàng gửi yêu cầu nhập / xuất → lập <b>lệnh kho</b> theo mã hàng, số lượng, lô, hạn dùng, vị trí. Thủ kho thực hiện và <b>quét mã</b> (trên trang lệnh hoặc ứng dụng di động), rồi bấm Hoàn thành để ghi nhập / xuất. Xuất không ghi lô thì hệ thống lấy lô hết hạn trước. Phí kho tính thêm theo m³-ngày (nếu hợp đồng có đơn giá) và các <b>dịch vụ cộng thêm</b> ghi bên dưới. Mã hàng, mã vạch và thể tích mỗi đơn vị khai báo ở <a asp-controller="Logistics" asp-action="Stock">Kho 3PL</a>.</div>
+<form method="get" class="d-flex gap-2 mb-3 no-print"><select name="ownerId" class="form-select form-select-sm" style="width:280px" onchange="this.form.submit()"><option value="">Tất cả chủ hàng</option>@foreach (var o in owners) { <option value="@o.Id" selected="@(oid == o.Id)">@o.Name</option> }</select></form>
+@if (oid != null && goods.Any())
+{
+    <form asp-action="CreateTpl" method="post" class="card mb-3"><div class="card-header small fw-bold">Lập lệnh kho cho chủ hàng</div><div class="card-body"><input type="hidden" name="ownerId" value="@oid" />
+        <div class="row g-2 mb-2"><div class="col-md-2"><select name="kind" class="form-select form-select-sm"><option value="In">Nhập kho</option><option value="Out">Xuất kho</option></select></div>
+            <div class="col-md-3"><input name="reference" class="form-control form-control-sm" placeholder="Số chứng từ của khách" /></div><div class="col-md-7"><input name="note" class="form-control form-control-sm" placeholder="Ghi chú" /></div></div>
+        <table class="table table-sm mb-2" data-grid="off"><thead><tr><th>Mã hàng</th><th style="width:100px">Số lượng</th><th style="width:90px">Pallet</th><th style="width:130px">Lô</th><th style="width:150px">Hạn dùng</th><th style="width:110px">Vị trí</th></tr></thead><tbody>
+            @for (var i = 0; i < 5; i++) { <tr><td><select name="goodsId" class="form-select form-select-sm"><option value="0">–</option>@foreach (var g in goods) { <option value="@g.Id">@g.Sku · @g.Name</option> }</select></td><td><input name="qty" class="form-control form-control-sm text-end" /></td><td><input name="pallets" value="0" class="form-control form-control-sm text-end" /></td><td><input name="lot" class="form-control form-control-sm" /></td><td><input type="date" name="expiry" class="form-control form-control-sm" /></td><td><input name="bin" class="form-control form-control-sm" /></td></tr> }
+        </tbody></table><button class="btn btn-sm btn-primary">Lập lệnh</button></div></form>
+}
+<div class="card mb-3"><div class="card-header small fw-bold">Lệnh kho</div><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
+    <thead><tr><th>Số lệnh</th><th>Loại</th><th>Chủ hàng</th><th>Ngày</th><th>Chứng từ khách</th><th class="num">Dòng</th><th class="num">Đã quét</th><th>Trạng thái</th></tr></thead><tbody>
+    @foreach (var o in Model) { <tr><td><a asp-action="TplOrder" asp-route-id="@o.Id">@o.Number</a></td><td>@o.Kind.GetDisplayName()</td><td>@o.Owner?.Name</td><td>@o.Date.ToString("dd/MM")</td><td class="small">@o.Ref</td><td class="num">@o.Lines.Count</td><td class="num">@o.Lines.Sum(l => l.Scanned).ToQty() / @o.Lines.Sum(l => l.Quantity).ToQty()</td><td><span class="badge @(o.Status == TplOrderStatus.Open ? "bg-warning text-dark" : o.Status == TplOrderStatus.Done ? "bg-success" : "bg-secondary")">@o.Status.GetDisplayName()</span></td></tr> }
+    @if (!Model.Any()) { <tr><td colspan="8" class="text-center text-muted py-3">Chưa có lệnh kho.</td></tr> }
+</tbody></table></div></div>
+<div class="row g-3">
+    <div class="col-lg-7"><div class="card h-100"><div class="card-header small fw-bold">Tồn theo lô, hạn dùng, vị trí · kiểm kê</div><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
+        <thead><tr><th>Hàng</th><th>Lô</th><th>Hạn dùng</th><th>Vị trí</th><th class="num">Tồn</th><th style="width:190px">Kiểm kê (số đếm được)</th></tr></thead><tbody>
+        @foreach (var l in lots) { var near = l.Expiry != null && l.Expiry <= DateTime.Today.AddDays(30); <tr><td>@l.Goods.Sku <span class="small text-muted">@l.Goods.Owner?.Name</span></td><td>@l.LotNo</td><td class="@(near ? "text-danger" : "")">@l.Expiry?.ToString("dd/MM/yyyy")</td><td class="small">@l.Bin</td><td class="num">@l.Quantity.ToQty()</td>
+            <td><form asp-action="CountTpl" method="post" class="d-flex gap-1"><input type="hidden" name="goodsId" value="@l.Goods.Id" /><input type="hidden" name="lotNo" value="@l.LotNo" /><input type="hidden" name="ownerId" value="@oid" /><input name="counted" class="form-control form-control-sm text-end" style="width:80px" required /><button class="btn btn-sm btn-light">Ghi</button></form></td></tr> }
+        @if (!lots.Any()) { <tr><td colspan="6" class="text-center text-muted py-3">Chưa có tồn.</td></tr> }</tbody></table></div></div></div>
+    <div class="col-lg-5"><div class="card h-100"><div class="card-header small fw-bold">Dịch vụ cộng thêm (tính cùng phí kho)</div><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off"><tbody>
+        @foreach (var s in services) { <tr><td>@s.Date.ToString("dd/MM")</td><td class="small">@s.Owner?.Name</td><td>@s.Name</td><td class="num">@s.Quantity.ToQty() × @s.UnitPrice.ToMoney()</td><td class="small">@(s.StorageBillId != null ? "đã tính phí" : "")</td></tr> }
+        @if (!services.Any()) { <tr><td class="text-muted text-center py-2">Chưa có.</td></tr> }</tbody></table>
+        @if (oid != null)
+        {
+            <form asp-action="AddService" method="post" class="p-2 border-top"><input type="hidden" name="OwnerId" value="@oid" /><div class="row g-1">
+                <div class="col-12"><input name="Name" class="form-control form-control-sm" placeholder="Dán nhãn, đóng gói lại, kiểm đếm…" required /></div>
+                <div class="col-3"><input type="date" name="Date" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control form-control-sm" /></div><div class="col-2"><input name="Quantity" value="1" class="form-control form-control-sm text-end" /></div>
+                <div class="col-2"><input name="Unit" class="form-control form-control-sm" placeholder="Đơn vị" /></div><div class="col-3"><input name="UnitPrice" class="form-control form-control-sm text-end" placeholder="Đơn giá" required /></div><div class="col-2"><button class="btn btn-sm btn-primary w-100">Ghi</button></div></div></form>
+        }</div></div></div>
+</div>

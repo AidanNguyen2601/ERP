@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../api.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'pod.dart';
 
 /// Tài xế: đơn vận chuyển đã xếp xe, ghi mốc hành trình và xác nhận giao (POD).
 class DeliveryScreen extends StatefulWidget {
@@ -85,9 +86,8 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
   }
 
   Future<void> _pod(Map<String, dynamic> o) async {
-    final input = await _ask(context, title: 'Xác nhận giao ${o['number']}', fields: [('Tên người nhận', true), ('Ghi chú', false)]);
-    if (input == null || !mounted) return;
-    await _send('driver/${o['id']}/pod', {'receiver': input[0], 'note': input[1]});
+    final done = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => PodPage(api: widget.api, order: o)));
+    if (done == true) _refresh();
   }
 
   Future<void> _send(String path, Object body) async {
@@ -147,6 +147,7 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
               subtitle: _sharingTrip == o['tripId'] && _lastFix != null ? Text('Đã gửi: $_lastFix') : null,
             ),
           if (due != null) MetaLine(Icons.event_outlined, 'Giao trước ${date(due)}'),
+          if (((o['codAmount'] as num?) ?? 0) > 0) MetaLine(Icons.payments_outlined, 'Thu hộ ${money(o['codAmount'] as num)}'),
           const SizedBox(height: 8),
           Pill(o['status'] as String, color: AppColors.warning),
           const SizedBox(height: 8),

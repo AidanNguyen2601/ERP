@@ -1,6 +1,6 @@
 @model TransportOrder?
 @using ERP.Web.Models.Entities
-@{ Layout = null; var pos = (VehiclePosition?)ViewBag.Position; string? code = ViewBag.Code; string Q(decimal v) => v.ToString("0.######", System.Globalization.CultureInfo.InvariantCulture); }
+@{ Layout = null; var photos = (List<int>?)ViewBag.Photos ?? new(); var pos = (VehiclePosition?)ViewBag.Position; string? code = ViewBag.Code; string Q(decimal v) => v.ToString("0.######", System.Globalization.CultureInfo.InvariantCulture); }
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -26,6 +26,7 @@
             <div class="mt-2">@Model.Origin <span class="text-muted">→</span> @Model.Destination</div>
             @if (Model.RequiredBy != null && !done) { <div class="small">Dự kiến giao trước ngày @Model.RequiredBy.Value.ToString("dd/MM/yyyy")</div> }
             @if (done) { <div class="text-success mt-1">Đã giao lúc @Model.PodAt?.ToString("HH:mm dd/MM/yyyy")@(string.IsNullOrEmpty(Model.ReceiverName) ? "" : ", người nhận: " + Model.ReceiverName)</div> }
+            @if (done && photos.Any()) { <div class="mt-2 d-flex gap-2 flex-wrap">@foreach (var p in photos) { <a href="@Url.Action("Pod", new { code = Model.TrackingCode, id = p })" target="_blank"><img src="@Url.Action("Pod", new { code = Model.TrackingCode, id = p })" alt="Ảnh giao hàng" style="height:120px;border-radius:4px" /></a> }</div> }
             @if (pos != null) { <div class="mt-2 small">Vị trí xe gần nhất (@pos.At.ToString("HH:mm dd/MM")): <a href="https://www.openstreetmap.org/?mlat=@Q(pos.Latitude)&mlon=@Q(pos.Longitude)#map=13/@Q(pos.Latitude)/@Q(pos.Longitude)" target="_blank" rel="noopener">xem trên bản đồ</a></div> }
         </div></div>
         <div class="card"><div class="card-body"><ul class="list-unstyled mb-0">

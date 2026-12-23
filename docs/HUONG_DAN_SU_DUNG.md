@@ -85,6 +85,11 @@ Các trang yêu cầu đăng nhập. Nếu thiếu menu hoặc nhận thông bá
 - **Chi phí xe và tài xế**: nhiên liệu (kèm số lít), cầu đường, sửa chữa theo xe; tạm ứng và quyết toán chuyến qua bản kê chi phí nhân viên; lương chuyến của tài xế; lãi lỗ và lít / 100 km theo xe.
 - **Nhà xe thuê ngoài**: giá cước mua theo tuyến, giao đơn cho nhà xe, bảng kê cước phải trả lập hóa đơn mua nháp, so lãi xe công ty / xe thuê / giao nhà xe.
 - **Container và hải quan**: mốc container, phí lưu container (DEM) và lưu vỏ (DET) theo ngày miễn phí, tờ khai hải quan (luồng, thuế, thông quan), danh mục chứng từ của lô.
+- **Giao hàng điện tử và thu hộ (COD)**: tài xế chụp ảnh hàng / biên bản, lấy chữ ký người nhận, ghi tọa độ lúc giao và số tiền thu hộ đã thu. Tài xế nộp tiền thu hộ về quỹ (Có TK 3388), công ty trả lại chủ hàng, có thể cấn trừ cước còn nợ.
+- **Phụ phí và giá hợp đồng**: phụ phí theo đơn (chờ, bốc xếp, giao lại, quá khổ), nấc trọng lượng, phụ phí nhiên liệu theo giá dầu, bảng cước riêng từng khách.
+- **Khoản thu / chi của lô giao nhận**: từng khoản theo đối tác, nhiều loại tiền; hóa đơn mua theo nhà cung cấp; giấy báo nợ cho khách.
+- **Lệnh kho 3PL**: nhập / xuất theo chủ hàng, quét mã vạch, lô và hạn dùng (xuất hết hạn trước), kiểm kê theo lô, dịch vụ cộng thêm và phí theo m³-ngày.
+- **Báo khách tự động** qua email / Zalo khi đơn được lấy hàng, đang giao, đã giao, giao thất bại.
 - **Báo cáo logistics**: lãi lỗ từng chuyến, tỷ lệ giao đúng hạn, giấy tờ xe sắp hết hạn, lãi lỗ lô giao nhận.
 
 ### Xây dựng và công trình

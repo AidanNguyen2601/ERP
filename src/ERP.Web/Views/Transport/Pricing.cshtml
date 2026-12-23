@@ -1,0 +1,47 @@
+@model List<SurchargeType>
+@using ERP.Web.Models.Entities
+@{
+    ViewData["Title"] = "Phụ phí & giá hợp đồng";
+    var e = (SurchargeType)ViewBag.EditSurcharge; var fuel = (List<FuelSurcharge>)ViewBag.Fuel; var rates = (List<FreightRate>)ViewBag.Rates; int? rid = ViewBag.RateId;
+    string N(decimal v) => v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+}
+<div class="alert alert-info small">Ba cách tính cước bổ sung: <b>phụ phí</b> theo đơn (phí chờ, bốc xếp, giao lại, quá khổ… thêm ở chi tiết đơn và lập hóa đơn cùng cước); <b>nấc trọng lượng</b> của bảng cước (từ X kg trở lên áp giá kg riêng); <b>phụ phí nhiên liệu theo giá dầu</b> cho bảng cước chọn "theo bảng giá dầu". Giá hợp đồng riêng của từng khách khai báo ở <a asp-controller="Logistics" asp-action="Rates">Bảng cước vận chuyển</a>.</div>
+<div class="row g-3 mb-3">
+    <div class="col-lg-7"><div class="card h-100"><div class="card-header small fw-bold">Danh mục phụ phí</div><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off">
+        <thead><tr><th>Mã</th><th>Tên</th><th>Cách tính</th><th class="num">Đơn giá / %</th><th></th></tr></thead><tbody>
+        @foreach (var s in Model) { <tr class="@(s.IsActive ? "" : "text-muted")"><td>@s.Code</td><td>@s.Name</td><td class="small">@s.Basis.GetDisplayName() @s.Unit</td><td class="num">@(s.Basis == SurchargeBasis.Percent ? N(s.Rate) + "%" : s.Rate.ToMoney())</td><td class="text-end"><a asp-action="Pricing" asp-route-surchargeId="@s.Id">Sửa</a></td></tr> }
+        @if (!Model.Any()) { <tr><td colspan="5" class="text-center text-muted py-3">Chưa có phụ phí.</td></tr> }</tbody></table>
+        <form asp-action="SaveSurcharge" method="post" class="p-2 border-top"><input type="hidden" name="Id" value="@e.Id" /><div class="row g-2 align-items-end">
+            <div class="col-md-2"><label class="form-label small mb-0">Mã</label><input name="Code" value="@e.Code" maxlength="20" class="form-control form-control-sm" required /></div>
+            <div class="col-md-3"><label class="form-label small mb-0">Tên</label><input name="Name" value="@e.Name" maxlength="120" class="form-control form-control-sm" required /></div>
+            <div class="col-md-3"><label class="form-label small mb-0">Cách tính</label><select name="Basis" class="form-select form-select-sm">@foreach (var b in Enum.GetValues<SurchargeBasis>()) { <option value="@b" selected="@(e.Basis == b)">@b.GetDisplayName()</option> }</select></div>
+            <div class="col-md-1"><label class="form-label small mb-0">Đơn vị</label><input name="Unit" value="@e.Unit" maxlength="20" class="form-control form-control-sm" /></div>
+            <div class="col-md-2"><label class="form-label small mb-0">Đơn giá / %</label><input name="Rate" value="@N(e.Rate)" class="form-control form-control-sm text-end" /></div>
+            <div class="col-md-1"><input type="hidden" name="IsActive" value="true" /><button class="btn btn-sm btn-primary w-100">Lưu</button></div></div></form></div></div></div>
+    <div class="col-lg-5"><div class="card h-100"><div class="card-header small fw-bold">Phụ phí nhiên liệu theo giá dầu</div><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off">
+        <thead><tr><th>Từ ngày</th><th class="num">Giá dầu</th><th class="num">Phụ phí</th><th>Ghi chú</th></tr></thead><tbody>
+        @foreach (var f in fuel) { <tr><td>@f.FromDate.ToString("dd/MM/yyyy")</td><td class="num">@f.DieselPrice.ToMoney()</td><td class="num">@N(f.Pct)%</td><td class="small">@f.Note</td></tr> }
+        @if (!fuel.Any()) { <tr><td colspan="4" class="text-center text-muted py-3">Chưa khai báo.</td></tr> }</tbody></table>
+        <form asp-action="SaveFuel" method="post" class="p-2 border-top"><div class="row g-2 align-items-end">
+            <div class="col-4"><label class="form-label small mb-0">Từ ngày</label><input type="date" name="FromDate" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control form-control-sm" /></div>
+            <div class="col-3"><label class="form-label small mb-0">Giá dầu</label><input name="DieselPrice" class="form-control form-control-sm text-end" /></div>
+            <div class="col-2"><label class="form-label small mb-0">%</label><input name="Pct" class="form-control form-control-sm text-end" required /></div>
+            <div class="col-3"><button class="btn btn-sm btn-primary w-100">Thêm</button></div>
+            <div class="col-12"><input name="Note" maxlength="200" class="form-control form-control-sm" placeholder="Ghi chú (ví dụ: giá dầu DO 0,05S kỳ 15/12)" /></div></div></form></div></div></div>
+</div>
+<div class="card"><div class="card-header small fw-bold">Nấc trọng lượng của bảng cước</div><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
+    <thead><tr><th>Bảng cước</th><th>Khách</th><th class="num">Giá kg chung</th><th>Nấc (từ kg → giá kg)</th><th></th></tr></thead><tbody>
+    @foreach (var r in rates)
+    {
+        <tr><td>@r.Name <span class="small text-muted">@r.Origin → @r.Destination</span></td><td class="small">@(r.Customer?.Name ?? "giá chung")</td><td class="num">@r.PerKg.ToMoney()</td>
+            <td class="small">@string.Join(" · ", r.Breaks.OrderBy(b => b.FromKg).Select(b => $"≥{b.FromKg:N0} kg: {b.PerKg:N0}"))</td><td class="text-end"><a asp-action="Pricing" asp-route-rateId="@r.Id">Sửa nấc</a></td></tr>
+        @if (rid == r.Id)
+        {
+            var bs = r.Breaks.OrderBy(b => b.FromKg).ToList();
+            <tr><td colspan="5"><form asp-action="SaveBreaks" method="post" class="d-flex flex-wrap gap-2 align-items-end"><input type="hidden" name="rateId" value="@r.Id" />
+                @for (var i = 0; i < 5; i++) { var b = bs.ElementAtOrDefault(i); <div><label class="form-label small mb-0">Từ kg</label><input name="fromKg" value="@(b == null ? "" : N(b.FromKg))" class="form-control form-control-sm text-end" style="width:90px" /></div><div><label class="form-label small mb-0">Giá kg</label><input name="perKg" value="@(b == null ? "" : N(b.PerKg))" class="form-control form-control-sm text-end" style="width:90px" /></div> }
+                <button class="btn btn-sm btn-primary">Lưu nấc</button></form></td></tr>
+        }
+    }
+    @if (!rates.Any()) { <tr><td colspan="5" class="text-center text-muted py-3">Chưa có bảng cước.</td></tr> }
+</tbody></table></div></div>

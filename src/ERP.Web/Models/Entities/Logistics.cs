@@ -52,6 +52,10 @@ public class FreightRate
     [Range(0, 100_000_000)][Display(Name = "Giá mỗi m³")] public decimal PerCbm { get; set; }
     [Range(0, 1_000_000_000)][Display(Name = "Cước tối thiểu")] public decimal MinCharge { get; set; }
     [Range(0, 100)][Display(Name = "Phụ phí nhiên liệu (%)")] public decimal FuelPct { get; set; }
+    [Display(Name = "Giá hợp đồng riêng của khách")] public int? CustomerId { get; set; }
+    public Partner? Customer { get; set; }
+    [Display(Name = "Phụ phí nhiên liệu theo bảng giá dầu")] public bool UseFuelIndex { get; set; }
+    public ICollection<FreightRateBreak> Breaks { get; set; } = new List<FreightRateBreak>();
     [Display(Name = "Đang áp dụng")] public bool IsActive { get; set; } = true;
     [NotMapped] public string Display => $"{Name} ({Origin} → {Destination})";
 }
@@ -86,6 +90,15 @@ public class TransportOrder : IBranchOwned
     [StringLength(12)] public string? TrackingCode { get; set; }
     [StringLength(100)][Display(Name = "Người nhận hàng")] public string? ReceiverName { get; set; }
     public DateTime? PodAt { get; set; }
+    [Column(TypeName = "decimal(9,6)")] public decimal? PodLatitude { get; set; }
+    [Column(TypeName = "decimal(9,6)")] public decimal? PodLongitude { get; set; }
+    [Range(0, 100_000_000_000)][Display(Name = "Tiền thu hộ (COD)")] public decimal CodAmount { get; set; }
+    public decimal CodCollected { get; set; }
+    public DateTime? CodCollectedAt { get; set; }
+    public int? CodRemittanceId { get; set; }
+    public int? CodPayoutId { get; set; }
+    /// <summary>Tổng phụ phí (chưa VAT) của đơn</summary>
+    public decimal ChargesTotal { get; set; }
     [StringLength(500)][Display(Name = "Ghi chú giao nhận")] public string? PodNote { get; set; }
     public int? InvoiceId { get; set; }
     [Display(Name = "Chi nhánh")] public int? BranchId { get; set; }
@@ -130,6 +143,7 @@ public class StorageContract
     [Required(ErrorMessage = "Chọn chủ hàng")][Display(Name = "Chủ hàng")] public int? CustomerId { get; set; }
     public Partner? Customer { get; set; }
     [Range(0, 100_000_000)][Display(Name = "Phí lưu kho / pallet / ngày")] public decimal PalletDayRate { get; set; }
+    [Range(0, 100_000_000)][Display(Name = "Phí lưu kho / m³ / ngày")] public decimal CbmDayRate { get; set; }
     [Range(0, 100_000_000)][Display(Name = "Phí nhập / pallet")] public decimal InRate { get; set; }
     [Range(0, 100_000_000)][Display(Name = "Phí xuất / pallet")] public decimal OutRate { get; set; }
     [Range(0, 100)][Display(Name = "Thuế GTGT (%)")] public int VatRate { get; set; } = 8;
@@ -160,6 +174,8 @@ public class ThirdPartyGoods
     [Required(ErrorMessage = "Nhập tên hàng"), StringLength(200)][Display(Name = "Tên hàng")] public string Name { get; set; } = string.Empty;
     [Required, StringLength(20)][Display(Name = "Đơn vị")] public string Unit { get; set; } = "Thùng";
     [StringLength(60)][Display(Name = "Vị trí")] public string? Location { get; set; }
+    [StringLength(50)][Display(Name = "Mã vạch")] public string? Barcode { get; set; }
+    [Range(0, 1000)][Display(Name = "Thể tích mỗi đơn vị (m³)")] public decimal CbmPerUnit { get; set; }
 }
 
 public class ThirdPartyMove
@@ -173,6 +189,10 @@ public class ThirdPartyMove
     /// <summary>Số pallet chiếm chỗ của lần nhập / xuất này (tính phí)</summary>
     [Range(0, 1_000_000)] public decimal Pallets { get; set; }
     [StringLength(60)] public string? Ref { get; set; }
+    [StringLength(40)] public string? LotNo { get; set; }
+    [DataType(DataType.Date)] public DateTime? ExpiryDate { get; set; }
+    [StringLength(30)] public string? Bin { get; set; }
+    public int? OrderLineId { get; set; }
     [StringLength(300)] public string? Note { get; set; }
 }
 

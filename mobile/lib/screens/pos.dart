@@ -63,6 +63,13 @@ class _PosScreenState extends State<PosScreen> {
   String? _error;
   final Map<int, double> _cart = {};
   final _search = TextEditingController();
+  final _searchFocus = FocusNode();
+
+  @override
+  void dispose() {
+    _searchFocus.dispose();
+    super.dispose();
+  }
   final _phone = TextEditingController();
   final _points = TextEditingController();
   Map<String, dynamic>? _quote;
@@ -146,8 +153,10 @@ class _PosScreenState extends State<PosScreen> {
       _search.clear();
     } else {
       toast(context, 'Không tìm thấy hàng có mã $code.', error: true);
+      _search.clear();
     }
     setState(() {});
+    _searchFocus.requestFocus();   // giữ con trỏ ở ô quét cho lần quét tiếp theo (máy quét cầm tay gõ như bàn phím)
   }
 
   Map<String, dynamic> _local() {
@@ -343,6 +352,7 @@ class _PosScreenState extends State<PosScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: TextField(
               controller: _search,
+              focusNode: _searchFocus,
               decoration: InputDecoration(
                 prefixIcon: IconButton(icon: const Icon(Icons.qr_code_scanner), tooltip: 'Quét bằng camera', onPressed: () async { final c = await ScannerPage.scan(context); if (c != null && mounted) _scan(c); }),
                 hintText: 'Quét mã vạch hoặc gõ mã / tên hàng',

@@ -28,6 +28,7 @@ public static partial class NewFeaturesDemoSeeder
         await Run("Dịch vụ & dự án", () => Services(sp, db));
         await Run("Logistics", () => Logistics(sp, db));
         await Run("Logistics nâng cao", () => LogisticsPlus(sp, db));
+        await Run("Logistics vận hành", () => LogisticsOps(sp, db));
         await Run("Kho nâng cao", () => WarehousePlus(sp, db));
         await Run("Xây dựng", () => Construction(sp, db));
         await Run("Phân phối", () => Distribution(sp, db));
