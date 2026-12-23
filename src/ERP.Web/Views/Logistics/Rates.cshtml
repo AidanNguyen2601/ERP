@@ -11,12 +11,14 @@
         <div class="col-md-1"><label class="form-label small mb-0">Tối thiểu</label><input name="MinCharge" value="@N(e.MinCharge)" class="form-control form-control-sm text-end" inputmode="decimal" /></div>
         <div class="col-md-1"><label class="form-label small mb-0">Nhiên liệu %</label><input name="FuelPct" value="@N(e.FuelPct)" class="form-control form-control-sm text-end" inputmode="decimal" /></div>
         <div class="col-md-1 d-flex align-items-end"><div class="form-check"><input type="checkbox" class="form-check-input" name="IsActive" value="true" checked="@e.IsActive" /><input type="hidden" name="IsActive" value="false" /><label class="form-check-label small">Dùng</label></div></div>
+        <div class="col-md-4"><label class="form-label small mb-0">Giá hợp đồng riêng của khách (để trống = giá chung)</label><select name="CustomerId" class="form-select form-select-sm"><option value="">(giá chung)</option>@foreach (var c in (IEnumerable<dynamic>)ViewBag.Customers) { <option value="@c.Id" selected="@(e.CustomerId == c.Id)">@c.Code · @c.Name</option> }</select></div>
+        <div class="col-md-4 d-flex align-items-end"><div class="form-check"><input type="checkbox" class="form-check-input" name="UseFuelIndex" value="true" checked="@e.UseFuelIndex" id="fi" /><input type="hidden" name="UseFuelIndex" value="false" /><label class="form-check-label small" for="fi">Phụ phí nhiên liệu theo bảng giá dầu (thay cho % cố định)</label></div></div>
     </div>
     <div class="mt-2"><button class="btn btn-primary btn-sm">Lưu bảng cước</button> @if (e.Id != 0) { <a class="btn btn-light btn-sm" asp-action="Rates">Thêm mới</a> }</div>
     <div class="text-muted small mt-1">Cước = lớn hơn của (kg × giá kg) và (m³ × giá m³), không thấp hơn cước tối thiểu, cộng phụ phí nhiên liệu.</div>
 </div></form>
 <div class="card"><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
     <thead><tr><th>Tên</th><th>Tuyến</th><th class="num">Giá / kg</th><th class="num">Giá / m³</th><th class="num">Tối thiểu</th><th class="num">Nhiên liệu</th><th>Trạng thái</th><th></th></tr></thead><tbody>
-    @foreach (var r in Model) { <tr><td>@r.Name</td><td>@r.Origin → @r.Destination</td><td class="num">@r.PerKg.ToMoney()</td><td class="num">@r.PerCbm.ToMoney()</td><td class="num">@r.MinCharge.ToMoney()</td><td class="num">@r.FuelPct.ToString("0.#")%</td><td>@(r.IsActive ? "Đang dùng" : "Ngừng")</td><td class="text-end"><a asp-action="Rates" asp-route-id="@r.Id">Sửa</a></td></tr> }
-    @if (!Model.Any()) { <tr><td colspan="8" class="text-center text-muted py-3">Chưa có bảng cước.</td></tr> }
+    @foreach (var r in Model) { <tr><td>@r.Name</td><td>@r.Origin → @r.Destination</td><td class="small">@(r.Customer?.Name ?? "giá chung")</td><td class="num">@r.PerKg.ToMoney()</td><td class="num">@r.PerCbm.ToMoney()</td><td class="num">@r.MinCharge.ToMoney()</td><td class="num">@(r.UseFuelIndex ? "theo giá dầu" : r.FuelPct.ToString("0.#") + "%")</td><td>@(r.IsActive ? "Đang dùng" : "Ngừng")</td><td class="text-end"><a asp-action="Rates" asp-route-id="@r.Id">Sửa</a></td></tr> }
+    @if (!Model.Any()) { <tr><td colspan="9" class="text-center text-muted py-3">Chưa có bảng cước.</td></tr> }
 </tbody></table></div></div>

@@ -129,7 +129,7 @@ public class LogisticsPlusService
     {
         var trips = await _db.DeliveryTrips.AsNoTracking().Include(t => t.Vehicle).Where(t => t.Status == TripStatus.Done && t.Date >= from.Date && t.Date <= to.Date && t.VehicleId != null).ToListAsync();
         var ids = trips.Select(t => t.Id).ToList();
-        var rev = (await _db.TransportOrders.AsNoTracking().Where(o => o.TripId != null && ids.Contains(o.TripId.Value) && o.Status == TransportStatus.Delivered).Select(o => new { o.TripId, o.Freight }).ToListAsync())
+        var rev = (await _db.TransportOrders.AsNoTracking().Where(o => o.TripId != null && ids.Contains(o.TripId.Value) && o.Status == TransportStatus.Delivered).Select(o => new { o.TripId, Freight = o.Freight + o.ChargesTotal }).ToListAsync())
             .GroupBy(x => x.TripId!.Value).ToDictionary(g => g.Key, g => g.Sum(x => x.Freight));
         var costs = await _db.VehicleCosts.AsNoTracking().Where(c => c.Date >= from.Date && c.Date <= to.Date).ToListAsync();
         var profs = await _db.VehicleProfiles.AsNoTracking().ToDictionaryAsync(p => p.VehicleId);
@@ -254,9 +254,9 @@ public class LogisticsPlusService
         var sub = orders.Where(o => o.CarrierId != null).ToList();
         return new List<ModeMarginRow>
         {
-            new("Xe công ty", own.Count, own.Sum(o => o.Freight), own.Sum(Share)),
-            new("Xe thuê theo chuyến", hired.Count, hired.Sum(o => o.Freight), hired.Sum(Share)),
-            new("Giao nhà xe", sub.Count, sub.Sum(o => o.Freight), sub.Sum(o => o.BuyCost)),
+            new("Xe công ty", own.Count, own.Sum(o => o.Freight + o.ChargesTotal), own.Sum(Share)),
+            new("Xe thuê theo chuyến", hired.Count, hired.Sum(o => o.Freight + o.ChargesTotal), hired.Sum(Share)),
+            new("Giao nhà xe", sub.Count, sub.Sum(o => o.Freight + o.ChargesTotal), sub.Sum(o => o.BuyCost)),
         };
     }
 

@@ -18,7 +18,9 @@ public record MobileDecision(bool Approve, string? Comment);
 public record MobileIncident(DateTime Date, IncidentKind Kind, IncidentSeverity Severity, string Location, string Description, int LostDays);
 public record MobileTime(int ProjectId, int EmployeeId, DateTime Date, decimal Hours, string Description, bool Billable = true);
 public record MobileTrack(TransportStatus Status, string? Location, string? Note);
-public record MobilePod(string Receiver, string? Note);
+public record MobilePod(string Receiver, string? Note, decimal? Latitude = null, decimal? Longitude = null, decimal? CodCollected = null, string? Photo = null, string? Signature = null);
+public record MobileScan(string Code, decimal Quantity = 1);
+public record MobileComplete(bool UseScanned = true);
 public record MobilePosition(int TripId, decimal Latitude, decimal Longitude, decimal? Accuracy, decimal? Speed);
 public record MobileCheckIn(decimal? Latitude, decimal? Longitude);
 public record MobileVisitResult(VisitResult Result, string? Note);
@@ -111,7 +113,8 @@ public class MobileApiController : ControllerBase
             timesheetApprove = User.InAny(AppRoles.FinanceView) && await AllowedAsync("timesheets", true),
             logistics = User.InAny(LogiView) && await AllowedAsync("logi-orders"),
             distribution = User.InAny(SalesView) && await AllowedAsync("dist-visits"),
-            retail = User.InAny(RetailSell) && await AllowedAsync("retail-pos")
+            retail = User.InAny(RetailSell) && await AllowedAsync("retail-pos"),
+            tpl = User.InAny(LogiView) && await AllowedAsync("logi-tpl")
         }
     });
 
@@ -286,7 +289,7 @@ public class MobileApiController : ControllerBase
         return Ok(list.Select(o => new
         {
             o.Id, o.Number, customer = o.Customer?.Name, o.Origin, o.Destination, o.Cargo, o.WeightKg, o.VolumeCbm, o.Pallets, o.RequiredBy,
-            trip = o.Trip?.Number, tripId = o.TripId, plate = o.Trip?.Vehicle?.Plate, status = o.Status.GetDisplayName(), canPickUp = o.Status == TransportStatus.Assigned,
+            trip = o.Trip?.Number, tripId = o.TripId, plate = o.Trip?.Vehicle?.Plate, codAmount = o.CodAmount, status = o.Status.GetDisplayName(), canPickUp = o.Status == TransportStatus.Assigned,
             canDeliver = o.Status is TransportStatus.PickedUp or TransportStatus.InTransit
         }));
     }
@@ -310,11 +313,17 @@ public class MobileApiController : ControllerBase
     }
 
     [HttpPost("driver/{id:int}/pod")]
-    public async Task<IActionResult> DriverPod(int id, MobilePod m, [FromServices] LogisticsService svc)
+    public async Task<IActionResult> DriverPod(int id, MobilePod m, [FromServices] LogisticsOpsService svc)
     {
         if (!User.InAny(LogiView) || !await AllowedAsync("logi-orders", true)) return Forbidden();
         if (m.Receiver?.Length > 100 || m.Note?.Length > 500) return BadRequest(new { error = "Tên người nhận tối đa 100 ký tự, ghi chú tối đa 500 ký tự." });
-        await svc.ConfirmPodAsync(id, m.Receiver ?? "", m.Note);
+        byte[]? Decode(string? b64, string what)
+        {
+            if (string.IsNullOrWhiteSpace(b64)) return null;
+            var s = b64.Contains(",") ? b64[(b64.IndexOf(",") + 1)..] : b64;   // bỏ tiền tố data:image/...;base64,
+            try { return Convert.FromBase64String(s); } catch (FormatException) { throw new BusinessException($"{what} không đúng định dạng."); }
+        }
+        await svc.ConfirmPodAsync(id, new PodInput(m.Receiver ?? "", m.Note, m.Latitude, m.Longitude, m.CodCollected, Decode(m.Photo, "Ảnh giao hàng"), Decode(m.Signature, "Chữ ký")));
         return Ok(new { message = "Đã xác nhận giao hàng." });
     }
 
@@ -418,5 +427,40 @@ public class MobileApiController : ControllerBase
         if (!User.InAny(RetailSell) || !await AllowedAsync("retail-pos", true)) return Forbidden();
         var r = await svc.CheckoutAsync(m);
         return Ok(new { id = r.Sale.Id, number = r.Sale.Number, total = r.Sale.Total, change = r.Change, duplicate = r.Duplicate, warning = r.Warning });
+    }
+
+    // ------------------------------------------------------------------ Kho 3PL: thực hiện lệnh nhập / xuất, quét mã
+    [HttpGet("tpl/orders")]
+    public async Task<IActionResult> TplOrders()
+    {
+        if (!User.InAny(LogiView) || !await AllowedAsync("logi-tpl")) return Forbidden();
+        var list = await _db.ThirdPartyOrders.AsNoTracking().Include(o => o.Owner).Include(o => o.Lines).Where(o => o.Status == TplOrderStatus.Open).OrderBy(o => o.Date).ThenBy(o => o.Id).Take(100).ToListAsync();
+        return Ok(list.Select(o => new { o.Id, o.Number, kind = o.Kind.GetDisplayName(), isIn = o.Kind == TplOrderKind.In, owner = o.Owner?.Name, o.Date, o.Ref, lines = o.Lines.Count, quantity = o.Lines.Sum(l => l.Quantity), scanned = o.Lines.Sum(l => l.Scanned) }));
+    }
+
+    [HttpGet("tpl/orders/{id:int}")]
+    public async Task<IActionResult> TplOrder(int id)
+    {
+        if (!User.InAny(LogiView) || !await AllowedAsync("logi-tpl")) return Forbidden();
+        var o = await _db.ThirdPartyOrders.AsNoTracking().Include(x => x.Owner).Include(x => x.Lines).ThenInclude(l => l.Goods).FirstOrDefaultAsync(x => x.Id == id);
+        if (o == null) return NotFound();
+        return Ok(new { o.Id, o.Number, kind = o.Kind.GetDisplayName(), owner = o.Owner?.Name, status = o.Status.GetDisplayName(), open = o.Status == TplOrderStatus.Open,
+            lines = o.Lines.OrderBy(l => l.Id).Select(l => new { l.Id, sku = l.Goods?.Sku, name = l.Goods?.Name, barcode = l.Goods?.Barcode, unit = l.Goods?.Unit, l.Quantity, l.Scanned, l.LotNo, l.ExpiryDate, bin = l.Bin ?? l.Goods?.Location }) });
+    }
+
+    [HttpPost("tpl/orders/{id:int}/scan")]
+    public async Task<IActionResult> TplScan(int id, MobileScan m, [FromServices] LogisticsOpsService svc)
+    {
+        if (!User.InAny(LogiView) || !await AllowedAsync("logi-tpl", true)) return Forbidden();
+        var l = await svc.ScanAsync(id, m.Code ?? "", m.Quantity <= 0 ? 1 : m.Quantity);
+        return Ok(new { message = $"{l.Goods?.Sku}: {l.Scanned:0.##} / {l.Quantity:0.##}", lineId = l.Id, scanned = l.Scanned, quantity = l.Quantity });
+    }
+
+    [HttpPost("tpl/orders/{id:int}/complete")]
+    public async Task<IActionResult> TplComplete(int id, MobileComplete m, [FromServices] LogisticsOpsService svc)
+    {
+        if (!User.InAny(LogiView) || !await AllowedAsync("logi-tpl", true)) return Forbidden();
+        var o = await svc.CompleteTplOrderAsync(id, m.UseScanned);
+        return Ok(new { message = $"Đã hoàn thành lệnh {o.Number}." });
     }
 }

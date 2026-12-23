@@ -30,7 +30,7 @@
             <form asp-action="SaveGoods" method="post">
                 <select name="OwnerId" class="form-select form-select-sm mb-1" required><option value="">Chủ hàng</option>@foreach (var c in ViewBag.Customers) { <option value="@c.Id" selected="@(oid == c.Id)">@c.Code – @c.Name</option> }</select>
                 <input name="Sku" placeholder="Mã hàng" maxlength="40" class="form-control form-control-sm mb-1" required /><input name="Name" placeholder="Tên hàng" maxlength="200" class="form-control form-control-sm mb-1" required />
-                <div class="d-flex gap-1 mb-2"><input name="Unit" value="Thùng" maxlength="20" class="form-control form-control-sm" /><input name="Location" placeholder="Vị trí kệ" maxlength="60" class="form-control form-control-sm" /></div>
+                <div class="d-flex gap-1 mb-2"><input name="Unit" value="Thùng" maxlength="20" class="form-control form-control-sm" /><input name="Location" placeholder="Vị trí kệ" maxlength="60" class="form-control form-control-sm" /></div><div class="d-flex gap-1 mb-2"><input name="Barcode" placeholder="Mã vạch" maxlength="50" class="form-control form-control-sm" /><input name="CbmPerUnit" value="0" title="Thể tích mỗi đơn vị (m³)" class="form-control form-control-sm text-end" inputmode="decimal" /></div>
                 <button class="btn btn-sm btn-light">Thêm hàng</button>
             </form></div></div>
     </div>

@@ -15,6 +15,7 @@
         <div class="col-md-2"><label class="form-label small mb-0">Số pallet / kiện</label><input name="Pallets" value="@N(Model.Pallets)" class="form-control form-control-sm text-end" inputmode="decimal" /></div>
         <div class="col-md-6"><label class="form-label small mb-0">Bảng cước (để trống cước bên dưới thì hệ thống tự tính)</label><select name="FreightRateId" class="form-select form-select-sm"><option value="">–</option>@foreach (var r in (List<FreightRate>)ViewBag.Rates) { <option value="@r.Id" selected="@(Model.FreightRateId == r.Id)">@r.Display</option> }</select></div>
         <div class="col-md-3"><label class="form-label small mb-0">Cước thu khách (chưa VAT)</label><input name="Freight" value="@N(Model.Freight)" class="form-control form-control-sm text-end" inputmode="decimal" /></div>
+        <div class="col-md-3"><label class="form-label small mb-0">Tiền thu hộ (COD)</label><input name="CodAmount" value="@Model.CodAmount.ToString("0", System.Globalization.CultureInfo.InvariantCulture)" class="form-control form-control-sm text-end" inputmode="numeric" /></div>
         <div class="col-md-2"><label class="form-label small mb-0">VAT (%)</label><input name="VatRate" value="@Model.VatRate" class="form-control form-control-sm text-end" inputmode="numeric" /></div>
         <div class="col-12"><label class="form-label small mb-0">Ghi chú</label><input name="Note" value="@Model.Note" maxlength="500" class="form-control form-control-sm" /></div>
     </div>

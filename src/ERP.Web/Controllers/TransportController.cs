@@ -118,6 +118,143 @@ public class TransportController : ErpControllerBase
         return RedirectToAction("Details", "Invoices", new { id = b.InvoiceId });
     }
 
+    // ------------------------------------------------------------------ phụ phí, giá hợp đồng, giá dầu
+    public async Task<IActionResult> Pricing(int? surchargeId, int? rateId)
+    {
+        ViewBag.EditSurcharge = surchargeId == null ? new SurchargeType() : await Db.SurchargeTypes.FindAsync(surchargeId) ?? new SurchargeType();
+        ViewBag.Fuel = await Db.FuelSurcharges.AsNoTracking().OrderByDescending(f => f.FromDate).Take(24).ToListAsync();
+        ViewBag.Rates = await Db.FreightRates.AsNoTracking().Include(r => r.Customer).Include(r => r.Breaks).OrderBy(r => r.Name).ToListAsync();
+        ViewBag.RateId = rateId;
+        return View(await Db.SurchargeTypes.AsNoTracking().OrderBy(s => s.Code).ToListAsync());
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveSurcharge(SurchargeType m, [FromServices] LogisticsOpsService ops) { await ops.SaveSurchargeTypeAsync(m); Success("Đã lưu phụ phí."); return RedirectToAction(nameof(Pricing)); }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveFuel(FuelSurcharge m, [FromServices] LogisticsOpsService ops) { await ops.SaveFuelAsync(m); Success("Đã lưu mức phụ phí nhiên liệu."); return RedirectToAction(nameof(Pricing)); }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveBreaks(int rateId, List<decimal> fromKg, List<decimal> perKg, [FromServices] LogisticsOpsService ops)
+    {
+        await ops.SaveBreaksAsync(rateId, fromKg.Zip(perKg)); Success("Đã lưu nấc trọng lượng."); return RedirectToAction(nameof(Pricing), new { rateId });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> AddCharge(int orderId, int? typeId, string? description, decimal qty, decimal? unitPrice, [FromServices] LogisticsOpsService ops)
+    {
+        var c = await ops.AddChargeAsync(orderId, typeId, description, qty <= 0 ? 1 : qty, unitPrice); Success($"Đã thêm phụ phí {c.Description}: {c.Amount.ToMoney()} đ."); return RedirectToAction("OrderDetails", "Logistics", new { id = orderId });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> RemoveCharge(int id, int orderId, [FromServices] LogisticsOpsService ops) { await ops.RemoveChargeAsync(id); return RedirectToAction("OrderDetails", "Logistics", new { id = orderId }); }
+
+    // ------------------------------------------------------------------ thu hộ COD
+    public async Task<IActionResult> Cod([FromServices] LogisticsOpsService ops)
+    {
+        ViewBag.ToRemit = await ops.CodToRemitAsync();
+        ViewBag.Payable = await ops.CodPayableAsync();
+        ViewBag.Cash = await CashAccountsAsync();
+        ViewBag.AllCash = new SelectList(await Db.CashAccounts.AsNoTracking().Where(c => c.IsActive).OrderBy(c => c.Type).ThenBy(c => c.Code).ToListAsync(), "Id", "Name");
+        ViewBag.Remits = await Db.CodRemittances.AsNoTracking().OrderByDescending(r => r.Id).Take(20).ToListAsync();
+        ViewBag.Payouts = await Db.CodPayouts.AsNoTracking().Include(p => p.Customer).OrderByDescending(p => p.Id).Take(20).ToListAsync();
+        ViewBag.Holding = await Db.TransportOrders.AsNoTracking().Include(o => o.Customer).Where(o => o.CodAmount > 0 && o.CodCollected == 0 && o.Status != TransportStatus.Cancelled).OrderBy(o => o.RequiredBy).Take(100).ToListAsync();
+        return View();
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Remit(List<int> orderIds, int cashAccountId, string? collector, [FromServices] LogisticsOpsService ops)
+    {
+        var r = await ops.RemitAsync(orderIds, cashAccountId, collector); Success($"Đã thu {r.Amount.ToMoney()} đ tiền thu hộ ({r.Number})."); return RedirectToAction(nameof(Cod));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Payout(int customerId, int cashAccountId, bool offset, [FromServices] LogisticsOpsService ops)
+    {
+        if (!User.InAny(AppRoles.FinanceView)) return Denied();
+        var p = await ops.PayoutAsync(customerId, cashAccountId, offset);
+        Success($"Đã trả chủ hàng {p.Paid.ToMoney()} đ ({p.Number})" + (p.FreightOffset > 0 ? $", cấn trừ cước {p.FreightOffset.ToMoney()} đ." : ".")); return RedirectToAction(nameof(Cod));
+    }
+
+    // ------------------------------------------------------------------ lệnh kho 3PL
+    public async Task<IActionResult> Tpl(int? ownerId, [FromServices] LogisticsOpsService ops)
+    {
+        ViewBag.OwnerId = ownerId;
+        ViewBag.Owners = await Db.Partners.AsNoTracking().Where(p => Db.ThirdPartyGoods.Any(g => g.OwnerId == p.Id)).OrderBy(p => p.Name).Select(p => new { p.Id, p.Name }).ToListAsync();
+        ViewBag.Goods = await Db.ThirdPartyGoods.AsNoTracking().Where(g => ownerId == null || g.OwnerId == ownerId).OrderBy(g => g.Sku).ToListAsync();
+        ViewBag.Lots = await ops.LotsAsync(ownerId);
+        ViewBag.Services = await Db.ThirdPartyServices.AsNoTracking().Include(s => s.Owner).Where(s => ownerId == null || s.OwnerId == ownerId).OrderByDescending(s => s.Date).Take(30).ToListAsync();
+        return View(await Db.ThirdPartyOrders.AsNoTracking().Include(o => o.Owner).Include(o => o.Lines).Where(o => ownerId == null || o.OwnerId == ownerId).OrderBy(o => o.Status).ThenByDescending(o => o.Id).Take(60).ToListAsync());
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> CreateTpl(int ownerId, TplOrderKind kind, string? reference, string? note, List<int> goodsId, List<decimal> qty, List<decimal> pallets, List<string?> lot, List<DateTime?> expiry, List<string?> bin, [FromServices] LogisticsOpsService ops)
+    {
+        var lines = goodsId.Select((g, i) => new ThirdPartyOrderLine { GoodsId = g, Quantity = qty.ElementAtOrDefault(i), Pallets = pallets.ElementAtOrDefault(i), LotNo = lot.ElementAtOrDefault(i), ExpiryDate = expiry.ElementAtOrDefault(i), Bin = bin.ElementAtOrDefault(i) });
+        var o = await ops.CreateTplOrderAsync(ownerId, kind, DateTime.Today, reference, note, lines); Success($"Đã lập lệnh {o.Number}."); return RedirectToAction(nameof(TplOrder), new { id = o.Id });
+    }
+
+    public async Task<IActionResult> TplOrder(int id)
+    {
+        var o = await Db.ThirdPartyOrders.AsNoTracking().Include(x => x.Owner).Include(x => x.Lines).ThenInclude(l => l.Goods).FirstOrDefaultAsync(x => x.Id == id);
+        return o == null ? NotFound() : View(o);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Scan(int id, string code, decimal qty, [FromServices] LogisticsOpsService ops) { var l = await ops.ScanAsync(id, code, qty <= 0 ? 1 : qty); Success($"{code}: đã quét {l.Scanned:N0} / {l.Quantity:N0}."); return RedirectToAction(nameof(TplOrder), new { id }); }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> CompleteTpl(int id, bool useScanned, [FromServices] LogisticsOpsService ops) { var o = await ops.CompleteTplOrderAsync(id, useScanned); Success($"Đã hoàn thành lệnh {o.Number}."); return RedirectToAction(nameof(TplOrder), new { id }); }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> CancelTpl(int id, [FromServices] LogisticsOpsService ops) { await ops.CancelTplOrderAsync(id); return RedirectToAction(nameof(TplOrder), new { id }); }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> CountTpl(int goodsId, string? lotNo, decimal counted, string? note, int? ownerId, [FromServices] LogisticsOpsService ops)
+    {
+        var d = await ops.CountAsync(goodsId, lotNo, counted, note); Success(d == 0 ? "Khớp sổ, không điều chỉnh." : $"Đã điều chỉnh {(d > 0 ? "tăng" : "giảm")} {Math.Abs(d):N0}."); return RedirectToAction(nameof(Tpl), new { ownerId });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> AddService(ThirdPartyService m, [FromServices] LogisticsOpsService ops) { await ops.AddServiceAsync(m); Success("Đã ghi dịch vụ cộng thêm."); return RedirectToAction(nameof(Tpl), new { ownerId = m.OwnerId }); }
+
+    // ------------------------------------------------------------------ khoản thu / chi lô giao nhận
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveJobCharge(JobCharge m, [FromServices] LogisticsOpsService ops) { await ops.SaveJobChargeAsync(m); Success("Đã lưu khoản."); return RedirectToAction(nameof(Job), new { id = m.JobId }); }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteJobCharge(int id, int jobId, [FromServices] LogisticsOpsService ops) { await ops.DeleteJobChargeAsync(id); return RedirectToAction(nameof(Job), new { id = jobId }); }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> BillJobCosts(int jobId, int vendorId, [FromServices] LogisticsOpsService ops)
+    {
+        if (!User.InAny(AppRoles.FinanceView)) return Denied();
+        var inv = await ops.BillJobCostsAsync(jobId, vendorId); Success($"Đã lập hóa đơn mua nháp {inv.Number}: nhập số hóa đơn của nhà cung cấp rồi phát hành."); return RedirectToAction("Details", "Invoices", new { id = inv.Id });
+    }
+
+    /// <summary>Giấy báo nợ (debit note) gửi khách: các khoản thu của lô, theo nguyên tệ và quy đổi</summary>
+    public async Task<IActionResult> DebitNote(int id, [FromServices] Microsoft.Extensions.Options.IOptions<ErpSettings> cfg)
+    {
+        var j = await Db.ForwardingJobs.AsNoTracking().Include(x => x.Customer).FirstOrDefaultAsync(x => x.Id == id);
+        if (j == null) return NotFound();
+        ViewBag.Charges = await Db.JobCharges.AsNoTracking().Where(c => c.JobId == id && c.IsRevenue).OrderBy(c => c.Id).ToListAsync();
+        ViewBag.Company = cfg.Value;
+        return View(j);
+    }
+
+    // ------------------------------------------------------------------ báo khách tự động
+    public async Task<IActionResult> Notices(int? id, [FromServices] SettingsService set)
+    {
+        ViewBag.Edit = id == null ? new TransportNoticeSetting() : await Db.TransportNoticeSettings.FindAsync(id) ?? new TransportNoticeSetting();
+        ViewBag.Customers = await Db.Partners.AsNoTracking().Where(p => p.IsCustomer && p.IsActive).OrderBy(p => p.Name).Select(p => new { p.Id, p.Name, p.Email }).ToListAsync();
+        ViewBag.Log = await Db.EmailOutbox.AsNoTracking().Where(m => m.Source != null && m.Source.StartsWith("VD:")).OrderByDescending(m => m.Id).Take(40).ToListAsync();
+        ViewBag.BaseUrl = await set.GetAsync("App.BaseUrl");
+        return View(await Db.TransportNoticeSettings.AsNoTracking().Include(s => s.Customer).OrderBy(s => s.Customer!.Name).ToListAsync());
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveNotice(TransportNoticeSetting m, [FromServices] TransportNoticeService svc) { await svc.SaveAsync(m); Success("Đã lưu cài đặt báo khách."); return RedirectToAction(nameof(Notices)); }
+
     // ------------------------------------------------------------------ container & hải quan
     public async Task<IActionResult> Containers(bool all = false)
     {
@@ -133,6 +270,8 @@ public class TransportController : ErpControllerBase
         ViewBag.Containers = await _svc.ContainersAsync(id);
         ViewBag.Declarations = await Db.CustomsDeclarations.AsNoTracking().Where(d => d.JobId == id).OrderBy(d => d.RegisteredAt).ToListAsync();
         ViewBag.Documents = await _svc.DocumentsAsync(id);
+        ViewBag.Charges = await Db.JobCharges.AsNoTracking().Include(c => c.Partner).Include(c => c.Job).Where(c => c.JobId == id).OrderBy(c => c.IsRevenue ? 0 : 1).ThenBy(c => c.Id).ToListAsync();
+        ViewBag.Vendors = await Db.Partners.AsNoTracking().Where(p => p.IsVendor && p.IsActive).OrderBy(p => p.Name).Select(p => new { p.Id, p.Name }).ToListAsync();
         return View(j);
     }
 
@@ -171,6 +310,14 @@ public class TrackController : Controller
         if (o != null && o.TripId != null && o.Status is TransportStatus.PickedUp or TransportStatus.InTransit)
             ViewBag.Position = await _db.VehiclePositions.AsNoTracking().Where(p => p.TripId == o.TripId && p.At > DateTime.Now.AddHours(-6)).OrderByDescending(p => p.At).FirstOrDefaultAsync();
         ViewBag.Company = _cfg.CompanyName;
+        if (o != null) ViewBag.Photos = await _db.PodAttachments.AsNoTracking().Where(a => a.OrderId == o.Id && a.Kind == PodKind.Photo).Select(a => a.Id).ToListAsync();
         return View(o);
+    }
+
+    /// <summary>Ảnh giao hàng của đơn cho khách xem (đúng mã tra cứu mới xem được)</summary>
+    public async Task<IActionResult> Pod(string code, int id)
+    {
+        var f = await _db.PodAttachments.AsNoTracking().Where(a => a.Id == id && a.Kind == PodKind.Photo && a.Order!.TrackingCode == (code ?? "").Trim().ToUpper()).Select(a => new { a.Data, a.ContentType }).FirstOrDefaultAsync();
+        return f == null ? NotFound() : File(f.Data, f.ContentType);
     }
 }

@@ -6,6 +6,7 @@
         <div class="col-md-2"><label class="form-label small mb-0">Mã hợp đồng</label><input name="Code" value="@e.Code" maxlength="20" class="form-control form-control-sm" required /></div>
         <div class="col-md-3"><label class="form-label small mb-0">Chủ hàng</label><select name="CustomerId" class="form-select form-select-sm" required><option value="">–</option>@foreach (var c in ViewBag.Customers) { <option value="@c.Id" selected="@(e.CustomerId == c.Id)">@c.Code – @c.Name</option> }</select></div>
         <div class="col-md-2"><label class="form-label small mb-0">Lưu kho / pallet / ngày</label><input name="PalletDayRate" value="@N(e.PalletDayRate)" class="form-control form-control-sm text-end" inputmode="decimal" /></div>
+        <div class="col-md-2"><label class="form-label small mb-0">Lưu kho / m³ / ngày</label><input name="CbmDayRate" value="@N(e.CbmDayRate)" class="form-control form-control-sm text-end" inputmode="decimal" /></div>
         <div class="col-md-1"><label class="form-label small mb-0">Nhập / pallet</label><input name="InRate" value="@N(e.InRate)" class="form-control form-control-sm text-end" inputmode="decimal" /></div>
         <div class="col-md-1"><label class="form-label small mb-0">Xuất / pallet</label><input name="OutRate" value="@N(e.OutRate)" class="form-control form-control-sm text-end" inputmode="decimal" /></div>
         <div class="col-md-1"><label class="form-label small mb-0">VAT %</label><input name="VatRate" value="@e.VatRate" class="form-control form-control-sm text-end" inputmode="numeric" /></div>

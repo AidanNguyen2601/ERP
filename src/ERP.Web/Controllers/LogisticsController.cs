@@ -56,6 +56,10 @@ public class LogisticsController : ErpControllerBase
         ViewBag.Trips = await Db.DeliveryTrips.Include(t => t.Vehicle).Where(t => t.Status == TripStatus.Planned).OrderBy(t => t.Date).ToListAsync();
         if (o.TrackingCode == null) { o.TrackingCode = LogisticsPlusService.NewTrackingCode(); await Db.SaveChangesAsync(); }
         ViewBag.Quotes = await plus.CarrierQuotesAsync(o);
+        ViewBag.PodFiles = await Db.PodAttachments.AsNoTracking().Where(a => a.OrderId == id).OrderBy(a => a.Id).Select(a => new PodAttachment { Id = a.Id, Kind = a.Kind, At = a.At, Latitude = a.Latitude, Longitude = a.Longitude, SizeBytes = a.SizeBytes }).ToListAsync();
+        ViewBag.Charges = await Db.TransportCharges.AsNoTracking().Where(c => c.OrderId == id).OrderBy(c => c.Id).ToListAsync();
+        ViewBag.SurchargeTypes = await Db.SurchargeTypes.AsNoTracking().Where(s => s.IsActive).OrderBy(s => s.Code).ToListAsync();
+        ViewBag.Notices = await Db.EmailOutbox.AsNoTracking().Where(m => m.Source == TransportNoticeService.SourceOf(id)).OrderByDescending(m => m.Id).Take(20).ToListAsync();
         ViewBag.Carriers = await Db.Partners.AsNoTracking().Where(p => p.IsVendor && p.IsActive).OrderBy(p => p.Name).Select(p => new { p.Id, p.Name }).ToListAsync();
         return View(o);
     }
@@ -70,7 +74,32 @@ public class LogisticsController : ErpControllerBase
     public async Task<IActionResult> Track(int id, TransportStatus status, string? location, string? note) { await _svc.TrackAsync(id, status, location, note); Success("Đã ghi mốc hành trình."); return RedirectToAction(nameof(OrderDetails), new { id }); }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Pod(int id, string receiver, string? note) { await _svc.ConfirmPodAsync(id, receiver, note); Success("Đã xác nhận giao hàng (POD)."); return RedirectToAction(nameof(OrderDetails), new { id }); }
+    public async Task<IActionResult> Pod(int id, string receiver, string? note, decimal? codCollected, IFormFile? photo, [FromServices] LogisticsOpsService ops)
+    {
+        byte[]? data = null;
+        if (photo is { Length: > 0 })
+        {
+            if (photo.Length > LogisticsOpsService.MaxFileBytes) throw new BusinessException("Ảnh quá lớn (tối đa 3 MB).");
+            using var ms = new MemoryStream(); await photo.CopyToAsync(ms); data = ms.ToArray();
+        }
+        await ops.ConfirmPodAsync(id, new PodInput(receiver, note, null, null, codCollected, data, null));
+        Success("Đã xác nhận giao hàng (POD)."); return RedirectToAction(nameof(OrderDetails), new { id });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> AddPodPhoto(int id, IFormFile photo, [FromServices] LogisticsOpsService ops)
+    {
+        if (photo == null || photo.Length == 0) throw new BusinessException("Chọn ảnh.");
+        if (photo.Length > LogisticsOpsService.MaxFileBytes) throw new BusinessException("Ảnh quá lớn (tối đa 3 MB).");
+        using var ms = new MemoryStream(); await photo.CopyToAsync(ms);
+        await ops.AddPodPhotoAsync(id, ms.ToArray()); Success("Đã thêm ảnh giao hàng."); return RedirectToAction(nameof(OrderDetails), new { id });
+    }
+
+    public async Task<IActionResult> PodFile(int id)
+    {
+        var f = await Db.PodAttachments.AsNoTracking().Where(a => a.Id == id).Select(a => new { a.Data, a.ContentType }).FirstOrDefaultAsync();
+        return f == null ? NotFound() : File(f.Data, f.ContentType);
+    }
 
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> CancelOrder(int id, string? reason) { await _svc.CancelOrderAsync(id, reason); Success("Đã hủy đơn."); return RedirectToAction(nameof(OrderDetails), new { id }); }
@@ -87,7 +116,8 @@ public class LogisticsController : ErpControllerBase
     public async Task<IActionResult> Rates(int? id)
     {
         ViewBag.Edit = id == null ? new FreightRate() : await Db.FreightRates.FindAsync(id) ?? new FreightRate();
-        return View(await Db.FreightRates.AsNoTracking().OrderBy(r => r.Name).ToListAsync());
+        await CustomersAsync();
+        return View(await Db.FreightRates.AsNoTracking().Include(r => r.Customer).OrderBy(r => r.Name).ToListAsync());
     }
 
     [HttpPost, ValidateAntiForgeryToken]
@@ -96,7 +126,7 @@ public class LogisticsController : ErpControllerBase
         if (!ModelState.IsValid) { Error(string.Join(" ", ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage))); return RedirectToAction(nameof(Rates), new { id = m.Id == 0 ? (int?)null : m.Id }); }
         if (m.PerKg <= 0 && m.PerCbm <= 0 && m.MinCharge <= 0) throw new BusinessException("Nhập giá theo kg, theo m³ hoặc cước tối thiểu.");
         if (m.Id == 0) Db.FreightRates.Add(m);
-        else { var r = await Db.FreightRates.FindAsync(m.Id) ?? throw new BusinessException("Không tìm thấy bảng cước."); r.Name = m.Name; r.Origin = m.Origin; r.Destination = m.Destination; r.PerKg = m.PerKg; r.PerCbm = m.PerCbm; r.MinCharge = m.MinCharge; r.FuelPct = m.FuelPct; r.IsActive = m.IsActive; }
+        else { var r = await Db.FreightRates.FindAsync(m.Id) ?? throw new BusinessException("Không tìm thấy bảng cước."); r.Name = m.Name; r.Origin = m.Origin; r.Destination = m.Destination; r.CustomerId = m.CustomerId; r.UseFuelIndex = m.UseFuelIndex; r.PerKg = m.PerKg; r.PerCbm = m.PerCbm; r.MinCharge = m.MinCharge; r.FuelPct = m.FuelPct; r.IsActive = m.IsActive; }
         await Db.SaveChangesAsync();
         Success("Đã lưu bảng cước.");
         return RedirectToAction(nameof(Rates));
@@ -177,13 +207,14 @@ public class LogisticsController : ErpControllerBase
     public async Task<IActionResult> SaveContract(StorageContract m)
     {
         if (!ModelState.IsValid) throw new BusinessException(string.Join(" ", ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage)));
-        if (m.PalletDayRate <= 0 && m.InRate <= 0 && m.OutRate <= 0) throw new BusinessException("Nhập ít nhất một mức phí.");
+        if (m.PalletDayRate <= 0 && m.CbmDayRate <= 0 && m.InRate <= 0 && m.OutRate <= 0) throw new BusinessException("Nhập ít nhất một mức phí.");
         if (m.EndDate != null && m.EndDate < m.StartDate) throw new BusinessException("Ngày kết thúc phải sau ngày bắt đầu.");
         if (await Db.StorageContracts.AnyAsync(c => c.Code == m.Code && c.Id != m.Id)) throw new BusinessException($"Mã {m.Code} đã tồn tại.");
         var c = m.Id == 0 ? new StorageContract() : await Db.StorageContracts.FirstAsync(x => x.Id == m.Id);
         if (m.Id != 0 && await Db.StorageBills.AnyAsync(b => b.ContractId == c.Id) && (c.StartDate != m.StartDate || c.PalletDayRate != m.PalletDayRate || c.InRate != m.InRate || c.OutRate != m.OutRate))
             throw new BusinessException("Hợp đồng đã tính phí: không đổi ngày bắt đầu và đơn giá. Hãy kết thúc hợp đồng và lập hợp đồng mới.");
-        c.Code = m.Code; c.CustomerId = m.CustomerId; c.PalletDayRate = m.PalletDayRate; c.InRate = m.InRate; c.OutRate = m.OutRate; c.VatRate = m.VatRate; c.StartDate = m.StartDate; c.EndDate = m.EndDate; c.IsActive = m.IsActive; c.Note = m.Note;
+        if (m.Id != 0 && c.CbmDayRate != m.CbmDayRate && await Db.StorageBills.AnyAsync(b => b.ContractId == c.Id)) throw new BusinessException("Hợp đồng đã tính phí: không đổi đơn giá.");
+        c.Code = m.Code; c.CustomerId = m.CustomerId; c.PalletDayRate = m.PalletDayRate; c.CbmDayRate = m.CbmDayRate; c.InRate = m.InRate; c.OutRate = m.OutRate; c.VatRate = m.VatRate; c.StartDate = m.StartDate; c.EndDate = m.EndDate; c.IsActive = m.IsActive; c.Note = m.Note;
         if (m.Id == 0) Db.StorageContracts.Add(c);
         await Db.SaveChangesAsync();
         Success($"Đã lưu hợp đồng lưu kho {c.Code}.");

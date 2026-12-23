@@ -259,4 +259,66 @@ public static partial class NewFeaturesDemoSeeder
             foreach (var d in docs.Take(4)) await svc.SetDocumentAsync(d.Id, true, null);
         }
     }
+
+    /// <summary>Logistics vận hành: phụ phí, giá dầu, nấc trọng lượng, đơn có thu hộ COD, báo khách, khoản thu / chi của lô, lệnh kho 3PL có lô và dịch vụ cộng thêm</summary>
+    private static async Task LogisticsOps(IServiceProvider sp, ErpDbContext db)
+    {
+        if (await db.SurchargeTypes.AnyAsync() || await db.ThirdPartyOrders.AnyAsync()) return;
+        if (await db.FiscalPeriods.AnyAsync(p => p.Year == DateTime.Today.Year && p.Month == DateTime.Today.Month && p.IsClosed)) return;
+        var ops = sp.GetRequiredService<LogisticsOpsService>(); var notice = sp.GetRequiredService<TransportNoticeService>();
+        var today = DateTime.Today;
+        var cust = await db.Partners.Where(p => p.IsCustomer && p.IsActive && p.Code != "KHACHLE").OrderBy(p => p.Id).FirstOrDefaultAsync();
+        if (cust == null) return;
+
+        // Phụ phí, giá dầu, nấc trọng lượng của bảng cước Hà Nội – TP.HCM
+        await ops.SaveSurchargeTypeAsync(new SurchargeType { Code = "CHO", Name = "Phí chờ xếp / dỡ hàng", Basis = SurchargeBasis.PerUnit, Unit = "giờ", Rate = 150_000 });
+        await ops.SaveSurchargeTypeAsync(new SurchargeType { Code = "BOCXEP", Name = "Phí bốc xếp", Basis = SurchargeBasis.PerUnit, Unit = "pallet", Rate = 40_000 });
+        await ops.SaveSurchargeTypeAsync(new SurchargeType { Code = "GIAOLAI", Name = "Phí giao lại", Basis = SurchargeBasis.Fixed, Rate = 300_000 });
+        var qk = await ops.SaveSurchargeTypeAsync(new SurchargeType { Code = "QUAKHO", Name = "Phụ phí hàng quá khổ", Basis = SurchargeBasis.Percent, Rate = 15 });
+        await ops.SaveFuelAsync(new FuelSurcharge { FromDate = today.AddDays(-30), DieselPrice = 20_150, Pct = 4, Note = "Giá dầu DO kỳ đầu tháng" });
+        await ops.SaveFuelAsync(new FuelSurcharge { FromDate = today.AddDays(-5), DieselPrice = 21_300, Pct = 6, Note = "Giá dầu tăng" });
+        var hcm = await db.FreightRates.FirstOrDefaultAsync(r => r.Destination == "TP.HCM");
+        if (hcm != null) { await ops.SaveBreaksAsync(hcm.Id, new[] { (1000m, 1_500m), (3000m, 1_250m) }); hcm.UseFuelIndex = true; await db.SaveChangesAsync(); }
+
+        // Đơn đang giao có thu hộ và phụ phí; báo khách qua email
+        var moving = await db.TransportOrders.Where(o => o.Status == TransportStatus.InTransit).OrderBy(o => o.Id).FirstOrDefaultAsync();
+        if (moving != null)
+        {
+            moving.CodAmount = 3_500_000; await db.SaveChangesAsync();
+            await ops.AddChargeAsync(moving.Id, qk.Id, null, 1, null);
+            await notice.SaveAsync(new TransportNoticeSetting { CustomerId = moving.CustomerId!.Value, Email = "giaonhan@khachhang.vn", OnPickedUp = true, OnInTransit = true, OnDelivered = true, OnFailed = true, IsActive = true });
+        }
+
+        // Khoản thu / chi chi tiết của lô nhập đường biển (USD và VND)
+        var job = await db.ForwardingJobs.FirstOrDefaultAsync(j => j.Number == "GN-DEMO1");
+        var line = await db.Partners.FirstOrDefaultAsync(p => p.Code == "HT-DEMO1");
+        if (line == null) { line = new Partner { Code = "HT-DEMO1", Name = "Hãng tàu Ocean Star (mẫu)", IsVendor = true, IsActive = true }; db.Partners.Add(line); await db.SaveChangesAsync(); }
+        if (job != null && job.InvoiceId == null)
+        {
+            await ops.SaveJobChargeAsync(new JobCharge { JobId = job.Id, IsRevenue = true, Description = "Ocean freight", Currency = "USD", FcAmount = 850, ExchangeRate = 25_420, VatRate = 0 });
+            await ops.SaveJobChargeAsync(new JobCharge { JobId = job.Id, IsRevenue = true, Description = "THC đầu nhập", Currency = "USD", FcAmount = 120, ExchangeRate = 25_420, VatRate = 8 });
+            await ops.SaveJobChargeAsync(new JobCharge { JobId = job.Id, IsRevenue = true, Description = "Phí làm hàng, khai hải quan", Currency = "VND", FcAmount = 2_500_000, VatRate = 8 });
+            await ops.SaveJobChargeAsync(new JobCharge { JobId = job.Id, IsRevenue = false, PartnerId = line.Id, Description = "Cước tàu", Currency = "USD", FcAmount = 700, ExchangeRate = 25_420, VatRate = 0 });
+            await ops.SaveJobChargeAsync(new JobCharge { JobId = job.Id, IsRevenue = false, PartnerId = line.Id, Description = "THC", Currency = "USD", FcAmount = 100, ExchangeRate = 25_420, VatRate = 8 });
+        }
+
+        // Kho 3PL: mã vạch, thể tích, lệnh nhập có lô đã xong, lệnh xuất đang chờ, dịch vụ cộng thêm, phí theo m³
+        var goods = await db.ThirdPartyGoods.Where(g => g.OwnerId == cust.Id).OrderBy(g => g.Id).ToListAsync();
+        if (goods.Count > 0)
+        {
+            var i = 0; foreach (var g in goods) { g.Barcode ??= "89350099" + (1000 + ++i); if (g.CbmPerUnit == 0) g.CbmPerUnit = 0.06m; }
+            await db.SaveChangesAsync();
+            var g1 = goods[0];
+            var nk = await ops.CreateTplOrderAsync(cust.Id, TplOrderKind.In, today.AddDays(-2), "PO-KH-0112", "Hàng về từ nhà máy", new[]
+            {
+                new ThirdPartyOrderLine { GoodsId = g1.Id, Quantity = 300, Pallets = 3, LotNo = "LOT-A1", ExpiryDate = today.AddDays(20), Bin = "A-01-03" },
+                new ThirdPartyOrderLine { GoodsId = g1.Id, Quantity = 200, Pallets = 2, LotNo = "LOT-A2", ExpiryDate = today.AddDays(90), Bin = "A-01-04" },
+            });
+            await ops.CompleteTplOrderAsync(nk.Id, useScanned: false);
+            await ops.CreateTplOrderAsync(cust.Id, TplOrderKind.Out, today, "DH-KH-5531", "Giao đại lý Hải Phòng", new[] { new ThirdPartyOrderLine { GoodsId = g1.Id, Quantity = 350, Pallets = 3 } });
+            await ops.AddServiceAsync(new ThirdPartyService { OwnerId = cust.Id, Date = today.AddDays(-1), Name = "Dán tem phụ tiếng Việt", Quantity = 300, Unit = "thùng", UnitPrice = 1_500 });
+            var contract = await db.StorageContracts.FirstOrDefaultAsync(c => c.CustomerId == cust.Id);
+            if (contract != null && !await db.StorageBills.AnyAsync(b => b.ContractId == contract.Id)) { contract.CbmDayRate = 8_000; await db.SaveChangesAsync(); }
+        }
+    }
 }

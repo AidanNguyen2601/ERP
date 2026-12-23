@@ -1,0 +1,23 @@
+@model List<TransportNoticeSetting>
+@using ERP.Web.Models.Entities
+@{ ViewData["Title"] = "Báo khách tự động"; var e = (TransportNoticeSetting)ViewBag.Edit; var custs = (IEnumerable<dynamic>)ViewBag.Customers; var log = (List<EmailOutbox>)ViewBag.Log; string baseUrl = ViewBag.BaseUrl; }
+<div class="alert alert-info small">Khi đơn vận chuyển đổi trạng thái (đã lấy hàng, đang giao, đã giao, giao thất bại), hệ thống gửi thông báo cho khách qua <b>email</b> (máy chủ SMTP ở Tham số hệ thống) và / hoặc <b>Zalo</b> (Zalo Official Account ở Kênh thông báo; khách phải quan tâm OA và có Zalo user id). Thư kèm đường dẫn tra cứu hành trình.
+    @if (string.IsNullOrWhiteSpace(baseUrl)) { <div class="text-danger mt-1">Chưa khai báo địa chỉ truy cập hệ thống (App.BaseUrl ở Kênh thông báo): thông báo sẽ không có đường dẫn tra cứu.</div> }</div>
+<div class="row g-3 mb-3">
+    <div class="col-lg-5"><form asp-action="SaveNotice" method="post" class="card h-100"><div class="card-header small fw-bold">Cài đặt cho khách</div><div class="card-body">
+        <label class="form-label small mb-0">Khách hàng</label><select name="CustomerId" class="form-select form-select-sm mb-2" required><option value="">–</option>@foreach (var c in custs) { <option value="@c.Id" selected="@(e.CustomerId == c.Id)" data-email="@c.Email">@c.Name</option> }</select>
+        <label class="form-label small mb-0">Email nhận (nhiều email cách nhau dấu ;)</label><input name="Email" value="@e.Email" maxlength="300" class="form-control form-control-sm mb-2" />
+        <label class="form-label small mb-0">Zalo user id</label><input name="ZaloUserId" value="@e.ZaloUserId" maxlength="60" class="form-control form-control-sm mb-2" />
+        @foreach (var (n, l, v) in new[] { ("OnPickedUp", "Khi lấy hàng", e.OnPickedUp), ("OnInTransit", "Khi cập nhật hành trình", e.OnInTransit), ("OnDelivered", "Khi đã giao", e.OnDelivered), ("OnFailed", "Khi giao thất bại", e.OnFailed), ("IsActive", "Đang dùng", e.IsActive) })
+        { <div class="form-check"><input type="checkbox" class="form-check-input" name="@n" value="true" checked="@v" id="@n" /><input type="hidden" name="@n" value="false" /><label class="form-check-label small" for="@n">@l</label></div> }
+        <button class="btn btn-sm btn-primary mt-2">Lưu</button> @if (e.Id != 0) { <a class="btn btn-sm btn-light mt-2" asp-action="Notices">Thêm mới</a> }</div></form></div>
+    <div class="col-lg-7"><div class="card h-100"><div class="card-header small fw-bold">Khách đang nhận thông báo</div><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off">
+        <thead><tr><th>Khách</th><th>Email</th><th>Zalo</th><th>Sự kiện</th><th></th></tr></thead><tbody>
+        @foreach (var s in Model) { <tr class="@(s.IsActive ? "" : "text-muted")"><td>@s.Customer?.Name</td><td class="small">@s.Email</td><td class="small">@s.ZaloUserId</td><td class="small">@string.Join(", ", new[] { s.OnPickedUp ? "lấy hàng" : null, s.OnInTransit ? "hành trình" : null, s.OnDelivered ? "đã giao" : null, s.OnFailed ? "thất bại" : null }.Where(x => x != null))</td><td class="text-end"><a asp-action="Notices" asp-route-id="@s.Id">Sửa</a></td></tr> }
+        @if (!Model.Any()) { <tr><td colspan="5" class="text-center text-muted py-3">Chưa cài đặt khách nào.</td></tr> }</tbody></table></div></div></div>
+</div>
+<div class="card"><div class="card-header small fw-bold">Thông báo đã gửi gần đây</div><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off">
+    <thead><tr><th>Lúc</th><th>Kênh</th><th>Người nhận</th><th>Nội dung</th><th>Kết quả</th></tr></thead><tbody>
+    @foreach (var m in log) { <tr><td>@m.CreatedAt.ToString("dd/MM HH:mm")</td><td>@(m.Channel ?? "email")</td><td class="small">@m.ToAddresses</td><td class="small">@m.Subject</td><td class="small @(m.Status == MailStatus.Sent ? "text-success" : "text-danger")">@m.Status.GetDisplayName() @m.Error</td></tr> }
+    @if (!log.Any()) { <tr><td colspan="5" class="text-center text-muted py-3">Chưa gửi thông báo nào.</td></tr> }
+</tbody></table></div></div>

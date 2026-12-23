@@ -1,0 +1,21 @@
+@model ThirdPartyOrder
+@using ERP.Web.Models.Entities
+@{ ViewData["Title"] = "Lệnh kho " + Model.Number; bool open = Model.Status == TplOrderStatus.Open; }
+<div class="d-flex flex-wrap gap-2 align-items-start mb-3"><div><b>@Model.Number</b> · @Model.Kind.GetDisplayName() · @Model.Owner?.Name · @Model.Date.ToString("dd/MM/yyyy") @(Model.Ref == null ? "" : "· chứng từ khách " + Model.Ref) <span class="badge @(open ? "bg-warning text-dark" : "bg-secondary")">@Model.Status.GetDisplayName()</span></div>
+    <a class="btn btn-sm btn-outline-secondary ms-auto" asp-action="Tpl" asp-route-ownerId="@Model.OwnerId">Lệnh kho</a></div>
+@if (open)
+{
+    <form asp-action="Scan" asp-route-id="@Model.Id" method="post" class="d-flex gap-2 mb-3" style="max-width:520px"><input name="code" class="form-control" placeholder="Quét mã vạch / gõ mã hàng rồi Enter" autofocus autocomplete="off" required /><input name="qty" value="1" class="form-control text-end" style="width:90px" /><button class="btn btn-primary">Quét</button></form>
+}
+<div class="card mb-3"><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
+    <thead><tr><th>Mã hàng</th><th>Mã vạch</th><th>Lô</th><th>Hạn dùng</th><th>Vị trí</th><th class="num">Pallet</th><th class="num">Yêu cầu</th><th class="num">Đã quét</th></tr></thead><tbody>
+    @foreach (var l in Model.Lines) { var full = l.Scanned >= l.Quantity; <tr class="@(full ? "table-success" : "")"><td>@l.Goods?.Sku <span class="small text-muted">@l.Goods?.Name</span></td><td class="small">@l.Goods?.Barcode</td><td>@(l.LotNo ?? (Model.Kind == TplOrderKind.Out ? "(tự chọn lô hết hạn trước)" : ""))</td><td>@l.ExpiryDate?.ToString("dd/MM/yyyy")</td><td>@(l.Bin ?? l.Goods?.Location)</td><td class="num">@l.Pallets.ToQty()</td><td class="num">@l.Quantity.ToQty()</td><td class="num fw-bold">@l.Scanned.ToQty()</td></tr> }
+</tbody></table></div></div>
+@if (open)
+{
+    <div class="d-flex gap-2">
+        <form asp-action="CompleteTpl" asp-route-id="@Model.Id" method="post"><input type="hidden" name="useScanned" value="true" /><button class="btn btn-success">Hoàn thành theo số đã quét</button></form>
+        <form asp-action="CompleteTpl" asp-route-id="@Model.Id" method="post"><input type="hidden" name="useScanned" value="false" /><button class="btn btn-outline-success">Hoàn thành theo số trên lệnh</button></form>
+        <form asp-action="CancelTpl" asp-route-id="@Model.Id" method="post" class="ms-auto"><button class="btn btn-outline-danger">Hủy lệnh</button></form>
+    </div>
+}

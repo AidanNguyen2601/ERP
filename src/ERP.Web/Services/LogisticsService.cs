@@ -13,9 +13,9 @@ public record TripProfit(DeliveryTrip Trip, int Orders, decimal Revenue, decimal
 }
 
 public record StockRow(ThirdPartyGoods Goods, decimal Quantity);
-public record FeeCalc(DateTime From, DateTime To, decimal PalletDays, decimal PalletsIn, decimal PalletsOut, decimal Storage, decimal InFee, decimal OutFee)
+public record FeeCalc(DateTime From, DateTime To, decimal PalletDays, decimal PalletsIn, decimal PalletsOut, decimal Storage, decimal InFee, decimal OutFee, decimal CbmDays = 0, decimal CbmStorage = 0, decimal Services = 0)
 {
-    public decimal Total => Storage + InFee + OutFee;
+    public decimal Total => Storage + InFee + OutFee + CbmStorage + Services;
 }
 public record FleetAlert(DeliveryVehicle Vehicle, string What, DateTime Expiry, int DaysLeft);
 
@@ -26,14 +26,29 @@ public class LogisticsService
     private readonly InvoiceService _invoices;
     private readonly ErpSettings _cfg;
     private readonly CurrentUser _user;
-    public LogisticsService(ErpDbContext db, InvoiceService invoices, IOptions<ErpSettings> cfg, CurrentUser user) { _db = db; _invoices = invoices; _cfg = cfg.Value; _user = user; }
+    private readonly TransportNoticeService _notice;
+    public LogisticsService(ErpDbContext db, InvoiceService invoices, IOptions<ErpSettings> cfg, CurrentUser user, TransportNoticeService notice) { _db = db; _invoices = invoices; _cfg = cfg.Value; _user = user; _notice = notice; }
 
     // ------------------------------------------------------------------ Bảng cước
     /// <summary>Cước = lớn hơn của (kg x giá kg) và (m³ x giá m³), không thấp hơn cước tối thiểu, cộng phụ phí nhiên liệu</summary>
-    public static decimal Quote(FreightRate r, decimal kg, decimal cbm)
+    public static decimal Quote(FreightRate r, decimal kg, decimal cbm) => Quote(r, kg, cbm, null, r.FuelPct);
+
+    /// <summary>Cước có nấc trọng lượng (từ X kg trở lên áp giá kg riêng) và phụ phí nhiên liệu cho trước</summary>
+    public static decimal Quote(FreightRate r, decimal kg, decimal cbm, IEnumerable<FreightRateBreak>? breaks, decimal fuelPct)
     {
-        var basis = Math.Max(kg * r.PerKg, cbm * r.PerCbm);
-        return Math.Round(Math.Max(basis, r.MinCharge) * (1 + r.FuelPct / 100m), 0);
+        var perKg = breaks?.Where(b => b.FromKg <= kg).OrderByDescending(b => b.FromKg).Select(b => (decimal?)b.PerKg).FirstOrDefault() ?? r.PerKg;
+        var basis = Math.Max(kg * perKg, cbm * r.PerCbm);
+        return Math.Round(Math.Max(basis, r.MinCharge) * (1 + fuelPct / 100m), 0);
+    }
+
+    /// <summary>Phụ phí nhiên liệu đang áp dụng theo bảng giá dầu (0 nếu chưa khai báo)</summary>
+    public async Task<decimal> FuelPctAsync(DateTime date) =>
+        await _db.FuelSurcharges.Where(f => f.FromDate <= date.Date).OrderByDescending(f => f.FromDate).Select(f => (decimal?)f.Pct).FirstOrDefaultAsync() ?? 0;
+
+    public async Task<decimal> QuoteAsync(FreightRate r, decimal kg, decimal cbm, DateTime date)
+    {
+        var breaks = await _db.FreightRateBreaks.Where(b => b.RateId == r.Id).ToListAsync();
+        return Quote(r, kg, cbm, breaks, r.UseFuelIndex ? await FuelPctAsync(date) : r.FuelPct);
     }
 
     // ------------------------------------------------------------------ Đơn vận chuyển
@@ -50,10 +65,17 @@ public class LogisticsService
         o.Date = m.Date; o.CustomerId = m.CustomerId; o.Origin = m.Origin.Trim(); o.Destination = m.Destination.Trim(); o.Cargo = m.Cargo;
         o.WeightKg = m.WeightKg; o.VolumeCbm = m.VolumeCbm; o.Pallets = m.Pallets; o.RequiredBy = m.RequiredBy; o.FreightRateId = m.FreightRateId;
         o.VatRate = m.VatRate; o.Note = m.Note;
+        if (m.CodAmount < 0) throw new BusinessException("Tiền thu hộ không âm.");
+        o.CodAmount = Math.Round(m.CodAmount, 0);
+        if (m.FreightRateId != null)
+        {
+            var r = await _db.FreightRates.FindAsync(m.FreightRateId) ?? throw new BusinessException("Không tìm thấy bảng cước.");
+            if (r.CustomerId != null && r.CustomerId != m.CustomerId) throw new BusinessException($"Bảng cước {r.Name} là giá hợp đồng của khách khác.");
+        }
         if (m.FreightRateId != null && m.Freight <= 0)
         {
             var r = await _db.FreightRates.FindAsync(m.FreightRateId) ?? throw new BusinessException("Không tìm thấy bảng cước.");
-            o.Freight = Quote(r, m.WeightKg, m.VolumeCbm);
+            o.Freight = await QuoteAsync(r, m.WeightKg, m.VolumeCbm, m.Date);
         }
         else o.Freight = m.Freight;
         if (o.Freight < 0) throw new BusinessException("Cước không âm.");
@@ -117,6 +139,7 @@ public class LogisticsService
         if (status == TransportStatus.Failed && string.IsNullOrWhiteSpace(note)) throw new BusinessException("Nhập lý do giao thất bại.");
         o.Status = status;
         await AddEventAsync(orderId, status, location, note);
+        await _notice.NotifyAsync(o, status, location, note);
     }
 
     public async Task ConfirmPodAsync(int orderId, string receiver, string? note, string? location = null)
@@ -127,6 +150,7 @@ public class LogisticsService
         o.Status = TransportStatus.Delivered; o.ReceiverName = receiver.Trim(); o.PodAt = DateTime.Now; o.PodNote = note;
         _db.TransportEvents.Add(new TransportEvent { OrderId = orderId, Status = TransportStatus.Delivered, Location = location ?? o.Destination, Note = $"Người nhận: {o.ReceiverName}. {note}".Trim(), ByUserId = _user.Id });
         await _db.SaveChangesAsync();
+        await _notice.NotifyAsync(o, TransportStatus.Delivered, location ?? o.Destination, $"Người nhận: {o.ReceiverName}");
     }
 
     public async Task CancelOrderAsync(int orderId, string? reason)
@@ -160,8 +184,14 @@ public class LogisticsService
         if (orders.Count == 0) throw new BusinessException("Khách này chưa có đơn đã giao nào chưa lập hóa đơn.");
         if (orders.Any(o => o.Freight <= 0)) throw new BusinessException($"Đơn {orders.First(o => o.Freight <= 0).Number} chưa có cước.");
         var inv = await NewInvoiceAsync(customerId, date, "Cước vận chuyển", 0, orders[0].BranchId);
+        var ids = orders.Select(o => o.Id).ToList();
+        var charges = await _db.TransportCharges.Where(c => ids.Contains(c.OrderId)).OrderBy(c => c.Id).ToListAsync();
         foreach (var o in orders)
+        {
             inv.Lines.Add(new InvoiceLine { Description = $"Cước vận chuyển {o.Number}: {o.Origin} → {o.Destination}", Unit = "chuyến", Quantity = 1, UnitPrice = o.Freight, VatRate = o.VatRate });
+            foreach (var c in charges.Where(c => c.OrderId == o.Id && c.Amount > 0))
+                inv.Lines.Add(new InvoiceLine { Description = $"{c.Description} – đơn {o.Number}", Unit = "lần", Quantity = 1, UnitPrice = c.Amount, VatRate = o.VatRate });
+        }
         InvoiceService.Recalc(inv);
         _db.Invoices.Add(inv); await _db.SaveChangesAsync();
         foreach (var o in orders) o.InvoiceId = inv.Id;
@@ -176,10 +206,18 @@ public class LogisticsService
         if (j.Status == ForwardStatus.Cancelled) throw new BusinessException("Lô đã hủy.");
         if (j.Revenue <= 0) throw new BusinessException("Lô chưa có doanh thu.");
         var inv = await NewInvoiceAsync(j.CustomerId!.Value, date, $"Lô giao nhận {j.Number}", j.VatRate, j.BranchId);
-        inv.Lines.Add(new InvoiceLine { Description = $"Dịch vụ giao nhận {j.Number} ({j.Origin} → {j.Destination}{(j.BillNo == null ? "" : ", vận đơn " + j.BillNo)})", Unit = "lô", Quantity = 1, UnitPrice = j.Revenue, VatRate = j.VatRate });
+        // Lô có khoản thu chi tiết: mỗi khoản một dòng (ghi kèm số ngoại tệ và tỷ giá), không thì một dòng tổng
+        var charges = await _db.JobCharges.Where(c => c.JobId == jobId && c.IsRevenue && c.InvoiceId == null && c.Amount > 0).OrderBy(c => c.Id).ToListAsync();
+        if (charges.Count > 0)
+            foreach (var c in charges)
+                inv.Lines.Add(new InvoiceLine { Description = $"{c.Description} – lô {j.Number}" + (c.Currency == "VND" ? "" : $" ({c.Currency} {c.FcAmount:0.##} × {c.ExchangeRate:N0})"), Unit = "lô", Quantity = 1, UnitPrice = c.Amount, VatRate = c.VatRate });
+        else
+            inv.Lines.Add(new InvoiceLine { Description = $"Dịch vụ giao nhận {j.Number} ({j.Origin} → {j.Destination}{(j.BillNo == null ? "" : ", vận đơn " + j.BillNo)})", Unit = "lô", Quantity = 1, UnitPrice = j.Revenue, VatRate = j.VatRate });
         InvoiceService.Recalc(inv);
         _db.Invoices.Add(inv); await _db.SaveChangesAsync();
-        j.InvoiceId = inv.Id; await _db.SaveChangesAsync();
+        j.InvoiceId = inv.Id;
+        foreach (var c in charges) c.InvoiceId = inv.Id;
+        await _db.SaveChangesAsync();
         return inv;
     }
 
@@ -188,7 +226,11 @@ public class LogisticsService
     {
         foreach (var o in await db.TransportOrders.Where(x => x.InvoiceId == invoiceId).ToListAsync()) o.InvoiceId = null;
         foreach (var j in await db.ForwardingJobs.Where(x => x.InvoiceId == invoiceId).ToListAsync()) j.InvoiceId = null;
-        db.StorageBills.RemoveRange(await db.StorageBills.Where(x => x.InvoiceId == invoiceId).ToListAsync());
+        var bills = await db.StorageBills.Where(x => x.InvoiceId == invoiceId).ToListAsync();
+        var billIds = bills.Select(b => b.Id).ToList();
+        foreach (var s in await db.ThirdPartyServices.Where(x => x.StorageBillId != null && billIds.Contains(x.StorageBillId.Value)).ToListAsync()) s.StorageBillId = null;
+        db.StorageBills.RemoveRange(bills);
+        foreach (var c in await db.JobCharges.Where(x => x.InvoiceId == invoiceId).ToListAsync()) c.InvoiceId = null;
         await LogisticsPlusService.ReleaseInvoiceAsync(db, invoiceId);
         await db.SaveChangesAsync();
     }
@@ -202,7 +244,7 @@ public class LogisticsService
         return trips.Select(t =>
         {
             var os = orders.Where(o => o.TripId == t.Id).ToList();
-            return new TripProfit(t, os.Count, os.Sum(o => o.Freight), t.ActualFreight > 0 ? t.ActualFreight : t.PlannedFreight, os.Sum(o => o.WeightKg), os.Sum(o => o.VolumeCbm));
+            return new TripProfit(t, os.Count, os.Sum(o => o.Freight + o.ChargesTotal),t.ActualFreight > 0 ? t.ActualFreight : t.PlannedFreight, os.Sum(o => o.WeightKg), os.Sum(o => o.VolumeCbm));
         }).ToList();
     }
 
@@ -226,8 +268,15 @@ public class LogisticsService
     }
 
     // ------------------------------------------------------------------ Kho 3PL
-    public async Task<ThirdPartyMove> MoveAsync(int goodsId, StockMoveKind kind, DateTime date, decimal qty, decimal pallets, string? reference, string? note)
+    public async Task<ThirdPartyMove> MoveAsync(int goodsId, StockMoveKind kind, DateTime date, decimal qty, decimal pallets, string? reference, string? note,
+        string? lotNo = null, DateTime? expiry = null, string? bin = null, int? orderLineId = null)
     {
+        lotNo = string.IsNullOrWhiteSpace(lotNo) ? null : lotNo.Trim(); bin = string.IsNullOrWhiteSpace(bin) ? null : bin.Trim();
+        if (kind == StockMoveKind.Out && lotNo != null)
+        {
+            var lotQty = await _db.ThirdPartyMoves.Where(m => m.GoodsId == goodsId && m.LotNo == lotNo).SumAsync(m => (decimal?)(m.Kind == StockMoveKind.In ? m.Quantity : -m.Quantity)) ?? 0;
+            if (qty > lotQty) throw new BusinessException($"Lô {lotNo} chỉ còn {lotQty:N0}, không xuất {qty:N0}.");
+        }
         var g = await _db.ThirdPartyGoods.FindAsync(goodsId) ?? throw new BusinessException("Không tìm thấy hàng.");
         if (qty <= 0) throw new BusinessException("Số lượng phải lớn hơn 0.");
         if (pallets < 0) throw new BusinessException("Số pallet không âm.");
@@ -243,7 +292,7 @@ public class LogisticsService
             var palletsOnHand = await PalletsAsync(g.OwnerId!.Value, DateTime.Today);
             if (pallets > palletsOnHand) throw new BusinessException($"Chủ hàng chỉ đang chiếm {palletsOnHand:N0} pallet, không xuất {pallets:N0}.");
         }
-        var m = new ThirdPartyMove { GoodsId = goodsId, Kind = kind, Date = date, Quantity = qty, Pallets = pallets, Ref = reference, Note = note };
+        var m = new ThirdPartyMove { GoodsId = goodsId, Kind = kind, Date = date, Quantity = qty, Pallets = pallets, Ref = reference, Note = note, LotNo = lotNo, ExpiryDate = expiry?.Date, Bin = bin, OrderLineId = orderLineId };
         _db.ThirdPartyMoves.Add(m);
         await _db.SaveChangesAsync();
         return m;
@@ -266,18 +315,22 @@ public class LogisticsService
     public async Task<FeeCalc> CalcFeeAsync(StorageContract c, DateTime from, DateTime to)
     {
         from = from.Date; to = to.Date;
-        var moves = await _db.ThirdPartyMoves.AsNoTracking().Where(m => m.Goods!.OwnerId == c.CustomerId && m.Date <= to).OrderBy(m => m.Date).ToListAsync();
+        var moves = await _db.ThirdPartyMoves.AsNoTracking().Include(m => m.Goods).Where(m => m.Goods!.OwnerId == c.CustomerId && m.Date <= to).OrderBy(m => m.Date).ToListAsync();
+        decimal Cbm(ThirdPartyMove m) => m.Quantity * (m.Goods?.CbmPerUnit ?? 0);
         decimal bal = moves.Where(m => m.Date < from).Sum(m => m.Kind == StockMoveKind.In ? m.Pallets : -m.Pallets);
-        decimal days = 0, pin = 0, pout = 0;
+        decimal cbmBal = moves.Where(m => m.Date < from).Sum(m => m.Kind == StockMoveKind.In ? Cbm(m) : -Cbm(m));
+        decimal days = 0, pin = 0, pout = 0, cbmDays = 0;
         for (var d = from; d <= to; d = d.AddDays(1))
         {
             foreach (var m in moves.Where(m => m.Date == d))
             {
-                if (m.Kind == StockMoveKind.In) { bal += m.Pallets; pin += m.Pallets; } else { bal -= m.Pallets; pout += m.Pallets; }
+                if (m.Kind == StockMoveKind.In) { bal += m.Pallets; pin += m.Pallets; cbmBal += Cbm(m); } else { bal -= m.Pallets; pout += m.Pallets; cbmBal -= Cbm(m); }
             }
-            days += Math.Max(bal, 0);
+            days += Math.Max(bal, 0); cbmDays += Math.Max(cbmBal, 0);
         }
-        return new FeeCalc(from, to, days, pin, pout, Math.Round(days * c.PalletDayRate, 0), Math.Round(pin * c.InRate, 0), Math.Round(pout * c.OutRate, 0));
+        var vas = await _db.ThirdPartyServices.AsNoTracking().Where(s => s.OwnerId == c.CustomerId && s.StorageBillId == null && s.Date >= from && s.Date <= to).SumAsync(s => (decimal?)Math.Round(s.Quantity * s.UnitPrice, 0)) ?? 0;
+        return new FeeCalc(from, to, days, pin, pout, Math.Round(days * c.PalletDayRate, 0), Math.Round(pin * c.InRate, 0), Math.Round(pout * c.OutRate, 0),
+            Math.Round(cbmDays, 2), Math.Round(cbmDays * c.CbmDayRate, 0), vas);
     }
 
     /// <summary>Kỳ tiếp theo cần tính phí: từ sau lần tính trước (hoặc ngày bắt đầu hợp đồng)</summary>
@@ -303,9 +356,15 @@ public class LogisticsService
         if (f.Storage > 0) inv.Lines.Add(new InvoiceLine { Description = $"Phí lưu kho {span} ({f.PalletDays:N0} pallet-ngày)", Unit = "pallet-ngày", Quantity = f.PalletDays, UnitPrice = c.PalletDayRate, VatRate = c.VatRate });
         if (f.InFee > 0) inv.Lines.Add(new InvoiceLine { Description = $"Phí nhập kho {span}", Unit = "pallet", Quantity = f.PalletsIn, UnitPrice = c.InRate, VatRate = c.VatRate });
         if (f.OutFee > 0) inv.Lines.Add(new InvoiceLine { Description = $"Phí xuất kho {span}", Unit = "pallet", Quantity = f.PalletsOut, UnitPrice = c.OutRate, VatRate = c.VatRate });
+        if (f.CbmStorage > 0) inv.Lines.Add(new InvoiceLine { Description = $"Phí lưu kho theo thể tích {span} ({f.CbmDays:N2} m³-ngày)", Unit = "m³-ngày", Quantity = f.CbmDays, UnitPrice = c.CbmDayRate, VatRate = c.VatRate });
+        var services = await _db.ThirdPartyServices.Where(s => s.OwnerId == c.CustomerId && s.StorageBillId == null && s.Date >= f.From && s.Date <= f.To).OrderBy(s => s.Date).ToListAsync();
+        foreach (var s in services) inv.Lines.Add(new InvoiceLine { Description = $"{s.Name} ({s.Date:dd/MM})", Unit = s.Unit ?? "lần", Quantity = s.Quantity, UnitPrice = s.UnitPrice, VatRate = c.VatRate });
         InvoiceService.Recalc(inv);
         _db.Invoices.Add(inv); await _db.SaveChangesAsync();
-        _db.StorageBills.Add(new StorageBill { ContractId = c.Id, FromDate = f.From, ToDate = f.To, InvoiceId = inv.Id });
+        var bill = new StorageBill { ContractId = c.Id, FromDate = f.From, ToDate = f.To, InvoiceId = inv.Id };
+        _db.StorageBills.Add(bill);
+        await _db.SaveChangesAsync();
+        foreach (var s in services) s.StorageBillId = bill.Id;
         await _db.SaveChangesAsync();
         return inv;
     }

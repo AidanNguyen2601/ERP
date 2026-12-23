@@ -1,0 +1,39 @@
+@using ERP.Web.Models.Entities
+@using ERP.Web.Services
+@{
+    ViewData["Title"] = "Thu hộ COD";
+    var toRemit = (List<CodGroup>)ViewBag.ToRemit; var payable = (List<CodDue>)ViewBag.Payable; var remits = (List<CodRemittance>)ViewBag.Remits; var payouts = (List<CodPayout>)ViewBag.Payouts; var holding = (List<TransportOrder>)ViewBag.Holding;
+}
+<div class="alert alert-info small">Đơn có <b>tiền thu hộ</b> (nhập ở đơn vận chuyển): tài xế thu khi giao và ghi số đã thu lúc xác nhận giao. Cuối ngày tài xế <b>nộp tiền</b> về quỹ (phiếu thu, Có TK 3388 – tiền thu hộ phải trả chủ hàng). Định kỳ <b>trả chủ hàng</b> (phiếu chi, Nợ 3388); có thể cấn trừ cước vận chuyển chủ hàng còn nợ (Nợ 3388 / Có 131).</div>
+<div class="card mb-3"><div class="card-header small fw-bold">Tiền thu hộ tài xế / nhà xe đang giữ (chưa nộp)</div><div class="card-body p-0">
+    @foreach (var g in toRemit)
+    {
+        <form asp-action="Remit" method="post" class="border-bottom p-2"><input type="hidden" name="collector" value="@g.Collector" />
+            <div class="d-flex justify-content-between align-items-center mb-1"><b>@g.Collector</b><span>@g.Orders.Count đơn · <b>@g.Total.ToMoney()</b> đ</span></div>
+            <table class="table table-sm mb-1" data-grid="off"><tbody>@foreach (var o in g.Orders) { <tr><td style="width:30px"><input type="checkbox" name="orderIds" value="@o.Id" checked class="form-check-input" /></td><td><a asp-controller="Logistics" asp-action="OrderDetails" asp-route-id="@o.Id">@o.Number</a></td><td class="small">@o.Customer?.Name</td><td class="small">thu lúc @o.CodCollectedAt?.ToString("dd/MM HH:mm")</td><td class="num">@o.CodCollected.ToMoney() @(o.CodCollected != o.CodAmount ? $"(phải thu {o.CodAmount.ToMoney()})" : "")</td></tr> }</tbody></table>
+            <div class="d-flex gap-2 justify-content-end"><select name="cashAccountId" class="form-select form-select-sm" style="width:220px" asp-items="ViewBag.Cash"></select><button class="btn btn-sm btn-primary">Thu tiền nộp về</button></div></form>
+    }
+    @if (!toRemit.Any()) { <div class="text-muted text-center small py-3">Không có tiền thu hộ đang giữ.</div> }
+</div></div>
+<div class="card mb-3"><div class="card-header small fw-bold">Tiền thu hộ chờ trả chủ hàng</div><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
+    <thead><tr><th>Chủ hàng</th><th class="num">Đơn</th><th class="num">Tiền thu hộ</th><th class="num">Cước chủ hàng còn nợ</th><th></th></tr></thead><tbody>
+    @foreach (var d in payable)
+    {
+        <tr><td>@d.Customer.Name<div class="small text-muted">@string.Join(", ", d.Orders.Select(o => o.Number))</div></td><td class="num">@d.Orders.Count</td><td class="num fw-bold">@d.Total.ToMoney()</td><td class="num">@d.UnpaidFreight.ToMoney()</td>
+            <td><form asp-action="Payout" method="post" class="d-flex gap-1 justify-content-end align-items-center"><input type="hidden" name="customerId" value="@d.Customer.Id" /><select name="cashAccountId" class="form-select form-select-sm" style="width:180px" asp-items="ViewBag.AllCash"></select>
+                @if (d.UnpaidFreight > 0) { <div class="form-check small text-nowrap"><input type="checkbox" class="form-check-input" name="offset" value="true" checked /><input type="hidden" name="offset" value="false" /><label class="form-check-label">Cấn trừ cước</label></div> } else { <input type="hidden" name="offset" value="false" /> }
+                <button class="btn btn-sm btn-success text-nowrap">Trả chủ hàng</button></form></td></tr>
+    }
+    @if (!payable.Any()) { <tr><td colspan="5" class="text-center text-muted py-3">Không có tiền thu hộ chờ trả.</td></tr> }
+</tbody></table></div></div>
+<div class="row g-3">
+    <div class="col-lg-4"><div class="card h-100"><div class="card-header small fw-bold">Đơn có thu hộ chưa giao</div><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off"><tbody>
+        @foreach (var o in holding) { <tr><td><a asp-controller="Logistics" asp-action="OrderDetails" asp-route-id="@o.Id">@o.Number</a></td><td class="small">@o.Customer?.Name</td><td class="num">@o.CodAmount.ToMoney()</td></tr> }
+        @if (!holding.Any()) { <tr><td class="text-muted text-center py-2">Không có.</td></tr> }</tbody></table></div></div></div>
+    <div class="col-lg-4"><div class="card h-100"><div class="card-header small fw-bold">Lần nộp tiền</div><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off"><tbody>
+        @foreach (var r in remits) { <tr><td>@r.Number</td><td>@r.Date.ToString("dd/MM")</td><td class="small">@r.Collector</td><td class="num">@r.Amount.ToMoney()</td></tr> }
+        @if (!remits.Any()) { <tr><td class="text-muted text-center py-2">Chưa có.</td></tr> }</tbody></table></div></div></div>
+    <div class="col-lg-4"><div class="card h-100"><div class="card-header small fw-bold">Lần trả chủ hàng</div><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off"><tbody>
+        @foreach (var p in payouts) { <tr><td>@p.Number</td><td class="small">@p.Customer?.Name</td><td class="num">@p.Paid.ToMoney()@(p.FreightOffset > 0 ? $" (+ cấn trừ {p.FreightOffset.ToMoney()})" : "")</td></tr> }
+        @if (!payouts.Any()) { <tr><td class="text-muted text-center py-2">Chưa có.</td></tr> }</tbody></table></div></div></div>
+</div>

@@ -147,7 +147,7 @@ public static partial class GuideCatalog
                 "Bấm Nhận đơn vận chuyển: chọn khách, điểm lấy / giao, trọng lượng, thể tích, số pallet và hạn giao. Chọn bảng cước để hệ thống tự tính cước, hoặc nhập cước tay.",
                 "Mở đơn, xếp lên một chuyến chưa chạy (lập chuyến và khai báo xe ở mục Chuyến giao hàng). Hệ thống chặn khi tổng tải vượt tải trọng, vượt thể tích thùng hoặc xe hết hạn đăng kiểm.",
                 "Khi hàng đi, ghi mốc Đã lấy hàng, Đang vận chuyển (kèm vị trí) hoặc Giao thất bại (bắt buộc lý do). Tài xế cũng làm được trên ứng dụng di động.",
-                "Giao xong bấm Đã giao và nhập tên người nhận (POD). Đơn đã giao được lập hóa đơn cước: chọn khách ở danh sách rồi bấm Lập hóa đơn các đơn đã giao; xóa hoặc hủy hóa đơn thì đơn được lập lại.",
+                "Giao xong bấm Đã giao và nhập tên người nhận (POD), kèm ảnh giao hàng và số tiền thu hộ đã thu. Trên ứng dụng, tài xế chụp ảnh, lấy chữ ký người nhận và hệ thống ghi tọa độ lúc giao. Đơn đã giao được lập hóa đơn cước (kèm phụ phí): chọn khách ở danh sách rồi bấm Lập hóa đơn các đơn đã giao; xóa hoặc hủy hóa đơn thì đơn được lập lại.",
             }, "Đơn đã xếp xe chỉ gỡ được khi chưa lấy hàng."),
             M("logi-rates", "Bảng cước vận chuyển", C, "Khai báo giá cước theo tuyến để báo giá và tính cước nhanh.", "logi-rates", null, new[]
             {
@@ -178,7 +178,7 @@ public static partial class GuideCatalog
             {
                 "Nhận lô giao nhận: khách, phương thức (biển, không, bộ, sắt), Incoterms, cảng đi / đến, ETD, ETA.",
                 "Cập nhật số vận đơn (B/L, AWB), số container, tàu hoặc chuyến, số tờ khai hải quan và trạng thái theo từng chặng.",
-                "Nhập doanh thu và chi phí của lô để xem lãi; bấm Lập hóa đơn để tạo hóa đơn bán nháp cho khách.",
+                "Nhập doanh thu và chi phí của lô, hoặc từng khoản thu / chi theo đối tác ở chi tiết lô (trang Container & hải quan): ngoại tệ quy đổi theo tỷ giá, lập hóa đơn mua theo từng nhà cung cấp, in giấy báo nợ cho khách. Bấm Lập hóa đơn để tạo hóa đơn bán nháp cho khách.",
             }),
             T("logi-dispatch", "Điều phối xe theo ngày", Q, "Kéo thả đơn vào chuyến, gợi ý gom đơn theo vùng giao, xuất phát / hoàn thành chuyến, xem vị trí xe.", "logi-dispatch", new[]
             {
@@ -209,6 +209,33 @@ public static partial class GuideCatalog
                 "Ghi các mốc: lấy rỗng, hạ bãi, lên tàu, dỡ tại cảng đến, lấy hàng khỏi cảng, trả rỗng. Hệ thống không cho lùi bước hay ghi mốc sớm hơn mốc trước.",
                 "Hàng nhập tính lưu container tại cảng từ ngày dỡ đến ngày lấy hàng, lưu vỏ từ ngày lấy hàng đến ngày trả rỗng; hàng xuất tính từ lấy rỗng / hạ bãi. Trang Container cảnh báo container sắp hết ngày miễn phí.",
                 "Khai tờ khai hải quan (số tờ khai, loại hình, luồng xanh / vàng / đỏ, thuế, ngày thông quan): lô tự chuyển sang Đã thông quan khi có ngày thông quan. Đánh dấu các chứng từ đã nhận của lô.",
+            }),
+            T("logi-pricing", "Phụ phí và giá hợp đồng", C, "Phụ phí theo đơn, nấc trọng lượng của bảng cước, phụ phí nhiên liệu theo giá dầu, giá riêng từng khách.", "logi-pricing", new[]
+            {
+                "Khai báo danh mục phụ phí: cố định mỗi đơn, theo số lượng (giờ chờ, pallet bốc xếp…) hoặc theo % cước chính.",
+                "Ở chi tiết đơn, thêm phụ phí phát sinh (chọn từ danh mục hoặc nhập tay). Phụ phí được lập hóa đơn cùng cước và tính vào lãi lỗ.",
+                "Bảng cước có thể có nấc trọng lượng (từ X kg trở lên áp giá kg riêng) và chọn phụ phí nhiên liệu theo bảng giá dầu: khai báo mức % áp dụng từ ngày nào khi giá dầu thay đổi.",
+                "Ở Bảng cước vận chuyển, chọn khách để biến bảng cước thành giá hợp đồng riêng; đơn của khách khác không dùng được bảng đó.",
+            }),
+            T("logi-cod", "Thu hộ COD", Q, "Tài xế thu tiền hàng khi giao, nộp về quỹ, trả lại chủ hàng có cấn trừ cước.", "logi-cod", new[]
+            {
+                "Nhập Tiền thu hộ (COD) khi nhận đơn vận chuyển.",
+                "Khi giao, tài xế nhập số tiền đã thu (bắt buộc; thu lệch phải ghi lý do) trên ứng dụng hoặc ở chi tiết đơn.",
+                "Trang Thu hộ COD liệt kê tiền tài xế / nhà xe đang giữ: chọn đơn và bấm Thu tiền nộp về (phiếu thu, Có TK 3388).",
+                "Bảng Chờ trả chủ hàng: bấm Trả chủ hàng (phiếu chi, Nợ 3388). Chọn Cấn trừ cước để trừ cước chủ hàng còn nợ trước (Nợ 3388 / Có 131, cấn vào hóa đơn cũ nhất).",
+            }),
+            T("logi-tpl", "Lệnh kho 3PL", C, "Lệnh nhập / xuất theo chủ hàng, quét mã, lô và hạn dùng, kiểm kê, dịch vụ cộng thêm, phí theo m³.", "logi-tpl", new[]
+            {
+                "Ở Kho 3PL khai báo mã hàng kèm mã vạch và thể tích mỗi đơn vị. Chọn chủ hàng rồi lập lệnh nhập / xuất: mã hàng, số lượng, pallet, lô, hạn dùng, vị trí.",
+                "Thủ kho mở lệnh (trên trang hoặc tab Kho 3PL của ứng dụng) và quét mã vạch từng kiện; hệ thống chặn mã không có trong lệnh và quét vượt số lượng.",
+                "Bấm Hoàn thành theo số đã quét (hoặc theo số trên lệnh) để ghi nhập / xuất. Lệnh xuất không ghi lô thì lấy lô hết hạn trước.",
+                "Bảng tồn theo lô cho kiểm kê từng lô (ghi điều chỉnh phần chênh lệch). Dịch vụ cộng thêm (dán nhãn, đóng gói…) và phí theo m³-ngày được tính vào hóa đơn phí kho.",
+            }),
+            T("logi-notices", "Báo khách tự động", C, "Gửi email / Zalo cho khách khi đơn được lấy hàng, đang giao, đã giao hoặc giao thất bại.", "logi-notices", new[]
+            {
+                "Cấu hình máy chủ gửi thư (Smtp.Host ở Tham số hệ thống) và / hoặc Zalo Official Account ở Kênh thông báo; khai báo App.BaseUrl để thư có đường dẫn tra cứu.",
+                "Chọn khách, nhập email (nhiều email cách nhau dấu ;) và / hoặc Zalo user id, chọn các sự kiện cần báo.",
+                "Mỗi lần đơn đổi trạng thái, hệ thống gửi thông báo kèm đường dẫn tra cứu hành trình. Kết quả gửi xem ở trang này và ở chi tiết đơn.",
             }),
             T("logi-reports", "Báo cáo logistics", C, "Lãi lỗ từng chuyến, tỷ lệ giao đúng hạn, giấy tờ xe sắp hết hạn, lãi lỗ lô giao nhận.", "logi-reports", new[]
             {

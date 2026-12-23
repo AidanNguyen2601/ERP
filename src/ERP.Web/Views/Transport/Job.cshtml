@@ -16,6 +16,25 @@
     <div class="col-md-3"><div class="card h-100"><div class="card-body"><div class="small text-muted">Thuế đã khai</div><div class="fs-5">@decls.Sum(d => d.DutyAmount + d.VatAmount).ToMoney()</div></div></div></div>
 </div>
 
+@{ var charges = (List<JobCharge>)ViewBag.Charges; var vendors = (IEnumerable<dynamic>)ViewBag.Vendors; }
+<div class="card mb-3"><div class="card-header small fw-bold d-flex justify-content-between"><span>Khoản thu / chi của lô (doanh thu và chi phí lô tự cộng từ các khoản)</span><a class="btn btn-sm btn-outline-secondary" asp-action="DebitNote" asp-route-id="@Model.Id">In giấy báo nợ</a></div><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
+    <thead><tr><th>Loại</th><th>Khoản</th><th>Đối tác</th><th class="num">Nguyên tệ</th><th class="num">Tỷ giá</th><th class="num">VND</th><th class="num">VAT</th><th>Hóa đơn</th><th></th></tr></thead><tbody>
+    @foreach (var c in charges) { <tr><td><span class="badge @(c.IsRevenue ? "bg-success" : "bg-warning text-dark")">@(c.IsRevenue ? "Thu" : "Chi")</span></td><td>@c.Description</td><td class="small">@c.Partner?.Name</td><td class="num">@c.Currency @c.FcAmount.ToString("N2")</td><td class="num">@c.ExchangeRate.ToMoney()</td><td class="num">@c.Amount.ToMoney()</td><td class="num">@c.VatRate%</td>
+        <td>@if (c.InvoiceId != null) { <a asp-controller="Invoices" asp-action="Details" asp-route-id="@c.InvoiceId" class="small">Xem</a> }</td><td class="text-end">@if (c.InvoiceId == null) { <form asp-action="DeleteJobCharge" asp-route-id="@c.Id" asp-route-jobId="@Model.Id" method="post"><button class="btn btn-sm btn-link text-danger p-0">Xóa</button></form> }</td></tr> }
+    @if (!charges.Any()) { <tr><td colspan="9" class="text-center text-muted py-3">Chưa có khoản chi tiết (lô đang dùng số doanh thu / chi phí tổng).</td></tr> }
+    </tbody>@if (charges.Any()) { <tfoot><tr class="fw-bold"><td colspan="5" class="text-end">Thu / chi / lãi gộp</td><td class="num" colspan="4">@charges.Where(c => c.IsRevenue).Sum(c => c.Amount).ToMoney() / @charges.Where(c => !c.IsRevenue).Sum(c => c.Amount).ToMoney() / @((charges.Where(c => c.IsRevenue).Sum(c => c.Amount) - charges.Where(c => !c.IsRevenue).Sum(c => c.Amount)).ToMoney())</td></tr></tfoot> }</table></div>
+    <form asp-action="SaveJobCharge" method="post" class="card-footer"><input type="hidden" name="JobId" value="@Model.Id" /><div class="row g-2 align-items-end">
+        <div class="col-md-1"><label class="form-label small mb-0">Loại</label><select name="IsRevenue" class="form-select form-select-sm"><option value="true">Thu</option><option value="false">Chi</option></select></div>
+        <div class="col-md-3"><label class="form-label small mb-0">Khoản</label><input name="Description" class="form-control form-control-sm" placeholder="Ocean freight, THC, D/O, trucking…" required /></div>
+        <div class="col-md-2"><label class="form-label small mb-0">Nhà cung cấp (khoản chi)</label><select name="PartnerId" class="form-select form-select-sm"><option value="">(khách của lô)</option>@foreach (var v in vendors) { <option value="@v.Id">@v.Name</option> }</select></div>
+        <div class="col-md-1"><label class="form-label small mb-0">Tiền</label><select name="Currency" class="form-select form-select-sm"><option>VND</option><option>USD</option><option>EUR</option><option>CNY</option><option>JPY</option></select></div>
+        <div class="col-md-2"><label class="form-label small mb-0">Số tiền</label><input name="FcAmount" class="form-control form-control-sm text-end" inputmode="decimal" required /></div>
+        <div class="col-md-1"><label class="form-label small mb-0">Tỷ giá</label><input name="ExchangeRate" value="0" class="form-control form-control-sm text-end" title="0 = tỷ giá trong hệ thống" /></div>
+        <div class="col-md-1"><label class="form-label small mb-0">VAT %</label><input name="VatRate" value="8" class="form-control form-control-sm text-end" /></div>
+        <div class="col-md-1"><button class="btn btn-sm btn-primary w-100">Thêm</button></div></div></form>
+    @{ var billable = charges.Where(c => !c.IsRevenue && c.InvoiceId == null && c.PartnerId != null).GroupBy(c => c.PartnerId!.Value).ToList(); }
+    @if (billable.Any()) { <div class="card-footer d-flex flex-wrap gap-2 align-items-center"><span class="small text-muted">Lập hóa đơn mua nháp theo nhà cung cấp:</span>@foreach (var g in billable) { <form asp-action="BillJobCosts" method="post"><input type="hidden" name="jobId" value="@Model.Id" /><input type="hidden" name="vendorId" value="@g.Key" /><button class="btn btn-sm btn-outline-primary">@g.First().Partner?.Name (@g.Sum(c => c.Amount).ToMoney())</button></form> }</div> }
+</div>
 <div class="card mb-3"><div class="card-header small fw-bold">Container</div><div class="card-body p-0"><table class="table table-sm align-middle mb-0" data-grid="off">
     <thead><tr><th>Số</th><th>Loại / seal</th><th>Mốc</th><th class="num">DEM</th><th class="num">DET</th><th style="width:330px">Ghi mốc tiếp theo</th></tr></thead><tbody>
     @foreach (var r in cons)
