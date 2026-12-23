@@ -109,9 +109,10 @@ public class CapacityScheduler
             foreach (var o in orders)
                 foreach (var op in o.Operations.Where(x => x.Locked && x.PlannedStart != null && x.PlannedEnd != null && x.Status != OperationStatus.Done && x.WorkCenter != null))
                 {
-                    busy.GetValueOrDefault(op.WorkCenterId!.Value)?.Add(new Busy(op.PlannedStart!.Value, op.PlannedEnd!.Value, o.Item));
-                    if (op.ToolId != null) { if (!toolBusy.TryGetValue(op.ToolId.Value, out var tl)) toolBusy[op.ToolId.Value] = tl = new(); tl.Add(new Busy(op.PlannedStart.Value, op.PlannedEnd.Value, o.Item)); }
-                    slots.Add(new ScheduleSlot(o, op, op.WorkCenter!, op.PlannedStart.Value, op.PlannedEnd.Value, op.PlannedEnd.Value.Date > o.DueDate.Date, 0, true, shortage.ContainsKey(o.Id)));
+                    var ps = op.PlannedStart!.Value; var pe = op.PlannedEnd!.Value;   // đã lọc khác null ở Where
+                    busy.GetValueOrDefault(op.WorkCenterId!.Value)?.Add(new Busy(ps, pe, o.Item));
+                    if (op.ToolId != null) { if (!toolBusy.TryGetValue(op.ToolId.Value, out var tl)) toolBusy[op.ToolId.Value] = tl = new(); tl.Add(new Busy(ps, pe, o.Item)); }
+                    slots.Add(new ScheduleSlot(o, op, op.WorkCenter!, ps, pe, pe.Date > o.DueDate.Date, 0, true, shortage.ContainsKey(o.Id)));
                 }
 
         decimal RunHours(ProductionOrder o, ProductionOperation op, WorkCenter wc)

@@ -83,18 +83,14 @@ public partial class ImportController : ErpControllerBase
         // Đọc lại dạng thô và bỏ các dòng trước dòng tiêu đề cột
         using var ms = new MemoryStream(); s.CopyTo(ms);
         var keys = k.Columns.Select(TabularReader.Key).ToHashSet();
-        for (var skip = 1; skip <= 6; skip++)
-        {
-            ms.Position = 0;
-            var all = TabularReader.Read(ms, name);
-            // TabularReader dùng dòng đầu làm tiêu đề: tìm dòng có giá trị trùng tên cột
-            var idx = all.FindIndex(r => r.Values.Count(v => keys.Contains(TabularReader.Key(v))) >= 2);
-            if (idx < 0) return all;
-            var header = all[idx];
-            var map = header.ToDictionary(x => x.Key, x => TabularReader.Key(x.Value));
-            return all.Skip(idx + 1).Select(r => r.Where(x => map.ContainsKey(x.Key) && map[x.Key].Length > 0).GroupBy(x => map[x.Key]).ToDictionary(g => g.Key, g => g.First().Value)).ToList();
-        }
-        return new();
+        ms.Position = 0;
+        var all = TabularReader.Read(ms, name);
+        // TabularReader dùng dòng đầu làm tiêu đề: tìm dòng có giá trị trùng tên cột
+        var idx = all.FindIndex(r => r.Values.Count(v => keys.Contains(TabularReader.Key(v))) >= 2);
+        if (idx < 0) return all;
+        var header = all[idx];
+        var map = header.ToDictionary(x => x.Key, x => TabularReader.Key(x.Value));
+        return all.Skip(idx + 1).Select(r => r.Where(x => map.ContainsKey(x.Key) && map[x.Key].Length > 0).GroupBy(x => map[x.Key]).ToDictionary(g => g.Key, g => g.First().Value)).ToList();
     }
 
     [HttpPost, ValidateAntiForgeryToken]

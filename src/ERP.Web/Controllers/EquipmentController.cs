@@ -65,20 +65,20 @@ public class EquipmentController : ErpControllerBase
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Save(Equipment model)
+    public async Task<IActionResult> Save(Equipment input)
     {
         if (!CanEdit) return Denied();
-        model.Code = (model.Code ?? "").Trim().ToUpperInvariant();
-        if (await Db.Equipments.AnyAsync(e => e.Code == model.Code && e.Id != model.Id)) ModelState.AddModelError(nameof(model.Code), "Mã thiết bị đã tồn tại");
-        if (model.FixedAssetId != null && await Db.Equipments.AnyAsync(e => e.FixedAssetId == model.FixedAssetId && e.Id != model.Id)) ModelState.AddModelError(nameof(model.FixedAssetId), "Tài sản này đã có hồ sơ thiết bị khác");
-        if (!ModelState.IsValid) { await LoadAsync(model); return View("Form", model); }
-        var e = model.Id == 0 ? new Equipment() : await Db.Equipments.FindAsync(model.Id) ?? new Equipment();
+        input.Code = (input.Code ?? "").Trim().ToUpperInvariant();
+        if (await Db.Equipments.AnyAsync(e => e.Code == input.Code && e.Id != input.Id)) ModelState.AddModelError(nameof(input.Code), "Mã thiết bị đã tồn tại");
+        if (input.FixedAssetId != null && await Db.Equipments.AnyAsync(e => e.FixedAssetId == input.FixedAssetId && e.Id != input.Id)) ModelState.AddModelError(nameof(input.FixedAssetId), "Tài sản này đã có hồ sơ thiết bị khác");
+        if (!ModelState.IsValid) { await LoadAsync(input); return View("Form", input); }
+        var e = input.Id == 0 ? new Equipment() : await Db.Equipments.FindAsync(input.Id) ?? new Equipment();
         if (e.Id == 0) Db.Equipments.Add(e);
-        e.Code = model.Code; e.Name = model.Name.Trim(); e.Model = model.Model; e.Manufacturer = model.Manufacturer; e.SerialNo = model.SerialNo; e.FixedAssetId = model.FixedAssetId;
-        e.WorkCenterId = model.WorkCenterId; e.Department = model.Department; e.Location = model.Location; e.Criticality = model.Criticality; e.InstallDate = model.InstallDate;
-        e.InitialRunHours = Math.Max(0, model.InitialRunHours);
-        e.WarrantyUntil = model.WarrantyUntil; e.ExpenseAccountId = model.ExpenseAccountId; e.Note = model.Note;
-        if (model.Status != e.Status && (e.Id == 0 || !Db.MaintenanceOrders.Any(o => o.EquipmentId == e.Id && o.Status == MaintenanceStatus.InProgress))) e.Status = model.Status;
+        e.Code = input.Code; e.Name = input.Name.Trim(); e.Model = input.Model; e.Manufacturer = input.Manufacturer; e.SerialNo = input.SerialNo; e.FixedAssetId = input.FixedAssetId;
+        e.WorkCenterId = input.WorkCenterId; e.Department = input.Department; e.Location = input.Location; e.Criticality = input.Criticality; e.InstallDate = input.InstallDate;
+        e.InitialRunHours = Math.Max(0, input.InitialRunHours);
+        e.WarrantyUntil = input.WarrantyUntil; e.ExpenseAccountId = input.ExpenseAccountId; e.Note = input.Note;
+        if (input.Status != e.Status && (e.Id == 0 || !Db.MaintenanceOrders.Any(o => o.EquipmentId == e.Id && o.Status == MaintenanceStatus.InProgress))) e.Status = input.Status;
         await Db.SaveChangesAsync();
         Success($"Đã lưu hồ sơ thiết bị {e.Code}.");
         return RedirectToAction(nameof(Details), new { id = e.Id });

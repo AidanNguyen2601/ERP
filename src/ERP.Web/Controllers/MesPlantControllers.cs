@@ -156,11 +156,11 @@ public class AnalyticsController : ErpControllerBase
     private readonly AnalyticsService _svc;
     public AnalyticsController(ErpDbContext db, AnalyticsService svc) : base(db) => _svc = svc;
 
-    private void Range(DateTime? from, DateTime? to) { ViewBag.From = from ?? DateTime.Today.AddDays(-30); ViewBag.To = to ?? DateTime.Today; }
+    private void SetViewRange(DateTime? from, DateTime? to) { ViewBag.From = from ?? DateTime.Today.AddDays(-30); ViewBag.To = to ?? DateTime.Today; }
 
     public async Task<IActionResult> Oee(DateTime? from, DateTime? to, string basis = "active", int? workCenterId = null)
     {
-        Range(from, to); ViewBag.Basis = basis; ViewBag.WorkCenterId = workCenterId;
+        SetViewRange(from, to); ViewBag.Basis = basis; ViewBag.WorkCenterId = workCenterId;
         ViewBag.Centers = new SelectList(await Db.WorkCenters.Where(w => w.IsActive && (w.Kind == ResourceKind.Line || w.Kind == ResourceKind.Machine)).OrderBy(w => w.Code).Select(w => new { w.Id, N = w.Code + " – " + w.Name }).ToListAsync(), "Id", "N", workCenterId);
         if (workCenterId != null) ViewBag.Trend = await _svc.OeeTrendAsync(workCenterId.Value, (DateTime)ViewBag.From, (DateTime)ViewBag.To);
         return View(await _svc.OeeAsync((DateTime)ViewBag.From, (DateTime)ViewBag.To, basis, workCenterId));
@@ -168,19 +168,19 @@ public class AnalyticsController : ErpControllerBase
 
     public async Task<IActionResult> Output(DateTime? from, DateTime? to, string dimension = "line")
     {
-        Range(from, to); ViewBag.Dimension = dimension;
+        SetViewRange(from, to); ViewBag.Dimension = dimension;
         return View(await _svc.OutputAsync((DateTime)ViewBag.From, (DateTime)ViewBag.To, dimension));
     }
 
     public async Task<IActionResult> Pareto(DateTime? from, DateTime? to, string by = "reason")
     {
-        Range(from, to); ViewBag.By = by;
+        SetViewRange(from, to); ViewBag.By = by;
         return View(await _svc.ParetoAsync((DateTime)ViewBag.From, (DateTime)ViewBag.To, by));
     }
 
     public async Task<IActionResult> Quality(DateTime? from, DateTime? to)
     {
-        Range(from, to);
+        SetViewRange(from, to);
         return View(await _svc.QualityAsync((DateTime)ViewBag.From, (DateTime)ViewBag.To));
     }
 }
