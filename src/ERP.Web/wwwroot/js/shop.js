@@ -136,11 +136,11 @@
         else if (act === 'sopack') { enqueue({ type: 'sop', jobId: id, sopId: parseInt(b.getAttribute('data-sop'), 10) }); }
         else if (act === 'crewin') { var ec = $('e' + id).value.trim(); if (!ec) return; enqueue({ type: 'crewin', jobId: id, code: ec }); }
         else if (act === 'crewout') { var eo = $('e' + id).value.trim(); if (!eo) return; enqueue({ type: 'crewout', code: eo }); }
-        else if (act === 'finish') { if (confirm(t('Hoàn thành lệnh việc này?'))) enqueue({ type: 'report', jobId: id, good: 0, scrap: 0, finish: true, workers: 1 }); }
+        else if (act === 'finish') { ERP.confirm(t('Hoàn thành lệnh việc này?')).then(function (ok) { if (ok) enqueue({ type: 'report', jobId: id, good: 0, scrap: 0, finish: true, workers: 1 }); }); }
         else if (b.id === 'stopBtn') $('reasons').classList.remove('d-none');
         else if (b.id === 'reasonCancel') $('reasons').classList.add('d-none');
         else if (b.getAttribute('data-reason')) { $('reasons').classList.add('d-none'); enqueue({ type: 'stop', reasonId: parseInt(b.getAttribute('data-reason'), 10) }); }
-        else if (b.id === 'resumeBtn') { if (confirm(t('Chạy lại máy?'))) enqueue({ type: 'resume' }); }
+        else if (b.id === 'resumeBtn') { ERP.confirm(t('Chạy lại máy?')).then(function (ok) { if (ok) enqueue({ type: 'resume' }); }); }
         else if (b.id === 'pBtn') {
             var v = parseFloat($('pVal').value), n = $('pName').value; if (isNaN(v) || !n) return;
             var s = view(), run = s && s.jobs.filter(function (j) { return j.status === 2; })[0];

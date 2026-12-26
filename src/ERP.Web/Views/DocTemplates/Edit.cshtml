@@ -58,7 +58,7 @@
                             {
                                 <tr><td>v@v.Version<div class="small text-muted">@v.FileName</div></td><td class="small">@v.CreatedAt.ToString("dd/MM/yyyy HH:mm")</td><td class="small text-muted">@v.Note</td>
                                     <td class="text-end text-nowrap"><a asp-action="DownloadVersion" asp-route-id="@Model.Id" asp-route-versionId="@v.Id" class="btn btn-sm btn-outline-secondary">Tải</a>
-                                        <form asp-action="Restore" asp-route-id="@Model.Id" asp-route-versionId="@v.Id" method="post" class="d-inline" onsubmit="return confirm('Khôi phục nội dung phiên bản này làm mẫu hiện tại?')"><button class="btn btn-sm btn-outline-primary">Khôi phục</button></form></td></tr>
+                                        <form asp-action="Restore" asp-route-id="@Model.Id" asp-route-versionId="@v.Id" method="post" class="d-inline" data-confirm="Khôi phục nội dung phiên bản này làm mẫu hiện tại?"><button class="btn btn-sm btn-outline-primary">Khôi phục</button></form></td></tr>
                             }
                             </tbody></table>
                         }

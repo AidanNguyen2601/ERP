@@ -298,7 +298,17 @@ public static class Translator
                 return single ? $"'{esc}'" : $"\"{esc}\"";
             });
         }
-        if (tag.StartsWith("<style", StringComparison.OrdinalIgnoreCase) || tag.StartsWith("<textarea", StringComparison.OrdinalIgnoreCase) || tag.StartsWith("<pre", StringComparison.OrdinalIgnoreCase) || tag.StartsWith("<!--")) return tag;
+        if (tag.StartsWith("<textarea", StringComparison.OrdinalIgnoreCase))
+        {
+            // Nội dung là dữ liệu người dùng (giữ nguyên); chỉ dịch thuộc tính của thẻ mở (placeholder, title...)
+            var end = tag.IndexOf('>');
+            if (end < 0) return tag;
+            var open = tag[..(end + 1)];
+            if (!open.Contains('&') && !VnChar.IsMatch(open)) return tag;
+            open = Attr.Replace(open, m => { var v = WebUtility.HtmlDecode(m.Groups[2].Value); var tr = Translate(v); return tr == v ? m.Value : $"{m.Groups[1].Value}=\"{WebUtility.HtmlEncode(tr)}\""; });
+            return open + tag[(end + 1)..];
+        }
+        if (tag.StartsWith("<style", StringComparison.OrdinalIgnoreCase) || tag.StartsWith("<pre", StringComparison.OrdinalIgnoreCase) || tag.StartsWith("<!--")) return tag;
         if (!tag.Contains('&') && !VnChar.IsMatch(tag)) return tag;
         tag = Attr.Replace(tag, m => { var v = WebUtility.HtmlDecode(m.Groups[2].Value); var tr = Translate(v); return tr == v ? m.Value : $"{m.Groups[1].Value}=\"{WebUtility.HtmlEncode(tr)}\""; });
         tag = ButtonValue.Replace(tag, m => { var v = WebUtility.HtmlDecode(m.Groups[2].Value); var tr = Translate(v); return tr == v ? m.Value : m.Groups[1].Value + WebUtility.HtmlEncode(tr) + m.Groups[3].Value; });

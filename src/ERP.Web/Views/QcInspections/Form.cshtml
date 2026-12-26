@@ -137,7 +137,6 @@
     document.getElementById('applySuggest').addEventListener('click', e => { e.preventDefault(); document.getElementById('result').value = values[suggestion]; });
     document.getElementById('qcForm').addEventListener('input', evaluate);
     document.getElementById('qcForm').addEventListener('change', evaluate);
-    document.querySelectorAll('[data-confirm-click]').forEach(b => b.addEventListener('click', e => { if (!confirm(b.getAttribute('data-confirm-click'))) e.preventDefault(); }));
     evaluate();
 })();
 </script>

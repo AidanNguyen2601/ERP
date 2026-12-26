@@ -1,0 +1,41 @@
+@model ERP.Web.Services.NotificationPrefs.Category[]
+@using ERP.Web.Services
+@{
+    ViewData["Title"] = "Tùy chọn nhận thông báo";
+    var off = (HashSet<string>)ViewBag.Off;
+}
+<div class="toolbar">
+    <a class="btn btn-sm btn-light border" asp-action="Index"><i class="bi bi-arrow-left me-1"></i>Hộp thông báo</a>
+    @if (User.IsInRole(ERP.Web.Models.Entities.AppRoles.Admin))
+    {
+        <a class="btn btn-sm btn-light border ms-auto" asp-action="Channels"><i class="bi bi-broadcast me-1"></i>Kênh Teams / Zalo (quản trị)</a>
+    }
+</div>
+<form asp-action="SaveSettings" method="post">
+    <div class="card mb-3"><div class="card-body p-0">
+        <table class="table table-sm align-middle mb-0">
+            <thead><tr><th>Nhóm thông báo</th><th class="text-center" style="width:150px">Trong ứng dụng</th><th class="text-center" style="width:150px">Email</th></tr></thead>
+            <tbody>
+            @foreach (var c in Model)
+            {
+                <tr>
+                    <td><div class="fw-semibold">@c.Title</div><div class="small text-muted">@c.Description</div></td>
+                    <td class="text-center"><input class="form-check-input" type="checkbox" name="app" value="@c.Key" checked="@(!off.Contains(NotificationPrefs.AppKey(c.Key)))" aria-label="Trong ứng dụng – @c.Title" /></td>
+                    <td class="text-center"><input class="form-check-input" type="checkbox" name="email" value="@c.Key" checked="@(!off.Contains(NotificationPrefs.EmailKey(c.Key)))" aria-label="Email – @c.Title" /></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div></div>
+    <div class="card mb-3"><div class="card-body">
+        <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" role="switch" id="popup" name="popup" value="true" checked="@(!off.Contains(NotificationPrefs.PopupKey))" />
+            <label class="form-check-label" for="popup">Hiện thông báo nổi ở góc màn hình khi có thông báo mới</label>
+        </div>
+        <div class="small text-muted mt-2">
+            Thông báo mức <b>khẩn</b> (sự cố, thiếu vật tư, dừng máy…) luôn được gửi trong ứng dụng và qua email dù bạn đã tắt nhóm đó.
+            Email chỉ được gửi khi quản trị đã cấu hình máy chủ thư và bật gửi email thông báo.
+        </div>
+    </div></div>
+    <button class="btn btn-primary"><i class="bi bi-check2 me-1"></i>Lưu tùy chọn</button>
+</form>

@@ -23,7 +23,7 @@
         {
             <tr><td>@r.Month.ToString("00")/@r.Year</td><td class="num">@r.Lines.Count</td><td class="num">@r.Total.ToMoney()</td><td class="small">@r.CreatedBy · @r.CreatedAt.ToString("dd/MM/yyyy")</td>
                 <td class="text-end text-nowrap"><a class="btn btn-sm btn-outline-secondary py-0" asp-controller="AssetReports" asp-action="Depreciation" asp-route-year="@r.Year" asp-route-month="@r.Month">Bảng tính</a>
-                    @if (canEdit && r.Id == latest) { <form asp-action="CancelDepreciation" asp-route-id="@r.Id" method="post" class="d-inline-flex gap-1"><input name="reason" class="form-control form-control-sm py-0" placeholder="Lý do hủy" style="width:120px" required /><button class="btn btn-sm btn-outline-danger py-0" onclick="return confirm('Hủy kỳ khấu hao này? Bút toán sẽ được đảo.')">Hủy kỳ</button></form> }</td></tr>
+                    @if (canEdit && r.Id == latest) { <form asp-action="CancelDepreciation" asp-route-id="@r.Id" method="post" class="d-inline-flex gap-1"><input name="reason" class="form-control form-control-sm py-0" placeholder="Lý do hủy" style="width:120px" required /><button class="btn btn-sm btn-outline-danger py-0" data-confirm-click="Hủy kỳ khấu hao này? Bút toán sẽ được đảo.">Hủy kỳ</button></form> }</td></tr>
         }
         @if (!Model.Any()) { <tr><td colspan="5" class="text-center text-muted py-4">Chưa trích khấu hao kỳ nào trong năm @year.</td></tr> }
         </tbody></table></div></div></div>

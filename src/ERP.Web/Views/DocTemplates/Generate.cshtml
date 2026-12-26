@@ -64,7 +64,7 @@
 document.querySelectorAll('.copy-token').forEach(button => button.addEventListener('click', async () => {
     const token = button.dataset.token;
     try { await navigator.clipboard.writeText(token); button.innerHTML = '<i class="bi bi-check2 text-success"></i>'; setTimeout(() => button.innerHTML = '<i class="bi bi-copy"></i>', 1200); }
-    catch { window.prompt('Sao chép mã trường:', token); }
+    catch { ERP.prompt('Sao chép mã trường:', token); }
 }));
 </script>
 

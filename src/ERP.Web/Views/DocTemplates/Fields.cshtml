@@ -78,7 +78,7 @@
                     <td class="small font-monospace text-break">@x.Expression<div class="text-muted">@x.Kind · @ERP.Web.Services.MergeFieldEngine.FormatLabel(x.Format)</div></td>
                     <td class="text-nowrap text-end">
                         <a asp-action="Fields" asp-route-editId="@x.Id" asp-route-sourceType="@x.SourceType" class="btn btn-sm btn-outline-primary">Sửa</a>
-                        <form asp-action="DeleteField" asp-route-id="@x.Id" method="post" class="d-inline" onsubmit="return confirm('Xóa trường này? Mẫu Word đang dùng mã này sẽ giữ nguyên mã chưa thay.')"><button class="btn btn-sm btn-outline-danger">Xóa</button></form>
+                        <form asp-action="DeleteField" asp-route-id="@x.Id" method="post" class="d-inline" data-confirm="Xóa trường này? Mẫu Word đang dùng mã này sẽ giữ nguyên mã chưa thay."><button class="btn btn-sm btn-outline-danger">Xóa</button></form>
                     </td>
                 </tr>
             }

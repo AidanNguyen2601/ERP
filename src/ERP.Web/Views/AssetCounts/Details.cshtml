@@ -31,7 +31,7 @@
         <datalist id="depts">@foreach (var d in depts) { <option value="@d"></option> }</datalist>
         @if (canEdit)
         {
-            <div class="d-flex gap-2 no-print"><button class="btn btn-primary">Lưu kết quả</button><button class="btn btn-success" name="complete" value="true" onclick="return confirm('Hoàn tất kiểm kê? Tài sản hư hỏng / mất sẽ được đưa vào danh sách đề nghị thanh lý.')">Hoàn tất kiểm kê</button></div>
+            <div class="d-flex gap-2 no-print"><button class="btn btn-primary">Lưu kết quả</button><button class="btn btn-success" name="complete" value="true" data-confirm-click="Hoàn tất kiểm kê? Tài sản hư hỏng / mất sẽ được đưa vào danh sách đề nghị thanh lý.">Hoàn tất kiểm kê</button></div>
         }
     </form>
     <div class="row text-center mt-4 small"><div class="col-4"><b>Người kiểm kê</b><br /><i>(Ký, họ tên)</i></div><div class="col-4"><b>Kế toán trưởng</b><br /><i>(Ký, họ tên)</i></div><div class="col-4"><b>Giám đốc</b><br /><i>(Ký, đóng dấu)</i></div></div>

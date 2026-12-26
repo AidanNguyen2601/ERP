@@ -50,16 +50,19 @@ function load() {
     document.getElementById('board').innerHTML = order.map(function (k) { return '<h6 class="mt-3 mb-2">' + esc(groups[k].name) + '</h6><div class="row g-2">' + groups[k].items.map(card).join('') + '</div>'; }).join('') || '<div class="alert alert-light border">' + t('Chưa có nguồn lực – khai báo ở Danh mục nguồn lực.') + '</div>';
   }).catch(function () { });
 }
-function setState(id, st) {
+async function setState(id, st) {
   var reason = '', back = '';
-  if (st === 2 || st === 4) { reason = prompt(st === 2 ? t('Lý do dừng (VD: hỏng motor, mất điện, thiếu người)?') : t('Nội dung bảo trì?')); if (!reason) return; back = prompt(t('Dự kiến chạy lại (yyyy-MM-dd HH:mm), bỏ trống nếu chưa biết:')) || ''; if (back) back = back.replace(' ', 'T'); }
+  if (st === 2 || st === 4) { reason = await ERP.prompt(st === 2 ? t('Lý do dừng (VD: hỏng motor, mất điện, thiếu người)?') : t('Nội dung bảo trì?')); if (!reason) return; back = (await ERP.prompt(t('Dự kiến chạy lại (yyyy-MM-dd HH:mm), bỏ trống nếu chưa biết:'), '', { placeholder: 'yyyy-MM-dd HH:mm' })) || ''; if (back) back = back.replace(' ', 'T'); }
   var f = document.getElementById('stateForm'); f.id.value = id; f.state.value = st; f.reason.value = reason; f.expectedBack.value = back; f.submit();
 }
 function startOp(wc) {
   fetch('@Url.Action("NextOps")?id=' + wc, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (list) {
-    if (!list.length) { alert(t('Không có công đoạn nào sẵn sàng tại nguồn lực này (lệnh phải đã phát).')); return; }
-    var msg = list.map(function (o, i) { return (i + 1) + '. ' + o.text; }).join('\n'); var n = prompt(t('Chọn công đoạn bắt đầu:') + '\n' + msg, '1'); var o = list[(parseInt(n, 10) || 0) - 1]; if (!o) return;
-    var f = document.getElementById('opForm'); f.action = '@Url.Action("StartOp")'; f.id.value = o.Id; f.submit();
+    if (!list.length) { ERP.alert(t('Không có công đoạn nào sẵn sàng tại nguồn lực này (lệnh phải đã phát).')); return; }
+    var msg = list.map(function (o, i) { return (i + 1) + '. ' + o.text; }).join('\n');
+    ERP.prompt(t('Chọn công đoạn bắt đầu:') + '\n' + msg, '1').then(function (n) {
+      var o = list[(parseInt(n, 10) || 0) - 1]; if (!o) return;
+      var f = document.getElementById('opForm'); f.action = '@Url.Action("StartOp")'; f.id.value = o.Id; f.submit();
+    });
   });
 }
 function pauseOp(id) { var f = document.getElementById('opForm'); f.action = '@Url.Action("PauseOp")'; f.id.value = id; f.submit(); }

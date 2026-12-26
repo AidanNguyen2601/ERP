@@ -17,7 +17,7 @@
                 <button name="status" value="@((int)PackQuoteStatus.Sent)" class="btn btn-sm btn-outline-secondary">Đã gửi khách</button>
                 <button name="status" value="@((int)PackQuoteStatus.Won)" class="btn btn-sm btn-outline-success">Khách chấp nhận</button>
                 <button name="status" value="@((int)PackQuoteStatus.Lost)" class="btn btn-sm btn-outline-secondary">Không thành</button></form>
-            <form asp-action="Convert" method="post" class="d-inline" onsubmit="return confirm('Tạo thành phẩm, định mức và đơn bán nháp từ báo giá này?')"><input type="hidden" name="id" value="@Model.Id" /><button class="btn btn-sm btn-primary"><i class="bi bi-bag-plus"></i> Tạo đơn bán</button></form>
+            <form asp-action="Convert" method="post" class="d-inline" data-confirm="Tạo thành phẩm, định mức và đơn bán nháp từ báo giá này?"><input type="hidden" name="id" value="@Model.Id" /><button class="btn btn-sm btn-primary"><i class="bi bi-bag-plus"></i> Tạo đơn bán</button></form>
         }
         @if (Model.SalesOrderId != null) { <a class="btn btn-sm btn-outline-primary" asp-controller="SalesOrders" asp-action="Details" asp-route-id="@Model.SalesOrderId">Đơn bán</a> }
     }

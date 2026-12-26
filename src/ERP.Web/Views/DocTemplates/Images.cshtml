@@ -28,7 +28,7 @@
             <div class="col-md-6"><div class="border rounded-3 p-3 h-100 d-flex gap-3">
                 <div class="bg-light rounded d-flex align-items-center justify-content-center" style="width:96px;height:96px;flex:none"><img src="@Url.Action("ImageFile", new { id = a.Id })" alt="@a.Name" style="max-width:90px;max-height:90px" /></div>
                 <div class="flex-grow-1"><div class="fw-semibold"><code>{{Image:@a.Name}}</code></div><div class="small text-muted">@a.Description</div><div class="small text-muted">@a.Width×@a.Height px · @((a.Size / 1024.0).ToString("0.#")) KB</div>
-                    <form asp-action="DeleteImage" asp-route-id="@a.Id" method="post" class="mt-2" onsubmit="return confirm('Xóa ảnh này? Mẫu Word còn dùng mã này sẽ giữ nguyên mã chưa thay.')"><button class="btn btn-sm btn-outline-danger">Xóa</button></form></div>
+                    <form asp-action="DeleteImage" asp-route-id="@a.Id" method="post" class="mt-2" data-confirm="Xóa ảnh này? Mẫu Word còn dùng mã này sẽ giữ nguyên mã chưa thay."><button class="btn btn-sm btn-outline-danger">Xóa</button></form></div>
             </div></div>
         }
         @if (!assets.Any()) { <div class="col-12 text-center text-muted py-5"><i class="bi bi-images fs-2 d-block mb-2"></i>Chưa có ảnh nào.</div> }

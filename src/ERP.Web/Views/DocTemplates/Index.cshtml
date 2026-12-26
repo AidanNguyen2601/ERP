@@ -81,7 +81,7 @@
                 <select name="sourceType" asp-items="ViewBag.Sources" class="form-select form-select-sm" required><option value="">-- Chọn loại --</option></select>
                 <div class="d-flex gap-2 flex-wrap">
                     <button type="submit" formaction="@Url.Action("SaveStarter")" class="btn btn-sm btn-outline-primary"><i class="bi bi-file-earmark-plus me-1"></i>Tạo mẫu khởi tạo trong hệ thống</button>
-                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="var s=this.form.sourceType.value; if(s) location.href='@Url.Action("Starter")?sourceType='+encodeURIComponent(s); else alert('Chọn loại chứng từ trước.')"><i class="bi bi-download me-1"></i>Tải tệp Word khởi tạo</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="var s=this.form.sourceType.value; if(s) location.href='@Url.Action("Starter")?sourceType='+encodeURIComponent(s); else ERP.alert('Chọn loại chứng từ trước.')"><i class="bi bi-download me-1"></i>Tải tệp Word khởi tạo</button>
                 </div>
             </form>
         }

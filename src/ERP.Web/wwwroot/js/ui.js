@@ -39,6 +39,79 @@
         new bootstrap.Toast(el, { delay: 2500 }).show();
     };
 
+    // ---------- Hộp thoại của hệ thống (thay confirm / alert / prompt của trình duyệt). Trả về Promise.
+    const isEn = document.documentElement.lang === 'en';
+    const L = isEn ? { ok: 'OK', cancel: 'Cancel', yes: 'Confirm', close: 'Close', title: 'Confirm', info: 'Notice', input: 'Enter a value' }
+                   : { ok: 'Đồng ý', cancel: 'Hủy', yes: 'Xác nhận', close: 'Đóng', title: 'Xác nhận thao tác', info: 'Thông báo', input: 'Nhập thông tin' };
+    function dialog(kind, msg, opts) {
+        opts = opts || {};
+        return new Promise(resolve => {
+            if (!window.bootstrap) {   // dự phòng khi chưa nạp Bootstrap
+                resolve(kind === 'confirm' ? window.confirm(msg) : kind === 'prompt' ? window.prompt(msg, opts.value || '') : (window.alert(msg), true));
+                return;
+            }
+            const m = document.createElement('div');
+            m.className = 'modal fade erp-dialog'; m.tabIndex = -1; m.setAttribute('role', 'dialog');
+            const danger = opts.danger || /\b(xóa|hủy|hoàn tác|bỏ|delete|cancel|undo)\b/i.test(msg || '');
+            m.innerHTML = '<div class="modal-dialog modal-dialog-centered"><div class="modal-content">'
+                + '<div class="modal-header py-2"><h6 class="modal-title"></h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>'
+                + '<div class="modal-body"><div class="erp-dialog-msg" style="white-space:pre-line"></div></div>'
+                + '<div class="modal-footer py-2"></div></div></div>';
+            m.querySelector('.modal-title').textContent = opts.title || (kind === 'alert' ? L.info : kind === 'prompt' ? L.input : L.title);
+            m.querySelector('.erp-dialog-msg').textContent = msg || '';
+            let input = null;
+            if (kind === 'prompt') {
+                input = document.createElement('input');
+                input.className = 'form-control mt-2'; input.value = opts.value || '';
+                if (opts.placeholder) input.placeholder = opts.placeholder;
+                m.querySelector('.modal-body').appendChild(input);
+            }
+            const foot = m.querySelector('.modal-footer');
+            let result = kind === 'prompt' ? null : kind === 'alert';
+            const btn = (text, cls, val) => {
+                const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-sm ' + cls; b.textContent = text;
+                b.addEventListener('click', () => { result = typeof val === 'function' ? val() : val; inst.hide(); });
+                foot.appendChild(b); return b;
+            };
+            if (kind !== 'alert') btn(opts.cancelText || L.cancel, 'btn-outline-secondary', kind === 'prompt' ? null : false);
+            const okBtn = btn(opts.okText || (kind === 'alert' ? L.close : kind === 'prompt' ? L.ok : L.yes), danger && kind === 'confirm' ? 'btn-danger' : 'btn-primary',
+                kind === 'prompt' ? () => input.value : true);
+            if (input) input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); okBtn.click(); } });
+            document.body.appendChild(m);
+            const inst = new bootstrap.Modal(m, { backdrop: 'static' });
+            m.addEventListener('shown.bs.modal', () => (input || okBtn).focus());
+            m.addEventListener('hidden.bs.modal', () => { m.remove(); resolve(result); });
+            inst.show();
+        });
+    }
+    ERP.confirm = (msg, opts) => dialog('confirm', msg, opts);
+    ERP.alert = (msg, opts) => dialog('alert', msg, opts);
+    ERP.prompt = (msg, value, opts) => dialog('prompt', msg, Object.assign({ value: value }, opts || {}));
+
+    // Xác nhận trước thao tác quan trọng: <form data-confirm="..."> hoặc nút / liên kết data-confirm-click="..."
+    document.addEventListener('submit', function (e) {
+        const f = e.target, msg = f.getAttribute && f.getAttribute('data-confirm');
+        if (!msg || f.dataset.confirmed === '1' || (e.submitter && e.submitter.hasAttribute('data-confirm-click'))) { if (f.dataset) delete f.dataset.confirmed; return; }
+        e.preventDefault(); e.stopImmediatePropagation();
+        const submitter = e.submitter;
+        ERP.confirm(msg).then(ok => {
+            if (!ok) return;
+            f.dataset.confirmed = '1';
+            if (f.requestSubmit) f.requestSubmit(submitter && submitter.form === f ? submitter : undefined); else f.submit();
+        });
+    }, true);
+    document.addEventListener('click', function (e) {
+        const b = e.target.closest && e.target.closest('[data-confirm-click]');
+        if (!b) return;
+        if (b.dataset.confirmed === '1') { delete b.dataset.confirmed; return; }
+        e.preventDefault(); e.stopImmediatePropagation();
+        ERP.confirm(b.getAttribute('data-confirm-click')).then(ok => {
+            if (!ok) return;
+            b.dataset.confirmed = '1';
+            b.click();
+        });
+    }, true);
+
     // Dropdown đặt trong vùng cuộn (menu ngang, thanh công cụ bảng) dùng định vị "fixed" để không bị cắt.
     // Bootstrap 5.1 không đọc được popperConfig từ thuộc tính data-* nên khởi tạo bằng JS.
     ERP.initFixedDropdowns = function (root) {

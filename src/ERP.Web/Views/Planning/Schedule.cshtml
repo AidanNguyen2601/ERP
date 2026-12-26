@@ -111,7 +111,9 @@
       send(op, iso(ns), center, false).then(function (d) {
         if (d.ok) { toast(t('Đã chuyển công đoạn') + (d.warnings && d.warnings.length ? ' – ' + t('cảnh báo') + ': ' + d.warnings.join('; ') : '.'), d.warnings && d.warnings.length ? 'warning' : 'success'); setTimeout(function () { location.reload(); }, 900); return; }
         if (d.error) { toast(d.error, 'danger'); return; }
-        if (confirm(t('Vị trí mới gây xung đột:') + '\n- ' + d.conflicts.join('\n- ') + '\n\n' + t('Vẫn chuyển công đoạn?'))) send(op, iso(ns), center, true).then(function (d2) { if (d2.ok) location.reload(); else toast(d2.error || t('Không chuyển được.'), 'danger'); });
+        ERP.confirm(t('Vị trí mới gây xung đột:') + '\n- ' + d.conflicts.join('\n- ') + '\n\n' + t('Vẫn chuyển công đoạn?')).then(function (ok) {
+            if (ok) send(op, iso(ns), center, true).then(function (d2) { if (d2.ok) location.reload(); else toast(d2.error || t('Không chuyển được.'), 'danger'); });
+        });
       }).catch(function () { toast(t('Mất kết nối.'), 'danger'); });
     });
   });

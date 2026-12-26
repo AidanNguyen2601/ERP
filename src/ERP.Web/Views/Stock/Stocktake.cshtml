@@ -29,7 +29,7 @@
 </table></div></div>
 @if (can && counting)
 {
-    <div class="d-flex gap-2 mt-2 no-print"><button class="btn btn-light border" name="post" value="false">Lưu số liệu kiểm đếm</button><button class="btn btn-primary" name="post" value="true" onclick="return confirm('Xử lý chênh lệch bằng phiếu kiểm kê điều chỉnh và ghi sổ?')">Lưu & xử lý chênh lệch</button></div>
+    <div class="d-flex gap-2 mt-2 no-print"><button class="btn btn-light border" name="post" value="false">Lưu số liệu kiểm đếm</button><button class="btn btn-primary" name="post" value="true" data-confirm-click="Xử lý chênh lệch bằng phiếu kiểm kê điều chỉnh và ghi sổ?">Lưu & xử lý chênh lệch</button></div>
     <div class="small text-muted mt-1">Chỉ các dòng đã nhập số đếm được xử lý. Số liệu chênh lệch tính theo tồn hiện tại tại thời điểm xử lý.</div>
 }
 </form>

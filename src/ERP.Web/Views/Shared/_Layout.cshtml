@@ -135,7 +135,36 @@
 <script src="~/js/ui.js" asp-append-version="true"></script>
 <script src="~/js/grid.js" asp-append-version="true"></script>
 @await RenderSectionAsync("Scripts", required: false)
-<script>fetch("@Url.Action("Count", "Notifications")",{credentials:"same-origin"}).then(function(r){return r.ok?r.json():null}).then(function(d){if(!d||!d.unread)return;var b=document.getElementById("notifBadge");if(b){b.textContent=d.unread;b.classList.remove("d-none");}}).catch(function(){});</script>
+<script>
+(function () {
+    // Số thông báo chưa đọc + thông báo nổi của hệ thống cho thông báo mới (theo tùy chọn của người dùng), kiểm tra lại mỗi phút
+    var key = "erp.notif.seen", seen = Number(localStorage.getItem(key) || 0), first = !localStorage.getItem(key);
+    function popup(n) {
+        var box = document.getElementById("toasts"); if (!box || !window.bootstrap) return;
+        var el = document.createElement("div"), k = n.level === "danger" ? "danger" : n.level === "warning" ? "warning" : n.level === "success" ? "success" : "primary";
+        el.className = "toast border-0 shadow"; el.setAttribute("role", "status");
+        el.innerHTML = '<div class="toast-header"><i class="bi bi-envelope me-2 text-' + k + '"></i><strong class="me-auto"></strong><button type="button" class="btn-close" data-bs-dismiss="toast"></button></div><div class="toast-body"><a class="stretched-link text-decoration-none"></a></div>';
+        el.querySelector("strong").textContent = "@Lang.T(Context, "Thông báo mới")";
+        var a = el.querySelector("a"); a.textContent = n.title; a.href = n.url;
+        box.appendChild(el); el.addEventListener("hidden.bs.toast", function () { el.remove(); });
+        new bootstrap.Toast(el, { delay: n.level === "danger" ? 12000 : 6000 }).show();
+    }
+    function check() {
+        fetch("@Url.Action("Count", "Notifications")", { credentials: "same-origin" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+            if (!d) return;
+            var b = document.getElementById("notifBadge");
+            if (b) { b.textContent = d.unread; b.classList.toggle("d-none", !d.unread); }
+            var fresh = (d.latest || []).filter(function (n) { return n.id > seen; });
+            if (fresh.length) {
+                if (d.popup && !first) fresh.reverse().forEach(popup);
+                seen = Math.max.apply(null, fresh.map(function (n) { return n.id; }).concat([seen])); localStorage.setItem(key, seen);
+            } else if (first) localStorage.setItem(key, seen);
+            first = false;
+        }).catch(function () { });
+    }
+    check(); setInterval(check, 60000);
+})();
+</script>
 <script>fetch("@Url.Action("Count", "Alerts")",{credentials:"same-origin"}).then(function(r){return r.ok?r.json():null}).then(function(d){if(!d||!d.total)return;var b=document.getElementById("alertBadge");if(b){b.textContent=d.total;b.classList.remove("d-none");if(d.danger)b.className=b.className.replace("bg-warning text-dark","bg-danger");}}).catch(function(){});</script>
 </body>
 </html>

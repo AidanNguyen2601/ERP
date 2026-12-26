@@ -3,7 +3,7 @@
 <div class="toolbar">
     <span>Phiên bản hiện tại: <b>@ViewBag.Version</b> · @Model.Count(r => r.Rec?.IsApplied == true)/@Model.Count đã áp dụng</span>
     <form asp-action="Apply" method="post" class="ms-auto d-inline"><button class="btn btn-sm btn-primary" disabled="@(pending == 0)">Áp dụng @pending bước còn thiếu</button></form>
-    <form asp-action="Rollback" method="post" class="d-inline" onsubmit="return confirm('Hoàn tác migration mới nhất? Nên sao lưu dữ liệu trước.')"><button class="btn btn-sm btn-outline-danger">Hoàn tác bước mới nhất</button></form>
+    <form asp-action="Rollback" method="post" class="d-inline" data-confirm="Hoàn tác migration mới nhất? Nên sao lưu dữ liệu trước."><button class="btn btn-sm btn-outline-danger">Hoàn tác bước mới nhất</button></form>
 </div>
 <div class="card"><div class="card-body p-0"><table class="table table-sm mb-0" data-grid="off">
     <thead><tr><th>Mã</th><th>Nội dung</th><th>Trạng thái</th><th>Áp dụng</th><th>Lệnh</th></tr></thead><tbody>

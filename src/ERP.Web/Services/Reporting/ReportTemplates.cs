@@ -116,6 +116,68 @@ public static class ReportTemplates
             Grouped("journal", "thisMonth", new[] { "accountCode", "account" }, new[] { Sum("debit", "Phát sinh Nợ"), Sum("credit", "Phát sinh Có"), Sum("net", "Nợ − Có") }, sort: new[] { ("accountCode", false) })),
         new("chi-phi-theo-thang-tai-khoan", "Chi phí theo tài khoản × tháng (bảng chéo)", "Kế toán", "Phát sinh chi phí (TK 6, 8) từng tài khoản theo tháng.", "bi-receipt",
             Grouped("journal", "thisYear", new[] { "accountCode", "account" }, new[] { Sum("net", "Phát sinh Nợ − Có") }, pivot: "month", sort: new[] { ("accountCode", false) }, filters: new[] { Flt("accountGroup", "in", "6,8") })),
+        // ---------------- Nhân sự
+        new("nhan-su-theo-phong-ban", "Cơ cấu nhân sự theo phòng ban", "Nhân sự", "Số nhân viên, thâm niên bình quân và quỹ lương cơ bản của từng phòng ban.", "bi-people",
+            Grouped("employees", "all", new[] { "dept" }, new[] { Sum("headcount", "Số nhân viên"), new MeasureDef { Field = "years", Agg = Agg.Avg, Title = "Thâm niên TB (năm)" }, Sum("baseSalary", "Quỹ lương cơ bản") }, chart: "bar")),
+        new("nhan-su-hop-dong-het-han", "Hợp đồng lao động sắp hết hạn", "Nhân sự", "Danh sách nhân viên cùng loại hợp đồng và ngày hết hạn, sắp xếp theo ngày hết hạn gần nhất.", "bi-file-earmark-person",
+            Detail("employees", "all", new[] { "code", "name", "dept", "position", "contract", "contractEnd" }, new[] { ("contractEnd", false) })),
+        new("cham-cong-phong-ban", "Ngày công, đi muộn và tăng ca theo phòng ban", "Nhân sự", "Tổng giờ làm, phút đi muộn, về sớm và giờ tăng ca của từng phòng ban trong tháng.", "bi-calendar-check",
+            Grouped("attendance", "thisMonth", new[] { "dept" }, new[] { Sum("workHours", "Giờ làm"), Sum("lateMin", "Đi muộn (phút)"), Sum("earlyMin", "Về sớm (phút)"), Sum("otHours", "Giờ tăng ca") }, chart: "bar")),
+        // ---------------- Logistics & vận tải
+        new("van-tai-theo-khach-hang", "Doanh thu vận tải theo khách hàng", "Logistics & vận tải", "Số đơn, cước bán, chi phí thuê xe và lãi gộp theo khách hàng.", "bi-truck",
+            Grouped("transport", "thisYear", new[] { "customer" }, new[] { Sum("orders", "Số đơn"), Sum("freight", "Cước bán"), Sum("buyCost", "Chi phí thuê xe"), Sum("margin", "Lãi gộp"), Ratio("margin", "freight", "Biên lãi gộp (%)") }, chart: "bar", sort: new[] { ("m2", true) })),
+        new("van-tai-theo-tuyen", "Hiệu quả theo tuyến vận tải", "Logistics & vận tải", "Sản lượng và lãi gộp từng tuyến điểm đi → điểm đến.", "bi-signpost-split",
+            Grouped("transport", "thisYear", new[] { "route" }, new[] { Sum("orders", "Số đơn"), Sum("weightKg", "Khối lượng (kg)"), Sum("freight", "Cước bán"), Sum("margin", "Lãi gộp") }, chart: "bar", sort: new[] { ("m4", true) })),
+        new("van-tai-nha-xe", "Chi phí thuê ngoài theo nhà xe", "Logistics & vận tải", "Số đơn giao qua từng nhà xe và chi phí thuê xe.", "bi-buildings",
+            Grouped("transport", "thisYear", new[] { "carrier" }, new[] { Sum("orders", "Số đơn"), Sum("buyCost", "Chi phí thuê xe"), Ratio("buyCost", "freight", "Tỷ lệ chi phí / cước (%)") }, chart: "bar")),
+        new("cod-theo-thang", "Tiền thu hộ (COD) theo tháng", "Logistics & vận tải", "COD phải thu và đã thu từng tháng.", "bi-cash-coin",
+            Grouped("transport", "last365", new[] { "month" }, new[] { Sum("cod", "COD phải thu"), Sum("codCollected", "COD đã thu") }, chart: "line")),
+        // ---------------- Bán lẻ
+        new("ban-le-theo-cua-hang", "Doanh thu bán lẻ theo cửa hàng", "Bán lẻ", "Doanh thu thuần, giá vốn, lãi gộp và số hóa đơn của từng cửa hàng.", "bi-shop",
+            Grouped("pos", "thisMonth", new[] { "store" }, new[] { Distinct("receipt", "Số hóa đơn"), Sum("net", "Doanh thu thuần"), Sum("margin", "Lãi gộp"), Ratio("margin", "net", "Biên lãi gộp (%)") }, chart: "bar")),
+        new("ban-le-mat-hang-ban-chay", "Mặt hàng bán chạy tại cửa hàng", "Bán lẻ", "Top 20 mặt hàng theo doanh thu bán lẻ.", "bi-trophy",
+            Grouped("pos", "thisMonth", new[] { "itemCode", "item" }, new[] { Sum("qty", "Số lượng bán"), Sum("returnedQty", "Số lượng trả lại"), Sum("net", "Doanh thu thuần") }, chart: "bar", top: 20, sort: new[] { ("m3", true) })),
+        new("ban-le-khung-gio", "Doanh thu bán lẻ theo khung giờ (bảng chéo)", "Bán lẻ", "Doanh thu thuần từng cửa hàng theo khung giờ trong ngày.", "bi-clock",
+            Grouped("pos", "thisMonth", new[] { "store" }, new[] { Sum("net", "Doanh thu thuần") }, pivot: "hour")),
+        // ---------------- Xây dựng
+        new("nghiem-thu-theo-cong-trinh", "Giá trị nghiệm thu theo công trình", "Xây dựng", "Giá trị nghiệm thu, tiền giữ lại bảo hành và giá trị được thanh toán của từng công trình.", "bi-bricks",
+            Grouped("site-acceptance", "thisYear", new[] { "project", "customer" }, new[] { Sum("value", "Giá trị nghiệm thu"), Sum("retention", "Giữ lại bảo hành"), Sum("payable", "Được thanh toán") }, chart: "bar")),
+        new("nghiem-thu-theo-thang", "Sản lượng nghiệm thu theo tháng", "Xây dựng", "Xu hướng giá trị nghiệm thu khối lượng 12 tháng gần đây.", "bi-graph-up",
+            Grouped("site-acceptance", "last365", new[] { "month" }, new[] { Sum("value", "Giá trị nghiệm thu"), Sum("retention", "Giữ lại bảo hành") }, chart: "line")),
+        // ---------------- Phân phối
+        new("vieng-tham-theo-nhan-vien", "Hiệu quả viếng thăm theo nhân viên", "Phân phối", "Số lượt viếng thăm, lượt có đơn, tỷ lệ chốt đơn và giá trị đơn hàng của từng nhân viên.", "bi-person-walking",
+            Grouped("visits", "thisMonth", new[] { "rep" }, new[] { Sum("visits", "Số lượt"), Sum("ordered", "Lượt có đơn"), Ratio("ordered", "visits", "Tỷ lệ chốt đơn (%)"), Sum("orderValue", "Giá trị đơn hàng") }, chart: "bar")),
+        new("vieng-tham-theo-tuyen", "Kết quả viếng thăm theo tuyến (bảng chéo)", "Phân phối", "Số lượt viếng thăm theo tuyến và kết quả.", "bi-map",
+            Grouped("visits", "thisMonth", new[] { "route" }, new[] { Sum("visits", "Số lượt") }, pivot: "result")),
+        // ---------------- Thực phẩm & đồ uống
+        new("ccp-theo-cong-doan", "Sai lệch CCP theo công đoạn", "Thực phẩm & đồ uống", "Số lần sai lệch điểm kiểm soát tới hạn và thời gian xử lý trung bình theo công đoạn.", "bi-thermometer-half",
+            Grouped("ccp", "thisYear", new[] { "workCenter", "parameter" }, new[] { Sum("deviations", "Số lần sai lệch"), new MeasureDef { Field = "hoursToClose", Agg = Agg.Avg, Title = "Giờ xử lý TB" } }, chart: "bar")),
+        new("ccp-quyet-dinh", "Quyết định xử lý lô sai lệch CCP (bảng chéo)", "Thực phẩm & đồ uống", "Số lần sai lệch theo tháng và quyết định thả lô / làm lại / loại bỏ.", "bi-clipboard2-check",
+            Grouped("ccp", "thisYear", new[] { "month" }, new[] { Sum("deviations", "Số lần sai lệch") }, pivot: "decision")),
+        // ---------------- Bảo trì thiết bị
+        new("bao-tri-theo-thiet-bi", "Chi phí và dừng máy theo thiết bị", "Bảo trì thiết bị", "Số phiếu, giờ dừng máy và tổng chi phí bảo trì của từng thiết bị.", "bi-tools",
+            Grouped("maintenance", "thisYear", new[] { "equipment" }, new[] { Sum("orders", "Số phiếu"), Sum("downtime", "Giờ dừng máy"), Sum("totalCost", "Tổng chi phí") }, chart: "bar", sort: new[] { ("m2", true) })),
+        new("bao-tri-theo-loai", "Chi phí bảo trì theo loại công việc × tháng", "Bảo trì thiết bị", "Tổng chi phí bảo trì phòng ngừa, sửa chữa sự cố, hiệu chuẩn theo từng tháng.", "bi-grid",
+            Grouped("maintenance", "thisYear", new[] { "kind" }, new[] { Sum("totalCost", "Tổng chi phí") }, pivot: "month")),
+        // ---------------- Sản xuất (MES)
+        new("mes-san-luong-tram", "Sản lượng và phế phẩm theo trạm", "Sản xuất", "Sản lượng kế hoạch, đạt, phế phẩm và tỷ lệ phế phẩm theo trạm / chuyền.", "bi-cpu",
+            Grouped("mes-jobs", "thisMonth", new[] { "workCenter" }, new[] { Sum("plannedQty", "SL kế hoạch"), Sum("goodQty", "SL đạt"), Sum("scrapQty", "SL phế phẩm"), Ratio("scrapQty", "goodQty", "Phế phẩm / đạt (%)") }, chart: "bar")),
+        new("mes-san-luong-ca", "Sản lượng đạt theo ca × tháng (bảng chéo)", "Sản xuất", "Sản lượng đạt của từng ca theo tháng.", "bi-calendar3",
+            Grouped("mes-jobs", "thisYear", new[] { "shift" }, new[] { Sum("goodQty", "SL đạt") }, pivot: "month")),
+        // ---------------- Bao bì & carton
+        new("bao-gia-bao-bi-khach-hang", "Kết quả báo giá bao bì theo khách hàng", "Bao bì & carton", "Số báo giá, giá trị chào và lợi nhuận dự kiến theo khách hàng và kết quả.", "bi-box-seam",
+            Grouped("pack-quotes", "thisYear", new[] { "customer" }, new[] { Sum("quotes", "Số báo giá"), Sum("value", "Giá trị chào"), Sum("profit", "Lợi nhuận dự kiến") }, pivot: "status")),
+        new("bao-gia-bao-bi-ty-le-thang", "Tỷ lệ thắng báo giá bao bì theo tháng", "Bao bì & carton", "Số báo giá, giá trị chào và lợi nhuận theo tháng (lọc báo giá thắng để xem đơn thực tế).", "bi-percent",
+            Grouped("pack-quotes", "last365", new[] { "month", "won" }, new[] { Sum("quotes", "Số báo giá"), Sum("value", "Giá trị chào") }, chart: "bar")),
+        // ---------------- Dịch vụ & dự án
+        new("ho-tro-sla", "Phiếu hỗ trợ và mức đúng hạn SLA", "Dịch vụ & dự án", "Số phiếu, phiếu trễ hạn, tỷ lệ trễ và giờ xử lý trung bình theo loại yêu cầu.", "bi-headset",
+            Grouped("tickets", "thisYear", new[] { "category" }, new[] { Sum("tickets", "Số phiếu"), Sum("late", "Trễ hạn"), Ratio("late", "tickets", "Tỷ lệ trễ (%)"), new MeasureDef { Field = "hours", Agg = Agg.Avg, Title = "Giờ xử lý TB" } }, chart: "bar")),
+        new("ho-tro-nguoi-xu-ly", "Khối lượng hỗ trợ theo người xử lý (bảng chéo)", "Dịch vụ & dự án", "Số phiếu từng người xử lý theo trạng thái.", "bi-people",
+            Grouped("tickets", "thisYear", new[] { "assignee" }, new[] { Sum("tickets", "Số phiếu") }, pivot: "status")),
+        new("gio-cong-du-an", "Giờ công và lãi gộp theo dự án", "Dịch vụ & dự án", "Tổng giờ, giờ tính phí, doanh thu theo giờ, chi phí nhân công và lãi gộp từng dự án.", "bi-stopwatch",
+            Grouped("project-time", "thisYear", new[] { "project", "customer" }, new[] { Sum("hours", "Số giờ"), Sum("billableHours", "Giờ tính phí"), Sum("revenue", "Doanh thu"), Sum("cost", "Chi phí nhân công"), Sum("margin", "Lãi gộp") }, chart: "bar")),
+        new("gio-cong-nhan-vien", "Tỷ lệ giờ tính phí theo nhân viên", "Dịch vụ & dự án", "Tổng giờ, giờ tính phí và tỷ lệ giờ tính phí (utilization) của từng nhân viên.", "bi-person-badge",
+            Grouped("project-time", "thisMonth", new[] { "employee" }, new[] { Sum("hours", "Số giờ"), Sum("billableHours", "Giờ tính phí"), Ratio("billableHours", "hours", "Tỷ lệ tính phí (%)") }, chart: "bar")),
     };
 
     public static ReportTemplate? Find(string? slug) => All.FirstOrDefault(t => t.Slug == slug);

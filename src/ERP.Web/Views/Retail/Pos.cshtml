@@ -204,7 +204,9 @@
     document.addEventListener('click', function (e) {
         if (e.target.id === 'syncNow') sync().then(function () { if (!queue().length) location.reload(); });
         var drop = e.target.dataset && e.target.dataset.drop;
-        if (drop && confirm('Bỏ hóa đơn ' + drop + '? Hàng và tiền của hóa đơn này sẽ không được ghi nhận.')) saveQueue(queue().filter(function (x) { return x.body.clientRef !== drop; }));
+        if (drop) ERP.confirm('Bỏ hóa đơn ' + drop + '? Hàng và tiền của hóa đơn này sẽ không được ghi nhận.').then(function (ok) {
+            if (ok) saveQueue(queue().filter(function (x) { return x.body.clientRef !== drop; }));
+        });
     });
     window.addEventListener('online', function () { setNet(true); sync(); quote(); });
     window.addEventListener('offline', function () { setNet(false); quote(); });

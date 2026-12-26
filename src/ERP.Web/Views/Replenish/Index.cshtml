@@ -20,7 +20,7 @@
 @if (can && Model.Any())
 {
     <div class="mt-2 d-flex gap-2 align-items-center"><select name="warehouseId" class="form-select form-select-sm" style="width:260px" required><option value="">Kho nhận hàng</option>@foreach (var w in whs) { <option value="@w.Id">@w.Code – @w.Name</option> }</select>
-        <button class="btn btn-sm btn-primary" onclick="return confirm('Lập đơn mua nháp theo nhà cung cấp cho các dòng đã chọn?')">Lập đơn mua nháp theo nhà cung cấp</button></div>
+        <button class="btn btn-sm btn-primary" data-confirm-click="Lập đơn mua nháp theo nhà cung cấp cho các dòng đã chọn?">Lập đơn mua nháp theo nhà cung cấp</button></div>
 }
 </form>
 <div class="small text-muted mt-2">Số lượng cần đặt lấy từ điểm đặt hàng, rồi làm tròn lên theo số lượng đặt tối thiểu (MOQ) và bội số khai ở danh mục hàng hóa. Nhà cung cấp gợi ý là bên có giá thấp nhất trong bảng giá mua đang hiệu lực (chênh dưới 2% thì ưu tiên xếp hạng tốt hơn, rồi giao nhanh hơn; xếp hạng D bị loại nếu còn lựa chọn khác). Đơn mua tạo ở trạng thái nháp, vẫn qua duyệt như thường lệ.</div>

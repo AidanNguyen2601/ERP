@@ -192,7 +192,7 @@ public class DashboardService
     }
 
     // ------------------------------------------------------------------ bố cục mặc định theo vai trò
-    public static readonly string[] RoleList = { AppRoles.Admin, AppRoles.Director, AppRoles.Accountant, AppRoles.Sales, AppRoles.Purchasing, AppRoles.Warehouse, AppRoles.Production, AppRoles.Quality, AppRoles.Maintenance };
+    public static readonly string[] RoleList = AppRoles.All;
 
     public async Task<HashSet<string>> RolesWithDefaultAsync() => (await _db.DashboardRoleLayouts.AsNoTracking().Select(x => x.Role).ToListAsync()).ToHashSet();
 

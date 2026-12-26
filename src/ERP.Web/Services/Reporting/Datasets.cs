@@ -518,7 +518,10 @@ public static class DatasetRegistry
     public static readonly IReadOnlyList<Dataset> All = new Dataset[]
     {
         new SalesDataset(), new MarginDataset(), new SalesOrderDataset(), new PurchaseOrderDataset(), new StockDataset(), new StockMoveDataset(),
-        new DebtDataset(), new JournalDataset(), new CashDataset(), new ProductionDataset(), new QcDataset(), new AssetDataset(), new EmployeeDataset(), new AttendanceDataset(), new OpportunityDataset()
+        new DebtDataset(), new JournalDataset(), new CashDataset(), new ProductionDataset(), new QcDataset(), new AssetDataset(), new EmployeeDataset(), new AttendanceDataset(), new OpportunityDataset(),
+        // Theo ngành / khối nghiệp vụ
+        new TransportDataset(), new PosDataset(), new SiteAcceptanceDataset(), new VisitDataset(), new CcpDataset(), new MaintenanceDataset(), new WorkJobDataset(),
+        new PackQuoteDataset(), new TicketDataset(), new ProjectTimeDataset()
     };
     public static Dataset? Find(string? key) => All.FirstOrDefault(d => d.Key == key);
     public static bool Allowed(Dataset d, System.Security.Claims.ClaimsPrincipal u) => string.IsNullOrEmpty(d.Roles) || u.InAny(d.Roles);

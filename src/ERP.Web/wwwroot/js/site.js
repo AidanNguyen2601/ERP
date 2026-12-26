@@ -1,8 +1,3 @@
-// Xác nhận trước thao tác quan trọng: <form data-confirm="...">
-document.addEventListener('submit', function (e) {
-    const msg = e.target.getAttribute('data-confirm');
-    if (msg && !confirm(msg)) e.preventDefault();
-});
 
 const fmt = n => Math.round(n).toLocaleString('vi-VN');
 const num = el => parseFloat(el && el.value ? el.value : '0') || 0;

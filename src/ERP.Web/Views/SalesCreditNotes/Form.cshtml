@@ -54,6 +54,3 @@
     <button class="btn btn-primary" data-confirm-click="Lập điều chỉnh giảm? Bút toán, tồn kho và công nợ được ghi ngay."><i class="bi bi-check2"></i> Lập điều chỉnh giảm</button>
     <a class="btn btn-light" asp-controller="Invoices" asp-action="Details" asp-route-id="@inv.Id">Hủy</a>
 </form>
-@section Scripts {
-<script>document.querySelectorAll('[data-confirm-click]').forEach(b => b.addEventListener('click', e => { if (!confirm(b.getAttribute('data-confirm-click'))) e.preventDefault(); }));</script>
-}

@@ -232,8 +232,49 @@ public class NotificationsController : ErpControllerBase
         return View(await q.OrderByDescending(n => n.CreatedAt).Skip((Math.Max(1, page) - 1) * size).Take(size).ToListAsync());
     }
 
+    /// <summary>Số thông báo chưa đọc; kèm 3 thông báo chưa đọc mới nhất để hiện thông báo nổi (nếu người dùng bật)</summary>
     [HttpGet]
-    public async Task<IActionResult> Count() => Json(new { unread = await Db.Notifications.CountAsync(n => n.UserId == Me && !n.IsRead) });
+    public async Task<IActionResult> Count()
+    {
+        var me = Me;
+        var unread = await Db.Notifications.CountAsync(n => n.UserId == me && !n.IsRead);
+        var popup = !await Db.UserPreferences.AnyAsync(p => p.UserId == me && p.Key == NotificationPrefs.PopupKey && p.Value == "0");
+        var latest = popup && unread > 0
+            ? await Db.Notifications.Where(n => n.UserId == me && !n.IsRead).OrderByDescending(n => n.Id).Take(3)
+                .Select(n => new { id = n.Id, title = n.Title, level = n.Level, url = Url.Action(nameof(Open), new { id = n.Id }) }).ToListAsync()
+            : null;
+        return Json(new { unread, popup, latest });
+    }
+
+    // ------------------------------------------------------------------ tùy chọn nhận thông báo của người dùng
+    public async Task<IActionResult> Settings()
+    {
+        var me = Me;
+        ViewBag.Off = (await Db.UserPreferences.Where(p => p.UserId == me && p.Key.StartsWith("notify.") && p.Value == "0").Select(p => p.Key).ToListAsync()).ToHashSet();
+        return View(NotificationPrefs.Categories);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveSettings(string[]? app, string[]? email, bool popup)
+    {
+        var me = Me;
+        var wanted = new Dictionary<string, string> { [NotificationPrefs.PopupKey] = popup ? "1" : "0" };
+        foreach (var c in NotificationPrefs.Categories)
+        {
+            wanted[NotificationPrefs.AppKey(c.Key)] = app?.Contains(c.Key) == true ? "1" : "0";
+            wanted[NotificationPrefs.EmailKey(c.Key)] = email?.Contains(c.Key) == true ? "1" : "0";
+        }
+        var rows = await Db.UserPreferences.Where(p => p.UserId == me && p.Key.StartsWith("notify.")).ToListAsync();
+        foreach (var (key, value) in wanted)
+        {
+            var row = rows.FirstOrDefault(r => r.Key == key);
+            if (row == null) Db.UserPreferences.Add(new UserPreference { UserId = me, Key = key, Value = value });
+            else if (row.Value != value) { row.Value = value; row.UpdatedAt = DateTime.Now; }
+        }
+        await Db.SaveChangesAsync();
+        Success("Đã lưu tùy chọn nhận thông báo.");
+        return RedirectToAction(nameof(Settings));
+    }
 
     /// <summary>Đánh dấu đã đọc rồi chuyển tới nội dung liên quan</summary>
     public async Task<IActionResult> Open(long id)

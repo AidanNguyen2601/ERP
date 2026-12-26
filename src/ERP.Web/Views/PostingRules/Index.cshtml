@@ -141,9 +141,5 @@
         };
         line.addEventListener('change', sync); scope.addEventListener('change', sync); sync();
     });
-    // Nút phụ trong form cần hỏi xác nhận riêng (data-confirm của form áp cho mọi nút)
-    document.querySelectorAll('[data-confirm-click]').forEach(b => b.addEventListener('click', e => {
-        if (!confirm(b.getAttribute('data-confirm-click'))) e.preventDefault();
-    }));
 </script>
 }

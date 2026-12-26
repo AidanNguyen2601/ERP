@@ -1435,7 +1435,14 @@ public static partial class GuideCatalog
         new("tax", "Hóa đơn điện tử → đối chiếu → kê khai thuế", "bi-receipt-cutoff"),
         new("reports", "Báo cáo quản trị và lịch gửi", "bi-bar-chart-line"),
         new("talent", "Tuyển dụng → hội nhập → đào tạo và đánh giá", "bi-person-workspace"),
-        new("admin", "Khởi tạo và quản trị hệ thống", "bi-shield-check")
+        new("admin", "Khởi tạo và quản trị hệ thống", "bi-shield-check"),
+        new("services", "Dịch vụ & dự án → chấm giờ → hóa đơn → lãi lỗ", "bi-briefcase"),
+        new("logistics", "Logistics: đơn vận chuyển → giao hàng → kho 3PL → hóa đơn", "bi-truck"),
+        new("construction", "Xây dựng: BoQ → nghiệm thu → hóa đơn → thầu phụ → lãi lỗ", "bi-bricks"),
+        new("distribution", "Phân phối: tuyến → viếng thăm → đặt đơn tại điểm bán → độ phủ", "bi-signpost-split"),
+        new("food", "Thực phẩm & đồ uống: bảo quản lạnh → hiệu suất → thu hồi theo lô", "bi-egg-fried"),
+        new("retail", "Bán lẻ: mở ca → bán tại quầy → kết ca → hóa đơn tổng hợp", "bi-shop"),
+        new("packaging", "Bao bì & carton: báo giá theo quy cách → mẫu → khuôn bế → trượt giá giấy", "bi-box-seam")
     };
 
     public static string LevelLabel(GuideLevel l) => l switch { GuideLevel.Critical => "Quan trọng", GuideLevel.Common => "Thường dùng", _ => "Nâng cao / tùy chọn" };

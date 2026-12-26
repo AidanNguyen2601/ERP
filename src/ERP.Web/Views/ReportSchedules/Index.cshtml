@@ -13,7 +13,7 @@
                     <td class="text-nowrap">
                         <form asp-action="RunNow" asp-route-id="@s.Id" method="post" class="d-inline"><button class="btn btn-sm btn-outline-primary py-0">Chạy ngay</button></form>
                         <form asp-action="Toggle" asp-route-id="@s.Id" method="post" class="d-inline"><button class="btn btn-sm btn-light border py-0">@(s.IsActive ? "Tạm dừng" : "Bật")</button></form>
-                        <form asp-action="Delete" asp-route-id="@s.Id" method="post" class="d-inline" onsubmit="return confirm('Xóa lịch này?')"><button class="btn btn-sm btn-outline-danger py-0">Xóa</button></form></td></tr>
+                        <form asp-action="Delete" asp-route-id="@s.Id" method="post" class="d-inline" data-confirm="Xóa lịch này?"><button class="btn btn-sm btn-outline-danger py-0">Xóa</button></form></td></tr>
             }
             @if (!schedules.Any()) { <tr><td colspan="6" class="text-center text-muted py-3">Chưa có lịch nào.</td></tr> }
         </tbody></table></div></div>

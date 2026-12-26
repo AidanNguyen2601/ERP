@@ -31,7 +31,7 @@
                     @if (mode.Item4) { <div class="col-3"><input type="number" name="price" value="0" step="1" min="0" class="form-control form-control-sm" placeholder="Giá" title="Để 0 thì lấy giá bán của mặt hàng" /></div> }
                     <div class="col-12"><textarea name="serials" rows="1" class="form-control form-control-sm" placeholder="Số serial (mỗi dòng một số) – chỉ với hàng quản lý theo serial; khi đó số lượng lấy theo số serial"></textarea></div></div>
             }
-            <button class="btn btn-sm btn-primary mt-2" onclick="return confirm('Ghi sổ @mode.Item2.ToLower()?')">Ghi</button>
+            <button class="btn btn-sm btn-primary mt-2" data-confirm-click="Ghi sổ @mode.Item2.ToLower()?">Ghi</button>
             @if (mode.Item4) { <div class="small text-muted mt-1">Lập đơn bán xuất từ kho ký gửi và hóa đơn nháp; doanh thu, giá vốn ghi khi kế toán phát hành.</div> }
         </form></div></div></div>
     }

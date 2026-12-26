@@ -4,6 +4,7 @@
     <a class="btn btn-sm @(!unread ? "btn-secondary" : "btn-light border")" asp-action="Index">Tất cả</a>
     <a class="btn btn-sm @(unread ? "btn-secondary" : "btn-light border")" asp-action="Index" asp-route-unread="true">Chưa đọc</a>
     <form asp-action="MarkAll" method="post" class="ms-auto"><button class="btn btn-sm btn-light border">Đánh dấu tất cả đã đọc</button></form>
+    <a class="btn btn-sm btn-light border" asp-action="Settings"><i class="bi bi-sliders me-1"></i>Tùy chọn nhận thông báo</a>
 </div>
 <div class="card"><div class="card-body p-0"><table class="table table-sm mb-0"><tbody>
 @foreach (var n in Model)

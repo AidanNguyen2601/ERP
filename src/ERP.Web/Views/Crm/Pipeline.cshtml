@@ -26,7 +26,7 @@
                 @if (can && o.IsOpen)
                 {
                     <form asp-action="MoveOpp" method="post" class="d-flex gap-1 mt-1"><input type="hidden" name="id" value="@o.Id" /><input type="hidden" name="fromBoard" value="true" />
-                        <select name="stage" class="form-select form-select-sm py-0" onchange="if(this.value==='@((int)OppStage.Lost)'){var r=prompt('Lý do thua?');if(!r){this.value='@((int)o.Stage)';return;}this.form.reason.value=r;} this.form.submit()">
+                        <select name="stage" class="form-select form-select-sm py-0" onchange="var s=this;if(s.value==='@((int)OppStage.Lost)'){ERP.prompt('Lý do thua?').then(function(r){if(!r){s.value='@((int)o.Stage)';return;}s.form.reason.value=r;s.form.submit();});return;} s.form.submit()">
                             @foreach (var t in cols) { <option value="@((int)t)" selected="@(t == o.Stage)">@t.GetDisplayName()</option> }
                         </select><input type="hidden" name="reason" /></form>
                 }

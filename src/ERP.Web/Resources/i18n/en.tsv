@@ -8382,3 +8382,634 @@ Xây dựng & công trình	Construction & projects
 Thực phẩm & đồ uống	Food & beverage
 Phân phối	Distribution
 Dịch vụ & dự án	Services & projects
+Cửa hàng	Stores
+Thu hộ COD	Cash on delivery (COD)
+Phân phối & bán hàng tuyến	Distribution & route sales
+Bán lẻ & chuỗi cửa hàng	Retail & store chain
+Lấy hàng theo đợt	Wave picking
+Đóng gói và tem kiện	Packing & package labels
+Đơn vận chuyển	Transport orders
+Điều phối xe	Fleet dispatch
+Chi phí xe & tài xế	Vehicle & driver costs
+Nhà xe thuê ngoài	Hired carriers
+Container & hải quan	Containers & customs
+Bảng cước vận chuyển	Freight rate cards
+Kho 3PL: hàng của khách	3PL warehouse: customer goods
+Lô hàng giao nhận	Forwarding shipments
+Phụ phí & giá hợp đồng	Surcharges & contract rates
+Lệnh kho 3PL	3PL warehouse orders
+Báo khách tự động	Automatic customer notices
+Báo cáo logistics	Logistics reports
+Tuyến bán hàng	Sales routes
+Lịch viếng thăm	Visit schedule
+Khuyến mại mua X tặng Y	Buy X get Y promotions
+Bán tại quầy	Point of sale
+Ca thu ngân	Cashier shifts
+Doanh số cửa hàng	Store sales
+Dự toán / BoQ	Estimate / BoQ
+Thầu phụ	Subcontractors
+Chi phí công trình	Site costs
+Dự án dịch vụ	Service projects
+Chấm giờ & duyệt giờ	Timesheets & approval
+Hợp đồng thuê bao	Subscription contracts
+Đội xe: tải trọng & hạn giấy tờ	Fleet: capacity & document expiry
+Phí kho & hóa đơn lưu kho	Storage fees & invoicing
+Độ phủ & công nợ theo tuyến	Route coverage & receivables
+Thành viên & tích điểm	Members & loyalty points
+Tồn & điều chuyển cửa hàng	Store stock & transfers
+Công trình: tiến độ & lãi lỗ	Projects: progress & profit
+Nghiệm thu & thanh toán	Acceptance & payment
+Thu hồi sản phẩm	Product recalls
+Kho lạnh & nhiệt độ	Cold storage & temperature
+Điều kiện bảo quản	Storage conditions
+Tỷ lệ thu hồi & phụ phẩm	Yield & by-products
+Lãi lỗ dự án & công suất	Project profit & utilization
+Áp dụng khi	Applies when
+Là	Is
+Dùng tài khoản	Use account
+Mở ảnh kích thước đầy đủ	Open full-size image
+Tuyến	Route
+Thu hộ COD phải thu	COD to collect
+COD đã thu (0 = đủ khi giao)	COD collected (0 = full on delivery)
+Phí ĐVVC trừ vào COD	Carrier fee deducted from COD
+Nhập danh sách từ file Excel (có file mẫu)	Import list from Excel (template available)
+Số serial (mỗi dòng một số) – chỉ với hàng quản lý theo serial; khi đó số lượng lấy theo số serial	Serial numbers (one per line) – serial-tracked items only; quantity then equals the number of serials
+Tối thiểu 0	Minimum 0
+Chuyển thẳng	Direct transfer
+Chủ hàng	Cargo owner
+Chi trả	Payout
+Phải xong mới được khóa kỳ	Must be done before closing the period
+Gia hạn	Renew
+Ngày hết hạn mới	New expiry date
+Lập chuyến	Create trip
+Để 0 thì lấy giá bán của mặt hàng	Leave 0 to use the item sale price
+Đơn	Order
+Nhà xe	Carrier
+Khối lượng (kg)	Weight (kg)
+Khách	Customer
+Lệnh SX	Production order
+BÁO CÁO GIÁ THÀNH KẾ HOẠCH	PLANNED COST REPORT
+BÁO CÁO SẢN XUẤT	PRODUCTION REPORT
+CẢNH BÁO SẢN XUẤT	PRODUCTION ALERTS
+BÁO CÁO SO SÁNH KẾ HOẠCH VÀ THỰC TẾ SẢN XUẤT	PLAN VS ACTUAL PRODUCTION REPORT
+LỊCH NĂNG LỰC SẢN XUẤT	PRODUCTION CAPACITY CALENDAR
+BÁO CÁO TẢI CÔNG SUẤT	CAPACITY LOAD REPORT
+CỔNG KIỂM TRA ĐƠN HÀNG	ORDER CHECK GATE
+ĐỐI CHIẾU HAO HỤT VẬT TƯ GIA CÔNG NGOÀI	OUTSOURCED MATERIAL LOSS RECONCILIATION
+BẢNG TÍNH WIP (SẢN PHẨM DỞ DANG) CUỐI THÁNG	MONTH-END WIP (WORK IN PROGRESS) WORKSHEET
+Cước thu	Freight charged
+Công trình	Project
+Sản phẩm phụ	By-product
+BÁO CÁO VỊ THẾ NGOẠI TỆ	FOREIGN CURRENCY POSITION REPORT
+Việc cần làm	To-do
+Bao bì & carton	Packaging & carton
+Tải trọng (kg)	Capacity (kg)
+Quãng đường (km)	Distance (km)
+Tên chương trình	Program name
+SL tồn	Qty on hand
+Cửa	Door
+Biển số	Plate number
+Phân tích ABC/XYZ hàng tồn kho	ABC/XYZ inventory analysis
+Mức ưu tiên mặc định	Default priority
+Tự trừ NVL theo sản lượng	Backflush materials by output
+Loại trạm thực hiện	Work center type
+Số công nhân	Workers
+Tên quy trình	Routing name
+Loại đối tượng	Object type
+Hệ số	Coefficient
+Chốt	Lock
+Quy tắc cỡ lô	Lot sizing rule
+Bội số đặt	Order multiple
+Tổ hợp sản xuất	Production combo
+Tỷ lệ	Ratio
+Giấy làm thùng carton	Corrugated board paper
+Nhiên liệu	Fuel
+Điểm đi	Origin
+Điểm đến	Destination
+Đội xe: tải trọng và hạn giấy tờ	Fleet: capacity and document expiry
+Phí kho và hóa đơn lưu kho	Storage fees and invoicing
+Phương thức	Method
+Giá dầu	Fuel price
+Tên tuyến	Route name
+Số khách	Customers
+Tặng	Free
+Báo cáo phân phối	Distribution reports
+Thành viên và tích điểm	Members and loyalty points
+Số điện thoại	Phone number
+Tồn kho theo cửa hàng	Stock by store
+Công trình: tiến độ và lãi lỗ dự báo	Projects: progress and forecast profit
+Nghiệm thu và thanh toán theo đợt	Acceptance and progress billing
+Giữ lại	Retention
+Thu hồi sản phẩm theo lô	Product recall by lot
+Kho lạnh và nhiệt độ bảo quản	Cold storage and storage temperature
+Thấp nhất (°C)	Min (°C)
+Cao nhất (°C)	Max (°C)
+Điều kiện bảo quản của hàng	Item storage conditions
+Hiệu suất sản xuất và sản phẩm phụ	Production yield and by-products
+Nguyên liệu vào	Material input
+Lãi lỗ dự án & công suất nhân sự	Project profit & staff utilization
+Quy tắc tự hạch toán sao kê ngân hàng	Bank statement auto-posting rules
+Thứ tự ưu tiên	Priority order
+Mục đích phiếu	Voucher purpose
+Người ủy quyền	Delegator
+Mã loại *	Type code *
+Mã đơn vị *	Unit code *
+Mã nhóm *	Group code *
+Bảng kê	Statement
+Phí	Fee
+Thực nhận	Received
+Số vận đơn	Waybill no.
+Số chuyến	Trips
+Cước dự kiến	Estimated freight
+Khách đã bán	Sold by customer
+Đã nhận lại	Returned
+Còn tại khách	Still at customer
+Gửi gần nhất	Last sent
+Bán gần nhất	Last sold
+Ngày không bán	Days without sales
+Mã nguồn *	Source code *
+Biểu thức *	Expression *
+Lý do điều chỉnh giá (tùy chọn)	Price change reason (optional)
+Chấm điểm tự động	Auto scoring
+Tạo đợt lấy hàng từ các phiếu đã chọn	Create a pick wave from selected documents
+Số đợt	Wave no.
+Tối đa	Maximum
+Loại kiện	Package type
+Trọng lượng (kg)	Weight (kg)
+Tạo kiện	Create package
+Mã kiện (SSCC)	Package code (SSCC)
+Kèm tồn kho tại thời điểm bàn giao (để người nhận ca kiểm đếm)	Include stock at handover time (for the next shift to count)
+Công việc dở dang, hàng hỏng, lưu ý…	Unfinished work, damaged goods, notes…
+Yêu cầu kho phải được duyệt trước khi thực hiện	Warehouse requests must be approved before execution
+Nguyên tắc gợi ý lô khi lấy hàng	Lot suggestion rule when picking
+Số ngày không xuất để coi là chậm luân chuyển	Days without issue to count as slow-moving
+Hiện có + đang về	On hand + incoming
+Cần đặt	To order
+MOQ / bội số	MOQ / multiple
+Số lượng đặt	Order quantity
+Nhà cung cấp gợi ý	Suggested vendor
+Lựa chọn khác	Alternatives
+Lập đơn mua nháp theo nhà cung cấp	Create draft purchase orders by vendor
+Khung giờ còn trống	Available time slots
+Điện thoại tài xế	Driver phone
+X – nhu cầu đều (CV ≤ 0.5)	X – steady demand (CV ≤ 0.5)
+Y – biến động vừa (CV ≤ 1)	Y – moderate variation (CV ≤ 1)
+Z – thất thường	Z – erratic
+C (phần còn lại)	C (the rest)
+Bình quân tháng	Monthly average
+Dự báo nhu cầu theo lịch sử bán hàng	Demand forecast from sales history
+Sai số	Error
+TB 3 tháng gần nhất	Last 3-month average
+Áp dự báo vào MPS	Apply forecast to MPS
+Số tháng lịch sử	History months
+Số tháng dự báo	Forecast months
+Tên loại lệnh sản xuất	Production order type name
+Mã loại lệnh *	Order type code *
+Tên loại lệnh sản xuất *	Production order type name *
+Mã loại trạm	Work center type code
+Tên loại trạm sản xuất	Work center type name
+Mã loại trạm *	Work center type code *
+Tên loại trạm sản xuất *	Work center type name *
+Mã công đoạn	Operation code
+Tên công đoạn	Operation name
+Mã công đoạn *	Operation code *
+Tên công đoạn *	Operation name *
+Mã quy trình	Routing code
+Sản phẩm áp dụng	Applies to product
+Người	People
+Lưu quy trình	Save routing
+Thứ hai	Monday
+Thứ ba	Tuesday
+Thứ tư	Wednesday
+Thứ năm	Thursday
+Thứ sáu	Friday
+Thứ bảy	Saturday
+Chủ nhật	Sunday
+Số giờ làm việc mỗi ngày	Working hours per day
+Lưu lịch tuần	Save weekly calendar
+Ngày làm việc (bỏ chọn = nghỉ)	Working days (unchecked = off)
+Bỏ ngoại lệ	Remove exception
+Ngày yêu cầu	Request date
+Cần hàng trước	Needed by
+Loại lệnh SX	Order type
+Gồm đã xác nhận	Include confirmed
+Trạm	Work center
+Phế	Scrap
+Xác nhận các dòng đã chọn	Confirm selected lines
+Tên thành phẩm	Finished good name
+Giá thành thực tế gần nhất	Latest actual cost
+Tên đối tượng nhận phân bổ	Allocation target name
+Tên đối tượng nhận phân bổ *	Allocation target name *
+Đối tượng nhận phân bổ	Allocation target
+Đối tượng nhận phân bổ *	Allocation target *
+Sinh lệnh kế hoạch từ hoạch định NVL	Generate planned orders from MRP
+Cần đến	Needed by
+Mặt hàng *	Item *
+Phế phẩm	Scrap
+Tỷ lệ phế (%)	Scrap rate (%)
+Loại cảnh báo	Alert type
+Ngày liên quan	Related date
+Bắt đầu TT	Actual start
+Kết thúc KH	Planned end
+Kết thúc TT	Actual end
+SL thực tế	Actual qty
+Phút KH	Planned minutes
+Phút TT	Actual minutes
+Chênh lệch thời gian (%)	Time variance (%)
+Số ngày làm việc	Working days
+Giờ năng lực trong kỳ	Capacity hours in period
+Năng suất (SP/giờ)	Rate (units/hour)
+Giờ năng lực còn lại	Remaining capacity hours
+Mã tổ	Crew code
+Tên tổ nhân công	Crew name
+Mã tổ *	Crew code *
+Tên tổ nhân công *	Crew name *
+Số người tối đa	Max members
+Mã tổ hợp	Combo code
+Tên tổ hợp sản xuất	Production combo name
+Mã tổ hợp *	Combo code *
+Tên tổ hợp sản xuất *	Production combo name *
+Giờ tải kế hoạch	Planned load hours
+Giờ năng lực	Capacity hours
+Giờ còn trống	Free hours
+SL cần	Qty needed
+Nhà máy hiện tại	Current plant
+Người chuyển	Transferred by
+Bắt buộc xác nhận sản lượng trước khi hoàn thành lệnh sản xuất	Require output confirmation before completing production orders
+Kho thành phẩm mặc định	Default finished goods warehouse
+Thực dùng	Actual usage
+Nhu cầu theo định mức	Standard requirement
+Cho phép (%)	Allowed (%)
+Vượt mức	Excess
+Giá trị vượt	Excess value
+Chốt WIP tháng này	Lock this month's WIP
+Ngưỡng mất kết nối (giây)	Disconnect threshold (seconds)
+Sai lệch kích thước tổng thể	Overall dimension deviation
+Độ phẳng mặt bàn / cánh tủ	Flatness of tabletop / cabinet door
+Độ dày tấm ván	Board thickness
+Đúng chủng loại, quy cách theo đơn mua	Correct type and specification per purchase order
+Số lượng khớp phiếu giao hàng	Quantity matches delivery note
+Đúng model, màu sắc theo đơn	Correct model and color per order
+Ngoại quan không móp méo, trầy xước	No dents or scratches
+Bao bì, tem nhãn đầy đủ	Complete packaging and labels
+Loại lỗi	Defect type
+Số, lô, khách, mô tả	No., lot, customer, description
+Kích thước (mm)	Dimensions (mm)
+Giá thành/thùng	Cost/box
+Giá chào/thùng	Price/box
+Số báo giá, sản phẩm, khách hàng	Quote no., product, customer
+Giá khung hiện tại	Current frame price
+Mốc giá chào	Basis quote price
+Giá chào tính lại	Recalculated quote price
+Giá khung đề xuất	Proposed frame price
+Đơn đang mở	Open orders
+Ngưỡng lệch giá thành (%)	Cost deviation threshold (%)
+Giá thành đã lưu	Saved cost
+Giá thành hiện tại	Current cost
+Giá chào	Quoted price
+Lợi nhuận còn lại	Remaining profit
+Giấy	Paper
+Người sửa	Changed by
+Chưa thu	Not collected
+Tuổi thọ đã dùng	Life used
+Mã, tên, vị trí	Code, name, location
+Mã giấy	Paper code
+Tên giấy	Paper name
+Định lượng (g/m²)	Grammage (g/m²)
+Mã giấy *	Paper code *
+Tên giấy *	Paper name *
+Định lượng (g/m²) *	Grammage (g/m²) *
+Mặt hàng kho	Stock item
+Giá thành báo giá	Quoted cost
+Chênh lệch so báo giá	Variance vs quote
+Số phiếu, sản phẩm, khách	Document no., product, customer
+Lượt	Runs
+Loại giấy	Paper type
+Khổ cuộn (mm)	Roll width (mm)
+Chiều dài chạy (m)	Run length (m)
+Các đơn ghép (số tấm song song)	Combined orders (sheets in parallel)
+Số tấm	Sheets
+Khổ dùng (mm)	Used width (mm)
+Xén (%)	Trim (%)
+Xén (m²)	Trim (m²)
+Hạn giao sớm nhất	Earliest due date
+Giao trước	Deliver before
+Vùng	Zone
+Xuất phát	Departure
+Lập chuyến mới: xe	New trip: vehicle
+Đơn (giữ Ctrl để chọn nhiều)	Orders (hold Ctrl to select several)
+Số lít	Liters
+Km đồng hồ	Odometer (km)
+Quỹ chi (khi công ty chi)	Cash account (when paid by company)
+Ghi chi phí	Record cost
+Lương tài xế	Driver wages
+Thuê xe	Vehicle hire
+Đơn giao thuê	Outsourced orders
+Chuyến xe thuê	Hired trips
+Cách chạy	Run mode
+Lãi %	Margin %
+Cước trả	Freight paid
+Phí tạm tính	Estimated charge
+Tên bảng cước	Rate card name
+Nhiên liệu %	Fuel %
+Giá hợp đồng riêng của khách (để trống = giá chung)	Customer contract rate (blank = general rate)
+Phụ phí nhiên liệu theo bảng giá dầu (thay cho % cố định)	Fuel surcharge by fuel price table (instead of a fixed %)
+Lưu bảng cước	Save rate card
+Hạn đăng kiểm	Inspection due date
+Số pallet	Pallets
+Vị trí kệ	Rack location
+Thể tích mỗi đơn vị (m³)	Volume per unit (m³)
+Mã hợp đồng	Contract code
+Kỳ chưa tính	Unbilled period
+Pallet-ngày	Pallet-days
+Phí chưa VAT	Fee excl. VAT
+Bảng cước	Rate card
+Giá kg chung	General price per kg
+Nấc (từ kg → giá kg)	Tiers (from kg → price per kg)
+Tiền thu hộ	Cash collected
+Cước chủ hàng còn nợ	Freight owed by cargo owner
+Chứng từ khách	Customer documents
+Đã quét	Scanned
+Email nhận (nhiều email cách nhau dấu ;)	Recipient emails (separate with ;)
+Khi lấy hàng	On pickup
+Khi cập nhật hành trình	On tracking update
+Khi đã giao	On delivery
+Khi giao thất bại	On failed delivery
+Sự kiện	Event
+Lúc	At
+Mã tuyến	Route code
+Nhân viên bán hàng	Sales rep
+Lưu tuyến	Save route
+Giờ đến	Arrival time
+Giờ đi	Departure time
+Hàng mua	Purchased item
+Mua từ	Buy from
+Hàng tặng	Free item
+Lưu chương trình	Save program
+Đã viếng thăm	Visited
+Độ phủ	Coverage
+Có đơn	With order
+Tỷ lệ chốt	Strike rate
+Đóng cửa	Closed
+Lượt viếng thăm	Visits
+Tiền mặt đầu ca trong két	Opening cash in drawer
+Mở ca	Open shift
+Thu ngân	Cashier
+Mở	Open
+Kết	Close
+Tiền mặt trên sổ	Cash per books
+Đếm được	Counted
+Tổng chi tiêu	Total spent
+Ngày tham gia	Joined on
+Tìm theo số điện thoại hoặc tên	Search by phone or name
+Từ cửa hàng	From store
+Đến cửa hàng	To store
+Tên cửa hàng	Store name
+Kho của cửa hàng	Store warehouse
+Quỹ tiền mặt của quầy	Counter cash account
+Tài khoản nhận thẻ / chuyển khoản	Card / transfer account
+Chi tiêu để được 1 điểm (VND)	Spend per point (VND)
+Giá trị 1 điểm khi dùng (VND)	Value of 1 point when redeemed (VND)
+Giá tại quầy đã gồm thuế GTGT	Counter prices include VAT
+Lưu cửa hàng	Save store
+Tài khoản thẻ	Card account
+Giá trị điểm	Point value
+Cảm ơn quý khách! Đổi trả trong 7 ngày kèm hóa đơn.	Thank you! Returns accepted within 7 days with receipt.
+Bình quân / HĐ	Average / receipt
+Giảm bằng điểm	Points discount
+Chủ đầu tư	Owner
+Giữ lại BH	Retention
+Dự toán chi phí	Cost estimate
+Lãi dự báo	Forecast profit
+Số BB	Record no.
+Thanh toán đợt	Progress payment
+Xác nhận khối lượng	Confirm quantities
+Nội dung khối lượng xác nhận	Confirmed work description
+Giá trị xác nhận	Confirmed value
+Hạng mục	Work item
+Lý do thu hồi	Recall reason
+Mở vụ thu hồi và giữ lô	Open recall and hold lots
+Số vụ	Case no.
+Khách đã nhận	Customers who received
+Đã thông báo	Notified
+Ghi số đo	Record reading
+Tên khu	Zone name
+Lưu khu bảo quản	Save storage zone
+Nhiệt độ	Temperature
+Người đo	Measured by
+Lưu yêu cầu bảo quản	Save storage requirement
+Thấp nhất	Min
+Cao nhất	Max
+Thành phẩm đạt	Good output
+Ghi hiệu suất	Record yield
+Thu hồi chuẩn (%)	Standard yield (%)
+Dung sai (điểm %)	Tolerance (% points)
+Lưu định mức	Save standard
+Phụ phẩm	By-products
+Cách thu tiền	Billing method
+Công việc	Task
+Duyệt các dòng chọn	Approve selected lines
+Lập hóa đơn các kỳ đến hạn	Invoice due periods
+Phí mỗi kỳ	Fee per period
+Số kỳ đã lập	Periods invoiced
+Tổng giờ đã duyệt	Total approved hours
+Giờ tính tiền	Billable hours
+Giờ chuẩn (8 giờ x ngày làm việc)	Standard hours (8 hours x working days)
+Công suất	Utilization
+Số tiền ngoại tệ	Foreign currency amount
+Giá trị quy đổi (VND)	Converted value (VND)
+Giá trị ghi sổ (VND)	Book value (VND)
+Chênh lệch đánh giá lại	Revaluation difference
+Danh sách chốt kỳ {0}	Period-close checklist {0}
+Chặn khóa kỳ khi còn việc bắt buộc chưa xong	Block period close while required tasks are open
+Ngày theo dõi	Follow-up date
+Gọi nhắc nợ / xác nhận cam kết	Collection call / confirm promise
+Liên hệ gần nhất	Last contact
+Hẹn thanh toán	Promised payment
+Cần làm	To do
+Các bậc	Tiers
+Lập biên bản cho khách còn nợ	Create confirmations for customers with balances
+Gửi email hàng loạt	Send bulk email
+Số dư của ta	Our balance
+Số dư khách	Customer balance
+Gửi lúc	Sent at
+Tên quy tắc	Rule name
+Từ khóa trong nội dung	Keyword in description
+Tên quy tắc *	Rule name *
+Từ khóa trong nội dung *	Keyword in description *
+Lặp hàng tháng thêm	Repeat monthly for
+VD: Lương, Thuế, Thuê văn phòng	E.g. Salaries, Taxes, Office rent
+Ngày đáo hạn	Maturity date
+Ký hiệu mẫu số mặc định	Default template code
+Bật lấy hóa đơn đầu vào từ cổng tích hợp	Enable fetching purchase invoices from the integration portal
+Địa chỉ cổng tích hợp (https)	Integration portal URL (https)
+Khóa API / password / token	API key / password / token
+Gửi lại các hóa đơn đã chọn	Resend selected invoices
+Cấn trừ tạm ứng	Offset against advance
+Chi thêm	Pay extra
+Cơ cấu nhân sự theo phòng ban	Headcount by department
+Ngày công, đi muộn và tăng ca theo phòng ban	Work hours, lateness and overtime by department
+Doanh thu vận tải theo khách hàng	Transport revenue by customer
+Hiệu quả theo tuyến vận tải	Performance by transport route
+Chi phí thuê ngoài theo nhà xe	Hired transport cost by carrier
+Tiền thu hộ (COD) theo tháng	Cash on delivery (COD) by month
+Doanh thu bán lẻ theo cửa hàng	Retail revenue by store
+Mặt hàng bán chạy tại cửa hàng	Best-selling items in stores
+Doanh thu bán lẻ theo khung giờ (bảng chéo)	Retail revenue by hour (pivot)
+Giá trị nghiệm thu theo công trình	Accepted value by project
+Sản lượng nghiệm thu theo tháng	Accepted volume by month
+Hiệu quả viếng thăm theo nhân viên	Visit performance by rep
+Kết quả viếng thăm theo tuyến (bảng chéo)	Visit results by route (pivot)
+Sai lệch CCP theo công đoạn	CCP deviations by step
+Quyết định xử lý lô sai lệch CCP (bảng chéo)	CCP deviation lot decisions (pivot)
+Chi phí và dừng máy theo thiết bị	Cost and downtime by equipment
+Chi phí bảo trì theo loại công việc × tháng	Maintenance cost by work type × month
+Kết quả báo giá bao bì theo khách hàng	Packaging quote results by customer
+Tỷ lệ thắng báo giá bao bì theo tháng	Packaging quote win rate by month
+Phiếu hỗ trợ và mức đúng hạn SLA	Support tickets and SLA compliance
+Khối lượng hỗ trợ theo người xử lý (bảng chéo)	Support workload by assignee (pivot)
+Giờ công và lãi gộp theo dự án	Hours and gross profit by project
+Tỷ lệ giờ tính phí theo nhân viên	Billable utilization by employee
+Sản lượng và phế phẩm theo trạm	Output and scrap by work center
+Sản lượng đạt theo ca × tháng (bảng chéo)	Good output by shift × month (pivot)
+Xây dựng	Construction
+Giấy phép, hồ sơ pháp lý sắp hết hạn	Permits and legal documents expiring soon
+Xe nhận / giao hàng đến muộn	Late pickup / delivery vehicles
+Giấy phép, chứng nhận	Permits & certificates
+Bảng giá bán	Sales price list
+Số dư tài khoản và công nợ	Account and receivable/payable balances
+Ngày số dư (ngày đầu kỳ)	Balance date (opening date)
+TK cân đối chênh lệch (tùy chọn)	Balancing account for differences (optional)
+Ngày tồn đầu kỳ	Opening stock date
+VD 4111 – để trống nếu file đã cân	E.g. 4111 – leave blank if the file balances
+Thao tác với tệp mẫu	Template file actions
+Giấy phép / chứng nhận	Permit / certificate
+Tổng quan & báo cáo	Overview & reports
+Công nợ, tiền & tài sản	Receivables, cash & assets
+Nhân sự & tiền lương	HR & payroll
+Mẫu Word & tài liệu	Word templates & documents
+Tìm trong hướng dẫn	Search the guide
+1. Bắt đầu, tìm chức năng và theo dõi việc cần làm	1. Getting started, finding features and tracking to-dos
+2. Mua hàng từ nhu cầu đến thanh toán	2. Purchasing from requirement to payment
+2.2. Hỏi giá nhà cung cấp (RFQ)	2.2. Request for quotation (RFQ)
+2.3. Lập, duyệt và nhận đơn mua	2.3. Create, approve and receive purchase orders
+2.4. Hóa đơn mua, đối chiếu và chi phí mua	2.4. Purchase invoices, matching and landed costs
+2.5. Bảng giá mua, nhập hàng về kho và báo cáo mua hàng	2.5. Purchase price lists, goods receipts and purchasing reports
+3. Bán hàng từ khách tiềm năng đến thu tiền	3. Sales from lead to cash
+3.1. CRM, khách tiềm năng và cơ hội	3.1. CRM, leads and opportunities
+3.2. Báo giá và đơn bán	3.2. Quotations and sales orders
+3.3. Giao hàng, hóa đơn, thu tiền và hàng trả	3.3. Delivery, invoicing, collection and returns
+3.4. Thiết lập bán hàng, chính sách giá, lệnh giao hàng và báo cáo	3.4. Sales setup, price policies, delivery orders and reports
+4. Kho và truy xuất hàng	4. Inventory and traceability
+4.1. Lập phiếu nhập, xuất, chuyển	4.1. Create receipts, issues and transfers
+4.2. Kiểm kê và chênh lệch	4.2. Stocktaking and differences
+4.3. Tra cứu tồn và quản lý vị trí	4.3. Stock lookup and location management
+4.4. Yêu cầu kho, cất hàng, lấy hàng và tham số kho	4.4. Warehouse requests, putaway, picking and warehouse settings
+5. Kế hoạch sản xuất, lệnh sản xuất và MES	5. Production planning, production orders and MES
+5.1. Chuẩn bị danh mục và kế hoạch	5.1. Prepare master data and plans
+5.2. Lập và thực hiện lệnh	5.2. Create and run orders
+5.4. Danh mục sản xuất, yêu cầu sản xuất và xác nhận sản lượng	5.4. Production master data, production requests and output confirmation
+5.5. Lệnh kế hoạch, giá thành kế hoạch, năng lực, liên nhà máy và WIP	5.5. Planned orders, planned cost, capacity, inter-plant and WIP
+6. Kế toán, công nợ, tiền và kỳ kế toán	6. Accounting, receivables/payables, cash and periods
+6.2. Công nợ phải thu/phải trả	6.2. Receivables/payables
+6.3. Phiếu thu, chi và ngân hàng	6.3. Receipts, payments and bank
+6.4. Hóa đơn, thuế và tài sản	6.4. Invoices, taxes and assets
+6.5. Báo cáo và khóa sổ	6.5. Reports and period close
+6.7. Nạp số dư đầu kỳ khi bắt đầu dùng hệ thống	6.7. Load opening balances when starting to use the system
+7. Nhân sự, chấm công và tiền lương	7. HR, attendance and payroll
+8. Kiểm soát chất lượng	8. Quality control
+9. Bảo dưỡng và sửa chữa thiết bị	9. Equipment maintenance and repair
+Nghiệp vụ theo ngành	Industry processes
+10. Chăm sóc khách hàng và hợp đồng	10. Customer service and contracts
+11. Báo cáo và phân tích	11. Reports and analytics
+12. Danh mục, người dùng và cấu hình	12. Master data, users and configuration
+Bảo mật tài khoản và sao lưu	Account security and backup
+Phê duyệt, hợp đồng, ngân hàng, ngoại tệ và dự báo	Approvals, contracts, bank, foreign currency and forecasting
+Xuất và nhập danh sách bằng Excel	Export and import lists with Excel
+Khi mã đã có	When the code exists
+Tài sản, dòng tiền và báo cáo định kỳ	Assets, cash flow and periodic reports
+13. Xử lý lỗi thường gặp	13. Troubleshooting
+Thông báo/tình huống	Message/situation
+Kiểm tra trước	Check first
+Hướng xử lý tiếp	Next steps
+Người được ủy quyền	Delegate
+Ủy quyền cho	Delegate to
+Lưu ủy quyền	Save delegation
+Nhắc sau (giờ, 0 = tắt)	Remind after (hours, 0 = off)
+Leo thang tới vai trò	Escalate to role
+Chạy nhắc / leo thang ngay	Run reminders / escalation now
+Mật khẩu tối thiểu (ký tự)	Minimum password length (characters)
+Khóa sau số lần nhập sai (0 = không khóa)	Lock after failed attempts (0 = never)
+Bắt buộc có chữ hoa, chữ thường và chữ số	Require upper case, lower case and digits
+Phân tách nhiệm vụ: người lập chứng từ không được tự duyệt	Segregation of duties: preparers cannot approve their own documents
+Lưu chính sách	Save policy
+Màn hình	Screen
+Access token của OA	OA access token
+Đánh giá nhà cung cấp tự động: điểm dịch vụ mặc định và điểm cho chỉ tiêu chưa có dữ liệu (0–10)	Automatic vendor rating: default service score and score for criteria without data (0–10)
+mes.write – Đẩy dữ liệu thiết bị sản xuất (PLC, cảm biến, bộ đếm, đồng hồ đo)	mes.write – Push production device data (PLC, sensors, counters, meters)
+Tạo lịch ngày {0} từ các tuyến	Create schedule for {0} from routes
+Tùy chọn nhận thông báo	Notification preferences
+Thông báo mới	New notification
+Nhóm thông báo	Notification group
+Trong ứng dụng	In app
+Lưu tùy chọn	Save preferences
+Hiện thông báo nổi ở góc màn hình khi có thông báo mới	Show a pop-up in the corner of the screen when a new notification arrives
+Sản xuất (MES)	Production (MES)
+Thông báo khác	Other notifications
+Hộp thông báo	Inbox
+Kênh Teams / Zalo (quản trị)	Teams / Zalo channels (admin)
+Đã lưu tùy chọn nhận thông báo.	Notification preferences saved.
+Lập hóa đơn	Create invoice
+Tháng (0 = cả năm)	Month (0 = whole year)
+Thời gian chờ (ngày)	Lead time (days)
+Cỡ lô cố định / tối thiểu	Fixed / minimum lot size
+Danh mục phòng ban / bộ phận	Departments
+Nội dung bàn giao / ghi chú	Handover notes
+A (đến 80% giá trị)	A (up to 80% of value)
+Ghi chú (VD: Nghỉ lễ 2/9, làm bù)	Note (e.g. National Day holiday, make-up day)
+Chênh lệch kết thúc (ngày)	End variance (days)
+Giờ hữu dụng / ngày	Available hours / day
+Năng lực (SP) trong kỳ	Capacity (units) in period
+Giờ dừng / bảo trì	Downtime / maintenance hours
+Hàng đang về / đang sản xuất	Incoming / in production
+Kho nguyên vật liệu mặc định (khi lập lệnh từ yêu cầu / lệnh kế hoạch)	Default materials warehouse (when creating orders from requests / planned orders)
+Giá cũ (đ/kg)	Old price (VND/kg)
+Giá mới (đ/kg)	New price (VND/kg)
+Đơn giá mua (đ/kg)	Purchase price (VND/kg)
+Đơn giá mua (đ/kg) *	Purchase price (VND/kg) *
+Lãi (lỗ) thực tế	Actual profit (loss)
+Lãi (lỗ)	Profit (loss)
+Chuyến (nếu có)	Trip (if any)
+TK chi phí (trống = theo loại)	Expense account (blank = by type)
+Số hóa đơn / biên lai	Invoice / receipt no.
+Cước (chưa VAT)	Freight (excl. VAT)
+DEM (ngày / miễn phí)	DEM (days / free)
+DET (ngày / miễn phí)	DET (days / free)
+Lưu kho / pallet / ngày	Storage / pallet / day
+Lưu kho / m³ / ngày	Storage / m³ / day
+Ghi chú (ví dụ: giá dầu DO 0,05S kỳ 15/12)	Note (e.g. DO 0.05S fuel price, 15/12 period)
+Kiểm kê (số đếm được)	Stocktake (counted qty)
+Đơn chưa lập hóa đơn	Uninvoiced orders
+Lọc theo mã / tên hàng	Filter by code / item name
+Chi tiêu để được 1 điểm (đ)	Spend per point (VND)
+Giá trị 1 điểm khi dùng (đ)	Value of 1 point when redeemed (VND)
+Dòng chân hóa đơn	Receipt footer
+Đ / điểm	VND / point
+Đo mỗi (giờ)	Measure every (hours)
+Ghi chú / tranh chấp	Note / dispute
+Quá hạn lâu nhất (ngày)	Longest overdue (days)
+Tài khoản (bỏ trống nếu dùng Bearer token)	Account (leave blank when using a Bearer token)
+Khóa API / mật khẩu / token	API key / password / token
+Bộ phận (bỏ trống: toàn công ty)	Department (blank: whole company)
+VD: Kiểm kê TSCĐ cuối năm	E.g. Year-end fixed asset count
+Ví dụ: Đơn đặt hàng theo mẫu ABC	E.g. Purchase order using template ABC
+Số · cơ quan cấp	No. · issuing authority
+Kế toán & hóa đơn	Accounting & invoices
+Ví dụ: nhận hàng, ghi sổ, chấm công, kiểm kê…	E.g. receive goods, post, record attendance, stocktake…
+Lý do (đi công tác, nghỉ phép…)	Reason (business trip, leave…)
+Hạn đổi mật khẩu (ngày, 0 = không)	Password expiry (days, 0 = never)
+Thời gian khóa (phút)	Lockout duration (minutes)
+Đẩy dữ liệu thiết bị sản xuất (PLC, cảm biến, bộ đếm, đồng hồ đo)	Push production device data (PLC, sensors, counters, meters)
+TRỄ HẠN	OVERDUE
+Diễn tập phục hồi	Restore drill
+Tối thiểu 1	Minimum 1

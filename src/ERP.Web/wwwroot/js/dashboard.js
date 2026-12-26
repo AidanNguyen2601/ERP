@@ -14,7 +14,7 @@
             .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || r.statusText); return j; }); });
     }
     var saveTimer = null;
-    function save() { clearTimeout(saveTimer); saveTimer = setTimeout(function () { post(root.dataset.saveUrl, layout).catch(function (e) { alert(e.message); }); }, 400); }
+    function save() { clearTimeout(saveTimer); saveTimer = setTimeout(function () { post(root.dataset.saveUrl, layout).catch(function (e) { ERP.toast(e.message, 'danger'); }); }, 400); }
 
     // ---------- vẽ nội dung widget
     function link(url, inner) { return url ? '<a href="' + esc(url) + '">' + inner + '</a>' : inner; }
@@ -158,7 +158,7 @@
     }
     $('dash-list').addEventListener('click', function (e) {
         var b = e.target.closest('[data-add]'); if (!b) return; var c = byKey[b.dataset.add];
-        if (layout.widgets.length >= 40) { alert('Tối đa 40 widget'); return; }
+        if (layout.widgets.length >= 40) { ERP.alert('Tối đa 40 widget'); return; }
         layout.widgets.push({ id: uid(), key: c.key, w: c.w, h: 1, title: null, days: 30, top: 5, chart: 'auto', dir: 'high', workshop: 0 }); save(); draw(); renderCatalog();
     });
     $('dash-q').oninput = renderCatalog;
@@ -167,8 +167,8 @@
     // ---------- thanh công cụ
     presets.forEach(function (p) { var o = document.createElement('option'); o.value = p.key; o.textContent = p.name; $('dash-preset').appendChild(o); });
     function apply(j) { layout = j.layout; draw(); schedule(); $('dash-updated').textContent = new Date().toLocaleTimeString(); }
-    $('dash-preset').onchange = function () { var k = this.value; this.value = ''; if (k && confirm('Thay bố cục hiện tại bằng mẫu này?')) post(root.dataset.presetUrl + '?key=' + encodeURIComponent(k)).then(apply).catch(function (e) { alert(e.message); }); };
-    $('dash-reset').onclick = function () { if (confirm('Đặt lại bố cục về mặc định theo vai trò?')) post(root.dataset.resetUrl).then(apply).catch(function (e) { alert(e.message); }); };
+    $('dash-preset').onchange = function () { var k = this.value; this.value = ''; if (k) ERP.confirm('Thay bố cục hiện tại bằng mẫu này?').then(function (ok) { if (ok) post(root.dataset.presetUrl + '?key=' + encodeURIComponent(k)).then(apply).catch(function (e) { ERP.toast(e.message, 'danger'); }); }); };
+    $('dash-reset').onclick = function () { ERP.confirm('Đặt lại bố cục về mặc định theo vai trò?').then(function (ok) { if (ok) post(root.dataset.resetUrl).then(apply).catch(function (e) { ERP.toast(e.message, 'danger'); }); }); };
     $('dash-edit').onclick = function () { setEdit(true); };
     $('dash-done').onclick = function () { setEdit(false); };
     $('dash-reload').onclick = reload;
@@ -199,14 +199,14 @@
 
     // ---------- bố cục mặc định theo vai trò (Admin / Giám đốc) và in
     if ($('dash-share')) {
-        $('dash-role-set').onclick = function () {
+        $('dash-role-set').onclick = async function () {
             var role = $('dash-role').value, apply = $('dash-role-apply').checked;
-            if (!confirm(apply ? 'Đặt bố cục hiện tại làm mặc định và GHI ĐÈ bố cục cá nhân của mọi người dùng vai trò này?' : 'Đặt bố cục hiện tại làm mặc định cho vai trò này (người đã tự chỉnh vẫn giữ bố cục riêng)?')) return;
-            post(root.dataset.roleUrl + '?role=' + encodeURIComponent(role) + '&apply=' + apply).then(function (j) { alert('Đã đặt mặc định cho vai trò.' + (j.affected ? ' Đã áp cho ' + j.affected + ' người dùng.' : '')); var o = $('dash-role').selectedOptions[0]; if (o.text.indexOf('★') < 0) o.text += ' ★'; }).catch(function (e) { alert(e.message); });
+            if (!await ERP.confirm(apply ? 'Đặt bố cục hiện tại làm mặc định và GHI ĐÈ bố cục cá nhân của mọi người dùng vai trò này?' : 'Đặt bố cục hiện tại làm mặc định cho vai trò này (người đã tự chỉnh vẫn giữ bố cục riêng)?', { danger: apply })) return;
+            post(root.dataset.roleUrl + '?role=' + encodeURIComponent(role) + '&apply=' + apply).then(function (j) { ERP.toast('Đã đặt mặc định cho vai trò.' + (j.affected ? ' Đã áp cho ' + j.affected + ' người dùng.' : ''), 'success'); var o = $('dash-role').selectedOptions[0]; if (o.text.indexOf('★') < 0) o.text += ' ★'; }).catch(function (e) { ERP.toast(e.message, 'danger'); });
         };
-        $('dash-role-clear').onclick = function () {
-            var role = $('dash-role').value; if (!confirm('Bỏ bố cục mặc định của vai trò này?')) return;
-            post(root.dataset.roleClearUrl + '?role=' + encodeURIComponent(role)).then(function () { var o = $('dash-role').selectedOptions[0]; o.text = o.text.replace(' ★', ''); }).catch(function (e) { alert(e.message); });
+        $('dash-role-clear').onclick = async function () {
+            var role = $('dash-role').value; if (!await ERP.confirm('Bỏ bố cục mặc định của vai trò này?')) return;
+            post(root.dataset.roleClearUrl + '?role=' + encodeURIComponent(role)).then(function () { var o = $('dash-role').selectedOptions[0]; o.text = o.text.replace(' ★', ''); }).catch(function (e) { ERP.toast(e.message, 'danger'); });
         };
     }
     $('dash-print').onclick = function () { setEdit(false); window.print(); };

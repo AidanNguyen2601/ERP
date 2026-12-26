@@ -36,7 +36,7 @@ public class ScenariosController : ErpControllerBase
         {
             await PurchaseAsync(), await SalesAsync(), await ProductionAsync(), await QualityAsync(),
             await InventoryAsync(), await AssetsAsync(), await AccountingAsync(), await CashAsync(), CustomizeFlow(),
-            CrmFlow(), HrPayrollFlow(), MesFlow(), MaintenanceFlow(), TaxFlow(), ReportsFlow(), TalentFlow(), AdminFlow(), ServiceFlow(), LogisticsFlow(), ConstructionFlow(), DistributionFlow(), FoodFlow(), RetailFlow()
+            CrmFlow(), HrPayrollFlow(), MesFlow(), MaintenanceFlow(), TaxFlow(), ReportsFlow(), TalentFlow(), AdminFlow(), ServiceFlow(), LogisticsFlow(), ConstructionFlow(), DistributionFlow(), FoodFlow(), RetailFlow(), PackagingFlow()
         };
         ViewBag.Flows = flows;
         // Chỉ liệt kê tài khoản còn dùng mật khẩu mẫu (đã đổi mật khẩu thì không hiển thị)
@@ -308,11 +308,11 @@ public class ScenariosController : ErpControllerBase
         "Quản lý vòng đời nhân viên từ hồ sơ và hợp đồng đến chấm công, phép, tính lương, duyệt bảng lương và phiếu lương. Chốt dữ liệu đầu vào trước khi tạo bảng lương tháng.",
         new List<ScStep>
         {
-            new("Tạo hồ sơ nhân viên và hợp đồng", "Khai báo mã nhân viên, phòng ban, chức danh, ngày vào làm và thông tin trả lương. Lập hợp đồng với ngày hiệu lực, mức lương và điều khoản; theo dõi danh sách sắp hết hạn.", R(AppRoles.Admin, AppRoles.Accountant, AppRoles.Director),
+            new("Tạo hồ sơ nhân viên và hợp đồng", "Khai báo mã nhân viên, phòng ban, chức danh, ngày vào làm và thông tin trả lương. Lập hợp đồng với ngày hiệu lực, mức lương và điều khoản; theo dõi danh sách sắp hết hạn.", R(AppRoles.Hr, AppRoles.Accountant, AppRoles.Director),
                 Chips(new[] { A("Hồ sơ nhân viên", U("Employees", "Payroll")), A("Hợp đồng lao động", U("Contracts", "Hr")) })),
-            new("Khai báo ca làm và thành phần thu nhập", "Thiết lập ca/kíp áp dụng, khoản phụ cấp, thưởng hoặc khấu trừ theo chính sách công ty. Kiểm tra ngày hiệu lực trước khi dùng cho kỳ tính lương.", R(AppRoles.Admin, AppRoles.Accountant),
+            new("Khai báo ca làm và thành phần thu nhập", "Thiết lập ca/kíp áp dụng, khoản phụ cấp, thưởng hoặc khấu trừ theo chính sách công ty. Kiểm tra ngày hiệu lực trước khi dùng cho kỳ tính lương.", R(AppRoles.Hr, AppRoles.Accountant),
                 Chips(new[] { A("Ca làm việc", U("Shifts", "Hr")), A("Thành phần lương", U("Components", "Hr")), A("Thưởng", U("Bonuses", "Hr")) })),
-            new("Chốt công, tăng ca và nghỉ phép", "Chọn đúng tháng/năm, rà số ngày công, giờ tăng ca và ngày nghỉ cho từng nhân viên. Đối chiếu đơn nghỉ đã duyệt và sửa dữ liệu sai trước khi lưu bảng công.", R(AppRoles.Admin, AppRoles.Accountant),
+            new("Chốt công, tăng ca và nghỉ phép", "Chọn đúng tháng/năm, rà số ngày công, giờ tăng ca và ngày nghỉ cho từng nhân viên. Đối chiếu đơn nghỉ đã duyệt và sửa dữ liệu sai trước khi lưu bảng công.", R(AppRoles.Hr, AppRoles.Accountant),
                 Chips(new[] { A("Chấm công", U("Attendance", "Payroll")), A("Máy chấm công", U("TimeClock", "Hr")), A("Nghỉ phép", U("Leave", "Hr")) })),
             new("Tạo, tính lại và gửi duyệt bảng lương", "Tạo bảng lương theo tháng và chi nhánh sau khi chốt công. Kiểm tra lương cơ bản, phụ cấp, tăng ca, khấu trừ và thực lĩnh; tính lại nếu có thay đổi rồi gửi duyệt theo quy trình.", R(AppRoles.Accountant, AppRoles.Director),
                 Chips(new[] { A("Danh sách bảng lương", U("Index", "Payroll")), A("Hộp duyệt", U("Index", "Approvals")), A("Thuế TNCN & BHXH", U("Pit05", "Compliance")) })),
@@ -389,13 +389,13 @@ public class ScenariosController : ErpControllerBase
         "Theo dõi ứng viên từ vị trí tuyển dụng đến nhận việc, sau đó quản lý đào tạo, đánh giá và tài sản bàn giao cho nhân viên.",
         new List<ScStep>
         {
-            new("Mở vị trí và tiếp nhận ứng viên", "Khai báo chức danh, bộ phận, số lượng và yêu cầu tuyển. Ghi nhận ứng viên, nguồn hồ sơ, kết quả từng vòng và lịch phỏng vấn.", R(AppRoles.Admin, AppRoles.Director),
+            new("Mở vị trí và tiếp nhận ứng viên", "Khai báo chức danh, bộ phận, số lượng và yêu cầu tuyển. Ghi nhận ứng viên, nguồn hồ sơ, kết quả từng vòng và lịch phỏng vấn.", R(AppRoles.Hr, AppRoles.Director),
                 Chips(new[] { A("Vị trí tuyển dụng", U("Jobs", "Talent")) })),
-            new("Chuyển ứng viên thành nhân viên", "Sau khi thống nhất điều kiện nhận việc, chuyển ứng viên đạt yêu cầu sang hồ sơ nhân viên và nhập lương cơ bản, ngày bắt đầu. Hoàn thiện hợp đồng và thông tin tổ chức trước ngày đi làm.", R(AppRoles.Admin, AppRoles.Accountant),
+            new("Chuyển ứng viên thành nhân viên", "Sau khi thống nhất điều kiện nhận việc, chuyển ứng viên đạt yêu cầu sang hồ sơ nhân viên và nhập lương cơ bản, ngày bắt đầu. Hoàn thiện hợp đồng và thông tin tổ chức trước ngày đi làm.", R(AppRoles.Hr, AppRoles.Accountant),
                 Chips(new[] { A("Ứng viên & tuyển dụng", U("Jobs", "Talent")), A("Hồ sơ nhân viên", U("Employees", "Payroll")), A("Hợp đồng", U("Contracts", "Hr")) })),
-            new("Giao tài sản và đăng ký đào tạo", "Lập phiếu bàn giao thiết bị/thẻ cho đúng nhân viên, ghi điều kiện và theo dõi hoàn trả. Tạo khóa học, chọn học viên, nhập kết quả và chứng nhận sau khóa học.", R(AppRoles.Admin),
+            new("Giao tài sản và đăng ký đào tạo", "Lập phiếu bàn giao thiết bị/thẻ cho đúng nhân viên, ghi điều kiện và theo dõi hoàn trả. Tạo khóa học, chọn học viên, nhập kết quả và chứng nhận sau khóa học.", R(AppRoles.Hr),
                 Chips(new[] { A("Tài sản nhân viên", U("Assets", "Talent")), A("Đào tạo", U("Training", "Talent")) })),
-            new("Đánh giá hiệu suất và ghi nhận thưởng", "Tạo chu kỳ, thời gian và tiêu chí đánh giá; nhân viên và quản lý hoàn thành phần nhận xét/điểm theo quy định. Rà soát kết quả trước khi chuyển khoản thưởng vào kỳ lương.", R(AppRoles.Admin, AppRoles.Director),
+            new("Đánh giá hiệu suất và ghi nhận thưởng", "Tạo chu kỳ, thời gian và tiêu chí đánh giá; nhân viên và quản lý hoàn thành phần nhận xét/điểm theo quy định. Rà soát kết quả trước khi chuyển khoản thưởng vào kỳ lương.", R(AppRoles.Hr, AppRoles.Director),
                 Chips(new[] { A("Chu kỳ đánh giá", U("Appraisals", "Talent")), A("Bảng lương", U("Index", "Payroll")) }))
         });
 
@@ -404,25 +404,25 @@ public class ScenariosController : ErpControllerBase
         "Công ty vận tải và kho: nhận đơn của khách, tính cước, xếp xe theo tải trọng, theo dõi giao hàng đến POD, giữ hàng cho khách (3PL) và tính phí lưu kho, xử lý lô giao nhận xuất nhập khẩu, xem lãi lỗ từng chuyến.",
         new List<ScStep>
         {
-            new("Khai báo bảng cước và giấy tờ xe", "Tạo bảng cước theo tuyến (giá kg, giá m³, cước tối thiểu, phụ phí nhiên liệu). Nhập thể tích thùng, hạn đăng kiểm và bảo hiểm cho xe.", R(AppRoles.Admin, AppRoles.Sales),
+            new("Khai báo bảng cước và giấy tờ xe", "Tạo bảng cước theo tuyến (giá kg, giá m³, cước tối thiểu, phụ phí nhiên liệu). Nhập thể tích thùng, hạn đăng kiểm và bảo hiểm cho xe.", R(AppRoles.Admin, AppRoles.Logistics),
                 Chips(new[] { A("Bảng cước", U("Rates", "Logistics")), A("Đội xe", U("Fleet", "Logistics")), A("Chuyến giao hàng", U("Index", "Trips")) })),
-            new("Nhận đơn vận chuyển và xếp xe", "Nhập đơn của khách, tự tính cước theo bảng cước, rồi xếp lên chuyến chưa chạy. Hệ thống chặn khi vượt tải trọng, thể tích thùng hoặc xe hết hạn đăng kiểm.", R(AppRoles.Sales, AppRoles.Warehouse),
+            new("Nhận đơn vận chuyển và xếp xe", "Nhập đơn của khách, tự tính cước theo bảng cước, rồi xếp lên chuyến chưa chạy. Hệ thống chặn khi vượt tải trọng, thể tích thùng hoặc xe hết hạn đăng kiểm.", R(AppRoles.Sales, AppRoles.Logistics),
                 Chips(new[] { A("Đơn vận chuyển", U("Index", "Logistics")), A("Nhận đơn mới", U("EditOrder", "Logistics")) })),
-            new("Theo dõi hành trình và xác nhận giao (POD)", "Ghi các mốc lấy hàng, đang vận chuyển, giao thất bại; giao xong nhập tên người nhận. Tài xế làm được trên ứng dụng di động ở tab Giao hàng.", R(AppRoles.Warehouse, AppRoles.Sales),
+            new("Theo dõi hành trình và xác nhận giao (POD)", "Ghi các mốc lấy hàng, đang vận chuyển, giao thất bại; giao xong nhập tên người nhận. Tài xế làm được trên ứng dụng di động ở tab Giao hàng.", R(AppRoles.Logistics, AppRoles.Sales),
                 Chips(new[] { A("Đơn đang vận chuyển", U("Index", "Logistics")) })),
-            new("Giữ hàng cho khách (3PL)", "Thêm mã hàng của chủ hàng, ghi nhập và xuất kho kèm số pallet chiếm chỗ. Hàng này không vào tồn kho và sổ kế toán của công ty.", R(AppRoles.Warehouse),
+            new("Giữ hàng cho khách (3PL)", "Thêm mã hàng của chủ hàng, ghi nhập và xuất kho kèm số pallet chiếm chỗ. Hàng này không vào tồn kho và sổ kế toán của công ty.", R(AppRoles.Logistics),
                 Chips(new[] { A("Kho 3PL", U("Stock", "Logistics")) })),
-            new("Điều phối xe, giao nhà xe và theo dõi vị trí", "Kéo thả đơn vào chuyến hoặc dùng gợi ý gom đơn theo vùng; đơn không đủ xe thì giao nhà xe thuê ngoài theo bảng giá. Tài xế chia sẻ vị trí trên ứng dụng; khách tra cứu hành trình bằng mã tra cứu.", R(AppRoles.Warehouse, AppRoles.Sales),
+            new("Điều phối xe, giao nhà xe và theo dõi vị trí", "Kéo thả đơn vào chuyến hoặc dùng gợi ý gom đơn theo vùng; đơn không đủ xe thì giao nhà xe thuê ngoài theo bảng giá. Tài xế chia sẻ vị trí trên ứng dụng; khách tra cứu hành trình bằng mã tra cứu.", R(AppRoles.Logistics, AppRoles.Sales),
                 Chips(new[] { A("Điều phối xe", U("Dispatch", "Transport")), A("Nhà xe thuê ngoài", U("Carriers", "Transport")) })),
-            new("Chi phí xe, tạm ứng và quyết toán chuyến", "Ghi nhiên liệu, cầu đường, sửa chữa theo xe; tạm ứng tiền đi đường cho tài xế và quyết toán chuyến qua bản kê chi phí; xem lương chuyến và lãi lỗ từng xe.", R(AppRoles.Warehouse, AppRoles.Accountant),
+            new("Chi phí xe, tạm ứng và quyết toán chuyến", "Ghi nhiên liệu, cầu đường, sửa chữa theo xe; tạm ứng tiền đi đường cho tài xế và quyết toán chuyến qua bản kê chi phí; xem lương chuyến và lãi lỗ từng xe.", R(AppRoles.Logistics, AppRoles.Accountant),
                 Chips(new[] { A("Chi phí xe & tài xế", U("Costs", "Transport")), A("Chi phí & hoàn ứng", U("Index", "Expenses")) })),
-            new("Giao hàng có ảnh, chữ ký và thu hộ", "Tài xế chụp ảnh, lấy chữ ký người nhận, nhập tiền thu hộ trên ứng dụng; khách được báo qua email / Zalo. Cuối ngày tài xế nộp tiền thu hộ, định kỳ trả chủ hàng có cấn trừ cước.", R(AppRoles.Warehouse, AppRoles.Accountant),
+            new("Giao hàng có ảnh, chữ ký và thu hộ", "Tài xế chụp ảnh, lấy chữ ký người nhận, nhập tiền thu hộ trên ứng dụng; khách được báo qua email / Zalo. Cuối ngày tài xế nộp tiền thu hộ, định kỳ trả chủ hàng có cấn trừ cước.", R(AppRoles.Logistics, AppRoles.Accountant),
                 Chips(new[] { A("Thu hộ COD", U("Cod", "Transport")), A("Báo khách tự động", U("Notices", "Transport")), A("Phụ phí & giá hợp đồng", U("Pricing", "Transport")) })),
-            new("Lệnh kho 3PL và quét mã", "Lập lệnh nhập / xuất theo chủ hàng, thủ kho quét mã vạch khi thực hiện, xuất lô hết hạn trước, kiểm kê theo lô; dịch vụ cộng thêm và phí theo m³ vào hóa đơn phí kho.", R(AppRoles.Warehouse),
+            new("Lệnh kho 3PL và quét mã", "Lập lệnh nhập / xuất theo chủ hàng, thủ kho quét mã vạch khi thực hiện, xuất lô hết hạn trước, kiểm kê theo lô; dịch vụ cộng thêm và phí theo m³ vào hóa đơn phí kho.", R(AppRoles.Logistics),
                 Chips(new[] { A("Lệnh kho 3PL", U("Tpl", "Transport")) })),
-            new("Container và hải quan", "Ghi mốc container, theo dõi phí lưu container / lưu vỏ, khai tờ khai hải quan và chứng từ của lô giao nhận.", R(AppRoles.Sales),
+            new("Container và hải quan", "Ghi mốc container, theo dõi phí lưu container / lưu vỏ, khai tờ khai hải quan và chứng từ của lô giao nhận.", R(AppRoles.Logistics, AppRoles.Sales),
                 Chips(new[] { A("Container & hải quan", U("Containers", "Transport")) })),
-            new("Soạn hàng theo đợt, cross-dock và đóng gói kiện", "Gom nhiều phiếu xuất thành một đợt lấy hàng đi một lượt theo vị trí; hàng vừa nhập dành thẳng cho phiếu xuất (cross-dock); chia hàng vào thùng / pallet có mã SSCC và in tem.", R(AppRoles.Warehouse),
+            new("Soạn hàng theo đợt, cross-dock và đóng gói kiện", "Gom nhiều phiếu xuất thành một đợt lấy hàng đi một lượt theo vị trí; hàng vừa nhập dành thẳng cho phiếu xuất (cross-dock); chia hàng vào thùng / pallet có mã SSCC và in tem.", R(AppRoles.Logistics),
                 Chips(new[] { A("Lấy hàng theo đợt", U("Waves", "WarehousePlus")), A("Cross-dock", U("CrossDock", "WarehousePlus")), A("Đóng gói và tem", U("Pack", "WarehousePlus")) })),
             new("Tính phí kho và lập hóa đơn", "Khai báo hợp đồng lưu kho (phí lưu pallet-ngày, phí nhập, phí xuất). Hệ thống tính phí kỳ chưa lập hóa đơn; kế toán lập hóa đơn nháp rồi phát hành.", R(AppRoles.Accountant),
                 Chips(new[] { A("Phí kho & hóa đơn", U("Storage", "Logistics")), A("Hóa đơn", U("Index", "Invoices")) })),
@@ -437,9 +437,9 @@ public class ScenariosController : ErpControllerBase
         "Nhà thầu xây dựng: lập dự toán BoQ cho công trình, nghiệm thu khối lượng từng đợt kèm giữ lại bảo hành, lập hóa đơn, trả thầu phụ và theo dõi lãi lỗ dự báo.",
         new List<ScStep>
         {
-            new("Lập dự toán BoQ", "Chọn công trình (dự án dịch vụ), nhập các hạng mục: khối lượng, đơn giá và giá vốn dự toán. Hạng mục phát sinh đánh dấu riêng.", R(AppRoles.Sales, AppRoles.Accountant),
+            new("Lập dự toán BoQ", "Chọn công trình (dự án dịch vụ), nhập các hạng mục: khối lượng, đơn giá và giá vốn dự toán. Hạng mục phát sinh đánh dấu riêng.", R(AppRoles.Construction, AppRoles.Accountant),
                 Chips(new[] { A("Dự toán / BoQ", U("Boq", "Construction")) })),
-            new("Nghiệm thu khối lượng và duyệt", "Tạo biên bản nghiệm thu theo đợt, nhập khối lượng từng hạng mục (không vượt hợp đồng), % giữ lại bảo hành, rồi duyệt.", R(AppRoles.Sales, AppRoles.Accountant),
+            new("Nghiệm thu khối lượng và duyệt", "Tạo biên bản nghiệm thu theo đợt, nhập khối lượng từng hạng mục (không vượt hợp đồng), % giữ lại bảo hành, rồi duyệt.", R(AppRoles.Construction, AppRoles.Accountant),
                 Chips(new[] { A("Nghiệm thu & thanh toán", U("Acceptances", "Construction")) })),
             new("Lập hóa đơn thanh toán đợt", "Từ biên bản đã duyệt lập hóa đơn bán nháp, kế toán kiểm tra rồi phát hành. Tiền giữ lại bảo hành được theo dõi riêng.", R(AppRoles.Accountant),
                 Chips(new[] { A("Nghiệm thu & thanh toán", U("Acceptances", "Construction")), A("Hóa đơn", U("Index", "Invoices")) })),
@@ -454,15 +454,15 @@ public class ScenariosController : ErpControllerBase
         "Nhà phân phối bán buôn: chia khách theo tuyến và thứ ghé, nhân viên check-in và lên đơn ngay tại điểm bán trên điện thoại, khuyến mại mua X tặng Y, theo dõi độ phủ và công nợ từng tuyến.",
         new List<ScStep>
         {
-            new("Lập tuyến và gán khách", "Tạo tuyến, chọn nhân viên phụ trách, thêm khách vào thứ ghé và thứ tự ghé.", R(AppRoles.Sales),
+            new("Lập tuyến và gán khách", "Tạo tuyến, chọn nhân viên phụ trách, thêm khách vào thứ ghé và thứ tự ghé.", R(AppRoles.Distribution),
                 Chips(new[] { A("Tuyến bán hàng", U("Routes", "Distribution")) })),
-            new("Khai báo khuyến mại mua X tặng Y", "Chọn hàng mua, số lượng tối thiểu, hàng tặng và thời gian áp dụng.", R(AppRoles.Sales),
+            new("Khai báo khuyến mại mua X tặng Y", "Chọn hàng mua, số lượng tối thiểu, hàng tặng và thời gian áp dụng.", R(AppRoles.Distribution),
                 Chips(new[] { A("Khuyến mại mua X tặng Y", U("FreeGoods", "Distribution")) })),
-            new("Lập lịch viếng thăm trong ngày", "Chọn ngày và bấm Lập lịch để sinh lượt viếng theo tuyến; không sinh trùng.", R(AppRoles.Sales),
+            new("Lập lịch viếng thăm trong ngày", "Chọn ngày và bấm Lập lịch để sinh lượt viếng theo tuyến; không sinh trùng.", R(AppRoles.Distribution),
                 Chips(new[] { A("Lịch viếng thăm", U("Visits", "Distribution")) })),
-            new("Check-in và đặt đơn tại điểm bán", "Trên điện thoại, nhân viên mở tab Tuyến, check-in, chọn hàng, xem báo giá có hàng tặng rồi gửi đơn bán nháp; không bán được thì ghi lý do.", R(AppRoles.Sales),
+            new("Check-in và đặt đơn tại điểm bán", "Trên điện thoại, nhân viên mở tab Tuyến, check-in, chọn hàng, xem báo giá có hàng tặng rồi gửi đơn bán nháp; không bán được thì ghi lý do.", R(AppRoles.Distribution),
                 Chips(new[] { A("Lịch viếng thăm", U("Visits", "Distribution")), A("Đơn bán", U("Index", "SalesOrders")) })),
-            new("Xem độ phủ và công nợ theo tuyến", "Tỷ lệ viếng thăm, tỷ lệ có đơn, doanh số và công nợ của từng tuyến.", R(AppRoles.Director, AppRoles.Sales),
+            new("Xem độ phủ và công nợ theo tuyến", "Tỷ lệ viếng thăm, tỷ lệ có đơn, doanh số và công nợ của từng tuyến.", R(AppRoles.Director, AppRoles.Distribution),
                 Chips(new[] { A("Độ phủ & công nợ", U("Reports", "Distribution")) })),
         });
 
@@ -471,14 +471,31 @@ public class ScenariosController : ErpControllerBase
         "Nhà sản xuất thực phẩm: khai báo yêu cầu bảo quản, theo dõi nhiệt độ kho lạnh và xử lý sai lệch, ghi hiệu suất và sản phẩm phụ, thu hồi sản phẩm theo lô khi có sự cố.",
         new List<ScStep>
         {
-            new("Khai báo yêu cầu bảo quản và khu lạnh", "Nhập khoảng nhiệt độ cho phép của hàng; khai báo khu bảo quản với giới hạn và chu kỳ đo.", R(AppRoles.Quality, AppRoles.Warehouse),
+            new("Khai báo yêu cầu bảo quản và khu lạnh", "Nhập khoảng nhiệt độ cho phép của hàng; khai báo khu bảo quản với giới hạn và chu kỳ đo.", R(AppRoles.Food, AppRoles.Warehouse),
                 Chips(new[] { A("Yêu cầu bảo quản", U("StorageSpecs", "Food")), A("Kho lạnh", U("ColdChain", "Food")) })),
-            new("Ghi nhiệt độ và xử lý sai lệch", "Ghi số đo từng khu; số ngoài giới hạn tạo sai lệch, giữ các lô bị ảnh hưởng và ghi hành động khắc phục.", R(AppRoles.Quality),
+            new("Ghi nhiệt độ và xử lý sai lệch", "Ghi số đo từng khu; số ngoài giới hạn tạo sai lệch, giữ các lô bị ảnh hưởng và ghi hành động khắc phục.", R(AppRoles.Food, AppRoles.Quality),
                 Chips(new[] { A("Kho lạnh", U("ColdChain", "Food")) })),
-            new("Ghi hiệu suất và sản phẩm phụ", "Khai báo định mức thu hồi; ghi nguyên liệu vào, thành phẩm và sản phẩm phụ của lệnh sản xuất. Phụ phẩm tạo phiếu nhập nháp.", R(AppRoles.Production, AppRoles.Quality),
+            new("Ghi hiệu suất và sản phẩm phụ", "Khai báo định mức thu hồi; ghi nguyên liệu vào, thành phẩm và sản phẩm phụ của lệnh sản xuất. Phụ phẩm tạo phiếu nhập nháp.", R(AppRoles.Food, AppRoles.Production),
                 Chips(new[] { A("Hiệu suất & phụ phẩm", U("Yield", "Food")) })),
-            new("Thu hồi sản phẩm theo lô", "Mở vụ thu hồi: giữ lô, xem khách đã nhận và lô liên quan, ghi thông báo, trả về và đóng vụ.", R(AppRoles.Quality),
+            new("Thu hồi sản phẩm theo lô", "Mở vụ thu hồi: giữ lô, xem khách đã nhận và lô liên quan, ghi thông báo, trả về và đóng vụ.", R(AppRoles.Food, AppRoles.Quality),
                 Chips(new[] { A("Thu hồi sản phẩm", U("Recalls", "Food")), A("Truy xuất nguồn gốc", U("Index", "Trace")) })),
+        });
+
+    // ------------------------------------------------------------------ 24. Bao bì & carton
+    private ScFlow PackagingFlow() => new("packaging", "24. Bao bì & carton: báo giá theo quy cách → mẫu → khuôn bế → trượt giá giấy", "bi-box-seam",
+        "Nhà sản xuất thùng carton, hộp in: khai báo giấy và kiểu sóng, tính giá thành theo kích thước, làm mẫu cho khách duyệt, quản lý khuôn bế / bản in và điều chỉnh giá hợp đồng khi giá giấy thay đổi.",
+        new List<ScStep>
+        {
+            new("Khai báo giấy, kiểu sóng và đơn giá", "Nhập định lượng, giá giấy mặt / giấy sóng và hệ số kiểu sóng – căn cứ để tính khổ tấm, trọng lượng và giá thành.", R(AppRoles.Production, AppRoles.Purchasing),
+                Chips(new[] { A("Giấy và kiểu sóng carton", U("Crud", "PackSetup", new { key = "papers" })) })),
+            new("Báo giá theo quy cách", "Nhập kích thước, kiểu sóng, số màu, bế / dán, số lượng: hệ thống tính khổ tấm, hao hụt từng công đoạn, giá thành và giá chào; báo giá thắng chuyển thành đơn bán.", R(AppRoles.Sales),
+                Chips(new[] { A("Báo giá bao bì", U("Index", "PackQuotes")) })),
+            new("Làm mẫu và chạy thử", "Lập yêu cầu làm mẫu từ báo giá, ghi ngày làm, ngày gửi, phản hồi và kết quả duyệt của khách; mẫu bị từ chối tạo phiên bản sửa tiếp theo.", R(AppRoles.Sales, AppRoles.Production),
+                Chips(new[] { A("Mẫu và chạy thử", U("Index", "PackSamples")) })),
+            new("Quản lý khuôn bế và bản in", "Theo dõi khuôn bế, bản in theo khách hàng: chi phí, phần tính cho khách, tuổi thọ, số lượt đã chạy và vị trí lưu.", R(AppRoles.Production),
+                Chips(new[] { A("Khuôn bế và bản in", U("Index", "PackTools")) })),
+            new("Trượt giá hợp đồng theo giá giấy", "Khi giá giấy đổi, xem đề xuất điều chỉnh giá khung các hợp đồng có gắn báo giá căn cứ và áp dụng giá mới.", R(AppRoles.Sales, AppRoles.Director),
+                Chips(new[] { A("Biến động giá giấy", U("PriceWatch", "PackQuotes")), A("Trượt giá hợp đồng", U("Escalation", "Contracts")) })),
         });
 
     // ------------------------------------------------------------------ 23. Bán lẻ
@@ -488,11 +505,11 @@ public class ScenariosController : ErpControllerBase
         {
             new("Khai báo cửa hàng", "Tạo kho cho mỗi cửa hàng, khai báo cửa hàng với kho, quỹ tiền mặt, tài khoản ngân hàng và quy tắc tích điểm.", R(AppRoles.Admin, AppRoles.Accountant),
                 Chips(new[] { A("Cửa hàng", U("Stores", "Retail")) })),
-            new("Mở ca và bán tại quầy", "Nhập tiền đầu ca, quét mã vạch, nhận thành viên bằng số điện thoại, dùng điểm, thu tiền mặt / thẻ / chuyển khoản và in hóa đơn bán lẻ. Hàng xuất kho ngay.", R(AppRoles.Sales),
+            new("Mở ca và bán tại quầy", "Nhập tiền đầu ca, quét mã vạch, nhận thành viên bằng số điện thoại, dùng điểm, thu tiền mặt / thẻ / chuyển khoản và in hóa đơn bán lẻ. Hàng xuất kho ngay.", R(AppRoles.Retail),
                 Chips(new[] { A("Bán tại quầy", U("Pos", "Retail")), A("Thành viên", U("Members", "Retail")) })),
-            new("Kết ca", "Đếm tiền trong két và kết ca: hệ thống ghi chênh lệch, lập hóa đơn bán tổng hợp cho khách lẻ và phiếu thu theo hình thức thanh toán.", R(AppRoles.Sales, AppRoles.Accountant),
+            new("Kết ca", "Đếm tiền trong két và kết ca: hệ thống ghi chênh lệch, lập hóa đơn bán tổng hợp cho khách lẻ và phiếu thu theo hình thức thanh toán.", R(AppRoles.Retail, AppRoles.Accountant),
                 Chips(new[] { A("Ca thu ngân", U("Shifts", "Retail")), A("Hóa đơn", U("Index", "Invoices")) })),
-            new("Điều chuyển hàng giữa cửa hàng", "Xem tồn từng cửa hàng và chuyển hàng từ cửa hàng còn nhiều sang cửa hàng thiếu.", R(AppRoles.Warehouse),
+            new("Điều chuyển hàng giữa cửa hàng", "Xem tồn từng cửa hàng và chuyển hàng từ cửa hàng còn nhiều sang cửa hàng thiếu.", R(AppRoles.Retail, AppRoles.Warehouse),
                 Chips(new[] { A("Tồn & điều chuyển", U("Stock", "Retail")) })),
             new("Xem doanh số và lãi gộp", "So doanh thu, lãi gộp, bình quân mỗi hóa đơn giữa các cửa hàng; mặt hàng bán chạy.", R(AppRoles.Director, AppRoles.Accountant),
                 Chips(new[] { A("Doanh số cửa hàng", U("Reports", "Retail")) })),
@@ -503,9 +520,9 @@ public class ScenariosController : ErpControllerBase
         "Dịch vụ theo dự án: ghi giờ công, duyệt giờ, thu tiền theo giờ hoặc theo mốc nghiệm thu, thu phí thuê bao định kỳ và theo dõi lãi lỗ từng dự án.",
         new List<ScStep>
         {
-            new("Lập dự án và phân công nhân sự", "Chọn khách hàng, cách thu tiền (theo giờ công hoặc mốc nghiệm thu), đơn giá giờ mặc định và VAT. Thêm nhân sự tham gia kèm đơn giá thu / giá vốn mỗi giờ và các mốc nghiệm thu có số tiền.", R(AppRoles.Sales, AppRoles.Accountant),
+            new("Lập dự án và phân công nhân sự", "Chọn khách hàng, cách thu tiền (theo giờ công hoặc mốc nghiệm thu), đơn giá giờ mặc định và VAT. Thêm nhân sự tham gia kèm đơn giá thu / giá vốn mỗi giờ và các mốc nghiệm thu có số tiền.", R(AppRoles.Services, AppRoles.Accountant),
                 Chips(new[] { A("Danh sách dự án", U("Index", "Projects")), A("Lập dự án", U("Edit", "Projects")) })),
-            new("Ghi giờ công", "Mở dự án, ghi giờ cho nhân viên đã được phân công (không quá 24 giờ mỗi ngày); bỏ chọn Tính tiền với giờ nội bộ. Đơn giá được chốt tại lúc ghi.", R(AppRoles.Sales, AppRoles.Accountant),
+            new("Ghi giờ công", "Mở dự án, ghi giờ cho nhân viên đã được phân công (không quá 24 giờ mỗi ngày); bỏ chọn Tính tiền với giờ nội bộ. Đơn giá được chốt tại lúc ghi.", R(AppRoles.Services, AppRoles.Accountant),
                 Chips(new[] { A("Dự án đang thực hiện", U("Index", "Projects")) })),
             new("Duyệt giờ công", "Người có quyền chọn các dòng chờ duyệt rồi Duyệt hoặc Từ chối. Chỉ giờ đã duyệt mới được lập hóa đơn và tính vào lãi lỗ.", R(AppRoles.Accountant, AppRoles.Director),
                 Chips(new[] { A("Chấm giờ & duyệt giờ", U("Timesheets", "Projects")) })),
